@@ -1,0 +1,117 @@
+/* =========================================================
+   Put Block — Service Worker (офлайн-работа)
+   Работает только на HTTPS (GitHub Pages) и в приложении
+   из Google Play. При запуске двойным кликом (file://)
+   не регистрируется — это нормально.
+
+   ВАЖНО: при каждом обновлении игры на хостинге увеличивай
+   CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
+   останутся старые файлы.
+   ========================================================= */
+const CACHE_VERSION = 'putblock-2.8.3';
+
+const PRECACHE = [
+  './',
+  './index.html',
+  './style.css',
+  './storage.js',
+  './audio.js',
+  './ads.js',
+  './game.js',
+  './manifest.json',
+  './assets/fonts/nunito-cyrillic-800-normal.woff2',
+  './assets/fonts/nunito-cyrillic-900-normal.woff2',
+  './assets/fonts/nunito-latin-800-normal.woff2',
+  './assets/fonts/nunito-latin-900-normal.woff2',
+  './assets/img/logo.webp',
+  './assets/img/studio-logo.webp',
+  './assets/img/rays.webp',
+  './assets/img/bg-red.webp',
+  './assets/img/bg-green.webp',
+  './assets/img/bg-yellow.webp',
+  './assets/img/bg-purple.webp',
+  './assets/img/bg-orange.webp',
+  './assets/img/bobby-normal.webp',
+  './assets/img/bobby-happy.webp',
+  './assets/img/bobby-sad.webp',
+  './assets/img/bobby-surprised.webp',
+  './assets/img/bobby-star.webp',
+  './assets/img/booster-shuffle.webp',
+  './assets/img/booster-time.webp',
+  './assets/img/booster-undo.webp',
+  './assets/img/booster-bomb.webp',
+  './assets/img/booster-rotate.webp',
+  './assets/img/coin.webp',
+  './assets/img/crown.webp',
+  './assets/img/lock.webp',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon-192-maskable.png',
+  './assets/icons/icon-512-maskable.png',
+  './assets/icons/shortcut-continue-96.png',
+  './assets/icons/shortcut-continue-192.png',
+  './assets/icons/shortcut-daily-96.png',
+  './assets/icons/shortcut-daily-192.png',
+  './assets/icons/shortcut-blitz-96.png',
+  './assets/icons/shortcut-blitz-192.png',
+  './privacy.html'
+];
+
+/* Установка: скачиваем все файлы игры в кэш */
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_VERSION)
+      /* cache: 'reload' — мимо HTTP-кэша браузера, иначе новая версия
+         могла заполниться старыми файлами (GitHub Pages: max-age 10 мин) */
+      .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+/* Активация: удаляем кэши старых версий */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys
+        .filter((key) => key.indexOf('putblock-') === 0 && key !== CACHE_VERSION)
+        .map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+/* Запросы: сначала кэш, потом сеть. Страница с ?start=… (ярлыки)
+   отдаётся из кэша как index.html. Чужие сайты не трогаем. */
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') {
+    return;
+  }
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      caches.match('./index.html', { ignoreSearch: true })
+        .then((cached) => cached || fetch(request))
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) {
+        return cached;
+      }
+      return fetch(request).then((response) => {
+        if (response && response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    })
+  );
+});

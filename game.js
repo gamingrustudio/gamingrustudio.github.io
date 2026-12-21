@@ -1,0 +1,12137 @@
+/* =========================================================
+   Put Block — game.js
+   ЧАСТЬ 1/3: конфиг, фигуры, цвета, поле 8×8,
+   умный генератор троек, спрайт-кэш 6 скинов (Offscreen Canvas).
+   ЧАСТЬ 2/3: этапы и вызов дня, игровая сессия (очки, комбо,
+   монеты, бустеры, отмена, Блиц), рендер на Canvas, управление.
+   ЧАСТЬ 3/3: интерфейс (экраны, окна, магазин, награды),
+   приложение и запуск.
+   Подключается последним. Без import/export.
+   ========================================================= */
+
+'use strict';
+
+/* ---------------------------------------------------------
+   CONFIG — единый конфиг игры
+   --------------------------------------------------------- */
+const CONFIG = Object.freeze({
+  GAME_TITLE: 'Put Block',
+  PACKAGE_NAME: 'com.mamatkulov.putblock',
+  VERSION: '2.8.3',
+
+  ADS_ENABLED: false,
+  USE_AUDIO_ASSETS: false,
+
+  BOARD_SIZE: 8,
+  TRAY_SIZE: 3,
+  /* Карман для одной фигуры: доля ширины лотка справа */
+  POCKET_RATIO: 0.2,
+  /* Карман: сколько раз за партию (тест логики №2: без предела бот
+     набирал в 6 раз больше очков — рекорды обесценивались) */
+  POCKET_PER_GAME: 3,
+  DRAG_OFFSET_CELLS: 1.5,
+  /* Зазор между нижним краем фигуры и пальцем (в клетках) */
+  DRAG_GAP_CELLS: 1.0,
+  MAX_DPR: 2,
+  SPLASH_MS: 2500,
+  SPLASH_FADE_MS: 900,
+  /* с какого момента касание пропускает заставку (до этого — только смотрим) */
+  SPLASH_TAP_READY_MS: 1400,
+
+  SCORE_PER_CELL: 10,
+  LINE_SCORES: [0, 100, 300, 600, 1000],
+  COMBO_BONUS: 50,
+  COINS_PER_LINE: 1,
+  /* «Ещё шанс» (один раз за партию): цена в монетах и область,
+     которая освобождается (центр 4×4) */
+  SECOND_CHANCE_PRICE: 100,
+  SECOND_CHANCE_AREA: 4,
+  /* «Чистое поле!»: бонус очков и монет за полностью пустое поле */
+  ALL_CLEAR_SCORE: 300,
+  ALL_CLEAR_COINS: 10,
+
+  BLITZ_START_SECONDS: 60,
+  BLITZ_SECONDS_PER_LINE: 3,
+  BLITZ_BOOSTER_SECONDS: 15,
+  BLITZ_WARNING_SECONDS: 10,
+
+  GENERATOR_ATTEMPTS: 20,
+  GENERATOR_BUDGET: 30000,
+
+  CLASSIC_COMPLEX_START: 15,
+  CLASSIC_COMPLEX_MAX: 45,
+  BLITZ_COMPLEX: 25,
+  DAILY_COMPLEX: 30,
+
+  DAILY_CHALLENGE_REWARD: 25,
+  DAILY_TARGET_SCORE: 1200,
+  /* true, когда в assets/audio/voice/ появятся записи фраз (good, great,
+     super, amazing, combo, clear .mp3); до этого говорит голос телефона */
+  VOICE_FILES: false,
+  DAILY_TARGET_CRYSTALS: 6,
+  DAILY_PRESET_BLOCKS: 8,
+
+  STAGE_COUNT: 100,
+  CRYSTAL_SPAWN_EVERY: 3,
+
+  BOOSTERS: {
+    shuffle: { price: 25, icon: '⚡' },
+    time: { price: 40, icon: '⏱' },
+    undo: { price: 55, icon: '↩' },
+    bomb: { price: 70, icon: '💣' },
+    rotate: { price: 40, icon: '🔄' }
+  },
+  BOOSTER_ORDER: ['shuffle', 'time', 'undo', 'bomb', 'rotate'],
+
+  /* Особые клетки в фигурах (18.12.2026):
+     взрывной блок — при сгорании линии взрывает квадрат 3×3 вокруг;
+     звезда — при сгорании идёт в коллекцию (альбом рамок в профиле) */
+  BARREL_CHANCE: 0.1,
+  STAR_CHANCE: 0.06,
+  BARREL_CELL_SCORE: 5,
+
+  /* Цель дня в мини-играх: награда (монеты) */
+  MINI_GOAL_REWARD: 10,
+
+  /* Финал «Приключений»: награда за все 100 этапов (один раз) */
+  FINALE_REWARD: 500,
+
+  /* «Упростить этап»: после скольких поражений подряд предлагать */
+  EASY_AFTER_FAILS: 3,
+
+  /* Правила дня для «Вызова дня» (одно на день по дате UTC) */
+  DAILY_RULES: ['barrels', 'stars', 'nobooster', 'hard', 'easy'],
+
+  /* Режим «Прилив»: каждые N ходов снизу поднимается ряд камней */
+  TIDE_START_EVERY: 7,
+  TIDE_MIN_EVERY: 4,
+  TIDE_SPEEDUP_SCORE: 2000,
+
+  /* Скрытая помощь: если поле заполнено больше чем на 55%,
+     доля сложных фигур временно снижается */
+  HELP_FILL: 0.55,
+  HELP_COMPLEX_DROP: 15,
+
+  /* Цены утверждены 17.12.2026: все скины ~за 10 дней при 60 мин/день
+     и ~за 15 дней при 30 мин/день (средний доход ~150–225 монет в день) */
+  SKINS: [
+    { id: 'classic', price: 0 },
+    /* Цены 18.12.2026: пересчитаны по замеру ботом (средний игрок
+       ~450 монет за 30 мин в 1-й день, ~5000 за 12 дней со всеми
+       наградами и сундуками, ~20% уходит на бустеры) — всё
+       покупается за 10–15 дней. Всего 4150 */
+    { id: 'neon', price: 250 },
+    { id: 'candy', price: 400 },
+    { id: 'crystal', price: 550 },
+    /* 18.12.2026 (тест №6): «Узоры» дешевле и раньше «Пузырей» */
+    { id: 'remix', price: 650 },
+    { id: 'retro', price: 800 },
+    { id: 'gold', price: 1600 }
+  ],
+
+  /* «Ремикс»: каждый цвет блока в своём стиле (по порядку COLORS:
+     красный, оранжевый, жёлтый, зелёный, бирюзовый, фиолетовый, розовый) */
+  REMIX_STYLES: ['retro', 'candy', 'gold', 'classic', 'crystal', 'neon', 'candy'],
+
+  /* Оранжевый темнее и краснее (#ff7b1c вместо #ffa726) — раньше его путали с жёлтым */
+  /* Палитра подобрана перебором по замеру ΔE2000 (18.12.2026): минимальная
+     разница цветов — 20,8 при обычном зрении, 11,3 при протанопии и 12,6
+     при дейтеранопии (было 19,5 / 3,9 / 3,4). Зелёный светлее красного,
+     розовый светлее и теплее фиолетового */
+  COLORS: ['#e53935', '#ff7b1c', '#ffd740', '#66d17a', '#26c6da', '#7e57c2', '#f06292'],
+
+  GEMS: {
+    blue: '#4fc3f7',
+    emerald: '#2ecc71',
+    ruby: '#e53950',
+    gold: '#ffc107'
+  },
+  GEM_ORDER: ['blue', 'emerald', 'ruby', 'gold'],
+
+  STONE_COLOR: '#8a8f98'
+});
+
+/* ---------------------------------------------------------
+   Фигуры. '#' — клетка, '.' — пусто.
+   simple — пул простых фигур для отката генератора.
+   --------------------------------------------------------- */
+const SHAPE_DEFS = [
+  { id: 'o1', cat: 'simple', rows: ['#'] },
+  { id: 'i2h', cat: 'simple', rows: ['##'] },
+  { id: 'i2v', cat: 'simple', rows: ['#', '#'] },
+  { id: 'i3h', cat: 'simple', rows: ['###'] },
+  { id: 'i3v', cat: 'simple', rows: ['#', '#', '#'] },
+  { id: 'o2', cat: 'simple', rows: ['##', '##'] },
+  { id: 'l3a', cat: 'simple', rows: ['#.', '##'] },
+  { id: 'l3b', cat: 'simple', rows: ['.#', '##'] },
+  { id: 'l3c', cat: 'simple', rows: ['##', '#.'] },
+  { id: 'l3d', cat: 'simple', rows: ['##', '.#'] },
+
+  { id: 'i4h', cat: 'normal', rows: ['####'] },
+  { id: 'i4v', cat: 'normal', rows: ['#', '#', '#', '#'] },
+  { id: 'l4a', cat: 'normal', rows: ['#.', '#.', '##'] },
+  { id: 'l4b', cat: 'normal', rows: ['.#', '.#', '##'] },
+  { id: 'l4c', cat: 'normal', rows: ['##', '#.', '#.'] },
+  { id: 'l4d', cat: 'normal', rows: ['##', '.#', '.#'] },
+  { id: 'l4e', cat: 'normal', rows: ['###', '#..'] },
+  { id: 'l4f', cat: 'normal', rows: ['###', '..#'] },
+  { id: 'l4g', cat: 'normal', rows: ['#..', '###'] },
+  { id: 'l4h', cat: 'normal', rows: ['..#', '###'] },
+  { id: 't4a', cat: 'normal', rows: ['###', '.#.'] },
+  { id: 't4b', cat: 'normal', rows: ['.#.', '###'] },
+  { id: 't4c', cat: 'normal', rows: ['#.', '##', '#.'] },
+  { id: 't4d', cat: 'normal', rows: ['.#', '##', '.#'] },
+  { id: 's4a', cat: 'normal', rows: ['.##', '##.'] },
+  { id: 's4b', cat: 'normal', rows: ['##.', '.##'] },
+  { id: 's4c', cat: 'normal', rows: ['#.', '##', '.#'] },
+  { id: 's4d', cat: 'normal', rows: ['.#', '##', '#.'] },
+  { id: 'r6h', cat: 'normal', rows: ['###', '###'] },
+  { id: 'r6v', cat: 'normal', rows: ['##', '##', '##'] },
+  { id: 'd2a', cat: 'normal', rows: ['#.', '.#'] },
+  { id: 'd2b', cat: 'normal', rows: ['.#', '#.'] },
+
+  { id: 'i5h', cat: 'complex', rows: ['#####'] },
+  { id: 'i5v', cat: 'complex', rows: ['#', '#', '#', '#', '#'] },
+  { id: 'o3', cat: 'complex', rows: ['###', '###', '###'] },
+  { id: 'l5a', cat: 'complex', rows: ['#..', '#..', '###'] },
+  { id: 'l5b', cat: 'complex', rows: ['..#', '..#', '###'] },
+  { id: 'l5c', cat: 'complex', rows: ['###', '#..', '#..'] },
+  { id: 'l5d', cat: 'complex', rows: ['###', '..#', '..#'] },
+  { id: 'x5', cat: 'complex', rows: ['.#.', '###', '.#.'] },
+  { id: 'd3a', cat: 'complex', rows: ['#..', '.#.', '..#'] },
+  { id: 'd3b', cat: 'complex', rows: ['..#', '.#.', '#..'] }
+];
+
+/* ---------------------------------------------------------
+   ShapeLibrary — разобранные фигуры и выбор по категориям
+   --------------------------------------------------------- */
+class ShapeLibrary {
+  constructor(defs) {
+    this.all = [];
+    this.byId = {};
+    this.byCat = { simple: [], normal: [], complex: [] };
+    for (let i = 0; i < defs.length; i++) {
+      const shape = ShapeLibrary.parse(defs[i]);
+      this.all.push(shape);
+      this.byId[shape.id] = shape;
+      this.byCat[shape.cat].push(shape);
+    }
+  }
+
+  static parse(def) {
+    const cells = [];
+    for (let r = 0; r < def.rows.length; r++) {
+      for (let c = 0; c < def.rows[r].length; c++) {
+        if (def.rows[r][c] === '#') {
+          cells.push([r, c]);
+        }
+      }
+    }
+    return {
+      id: def.id,
+      cat: def.cat,
+      cells: cells,
+      h: def.rows.length,
+      w: def.rows[0].length,
+      size: cells.length
+    };
+  }
+
+  get(id) {
+    return this.byId[id] || null;
+  }
+
+  /* Фигура, повёрнутая на 90° по часовой, и куда переходит каждая клетка.
+     null — если такой фигуры нет в наборе или поворот ничего не меняет */
+  rotated(id) {
+    const shape = this.byId[id];
+    if (!shape) {
+      return null;
+    }
+    const cells = shape.cells.map((p) => [p[1], shape.h - 1 - p[0]]);
+    const key = (list) => list.map((p) => p[0] + ':' + p[1]).sort().join(',');
+    const target = key(cells);
+    for (let i = 0; i < this.all.length; i++) {
+      const other = this.all[i];
+      if (other.id !== id && other.size === shape.size && other.h === shape.w && other.w === shape.h && key(other.cells) === target) {
+        const map = cells.map((p) => other.cells.findIndex((q) => q[0] === p[0] && q[1] === p[1]));
+        return { id: other.id, map: map };
+      }
+    }
+    return null;
+  }
+
+  /* complexPercent — доля сложных фигур, остальное:
+     45% простых и 55% обычных */
+  pick(rng, complexPercent) {
+    const roll = rng.next() * 100;
+    if (roll < complexPercent) {
+      return rng.pick(this.byCat.complex);
+    }
+    return rng.next() < 0.45 ? rng.pick(this.byCat.simple) : rng.pick(this.byCat.normal);
+  }
+}
+
+/* Цены, награды, фигуры и правила заморожены целиком (аудит 19.12.2026):
+   в консоли нельзя подменить цену стиля или помощника */
+deepFreeze(CONFIG);
+deepFreeze(SHAPE_DEFS);
+const SHAPES = new ShapeLibrary(SHAPE_DEFS);
+
+/* Обычный (не детерминированный) генератор с тем же
+   интерфейсом, что SeededRandom из storage.js */
+class MathRandom {
+  next() {
+    return Math.random();
+  }
+
+  int(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+}
+
+/* ---------------------------------------------------------
+   ColorUtil — осветление/затемнение цветов для скинов
+   --------------------------------------------------------- */
+class ColorUtil {
+  static toRgb(hex) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h[0] + h[0] + h[1] + h[1] + h[2] + h[2] : h, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  static clamp(v) {
+    return Math.max(0, Math.min(255, Math.round(v)));
+  }
+
+  /* amount от -1 (к чёрному) до 1 (к белому) */
+  static shade(hex, amount) {
+    const c = ColorUtil.toRgb(hex);
+    const target = amount < 0 ? 0 : 255;
+    const k = Math.abs(amount);
+    return 'rgb(' +
+      ColorUtil.clamp(c.r + (target - c.r) * k) + ',' +
+      ColorUtil.clamp(c.g + (target - c.g) * k) + ',' +
+      ColorUtil.clamp(c.b + (target - c.b) * k) + ')';
+  }
+
+  static mix(hexA, hexB, k) {
+    const a = ColorUtil.toRgb(hexA);
+    const b = ColorUtil.toRgb(hexB);
+    return 'rgb(' +
+      ColorUtil.clamp(a.r + (b.r - a.r) * k) + ',' +
+      ColorUtil.clamp(a.g + (b.g - a.g) * k) + ',' +
+      ColorUtil.clamp(a.b + (b.b - a.b) * k) + ')';
+  }
+
+  static alpha(hex, a) {
+    const c = ColorUtil.toRgb(hex);
+    return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a + ')';
+  }
+}
+
+/* ---------------------------------------------------------
+   Board — поле 8×8.
+   Клетка: null или объект
+     { k: 'b', c: индекс цвета }     — обычный блок
+     { k: 's' }                      — камень
+     { k: 'g', g: 'blue'|'emerald'|'ruby'|'gold' } — кристалл
+   Камень занят для проверки линии, но ставить на него нельзя.
+   --------------------------------------------------------- */
+class Board {
+  constructor(size) {
+    this.size = size || CONFIG.BOARD_SIZE;
+    this.cells = new Array(this.size * this.size).fill(null);
+  }
+
+  index(r, c) {
+    return r * this.size + c;
+  }
+
+  inside(r, c) {
+    return r >= 0 && c >= 0 && r < this.size && c < this.size;
+  }
+
+  get(r, c) {
+    return this.inside(r, c) ? this.cells[this.index(r, c)] : null;
+  }
+
+  set(r, c, cell) {
+    if (this.inside(r, c)) {
+      this.cells[this.index(r, c)] = cell;
+    }
+  }
+
+  isEmpty(r, c) {
+    return this.inside(r, c) && this.cells[this.index(r, c)] === null;
+  }
+
+  canPlace(shape, row, col) {
+    if (row < 0 || col < 0 || row + shape.h > this.size || col + shape.w > this.size) {
+      return false;
+    }
+    for (let i = 0; i < shape.cells.length; i++) {
+      if (this.cells[(row + shape.cells[i][0]) * this.size + col + shape.cells[i][1]] !== null) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /* special — особая клетка фигуры: { i: номер клетки, t: 'x' (взрывной) | 'st' (звезда) } */
+  place(shape, row, col, colorIndex, special) {
+    for (let i = 0; i < shape.cells.length; i++) {
+      const cell = { k: 'b', c: colorIndex };
+      if (special && special.i === i) {
+        cell[special.t] = 1;
+      }
+      this.set(row + shape.cells[i][0], col + shape.cells[i][1], cell);
+    }
+  }
+
+  /* Какие строки и столбцы сгорят, если поставить фигуру сюда.
+     Поле временно дополняется и сразу возвращается в исходный вид:
+     без копирования массива, дёшево для слабых телефонов */
+  /* Зона взрыва бочек, которые сгорят вместе с линиями (с цепочкой).
+     sp — особая клетка фигуры (бочка t:'x'). Только для подсказки:
+     поле не меняется. Возвращает список индексов клеток вне линий */
+  previewBlast(lines, shape, row, col, sp) {
+    if (!lines || lines.count === 0) {
+      return null;
+    }
+    const n = this.size;
+    const inLine = (r, c) => lines.rows.indexOf(r) !== -1 || lines.cols.indexOf(c) !== -1;
+    const placedBarrel = sp && sp.t === 'x' && shape.cells[sp.i] ? (row + shape.cells[sp.i][0]) * n + col + shape.cells[sp.i][1] : -1;
+    const isBarrel = (idx) => idx === placedBarrel || !!(this.cells[idx] && this.cells[idx].x);
+    const queue = [];
+    const seen = {};
+    for (let idx = 0; idx < n * n; idx++) {
+      if (isBarrel(idx) && inLine(Math.floor(idx / n), idx % n)) {
+        queue.push(idx);
+        seen[idx] = true;
+      }
+    }
+    if (!queue.length) {
+      return null;
+    }
+    const zone = {};
+    while (queue.length) {
+      const idx = queue.shift();
+      const r0 = Math.floor(idx / n);
+      const c0 = idx % n;
+      for (let r = r0 - 1; r <= r0 + 1; r++) {
+        for (let c = c0 - 1; c <= c0 + 1; c++) {
+          if (r < 0 || c < 0 || r >= n || c >= n) {
+            continue;
+          }
+          const k = r * n + c;
+          if (!inLine(r, c)) {
+            zone[k] = true;
+          }
+          if (!seen[k] && isBarrel(k)) {
+            seen[k] = true;
+            queue.push(k);
+          }
+        }
+      }
+    }
+    return Object.keys(zone).map(Number);
+  }
+
+  previewLines(shape, row, col) {
+    const temp = { k: 'b', c: 0 };
+    const placed = [];
+    for (let i = 0; i < shape.cells.length; i++) {
+      const idx = (row + shape.cells[i][0]) * this.size + col + shape.cells[i][1];
+      if (this.cells[idx] === null) {
+        this.cells[idx] = temp;
+        placed.push(idx);
+      }
+    }
+    const lines = this.findFullLines();
+    for (let i = 0; i < placed.length; i++) {
+      this.cells[placed[i]] = null;
+    }
+    return lines;
+  }
+
+  hasPlacement(shape) {
+    for (let r = 0; r <= this.size - shape.h; r++) {
+      for (let c = 0; c <= this.size - shape.w; c++) {
+        if (this.canPlace(shape, r, c)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  findFullLines() {
+    const rows = [];
+    const cols = [];
+    for (let r = 0; r < this.size; r++) {
+      let full = true;
+      for (let c = 0; c < this.size; c++) {
+        if (this.cells[r * this.size + c] === null) {
+          full = false;
+          break;
+        }
+      }
+      if (full) {
+        rows.push(r);
+      }
+    }
+    for (let c = 0; c < this.size; c++) {
+      let full = true;
+      for (let r = 0; r < this.size; r++) {
+        if (this.cells[r * this.size + c] === null) {
+          full = false;
+          break;
+        }
+      }
+      if (full) {
+        cols.push(c);
+      }
+    }
+    return { rows: rows, cols: cols, count: rows.length + cols.length };
+  }
+
+  static emptyRemoval() {
+    return { removed: [], crystals: { blue: 0, emerald: 0, ruby: 0, gold: 0 }, crystalTotal: 0, stones: 0, blocks: 0, ice: 0, stars: 0, blasts: [], blastCells: 0 };
+  }
+
+  /* Убирает клетки по списку индексов и считает, что было убрано */
+  removeIndices(indices) {
+    const result = Board.emptyRemoval();
+    for (let i = 0; i < indices.length; i++) {
+      const idx = indices[i];
+      const cell = this.cells[idx];
+      if (!cell) {
+        continue;
+      }
+      result.removed.push({ r: Math.floor(idx / this.size), c: idx % this.size, cell: cell });
+      if (cell.st) {
+        result.stars += 1;
+      }
+      if (cell.i) {
+        result.ice += 1;
+      }
+      if (cell.k === 'g') {
+        result.crystals[cell.g] += 1;
+        result.crystalTotal += 1;
+      } else if (cell.k === 's') {
+        result.stones += 1;
+      } else {
+        result.blocks += 1;
+      }
+      this.cells[idx] = null;
+    }
+    return result;
+  }
+
+  /* Сгорание линий. Лёд: клетка во льду не убирается — лёд
+     раскалывается (второе сгорание уберёт её). Взрывной блок:
+     после сгорания взрывает квадрат 3×3 (цепочкой, если рядом
+     другой взрывной), лёд в зоне взрыва тоже разбивается */
+  clearLines(lines) {
+    const marked = {};
+    let indices = [];
+    for (let i = 0; i < lines.rows.length; i++) {
+      for (let c = 0; c < this.size; c++) {
+        const idx = this.index(lines.rows[i], c);
+        if (!marked[idx]) {
+          marked[idx] = true;
+          indices.push(idx);
+        }
+      }
+    }
+    for (let i = 0; i < lines.cols.length; i++) {
+      for (let r = 0; r < this.size; r++) {
+        const idx = this.index(r, lines.cols[i]);
+        if (!marked[idx]) {
+          marked[idx] = true;
+          indices.push(idx);
+        }
+      }
+    }
+    let iceBroken = 0;
+    indices = indices.filter((idx) => {
+      const cell = this.cells[idx];
+      if (cell && cell.i) {
+        delete cell.i;
+        iceBroken += 1;
+        return false;
+      }
+      return true;
+    });
+    const result = this.removeIndices(indices);
+    result.ice = iceBroken;
+    /* Цепочка взрывов */
+    const queue = result.removed.filter((it) => it.cell.x).map((it) => ({ r: it.r, c: it.c }));
+    while (queue.length) {
+      const center = queue.shift();
+      result.blasts.push(center);
+      const extra = [];
+      for (let r = center.r - 1; r <= center.r + 1; r++) {
+        for (let c = center.c - 1; c <= center.c + 1; c++) {
+          const cell = this.get(r, c);
+          if (!cell) {
+            continue;
+          }
+          if (cell.i) {
+            delete cell.i;
+            result.ice += 1;
+            continue;
+          }
+          extra.push(this.index(r, c));
+        }
+      }
+      const boom = this.removeIndices(extra);
+      for (let i = 0; i < boom.removed.length; i++) {
+        result.removed.push(boom.removed[i]);
+        if (boom.removed[i].cell.x) {
+          queue.push({ r: boom.removed[i].r, c: boom.removed[i].c });
+        }
+      }
+      const gems = Object.keys(boom.crystals);
+      for (let g = 0; g < gems.length; g++) {
+        result.crystals[gems[g]] += boom.crystals[gems[g]];
+      }
+      result.crystalTotal += boom.crystalTotal;
+      result.stones += boom.stones;
+      result.blocks += boom.blocks;
+      result.stars += boom.stars;
+      result.blastCells += boom.removed.length;
+    }
+    return result;
+  }
+
+  /* «Прилив»: всё поле сдвигается на ряд вверх, снизу — ряд камней
+     с 1–2 дырками. false — если верхний ряд был занят (конец игры) */
+  riseTide(rng) {
+    for (let c = 0; c < this.size; c++) {
+      if (this.cells[c] !== null) {
+        return false;
+      }
+    }
+    for (let r = 0; r < this.size - 1; r++) {
+      for (let c = 0; c < this.size; c++) {
+        this.cells[r * this.size + c] = this.cells[(r + 1) * this.size + c];
+      }
+    }
+    const holes = rng.next() < 0.5 ? 1 : 2;
+    const gaps = rng.shuffle(Array.from({ length: this.size }, (v, i) => i)).slice(0, holes);
+    for (let c = 0; c < this.size; c++) {
+      this.cells[(this.size - 1) * this.size + c] = gaps.indexOf(c) === -1 ? { k: 's' } : null;
+    }
+    return true;
+  }
+
+  /* Доля занятых клеток (для скрытой помощи) */
+  fillRatio() {
+    let n = 0;
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.cells[i] !== null) {
+        n++;
+      }
+    }
+    return n / this.cells.length;
+  }
+
+  /* Прямоугольник клеток (для «Ещё шанса»): убирается всё, что в нём есть */
+  clearArea(row, col, height, width) {
+    const indices = [];
+    for (let r = row; r < row + height; r++) {
+      for (let c = col; c < col + width; c++) {
+        if (this.inside(r, c) && this.cells[this.index(r, c)] !== null) {
+          indices.push(this.index(r, c));
+        }
+      }
+    }
+    return this.removeIndices(indices);
+  }
+
+  isClear() {
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.cells[i] !== null) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /* Квадрат 3×3 с центром в (row, col). null — если блоков нет */
+  bomb(row, col) {
+    const indices = [];
+    for (let r = row - 1; r <= row + 1; r++) {
+      for (let c = col - 1; c <= col + 1; c++) {
+        if (this.inside(r, c) && this.cells[this.index(r, c)] !== null) {
+          indices.push(this.index(r, c));
+        }
+      }
+    }
+    if (indices.length === 0) {
+      return null;
+    }
+    return this.removeIndices(indices);
+  }
+
+  emptyIndices() {
+    const list = [];
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.cells[i] === null) {
+        list.push(i);
+      }
+    }
+    return list;
+  }
+
+  countCrystals() {
+    const result = { blue: 0, emerald: 0, ruby: 0, gold: 0 };
+    for (let i = 0; i < this.cells.length; i++) {
+      const cell = this.cells[i];
+      if (cell && cell.k === 'g') {
+        result[cell.g] += 1;
+      }
+    }
+    return result;
+  }
+
+  /* Занятость клеток для генератора: 1 — занято, 0 — свободно */
+  toOccupancy() {
+    const occ = new Uint8Array(this.cells.length);
+    for (let i = 0; i < this.cells.length; i++) {
+      occ[i] = this.cells[i] === null ? 0 : 1;
+    }
+    return occ;
+  }
+
+  serialize() {
+    return this.cells.map((cell) => (cell ? Object.assign({}, cell) : null));
+  }
+
+  static deserialize(data, size) {
+    const board = new Board(size);
+    if (Array.isArray(data) && data.length === board.cells.length) {
+      for (let i = 0; i < data.length; i++) {
+        const cell = data[i];
+        if (cell && (cell.k === 'b' || cell.k === 's' || cell.k === 'g')) {
+          board.cells[i] = Object.assign({}, cell);
+        }
+      }
+    }
+    return board;
+  }
+}
+
+/* ---------------------------------------------------------
+   PieceGenerator — умный генератор троек.
+   Строгий критерий: тройка целиком выкладывается на текущее
+   поле хотя бы в одном из 6 порядков (с учётом сгорания линий
+   после каждой постановки).
+   20 попыток из текущего пула, затем откат на пул простых фигур.
+   Бюджет перебора ограничивает худший случай на слабых телефонах:
+   при исчерпании тройка считается непроходной (строгость
+   сохраняется — мы можем отбросить годную, но не пропустим плохую).
+   --------------------------------------------------------- */
+class PieceGenerator {
+  constructor(library) {
+    this.library = library;
+    this.size = CONFIG.BOARD_SIZE;
+    this.budget = 0;
+  }
+
+  static permutations(n) {
+    if (n === 1) {
+      return [[0]];
+    }
+    if (n === 2) {
+      return [[0, 1], [1, 0]];
+    }
+    return [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  }
+
+  canPlaceOcc(occ, shape, row, col) {
+    const size = this.size;
+    for (let i = 0; i < shape.cells.length; i++) {
+      if (occ[(row + shape.cells[i][0]) * size + col + shape.cells[i][1]]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  placeAndClear(occ, shape, row, col) {
+    const size = this.size;
+    const next = occ.slice();
+    for (let i = 0; i < shape.cells.length; i++) {
+      next[(row + shape.cells[i][0]) * size + col + shape.cells[i][1]] = 1;
+    }
+    const fullRows = [];
+    const fullCols = [];
+    for (let r = 0; r < size; r++) {
+      let full = true;
+      for (let c = 0; c < size; c++) {
+        if (!next[r * size + c]) {
+          full = false;
+          break;
+        }
+      }
+      if (full) {
+        fullRows.push(r);
+      }
+    }
+    for (let c = 0; c < size; c++) {
+      let full = true;
+      for (let r = 0; r < size; r++) {
+        if (!next[r * size + c]) {
+          full = false;
+          break;
+        }
+      }
+      if (full) {
+        fullCols.push(c);
+      }
+    }
+    for (let i = 0; i < fullRows.length; i++) {
+      for (let c = 0; c < size; c++) {
+        next[fullRows[i] * size + c] = 0;
+      }
+    }
+    for (let i = 0; i < fullCols.length; i++) {
+      for (let r = 0; r < size; r++) {
+        next[r * size + fullCols[i]] = 0;
+      }
+    }
+    return next;
+  }
+
+  dfs(occ, shapes, order, depth) {
+    if (depth === order.length) {
+      return true;
+    }
+    const shape = shapes[order[depth]];
+    for (let r = 0; r <= this.size - shape.h; r++) {
+      for (let c = 0; c <= this.size - shape.w; c++) {
+        if (!this.canPlaceOcc(occ, shape, r, c)) {
+          continue;
+        }
+        this.budget--;
+        if (this.budget <= 0) {
+          return false;
+        }
+        if (depth === order.length - 1) {
+          return true;
+        }
+        if (this.dfs(this.placeAndClear(occ, shape, r, c), shapes, order, depth + 1)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /* true — фигуры можно выложить целиком хотя бы в одном порядке */
+  fitsAll(occ, shapes) {
+    for (let i = 0; i < shapes.length; i++) {
+      let any = false;
+      for (let r = 0; r <= this.size - shapes[i].h && !any; r++) {
+        for (let c = 0; c <= this.size - shapes[i].w; c++) {
+          if (this.canPlaceOcc(occ, shapes[i], r, c)) {
+            any = true;
+            break;
+          }
+        }
+      }
+      if (!any) {
+        return false;
+      }
+    }
+    this.budget = CONFIG.GENERATOR_BUDGET;
+    const orders = PieceGenerator.permutations(shapes.length);
+    const seen = {};
+    for (let i = 0; i < orders.length; i++) {
+      const key = orders[i].map((k) => shapes[k].id).join('|');
+      if (seen[key]) {
+        continue;
+      }
+      seen[key] = true;
+      if (this.dfs(occ, shapes, orders[i], 0)) {
+        return true;
+      }
+      if (this.budget <= 0) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  makePieces(shapes, rng) {
+    return shapes.map((shape) => ({
+      shapeId: shape.id,
+      color: rng.int(0, CONFIG.COLORS.length - 1),
+      used: false
+    }));
+  }
+
+  generate(board, complexPercent, rng, loose) {
+    const occ = board.toOccupancy();
+    /* loose — шанс выдать тройку, где гарантированно влезает хотя бы
+       одна фигура (а не все три): только для сильных игроков */
+    if (loose && rng.next() < loose) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const shapes = [];
+        for (let i = 0; i < CONFIG.TRAY_SIZE; i++) {
+          shapes.push(this.library.pick(rng, complexPercent));
+        }
+        if (shapes.some((s) => this.fitsAll(occ, [s]))) {
+          return this.makePieces(shapes, rng);
+        }
+      }
+    }
+    for (let attempt = 0; attempt < CONFIG.GENERATOR_ATTEMPTS; attempt++) {
+      const shapes = [];
+      for (let i = 0; i < CONFIG.TRAY_SIZE; i++) {
+        shapes.push(this.library.pick(rng, complexPercent));
+      }
+      if (this.fitsAll(occ, shapes)) {
+        return this.makePieces(shapes, rng);
+      }
+    }
+    return this.fallback(occ, rng);
+  }
+
+  /* Откат: перебор троек из простых фигур в случайном порядке,
+     первая, прошедшая ту же строгую проверку */
+  fallback(occ, rng) {
+    const simple = this.library.byCat.simple;
+    const triples = [];
+    for (let a = 0; a < simple.length; a++) {
+      for (let b = a; b < simple.length; b++) {
+        for (let c = b; c < simple.length; c++) {
+          triples.push([simple[a], simple[b], simple[c]]);
+        }
+      }
+    }
+    triples.sort((x, y) => (x[0].size + x[1].size + x[2].size) - (y[0].size + y[1].size + y[2].size));
+    const groups = {};
+    const sizes = [];
+    for (let i = 0; i < triples.length; i++) {
+      const total = triples[i][0].size + triples[i][1].size + triples[i][2].size;
+      if (!groups[total]) {
+        groups[total] = [];
+        sizes.push(total);
+      }
+      groups[total].push(triples[i]);
+    }
+    sizes.sort((x, y) => y - x);
+    for (let s = 0; s < sizes.length; s++) {
+      const group = rng.shuffle(groups[sizes[s]]);
+      for (let i = 0; i < group.length; i++) {
+        if (this.fitsAll(occ, group[i])) {
+          return this.makePieces(rng.shuffle(group[i]), rng);
+        }
+      }
+    }
+    const single = this.library.get('o1');
+    return this.makePieces([single, single, single], rng);
+  }
+}
+
+/* ---------------------------------------------------------
+   SpriteCache — все скины рисуются один раз в offscreen
+   <canvas> при старте, смене размера, скина или темы.
+   В игровом цикле используется только drawImage().
+   Ключи: 'b0'..'b6' — блоки цветов, 'g:blue' — кристаллы,
+   's' — камень.
+   --------------------------------------------------------- */
+class SpriteCache {
+  constructor() {
+    this.sprites = {};
+    this.skin = '';
+    this.pixelSize = 0;
+    this.theme = '';
+  }
+
+  static createCanvas(w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w));
+    canvas.height = Math.max(1, Math.round(h));
+    return canvas;
+  }
+
+  static roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /* Пересобирает кэш, только если что-то изменилось */
+  build(skin, pixelSize, theme) {
+    const px = Math.max(8, Math.round(pixelSize));
+    if (this.skin === skin && this.pixelSize === px && this.theme === theme && this.symbols === !!SpriteCache.symbols) {
+      return false;
+    }
+    this.symbols = !!SpriteCache.symbols;
+    this.skin = skin;
+    this.pixelSize = px;
+    this.theme = theme;
+    this.sprites = {};
+    for (let i = 0; i < CONFIG.COLORS.length; i++) {
+      this.sprites['b' + i] = SpriteCache.renderBlock(skin, CONFIG.COLORS[i], px, theme);
+    }
+    for (let i = 0; i < CONFIG.GEM_ORDER.length; i++) {
+      const gem = CONFIG.GEM_ORDER[i];
+      this.sprites['g:' + gem] = SpriteCache.renderCrystal(skin, gem, px, theme);
+    }
+    this.sprites.s = SpriteCache.renderStone(px);
+    this.sprites.x = SpriteCache.renderBarrel(px, skin, theme);
+    this.sprites.st = SpriteCache.renderStar(px, skin, theme);
+    this.sprites.ice = SpriteCache.renderIce(px);
+    return true;
+  }
+
+  /* Взрывной блок: красный глянцевый блок с бомбочкой и искрой */
+  /* Основа — блок выбранного стиля (бочка и звезда не выглядят «чужими») */
+  static renderBarrel(px, skin, theme) {
+    const canvas = SpriteCache.renderBlock(skin || 'classic', '#e53935', px, theme);
+    const ctx = canvas.getContext('2d');
+    const cx = px * 0.5;
+    const cy = px * 0.56;
+    const r = px * 0.2;
+    /* жёлтый «предупреждающий» круг под бомбой — её не спутать
+       с обычным красным блоком ни в одном стиле (особенно в «Пузырях») */
+    ctx.fillStyle = '#ffd740';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, px * 0.03);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+    ctx.fillStyle = '#1a0f2e';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.35, cy - r * 0.35, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + r * 0.6, cy - r * 0.7);
+    ctx.quadraticCurveTo(cx + r * 1.1, cy - r * 1.5, cx + r * 1.4, cy - r * 1.35);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx + r * 1.45, cy - r * 1.4, px * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+    return canvas;
+  }
+
+  /* Звезда для коллекции: золотой блок с белой звездой */
+  static renderStar(px, skin, theme) {
+    const canvas = SpriteCache.renderBlock(skin || 'classic', '#ffb300', px, theme);
+    const ctx = canvas.getContext('2d');
+    const cx = px * 0.5;
+    const cy = px * 0.5;
+    const R = px * 0.33;
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const rr = k % 2 === 0 ? R : R * 0.45;
+      const a = -Math.PI / 2 + k * Math.PI / 5;
+      if (k === 0) {
+        ctx.moveTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+      } else {
+        ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+      }
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    /* крупная белая звезда с тёмной обводкой — не спутать с жёлтым блоком */
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+    return canvas;
+  }
+
+  /* Лёд поверх клетки: полупрозрачная голубая корка с трещинками */
+  static renderIce(px) {
+    const canvas = SpriteCache.createCanvas(px, px);
+    const ctx = canvas.getContext('2d');
+    const pad = px * 0.04;
+    /* Лёд: цвет блока виден насквозь, а лёд выдаёт яркая морозная рамка */
+    SpriteCache.roundRect(ctx, pad, pad, px - pad * 2, px - pad * 2, px * 0.2);
+    ctx.fillStyle = 'rgba(210, 245, 255, 0.42)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2.5, px * 0.1);
+    ctx.strokeStyle = 'rgba(150, 230, 255, 0.95)';
+    ctx.stroke();
+    SpriteCache.roundRect(ctx, pad + px * 0.06, pad + px * 0.06, px - pad * 2 - px * 0.12, px - pad * 2 - px * 0.12, px * 0.14);
+    ctx.lineWidth = Math.max(1, px * 0.03);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.stroke();
+    /* Снежинка (у камня — трещина, их больше не перепутать):
+       тёмная подводка + белая линия — видна даже на жёлтом блоке */
+    const flake = (width, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = k * Math.PI / 3 + Math.PI / 2;
+        const dx = Math.cos(a) * px * 0.24;
+        const dy = Math.sin(a) * px * 0.24;
+        ctx.moveTo(px * 0.5 - dx, px * 0.52 - dy);
+        ctx.lineTo(px * 0.5 + dx, px * 0.52 + dy);
+        /* веточки на концах */
+        for (let e = -1; e <= 1; e += 2) {
+          const ex = px * 0.5 + dx * e * 0.62;
+          const ey = px * 0.52 + dy * e * 0.62;
+          const b1 = a + e * 0 + Math.PI / 4;
+          const b2 = a - Math.PI / 4;
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(ex + Math.cos(b1) * px * 0.07 * e, ey + Math.sin(b1) * px * 0.07 * e);
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(ex + Math.cos(b2) * px * 0.07 * e, ey + Math.sin(b2) * px * 0.07 * e);
+        }
+      }
+      ctx.stroke();
+    };
+    flake(Math.max(2.5, px * 0.085), 'rgba(20, 60, 110, 0.75)');
+    flake(Math.max(1.2, px * 0.04), '#ffffff');
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    SpriteCache.roundRect(ctx, px * 0.58, px * 0.14, px * 0.22, px * 0.08, px * 0.04);
+    ctx.fill();
+    return canvas;
+  }
+
+  /* Одна клетка отдельной картинкой (для карточек меню) */
+  static renderCell(cell, skin, px, theme) {
+    if (cell.x) {
+      return SpriteCache.renderBarrel(px, skin, theme);
+    }
+    if (cell.st) {
+      return SpriteCache.renderStar(px, skin, theme);
+    }
+    if (cell.k === 's') {
+      return SpriteCache.renderStone(px);
+    }
+    if (cell.k === 'g') {
+      /* В «Леденце» кристалл без полосок — чтобы цель было видно */
+      return SpriteCache.renderCrystal(skin === 'candy' ? 'classic' : skin, cell.g, px, theme);
+    }
+    const color = CONFIG.COLORS[cell.c % CONFIG.COLORS.length];
+    return SpriteCache.renderBlock(skin, color, px, theme);
+  }
+
+  static keyFor(cell) {
+    if (!cell) {
+      return '';
+    }
+    if (cell.x) {
+      return 'x';
+    }
+    if (cell.st) {
+      return 'st';
+    }
+    if (cell.k === 's') {
+      return 's';
+    }
+    if (cell.k === 'g') {
+      return 'g:' + cell.g;
+    }
+    return 'b' + cell.c;
+  }
+
+  get(key) {
+    return this.sprites[key] || null;
+  }
+
+  /* theme нужен скинам, которые зависят от фона поля
+     (неон светится только на тёмной подложке) */
+  static renderBlock(skin, color, px, theme) {
+    /* «Узоры» (бывший «Ремикс»): один глянцевый стиль, у каждого цвета
+       свой белый узор — цвета различимы даже при дальтонизме */
+    if (skin === 'remix') {
+      const canvas = SpriteCache.createCanvas(px, px);
+      const ctx = canvas.getContext('2d');
+      SpriteCache.drawClassic(ctx, color, px);
+      SpriteCache.drawPattern(ctx, CONFIG.COLORS.indexOf(color), px);
+      return canvas;
+    }
+    const canvas = SpriteCache.createCanvas(px, px);
+    const ctx = canvas.getContext('2d');
+    switch (skin) {
+      case 'neon': SpriteCache.drawGlow(ctx, color, px, theme); break;
+      case 'candy': SpriteCache.drawGummy(ctx, color, px); break;
+      case 'crystal': SpriteCache.drawCrystalSkin(ctx, color, px); break;
+      case 'retro': SpriteCache.drawBubble(ctx, color, px); break;
+      case 'gold': SpriteCache.drawRoyal(ctx, color, px); break;
+      default: SpriteCache.drawClassic(ctx, color, px); break;
+    }
+    /* Настройка «Значки на блоках»: узор на каждом цвете во всех стилях */
+    if (SpriteCache.symbols) {
+      SpriteCache.drawPattern(ctx, CONFIG.COLORS.indexOf(color), px);
+    }
+    /* Светлая тема: тонкая тёмная обводка, чтобы блок не сливался с полем */
+    if (theme === 'light' && skin !== 'neon') {
+      const pad = px * 0.05;
+      SpriteCache.roundRect(ctx, pad, pad, px - pad * 2, px - pad * 2, px * 0.16);
+      ctx.lineWidth = Math.max(1.5, px * 0.05);
+      ctx.strokeStyle = 'rgba(26, 15, 46, 0.8)';
+      ctx.stroke();
+    }
+    return canvas;
+  }
+
+  /* Стиль блока для «Ремикса» по его цвету; основа кристаллов
+     и любые другие цвета — классика */
+  static drawPattern(ctx, index, px) {
+    const c = px / 2;
+    const u = px * 0.1;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = Math.max(1.5, px * 0.07);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    switch (index) {
+      case 0: /* круг */
+        ctx.arc(c, c + u * 0.3, u * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      case 1: /* треугольник */
+        ctx.moveTo(c, c - u * 1.5);
+        ctx.lineTo(c + u * 1.7, c + u * 1.4);
+        ctx.lineTo(c - u * 1.7, c + u * 1.4);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      case 2: /* сердечко (звезда — это особая клетка, не путаем) */
+        ctx.moveTo(c, c + u * 1.7);
+        ctx.bezierCurveTo(c - u * 2.4, c + u * 0.2, c - u * 1.2, c - u * 1.9, c, c - u * 0.6);
+        ctx.bezierCurveTo(c + u * 1.2, c - u * 1.9, c + u * 2.4, c + u * 0.2, c, c + u * 1.7);
+        ctx.fill();
+        break;
+      case 3: /* квадрат */
+        ctx.rect(c - u * 1.3, c - u * 1.1, u * 2.6, u * 2.6);
+        ctx.fill();
+        break;
+      case 4: /* полоски */
+        for (let k = -1; k <= 1; k++) {
+          ctx.moveTo(c - u * 1.6, c + u * 0.2 + k * u * 1.2);
+          ctx.lineTo(c + u * 1.6, c + u * 0.2 + k * u * 1.2);
+        }
+        ctx.stroke();
+        break;
+      case 5: /* ромб */
+        ctx.moveTo(c, c - u * 1.7);
+        ctx.lineTo(c + u * 1.5, c + u * 0.2);
+        ctx.lineTo(c, c + u * 2.1);
+        ctx.lineTo(c - u * 1.5, c + u * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      default: /* крестик */
+        ctx.moveTo(c - u * 1.3, c - u * 1.1);
+        ctx.lineTo(c + u * 1.3, c + u * 1.5);
+        ctx.moveTo(c + u * 1.3, c - u * 1.1);
+        ctx.lineTo(c - u * 1.3, c + u * 1.5);
+        ctx.stroke();
+        break;
+    }
+    ctx.restore();
+  }
+
+  static remixStyle(color) {
+    const index = CONFIG.COLORS.indexOf(color);
+    return index === -1 ? 'classic' : CONFIG.REMIX_STYLES[index % CONFIG.REMIX_STYLES.length];
+  }
+
+  /* Классика в стиле иконки и логотипа: мягкий глянцевый блок
+     с тёмной обводкой, «объёмом вниз» и бликом. Рисуется один раз
+     в спрайт-кэш, в игровом цикле — только drawImage. */
+  static drawClassic(ctx, color, px) {
+    const pad = px * 0.04;
+    const s = px - pad * 2;
+    const r = px * 0.2;
+    const edge = Math.max(1, px * 0.035);
+    const lip = s * 0.12;
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = '#1a0f2e';
+    ctx.fill();
+    SpriteCache.roundRect(ctx, pad + edge, pad + edge, s - edge * 2, s - edge * 2, r - edge);
+    ctx.fillStyle = ColorUtil.shade(color, -0.38);
+    ctx.fill();
+    const top = pad + edge;
+    const faceH = s - edge * 2 - lip;
+    const face = ctx.createLinearGradient(0, top, 0, top + faceH);
+    face.addColorStop(0, ColorUtil.shade(color, 0.32));
+    face.addColorStop(0.55, color);
+    face.addColorStop(1, ColorUtil.shade(color, -0.12));
+    SpriteCache.roundRect(ctx, pad + edge, top, s - edge * 2, faceH, r - edge);
+    ctx.fillStyle = face;
+    ctx.fill();
+    const glossGrad = ctx.createLinearGradient(0, top + s * 0.06, 0, top + s * 0.4);
+    glossGrad.addColorStop(0, 'rgba(255,255,255,0.62)');
+    glossGrad.addColorStop(1, 'rgba(255,255,255,0.04)');
+    SpriteCache.roundRect(ctx, pad + s * 0.14, top + s * 0.06, s * 0.72, s * 0.32, s * 0.14);
+    ctx.fillStyle = glossGrad;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(pad + s * 0.27, top + s * 0.17, s * 0.06, s * 0.04, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fill();
+  }
+
+  /* «Свечение» (вместо «Неона», 18.12.2026): сплошной светящийся
+     блок — яркая середина, мягкий ореол, светлая кромка. Видно и в
+     светлой теме (у старого неона был только контур) */
+  static drawGlow(ctx, color, px, theme) {
+    const pad = px * 0.06;
+    const s = px - pad * 2;
+    const r = px * 0.2;
+    const c = px / 2;
+    if (theme === 'light') {
+      /* в светлой теме свечению нужна тёмная подложка, иначе ореол не виден */
+      SpriteCache.roundRect(ctx, px * 0.02, px * 0.02, px * 0.96, px * 0.96, px * 0.22);
+      ctx.fillStyle = '#241640';
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = px * (theme === 'light' ? 0.24 : 0.18);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = ColorUtil.shade(color, theme === 'light' ? -0.25 : -0.35);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.clip();
+    const g = ctx.createRadialGradient(c, c, s * 0.05, c, c, s * 0.62);
+    g.addColorStop(0, ColorUtil.shade(color, 0.42));
+    g.addColorStop(0.5, color);
+    g.addColorStop(1, ColorUtil.shade(color, -0.3));
+    ctx.fillStyle = g;
+    ctx.fillRect(pad, pad, s, s);
+    ctx.restore();
+    SpriteCache.roundRect(ctx, pad + px * 0.03, pad + px * 0.03, s - px * 0.06, s - px * 0.06, r * 0.85);
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.strokeStyle = ColorUtil.shade(color, 0.6);
+    ctx.stroke();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.lineWidth = Math.max(1, px * 0.035);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+  }
+
+  /* «Мармелад» (вместо «Леденца», 18.12.2026): полупрозрачная желейка —
+     цвет на всю клетку, глубина внутри, крупный блик и сахарные крупинки */
+  static drawGummy(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const r = px * 0.28;
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.clip();
+    const g = ctx.createLinearGradient(0, pad, 0, pad + s);
+    g.addColorStop(0, ColorUtil.shade(color, 0.35));
+    g.addColorStop(0.55, color);
+    g.addColorStop(1, ColorUtil.shade(color, -0.35));
+    ctx.fillStyle = g;
+    ctx.fillRect(pad, pad, s, s);
+    /* внутренняя «толща» желе */
+    SpriteCache.roundRect(ctx, pad + s * 0.14, pad + s * 0.2, s * 0.72, s * 0.66, r * 0.7);
+    ctx.fillStyle = 'rgba(26, 15, 46, 0.14)';
+    ctx.fill();
+    /* сахарные крупинки — фиксированные места */
+    const dots = [[0.25, 0.7], [0.5, 0.78], [0.74, 0.66], [0.62, 0.5], [0.34, 0.52]];
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    for (let i = 0; i < dots.length; i++) {
+      ctx.fillRect(pad + s * dots[i][0], pad + s * dots[i][1], px * 0.04, px * 0.04);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    SpriteCache.roundRect(ctx, pad + s * 0.14, pad + s * 0.08, s * 0.46, s * 0.16, s * 0.08);
+    ctx.fill();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+  }
+
+  /* «Королевский» (вместо «Галактики», 18.12.2026): золотая
+     огранённая рамка и яркий самоцвет своего цвета с гранями,
+     площадкой и искрой — самый «дорогой» вид, цвет остаётся чистым */
+  static drawRoyal(ctx, color, px) {
+    const pad = px * 0.04;
+    const s = px - pad * 2;
+    const r = px * 0.16;
+    const gold = ctx.createLinearGradient(pad, pad, pad + s, pad + s);
+    /* тёмное «старое золото»: жёлтый и оранжевый самоцветы
+       не сливаются с рамкой (тест №7) */
+    gold.addColorStop(0, '#f1d58e');
+    gold.addColorStop(0.3, '#b98a2e');
+    gold.addColorStop(0.7, '#7a5214');
+    gold.addColorStop(1, '#4a2f08');
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = gold;
+    ctx.fill();
+    const f = s * 0.13;
+    const x0 = pad + f;
+    const y0 = pad + f;
+    const w = s - f * 2;
+    const t = w * 0.22;
+    const quad = (pts, fill) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    const x1 = x0 + w;
+    const y1 = y0 + w;
+    quad([x0, y0, x1, y0, x1 - t, y0 + t, x0 + t, y0 + t], ColorUtil.shade(color, 0.3));
+    quad([x0, y0, x0 + t, y0 + t, x0 + t, y1 - t, x0, y1], ColorUtil.shade(color, 0.2));
+    quad([x1, y0, x1, y1, x1 - t, y1 - t, x1 - t, y0 + t], ColorUtil.shade(color, -0.25));
+    quad([x0, y1, x0 + t, y1 - t, x1 - t, y1 - t, x1, y1], ColorUtil.shade(color, -0.42));
+    const table = ctx.createLinearGradient(0, y0 + t, 0, y1 - t);
+    table.addColorStop(0, color);
+    table.addColorStop(1, color);
+    ctx.fillStyle = table;
+    ctx.fillRect(x0 + t, y0 + t, w - t * 2, w - t * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.fillRect(x0 + t + w * 0.06, y0 + t + w * 0.06, w * 0.2, w * 0.08);
+    /* искра в углу */
+    const sx = x0 + w * 0.78;
+    const sy = y0 + w * 0.2;
+    const sr = px * 0.09;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr);
+    ctx.lineTo(sx + sr * 0.25, sy - sr * 0.25);
+    ctx.lineTo(sx + sr, sy);
+    ctx.lineTo(sx + sr * 0.25, sy + sr * 0.25);
+    ctx.lineTo(sx, sy + sr);
+    ctx.lineTo(sx - sr * 0.25, sy + sr * 0.25);
+    ctx.lineTo(sx - sr, sy);
+    ctx.lineTo(sx - sr * 0.25, sy - sr * 0.25);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(26, 15, 46, 0.35)';
+    ctx.lineWidth = Math.max(1, px * 0.02);
+    ctx.strokeRect(x0, y0, w, w);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.lineWidth = Math.max(1.5, px * 0.045);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+  }
+
+  static drawNeon(ctx, color, px, theme) {
+    const pad = px * 0.12;
+    const s = px - pad * 2;
+    const r = px * 0.14;
+    if (theme === 'light') {
+      SpriteCache.roundRect(ctx, px * 0.04, px * 0.04, px * 0.92, px * 0.92, px * 0.18);
+      ctx.fillStyle = '#1c2029';
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = px * 0.18;
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    /* Заливка 40% — блок виден и на тёмном поле, не только контур */
+    ctx.fillStyle = ColorUtil.alpha(color, 0.4);
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, px * 0.08);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.restore();
+    SpriteCache.roundRect(ctx, pad + s * 0.28, pad + s * 0.28, s * 0.44, s * 0.44, r * 0.5);
+    ctx.fillStyle = ColorUtil.alpha(color, 0.55);
+    ctx.fill();
+  }
+
+  /* «Леденец» (вместо «Дерева», 18.12.2026): блок цвета конфеты
+     с белыми косыми полосками, глянцем и тёмной обводкой —
+     в духе нашего маскота Бобби-конфетки */
+  static drawCandy(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const r = px * 0.24;
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = px * 0.11;
+    for (let k = -2; k <= 3; k++) {
+      const off = k * px * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(pad + off, pad + s + px * 0.05);
+      ctx.lineTo(pad + off + s + px * 0.05, pad);
+      ctx.stroke();
+    }
+    const shade = ctx.createLinearGradient(0, pad, 0, pad + s);
+    shade.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
+    shade.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+    shade.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(pad, pad, s, s);
+    ctx.restore();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    SpriteCache.roundRect(ctx, pad + s * 0.18, pad + s * 0.1, s * 0.3, s * 0.1, s * 0.05);
+    ctx.fill();
+  }
+
+  static drawWood(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const r = px * 0.1;
+    const base = ColorUtil.mix(color, '#8d5a2b', 0.55);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = base;
+    ctx.fill();
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(60,30,10,0.28)';
+    ctx.lineWidth = Math.max(1, px * 0.03);
+    for (let i = 1; i < 6; i++) {
+      const y = pad + (s / 6) * i;
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.bezierCurveTo(pad + s * 0.3, y - px * 0.05, pad + s * 0.6, y + px * 0.05, pad + s, y);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(pad + s * 0.68, pad + s * 0.42, s * 0.1, s * 0.06, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = Math.max(1, px * 0.05);
+    ctx.strokeStyle = 'rgba(40,20,5,0.45)';
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.stroke();
+  }
+
+  /* «Кристалл» v3 (тест №9): огранка «бриллиант» — ромб-площадка
+     в центре и четыре треугольные грани разной яркости, без рамки.
+     Не путается с «Королевским» (там квадратный самоцвет в золоте) */
+  static drawCrystalSkin(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const c = px / 2;
+    const x0 = pad;
+    const y0 = pad;
+    const x1 = pad + s;
+    const y1 = pad + s;
+    const k = s * 0.16;
+    SpriteCache.roundRect(ctx, pad, pad, s, s, px * 0.08);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, px * 0.08);
+    ctx.clip();
+    const tri = (pts, fill) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    /* ромб-площадка */
+    const top = [c, y0 + k];
+    const right = [x1 - k, c];
+    const bottom = [c, y1 - k];
+    const left = [x0 + k, c];
+    /* угловые грани */
+    tri([x0, y0, top[0], top[1], left[0], left[1]], ColorUtil.shade(color, 0.42));
+    tri([x1, y0, right[0], right[1], top[0], top[1]], ColorUtil.shade(color, 0.18));
+    tri([x0, y1, left[0], left[1], bottom[0], bottom[1]], ColorUtil.shade(color, -0.12));
+    tri([x1, y1, bottom[0], bottom[1], right[0], right[1]], ColorUtil.shade(color, -0.28));
+    /* боковые грани между углами */
+    tri([x0, y0, x1, y0, top[0], top[1]], ColorUtil.shade(color, 0.3));
+    tri([x1, y0, x1, y1, right[0], right[1]], ColorUtil.shade(color, -0.05));
+    tri([x0, y1, x1, y1, bottom[0], bottom[1]], ColorUtil.shade(color, -0.2));
+    tri([x0, y0, x0, y1, left[0], left[1]], ColorUtil.shade(color, 0.12));
+    const g = ctx.createLinearGradient(left[0], top[1], right[0], bottom[1]);
+    g.addColorStop(0, ColorUtil.shade(color, 0.35));
+    g.addColorStop(1, color);
+    tri([top[0], top[1], right[0], right[1], bottom[0], bottom[1], left[0], left[1]], g);
+    /* рёбра огранки */
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = Math.max(1, px * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(top[0], top[1]); ctx.lineTo(right[0], right[1]); ctx.lineTo(bottom[0], bottom[1]); ctx.lineTo(left[0], left[1]); ctx.closePath();
+    ctx.moveTo(x0, y0); ctx.lineTo(left[0], left[1]); ctx.moveTo(x0, y0); ctx.lineTo(top[0], top[1]);
+    ctx.moveTo(x1, y0); ctx.lineTo(top[0], top[1]); ctx.moveTo(x1, y0); ctx.lineTo(right[0], right[1]);
+    ctx.moveTo(x1, y1); ctx.lineTo(right[0], right[1]); ctx.moveTo(x1, y1); ctx.lineTo(bottom[0], bottom[1]);
+    ctx.moveTo(x0, y1); ctx.lineTo(bottom[0], bottom[1]); ctx.moveTo(x0, y1); ctx.lineTo(left[0], left[1]);
+    ctx.stroke();
+    /* блик на площадке */
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.beginPath();
+    ctx.moveTo(c - s * 0.12, c - s * 0.04);
+    ctx.lineTo(c - s * 0.02, c - s * 0.16);
+    ctx.lineTo(c + s * 0.02, c - s * 0.12);
+    ctx.lineTo(c - s * 0.08, c);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, px * 0.08);
+    ctx.lineWidth = Math.max(1.5, px * 0.045);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+  }
+
+  /* «Пузыри» (вместо «Ретро», 18.12.2026): глянцевый шар цвета блока
+     на тёмной подложке, с большим бликом и отражением снизу */
+  static drawBubble(ctx, color, px) {
+    const c = px / 2;
+    const R = px * 0.44;
+    ctx.fillStyle = 'rgba(26, 15, 46, 0.55)';
+    SpriteCache.roundRect(ctx, px * 0.04, px * 0.04, px * 0.92, px * 0.92, px * 0.2);
+    ctx.fill();
+    const g = ctx.createRadialGradient(c - R * 0.35, c - R * 0.4, R * 0.1, c, c, R);
+    g.addColorStop(0, ColorUtil.shade(color, 0.55));
+    g.addColorStop(0.45, color);
+    g.addColorStop(1, ColorUtil.shade(color, -0.4));
+    ctx.beginPath();
+    ctx.arc(c, c, R, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, px * 0.045);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(c - R * 0.32, c - R * 0.4, R * 0.3, R * 0.17, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(c + R * 0.42, c + R * 0.38, R * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* «Галактика» (вместо «Золота», 18.12.2026): насыщенный цвет,
+     светящийся центр, тёмный край и звёзды — «дорогой» вид,
+     цвет занимает всю клетку, поэтому цвета не путаются */
+  static drawGalaxy(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const r = px * 0.18;
+    const c = px / 2;
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.clip();
+    const g = ctx.createRadialGradient(c - s * 0.15, c - s * 0.15, s * 0.05, c, c, s * 0.75);
+    g.addColorStop(0, ColorUtil.shade(color, 0.6));
+    g.addColorStop(0.35, color);
+    g.addColorStop(1, ColorUtil.shade(color, -0.55));
+    ctx.fillStyle = g;
+    ctx.fillRect(pad, pad, s, s);
+    /* Звёзды: одни и те же места (без случайности — спрайт одинаковый) */
+    const stars = [[0.22, 0.3, 0.035], [0.7, 0.22, 0.025], [0.78, 0.66, 0.04], [0.35, 0.76, 0.025], [0.55, 0.48, 0.02]];
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < stars.length; i++) {
+      ctx.beginPath();
+      ctx.arc(pad + s * stars[i][0], pad + s * stars[i][1], px * stars[i][2], 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.lineWidth = Math.max(1.5, px * 0.05);
+    ctx.strokeStyle = '#1a0f2e';
+    ctx.stroke();
+    SpriteCache.roundRect(ctx, pad + px * 0.05, pad + px * 0.05, s - px * 0.1, s - px * 0.1, r * 0.8);
+    ctx.lineWidth = Math.max(1, px * 0.025);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.stroke();
+  }
+
+  static drawRetro(ctx, color, px) {
+    const unit = Math.max(1, Math.round(px / 10));
+    const s = px;
+    ctx.fillStyle = ColorUtil.shade(color, -0.45);
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = color;
+    ctx.fillRect(unit, unit, s - unit * 2, s - unit * 2);
+    ctx.fillStyle = ColorUtil.shade(color, 0.45);
+    ctx.fillRect(unit, unit, s - unit * 2, unit);
+    ctx.fillRect(unit, unit, unit, s - unit * 2);
+    ctx.fillStyle = ColorUtil.shade(color, -0.25);
+    ctx.fillRect(unit, s - unit * 2, s - unit * 2, unit);
+    ctx.fillRect(s - unit * 2, unit, unit, s - unit * 2);
+    ctx.fillStyle = ColorUtil.shade(color, 0.2);
+    ctx.fillRect(unit * 3, unit * 3, s - unit * 6, s - unit * 6);
+  }
+
+  static drawGold(ctx, color, px) {
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const r = px * 0.14;
+    const grad = ctx.createLinearGradient(pad, pad, pad, pad + s);
+    grad.addColorStop(0, '#fffbe0');
+    grad.addColorStop(0.4, '#ffd84a');
+    grad.addColorStop(1, '#c98a00');
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    /* Цвет — главный (82%), золото — только кант: цвета различимы */
+    const inner = s * 0.82;
+    const off = (s - inner) / 2;
+    const innerGrad = ctx.createLinearGradient(pad + off, pad + off, pad + off + inner, pad + off + inner);
+    innerGrad.addColorStop(0, ColorUtil.shade(color, 0.3));
+    innerGrad.addColorStop(1, ColorUtil.shade(color, -0.3));
+    SpriteCache.roundRect(ctx, pad + off, pad + off, inner, inner, r * 0.6);
+    ctx.fillStyle = innerGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = Math.max(1, px * 0.03);
+    SpriteCache.roundRect(ctx, pad + px * 0.02, pad + px * 0.02, s - px * 0.04, s - px * 0.04, r);
+    ctx.stroke();
+    /* Металлический блик и искорка — «дорогой» вид */
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    SpriteCache.roundRect(ctx, pad + off + inner * 0.12, pad + off + inner * 0.1, inner * 0.5, inner * 0.14, inner * 0.07);
+    ctx.fill();
+    ctx.fillStyle = '#fffbe0';
+    ctx.beginPath();
+    const sx = pad + s * 0.8;
+    const sy = pad + s * 0.2;
+    const sr = px * 0.07;
+    ctx.moveTo(sx, sy - sr);
+    ctx.lineTo(sx + sr * 0.3, sy - sr * 0.3);
+    ctx.lineTo(sx + sr, sy);
+    ctx.lineTo(sx + sr * 0.3, sy + sr * 0.3);
+    ctx.lineTo(sx, sy + sr);
+    ctx.lineTo(sx - sr * 0.3, sy + sr * 0.3);
+    ctx.lineTo(sx - sr, sy);
+    ctx.lineTo(sx - sr * 0.3, sy - sr * 0.3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* Кристалл: блок скина нейтрального цвета + ромб цвета камня */
+  static renderCrystal(skin, gem, px, theme) {
+    const base = theme === 'light' ? '#b3b9c4' : '#4a5060';
+    const canvas = SpriteCache.renderBlock(skin, base, px, theme);
+    const ctx = canvas.getContext('2d');
+    const color = CONFIG.GEMS[gem];
+    const cx = px / 2;
+    const cy = px / 2;
+    const rx = px * 0.27;
+    const ry = px * 0.33;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx - rx, cy);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, px * 0.04);
+    ctx.strokeStyle = ColorUtil.shade(color, -0.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fill();
+    return canvas;
+  }
+
+  static renderStone(px) {
+    const canvas = SpriteCache.createCanvas(px, px);
+    const ctx = canvas.getContext('2d');
+    const pad = px * 0.05;
+    const s = px - pad * 2;
+    const grad = ctx.createLinearGradient(pad, pad, pad + s, pad + s);
+    grad.addColorStop(0, '#a3a8b0');
+    grad.addColorStop(1, '#5d626b');
+    SpriteCache.roundRect(ctx, pad, pad, s, s, px * 0.12);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30,32,36,0.55)';
+    ctx.lineWidth = Math.max(1, px * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(pad + s * 0.2, pad + s * 0.3);
+    ctx.lineTo(pad + s * 0.45, pad + s * 0.45);
+    ctx.lineTo(pad + s * 0.4, pad + s * 0.7);
+    ctx.moveTo(pad + s * 0.45, pad + s * 0.45);
+    ctx.lineTo(pad + s * 0.75, pad + s * 0.35);
+    ctx.moveTo(pad + s * 0.6, pad + s * 0.8);
+    ctx.lineTo(pad + s * 0.8, pad + s * 0.65);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    SpriteCache.roundRect(ctx, pad + s * 0.1, pad + s * 0.08, s * 0.8, s * 0.16, px * 0.06);
+    ctx.fill();
+    return canvas;
+  }
+
+  /* Превью скина для магазина (2×2 блока) */
+  static drawPreview(canvas, skin, theme) {
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
+    const size = 96;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    const cell = size / 2;
+    const colors = [0, 2, 4, 5];
+    for (let i = 0; i < 4; i++) {
+      const sprite = SpriteCache.renderBlock(skin, CONFIG.COLORS[colors[i]], Math.round(cell * dpr), theme);
+      ctx.drawImage(sprite, (i % 2) * cell, Math.floor(i / 2) * cell, cell, cell);
+    }
+  }
+}
+
+/* =========================================================
+   Put Block — game.js — ЧАСТЬ 2/3
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   LevelFactory — этапы «Приключений» и «Ежедневный вызов».
+   Раскладка камней и кристаллов детерминирована по номеру
+   этапа (или по дате UTC для вызова дня).
+   Цель:
+     { type: 'score', target }
+     { type: 'crystals', targets: { blue: 4, ... } }
+     { type: 'ice', target, progress }       — разбить весь лёд
+     { type: 'paint', cells: [...], painted: [...] } — закрасить
+       отмеченные клетки сгоревшими линиями (этапы 16, 26, 36…)
+   --------------------------------------------------------- */
+class LevelFactory {
+  static stageTable() {
+    return {
+      1: { goal: { type: 'score', target: 300 }, complex: 10 },
+      2: { goal: { type: 'crystals', targets: { blue: 4 } }, crystals: { blue: 6 }, complex: 15 },
+      3: { goal: { type: 'score', target: 600 }, corners: true, complex: 20 },
+      4: { goal: { type: 'crystals', targets: { emerald: 6 } }, crystals: { emerald: 9 }, complex: 20 },
+      5: { goal: { type: 'score', target: 900 }, stones: 6, complex: 25 },
+      6: { goal: { type: 'crystals', targets: { blue: 4, ruby: 4 } }, crystals: { blue: 6, ruby: 6 }, stones: 2, complex: 25 },
+      7: { goal: { type: 'score', target: 1200 }, stones: 8, complex: 30 },
+      8: { goal: { type: 'crystals', targets: { gold: 10 } }, crystals: { gold: 6 }, spawn: ['gold', 'gold', 'gold', 'gold'], complex: 30 },
+      9: { goal: { type: 'score', target: 1500 }, stones: 10, complex: 35 },
+      10: { goal: { type: 'crystals', targets: { ruby: 6, gold: 6 } }, crystals: { ruby: 4, gold: 4 }, spawn: ['ruby', 'gold', 'ruby', 'gold'], stones: 4, complex: 40 }
+    };
+  }
+
+  /* Описание этапа N (1..100) */
+  static stageSpec(n) {
+    const table = LevelFactory.stageTable();
+    if (table[n]) {
+      return table[n];
+    }
+    /* Баланс 17.12.2026: рост сложности смягчён — по прежней формуле
+       этапы с 20-го были почти непроходимы (проверено ботом) */
+    const complex = Math.min(45, 35 + 0.5 * (n - 10));
+    /* Новые цели (18.12.2026): лёд на этапах 13, 17, 23, 27…,
+       «Закрась поле» на этапах 16, 26, 36… */
+    if (n % 10 === 3 || n % 10 === 7) {
+      const ice = Math.min(14, 6 + Math.floor((n - 11) / 8));
+      return {
+        goal: { type: 'ice', target: ice },
+        ice: ice,
+        stones: Math.min(6, 2 + Math.floor((n - 11) / 20)),
+        complex: Math.max(25, complex - 5)
+      };
+    }
+    if (n % 10 === 6) {
+      return {
+        goal: { type: 'paint', count: Math.min(18, 10 + Math.floor((n - 16) / 10)) },
+        stones: Math.min(6, 2 + Math.floor((n - 16) / 20)),
+        complex: Math.max(25, complex - 5)
+      };
+    }
+    if (n % 2 === 1) {
+      return {
+        goal: { type: 'score', target: Math.min(8000, 1500 + 60 * (n - 9)) },
+        stones: Math.min(12, 6 + Math.floor((n - 11) / 10)),
+        complex: complex
+      };
+    }
+    const perColor = Math.min(10, 6 + Math.floor((n - 10) / 6));
+    const rng = new SeededRandom('stage-colors-' + n);
+    const colors = rng.shuffle(CONFIG.GEM_ORDER).slice(0, 2);
+    const onField = Math.min(perColor, 6);
+    const extra = perColor - onField + 2;
+    const targets = {};
+    const crystals = {};
+    const spawn = [];
+    targets[colors[0]] = perColor;
+    targets[colors[1]] = perColor;
+    crystals[colors[0]] = onField;
+    crystals[colors[1]] = onField;
+    for (let i = 0; i < extra; i++) {
+      spawn.push(colors[0]);
+      spawn.push(colors[1]);
+    }
+    return {
+      goal: { type: 'crystals', targets: targets },
+      crystals: crystals,
+      spawn: spawn,
+      stones: Math.min(8, 2 + Math.floor((n - 12) / 10)),
+      complex: complex
+    };
+  }
+
+  static cloneGoal(goal) {
+    if (goal.type === 'score') {
+      return { type: 'score', target: goal.target };
+    }
+    if (goal.type === 'ice') {
+      return { type: 'ice', target: goal.target, progress: 0 };
+    }
+    if (goal.type === 'paint') {
+      return { type: 'paint', cells: (goal.cells || []).slice(), painted: [] };
+    }
+    const targets = Object.assign({}, goal.targets);
+    const progress = {};
+    const keys = Object.keys(targets);
+    for (let i = 0; i < keys.length; i++) {
+      progress[keys[i]] = 0;
+    }
+    return { type: 'crystals', targets: targets, progress: progress };
+  }
+
+  /* Раскладывает камни и кристаллы, не создавая полных линий */
+  static layout(rng, stones, crystals, corners, ice) {
+    const size = CONFIG.BOARD_SIZE;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const board = new Board(size);
+      if (corners) {
+        board.set(0, 0, { k: 's' });
+        board.set(0, size - 1, { k: 's' });
+        board.set(size - 1, 0, { k: 's' });
+        board.set(size - 1, size - 1, { k: 's' });
+      }
+      const free = rng.shuffle(board.emptyIndices());
+      let pointer = 0;
+      for (let i = 0; i < stones && pointer < free.length; i++) {
+        board.cells[free[pointer++]] = { k: 's' };
+      }
+      const gems = Object.keys(crystals || {});
+      for (let g = 0; g < gems.length; g++) {
+        for (let i = 0; i < crystals[gems[g]] && pointer < free.length; i++) {
+          board.cells[free[pointer++]] = { k: 'g', g: gems[g] };
+        }
+      }
+      for (let i = 0; i < (ice || 0) && pointer < free.length; i++) {
+        board.cells[free[pointer++]] = { k: 'b', c: rng.int(0, CONFIG.COLORS.length - 1), i: 1 };
+      }
+      if (board.findFullLines().count === 0) {
+        return board;
+      }
+    }
+    return new Board(size);
+  }
+
+  static buildStage(n) {
+    const spec = LevelFactory.stageSpec(n);
+    const rng = new SeededRandom('stage-' + n);
+    const board = LevelFactory.layout(rng, spec.stones || 0, spec.crystals, !!spec.corners, spec.ice || 0);
+    const goal = LevelFactory.cloneGoal(spec.goal);
+    if (goal.type === 'paint') {
+      goal.cells = rng.shuffle(board.emptyIndices()).slice(0, spec.goal.count).sort((a, b) => a - b);
+    }
+    return {
+      board: board,
+      goal: goal,
+      spawn: (spec.spawn || []).slice(),
+      complex: spec.complex
+    };
+  }
+
+  /* Вызов дня: 8 блоков по сиду даты UTC; цель — 800 очков
+     или 6 кристаллов случайного цвета (тогда 8 блоков — кристаллы) */
+  static buildDaily(utcKey) {
+    const rng = new SeededRandom('daily-' + utcKey);
+    const crystalGoal = rng.next() < 0.5;
+    const gem = rng.pick(CONFIG.GEM_ORDER);
+    let board = null;
+    for (let attempt = 0; attempt < 30 && !board; attempt++) {
+      const candidate = new Board(CONFIG.BOARD_SIZE);
+      const free = rng.shuffle(candidate.emptyIndices()).slice(0, CONFIG.DAILY_PRESET_BLOCKS);
+      for (let i = 0; i < free.length; i++) {
+        candidate.cells[free[i]] = crystalGoal
+          ? { k: 'g', g: gem }
+          : { k: 'b', c: rng.int(0, CONFIG.COLORS.length - 1) };
+      }
+      if (candidate.findFullLines().count === 0) {
+        board = candidate;
+      }
+    }
+    const targets = {};
+    targets[gem] = CONFIG.DAILY_TARGET_CRYSTALS;
+    const goal = crystalGoal
+      ? { type: 'crystals', targets: targets }
+      : { type: 'score', target: CONFIG.DAILY_TARGET_SCORE };
+    return {
+      board: board || new Board(CONFIG.BOARD_SIZE),
+      goal: LevelFactory.cloneGoal(goal),
+      spawn: [],
+      complex: CONFIG.DAILY_COMPLEX,
+      rng: new SeededRandom('daily-pieces-' + utcKey)
+    };
+  }
+
+  /* Правило дня — одно на всех в этот день (по дате UTC):
+     barrels — много взрывных блоков, stars — звёздный день (×3),
+     nobooster — без бустеров (+50% награды за вызов),
+     hard — сложные фигуры, easy — спокойный день */
+  static dailyRule(utcKey) {
+    const rng = new SeededRandom('daily-rule-' + utcKey);
+    return rng.pick(CONFIG.DAILY_RULES);
+  }
+}
+
+/* ---------------------------------------------------------
+   GameSession — правила одной партии: постановка, линии,
+   очки, комбо, монеты, бустеры, отмена хода, таймер «Блица»,
+   цели этапа и вызова дня, конец партии, автосохранение.
+   Связь с интерфейсом — через hooks:
+     changed(), cleared(removal, lines, x, y), floatText(text, r, c),
+     bombed(removal, r, c), bombFailed(), ended(result)
+   --------------------------------------------------------- */
+class GameSession {
+  constructor(deps) {
+    this.profile = deps.profile;
+    this.bus = deps.bus;
+    this.audio = deps.audio;
+    this.haptics = deps.haptics;
+    this.ads = deps.ads;
+    this.generator = deps.generator;
+    this.hooks = deps.hooks;
+
+    this.active = false;
+    this.over = true;
+    this.paused = false;
+    this.mode = '';
+    this.stage = 0;
+    this.board = new Board(CONFIG.BOARD_SIZE);
+    this.tray = [];
+    /* Карман: одна отложенная фигура (null — пусто) и замок
+       «уже пользовался в этом наборе» */
+    this.pocket = null;
+    this.pocketLock = false;
+    this.pocketUses = 0;
+    this.nextTray = null;
+    this.score = 0;
+    this.combo = 0;
+    this.moves = 0;
+    this.timeLeft = 0;
+    this.lastTick = 0;
+    this.goal = null;
+    this.spawn = [];
+    this.complex = CONFIG.CLASSIC_COMPLEX_START;
+    this.rng = new MathRandom();
+    this.dailyKey = '';
+    this.history = null;
+    this.bombArmed = false;
+    this.rotateArmed = false;
+    this.coinsEarned = 0;
+    this.starsEarned = 0;
+    this.tideLeft = 0;
+    this.easy = false;
+    /* Анализ игры внутри партии: ходов подряд без линии, линий всего */
+    this.dryMoves = 0;
+    this.linesTotal = 0;
+    this.chanceReason = '';
+    /* Подстройка под игрока (PlayerSkill.tuning), задаёт App перед стартом */
+    this.tuning = { tier: 'normal', complex: 0, complexMax: CONFIG.CLASSIC_COMPLEX_MAX, helpFill: CONFIG.HELP_FILL, blitzPerLine: CONFIG.BLITZ_SECONDS_PER_LINE, tideEvery: CONFIG.TIDE_START_EVERY, tideMin: CONFIG.TIDE_MIN_EVERY };
+    this.dailyRule = '';
+  }
+
+  /* ---------- Старт и восстановление ---------- */
+  start(mode, options) {
+    const opts = options || {};
+    this.mode = mode;
+    this.stage = 0;
+    this.score = 0;
+    this.combo = 0;
+    this.moves = 0;
+    this.coinsEarned = 0;
+    this.goal = null;
+    this.spawn = [];
+    this.history = null;
+    this.bombArmed = false;
+    this.chanceUsed = false;
+    this.awaitingChance = false;
+    this.dailyKey = '';
+    this.rng = new MathRandom();
+    this.timeLeft = mode === 'blitz' ? CONFIG.BLITZ_START_SECONDS : 0;
+    this.lastTick = Math.ceil(this.timeLeft);
+    this.rotateArmed = false;
+    this.starsEarned = 0;
+    this.dailyRule = '';
+    this.tideLeft = mode === 'tide' ? this.tuning.tideEvery : 0;
+    this.easy = mode === 'adventure' && !!opts.easy;
+    this.dryMoves = 0;
+    this.linesTotal = 0;
+    this.chanceReason = '';
+
+    if (mode === 'adventure') {
+      this.stage = Math.max(1, Math.min(CONFIG.STAGE_COUNT, opts.stage || 1));
+      const level = LevelFactory.buildStage(this.stage);
+      this.board = level.board;
+      this.goal = level.goal;
+      this.spawn = level.spawn;
+      this.complex = level.complex;
+      if (this.easy) {
+        this.makeEasy();
+      }
+    } else if (mode === 'daily') {
+      this.dailyKey = DateUtil.utcKey();
+      const level = LevelFactory.buildDaily(this.dailyKey);
+      this.board = level.board;
+      this.goal = level.goal;
+      this.complex = level.complex;
+      this.rng = level.rng;
+      this.dailyRule = LevelFactory.dailyRule(this.dailyKey);
+    } else {
+      this.board = new Board(CONFIG.BOARD_SIZE);
+      this.complex = mode === 'blitz' ? CONFIG.BLITZ_COMPLEX : CONFIG.CLASSIC_COMPLEX_START;
+    }
+
+    this.tray = this.newTray();
+    this.pocket = null;
+    this.pocketLock = false;
+    this.pocketUses = 0;
+    this.nextTray = null;
+    this.active = true;
+    this.over = false;
+    this.paused = false;
+    this.ads.setGameplayActive(true);
+    this.save();
+    this.hooks.changed();
+  }
+
+  restore(saved) {
+    this.mode = saved.mode;
+    this.stage = saved.stage || 0;
+    this.board = Board.deserialize(saved.board, CONFIG.BOARD_SIZE);
+    this.tray = Array.isArray(saved.tray) ? saved.tray.filter((p) => !!SHAPES.get(p.shapeId)).map((p) => GameSession.copyPiece(p)) : [];
+    this.score = GameSession.plausibleScore(saved.score || 0, saved.moves);
+    this.combo = saved.combo || 0;
+    this.moves = saved.moves || 0;
+    this.coinsEarned = saved.coinsEarned || 0;
+    this.timeLeft = typeof saved.timeLeft === 'number' ? saved.timeLeft : 0;
+    this.lastTick = Math.ceil(this.timeLeft);
+    this.goal = saved.goal || null;
+    this.spawn = Array.isArray(saved.spawn) ? saved.spawn.slice() : [];
+    this.complex = typeof saved.complex === 'number' ? saved.complex : CONFIG.CLASSIC_COMPLEX_START;
+    this.dailyKey = saved.dailyKey || '';
+    this.dailyRule = this.mode === 'daily' && this.dailyKey ? LevelFactory.dailyRule(this.dailyKey) : '';
+    this.starsEarned = saved.starsEarned || 0;
+    this.easy = this.mode === 'adventure' && !!saved.easy;
+    this.dryMoves = saved.dryMoves || 0;
+    this.linesTotal = saved.linesTotal || 0;
+    this.chanceReason = '';
+    /* 0 — прилив упёрся в верх и ждал «Ещё шанс»: не сбрасываем (тест ошибок) */
+    this.tideLeft = this.mode === 'tide' ? (saved.tideLeft === 0 ? 0 : Math.max(1, saved.tideLeft || this.tideEvery())) : 0;
+    this.rotateArmed = false;
+    this.rng = new MathRandom();
+    if (this.mode === 'daily') {
+      this.rng = new SeededRandom('daily-pieces-' + this.dailyKey);
+      if (typeof saved.rngState === 'number') {
+        this.rng.state = saved.rngState >>> 0;
+      }
+    }
+    this.history = null;
+    this.bombArmed = false;
+    this.chanceUsed = !!saved.chanceUsed;
+    this.awaitingChance = false;
+
+    this.pocket = saved.pocket && SHAPES.get(saved.pocket.shapeId) ? GameSession.copyPiece(saved.pocket) : null;
+    if (this.pocket) {
+      this.pocket.used = false;
+    }
+    this.pocketLock = !!saved.pocketLock;
+    this.pocketUses = Math.max(0, Math.min(CONFIG.POCKET_PER_GAME, Math.floor(Number(saved.pocketUses) || 0)));
+    /* Набор, обещанный после отмены, переживает перезапуск —
+       иначе «отмена + перезагрузка» перебирала наборы (тест логики №2) */
+    const nt = Array.isArray(saved.nextTray) ? saved.nextTray : null;
+    this.nextTray = nt && nt.length === CONFIG.TRAY_SIZE && nt.every((p) => p && SHAPES.get(p.shapeId))
+      ? nt.map((p) => { const c = GameSession.copyPiece(p); c.used = false; return c; })
+      : null;
+    if (this.tray.length !== CONFIG.TRAY_SIZE || this.tray.every((p) => p.used)) {
+      this.tray = this.newTray();
+      this.pocketLock = false;
+    }
+    this.active = true;
+    this.over = false;
+    this.paused = true;
+    this.ads.setGameplayActive(true);
+    this.hooks.changed();
+    if (this.mode === 'tide' && this.tideLeft <= 0) {
+      /* Перезагрузка во время «Ещё шанс?» в Приливе — окно снова, без бесплатного продолжения */
+      if (!this.board.riseTide(this.rng)) {
+        if (!this.offerChanceFor('tide')) {
+          this.end(false, 'tide');
+        }
+        return;
+      }
+      this.tideLeft = this.tideEvery();
+    }
+    this.checkGameOver();
+  }
+
+  serialize() {
+    return {
+      stage: this.stage,
+      board: this.board.serialize(),
+      tray: this.tray.map((p) => GameSession.copyPiece(p)),
+      pocket: this.pocket ? GameSession.copyPiece(this.pocket) : null,
+      pocketLock: this.pocketLock,
+      pocketUses: this.pocketUses,
+      nextTray: this.nextTray ? this.nextTray.map((p) => GameSession.copyPiece(p)) : null,
+      score: this.score,
+      combo: this.combo,
+      moves: this.moves,
+      coinsEarned: this.coinsEarned,
+      starsEarned: this.starsEarned,
+      tideLeft: this.tideLeft,
+      easy: this.easy,
+      dryMoves: this.dryMoves,
+      linesTotal: this.linesTotal,
+      timeLeft: this.timeLeft,
+      goal: this.goal ? JSON.parse(JSON.stringify(this.goal)) : null,
+      spawn: this.spawn.slice(),
+      complex: this.complex,
+      dailyKey: this.dailyKey,
+      chanceUsed: this.chanceUsed,
+      utcDate: this.dailyKey || undefined,
+      rngState: this.rng instanceof SeededRandom ? this.rng.state : undefined
+    };
+  }
+
+  save() {
+    if (this.active && !this.over) {
+      this.profile.saveSession(this.mode, this.serialize());
+    }
+  }
+
+  currentComplex() {
+    let base = this.complex;
+    const t = this.tuning;
+    if (this.mode === 'classic' || this.mode === 'tide') {
+      base = Math.min(t.complexMax, CONFIG.CLASSIC_COMPLEX_START + Math.floor(this.score / 1000) * (t.tier === 'pro' ? 5 : 3));
+    }
+    /* Подстройка под навык игрока (кроме общего для всех вызова дня) */
+    if (this.mode !== 'daily') {
+      base += t.complex;
+    }
+    /* Игрок застрял: 4+ хода подряд без линии — ещё проще (кроме сильных) */
+    if (this.dryMoves >= 4 && t.tier !== 'pro') {
+      base -= 10;
+    }
+    if (this.dailyRule === 'hard') {
+      base += 20;
+    } else if (this.dailyRule === 'easy') {
+      base -= 15;
+    }
+    /* Скрытая помощь: на забитом поле чуть чаще простые фигуры */
+    if (this.board && this.board.fillRatio() > (this.mode === 'daily' ? CONFIG.HELP_FILL : t.helpFill)) {
+      base -= CONFIG.HELP_COMPLEX_DROP;
+    }
+    return Math.max(0, Math.min(100, base));
+  }
+
+  /* «Упростить этап»: проще фигуры и цель на ~30% меньше
+     (лёд частично растаял, отметок «Закрась поле» меньше) */
+  makeEasy() {
+    this.complex = Math.max(0, this.complex - 15);
+    const g = this.goal;
+    if (!g) {
+      return;
+    }
+    if (g.type === 'score') {
+      g.target = Math.max(100, Math.round(g.target * 0.7 / 50) * 50);
+    } else if (g.type === 'crystals') {
+      const keys = Object.keys(g.targets);
+      for (let i = 0; i < keys.length; i++) {
+        g.targets[keys[i]] = Math.max(1, Math.ceil(g.targets[keys[i]] * 0.7));
+      }
+    } else if (g.type === 'ice') {
+      const iced = [];
+      for (let i = 0; i < this.board.cells.length; i++) {
+        if (this.board.cells[i] && this.board.cells[i].i) {
+          iced.push(i);
+        }
+      }
+      const melt = Math.floor(iced.length * 0.3);
+      for (let i = 0; i < melt; i++) {
+        delete this.board.cells[iced[i]].i;
+      }
+      g.target = iced.length - melt;
+    } else if (g.type === 'paint') {
+      g.cells = g.cells.slice(0, Math.ceil(g.cells.length * 0.7));
+    }
+  }
+
+  /* Копия фигуры лотка (с особой клеткой, если есть) */
+  static copyPiece(p) {
+    const copy = { shapeId: p.shapeId, color: p.color, used: !!p.used };
+    if (p.sp && (p.sp.t === 'x' || p.sp.t === 'st') && typeof p.sp.i === 'number') {
+      copy.sp = { i: p.sp.i, t: p.sp.t };
+    }
+    return copy;
+  }
+
+  /* Новая тройка фигур + особые клетки (взрывной блок, звезда) */
+  newTray() {
+    /* Сильному игроку после 3000 очков на заполненном поле иногда
+       (15%) даём тройку без гарантии, что влезут все три фигуры —
+       иначе он не проигрывает никогда. Новичкам и вызову дня — нет */
+    let loose = 0;
+    if (this.tuning.tier === 'pro' && this.mode !== 'daily' && this.mode !== 'adventure' && this.score >= 3000 && this.board.fillRatio() > 0.45) {
+      loose = 0.15;
+    }
+    const tray = this.generator.generate(this.board, this.currentComplex(), this.rng, loose);
+    let barrel = CONFIG.BARREL_CHANCE;
+    let star = CONFIG.STAR_CHANCE;
+    if (this.dailyRule === 'barrels') {
+      barrel = 0.35;
+    } else if (this.dailyRule === 'stars') {
+      star = 0.2;
+    }
+    for (let i = 0; i < tray.length; i++) {
+      const shape = SHAPES.get(tray[i].shapeId);
+      if (!shape || shape.size < 2) {
+        continue;
+      }
+      const roll = this.rng.next();
+      if (roll < barrel) {
+        tray[i].sp = { i: this.rng.int(0, shape.size - 1), t: 'x' };
+      } else if (roll < barrel + star) {
+        tray[i].sp = { i: this.rng.int(0, shape.size - 1), t: 'st' };
+      }
+    }
+    return tray;
+  }
+
+  /* «Прилив»: через сколько ходов поднимется следующий ряд */
+  tideEvery() {
+    return Math.max(this.tuning.tideMin, this.tuning.tideEvery - Math.floor(this.score / CONFIG.TIDE_SPEEDUP_SCORE));
+  }
+
+  isPlaying() {
+    return this.active && !this.over && !this.paused;
+  }
+
+  setPaused(paused) {
+    if (!this.active || this.over) {
+      this.paused = false;
+      return;
+    }
+    /* Пока открыто «Ещё шанс?», партия стоит (таймер Блица тоже) */
+    if (this.awaitingChance) {
+      this.paused = true;
+      return;
+    }
+    this.paused = !!paused;
+    if (this.paused) {
+      this.bombArmed = false;
+      this.rotateArmed = false;
+      this.save();
+    }
+    this.hooks.changed();
+  }
+
+  shapeOf(piece) {
+    return SHAPES.get(piece.shapeId);
+  }
+
+  /* Фигура по номеру: 0..2 — лоток, CONFIG.TRAY_SIZE — карман */
+  pieceAt(index) {
+    return index === CONFIG.TRAY_SIZE ? this.pocket : this.tray[index];
+  }
+
+  canPieceFit(index) {
+    const piece = this.pieceAt(index);
+    return !!piece && !piece.used && this.board.hasPlacement(this.shapeOf(piece));
+  }
+
+  /* Можно ли сейчас положить фигуру из лотка в карман (или поменять) */
+  pocketLeft() {
+    return Math.max(0, CONFIG.POCKET_PER_GAME - this.pocketUses);
+  }
+
+  canStash(index) {
+    if (!this.isPlaying() || this.pocketLock || this.pocketLeft() <= 0 || index < 0 || index >= this.tray.length) {
+      return false;
+    }
+    const piece = this.tray[index];
+    return !!piece && !piece.used;
+  }
+
+  /* Новый набор фигур — карман снова доступен */
+  refillTray() {
+    this.tray = this.nextTray || this.newTray();
+    this.nextTray = null;
+    this.pocketLock = false;
+  }
+
+  /* Положить фигуру в карман. Карман занят — фигуры меняются местами.
+     Один раз за набор: это помощь, а не бесконечный обход неудобных фигур */
+  stashPiece(index) {
+    if (!this.canStash(index)) {
+      return false;
+    }
+    const piece = this.tray[index];
+    const prev = this.pocket;
+    this.pocket = GameSession.copyPiece(piece);
+    this.pocket.used = false;
+    if (prev) {
+      const back = GameSession.copyPiece(prev);
+      back.used = false;
+      this.tray[index] = back;
+    } else {
+      piece.used = true;
+    }
+    this.pocketLock = true;
+    this.pocketUses += 1;
+    this.bombArmed = false;
+    this.rotateArmed = false;
+    if (this.tray.every((p) => p.used)) {
+      this.refillTray();
+    }
+    /* Отмена хода по-прежнему отменяет последнюю ПОСТАНОВКУ (вместе с
+       карманом после неё), как обещает текст помощника */
+    this.audio.play('stash');
+    this.haptics.vibrate('tap');
+    this.bus.emit('pocket_used', { value: 1, mode: this.mode });
+    this.hooks.changed();
+    if (!this.checkGameOver()) {
+      this.save();
+    }
+    return true;
+  }
+
+  /* ---------- Ход ---------- */
+  snapshot() {
+    return {
+      board: this.board.serialize(),
+      tray: this.tray.map((p) => GameSession.copyPiece(p)),
+      pocket: this.pocket ? GameSession.copyPiece(this.pocket) : null,
+      pocketLock: this.pocketLock,
+      pocketUses: this.pocketUses,
+      score: this.score,
+      combo: this.combo,
+      moves: this.moves,
+      starsEarned: this.starsEarned,
+      tideLeft: this.tideLeft,
+      dryMoves: this.dryMoves,
+      linesTotal: this.linesTotal,
+      goal: this.goal ? JSON.parse(JSON.stringify(this.goal)) : null,
+      spawn: this.spawn.slice(),
+      rngState: this.rng instanceof SeededRandom ? this.rng.state : undefined,
+      timeLeft: this.timeLeft,
+      coins: 0
+    };
+  }
+
+  tryPlace(index, row, col) {
+    if (!this.isPlaying()) {
+      return false;
+    }
+    const piece = this.pieceAt(index);
+    if (!piece || piece.used) {
+      return false;
+    }
+    const shape = this.shapeOf(piece);
+    if (!this.board.canPlace(shape, row, col)) {
+      return false;
+    }
+
+    const history = this.snapshot();
+    const scoreBefore = this.score;
+    this.board.place(shape, row, col, piece.color, piece.sp);
+    if (index === CONFIG.TRAY_SIZE) {
+      this.pocket = null;
+    } else {
+      piece.used = true;
+    }
+    this.moves += 1;
+    if (this.hooks.placed) {
+      this.hooks.placed(shape, row, col);
+    }
+    this.score += shape.size * CONFIG.SCORE_PER_CELL;
+    this.bus.emit('piece_placed', { value: shape.size, mode: this.mode });
+
+    const lines = this.board.findFullLines();
+    if (lines.count > 0) {
+      history.coins = this.resolveLines(lines, row + shape.h / 2, col + shape.w / 2);
+    } else {
+      /* Комбо прощает один ход без линии и сгорает на втором */
+      this.dryMoves += 1;
+      if (this.dryMoves >= 2) {
+        this.combo = 0;
+      }
+      this.audio.play('place');
+      this.haptics.vibrate('place');
+    }
+
+    this.guardScore(scoreBefore, shape);
+    this.spawnCrystal();
+    if (this.mode === 'tide' && !this.advanceTide()) {
+      this.history = null;
+      this.hooks.changed();
+      if (!this.offerChanceFor('tide')) {
+        this.end(false, 'tide');
+      }
+      return true;
+    }
+    if (this.tray.every((p) => p.used)) {
+      this.refillTray();
+      history.refilled = this.tray.map((p) => GameSession.copyPiece(p));
+    }
+
+    this.history = history;
+    this.hooks.changed();
+
+    if (this.checkGoal()) {
+      return true;
+    }
+    if (this.checkGameOver()) {
+      return true;
+    }
+    this.save();
+    return true;
+  }
+
+  /* «Прилив»: отсчёт ходов; на нуле поле поднимается на ряд.
+     false — подниматься некуда (верхний ряд занят) */
+  advanceTide() {
+    this.tideLeft -= 1;
+    if (this.tideLeft > 0) {
+      if (this.tideLeft === 1 && this.hooks.tideWarn) {
+        this.hooks.tideWarn();
+      }
+      return true;
+    }
+    if (!this.board.riseTide(this.rng)) {
+      return false;
+    }
+    this.tideLeft = this.tideEvery();
+    this.audio.play('bomb_fail');
+    this.haptics.vibrate('line');
+    if (this.hooks.tideRose) {
+      this.hooks.tideRose();
+    }
+    return true;
+  }
+
+  /* Сгорание линий: очки, комбо, монеты, время, кристаллы.
+     Возвращает монеты, начисленные за ход (для отмены) */
+  resolveLines(lines, centerR, centerC) {
+    const removal = this.board.clearLines(lines);
+    const count = lines.count;
+    this.dryMoves = 0;
+    this.linesTotal += count;
+    const lineScore = CONFIG.LINE_SCORES[Math.min(count, CONFIG.LINE_SCORES.length - 1)];
+    this.combo += 1;
+    const comboBonus = this.combo >= 2 ? CONFIG.COMBO_BONUS * (this.combo - 1) : 0;
+    this.score += lineScore + comboBonus;
+
+    const coins = count * CONFIG.COINS_PER_LINE;
+    this.coinsEarned += coins;
+    this.profile.addCoins(coins, 'lines');
+
+    if (this.mode === 'blitz') {
+      /* Потолок времени: быстрый игрок не копит его бесконечно */
+      this.timeLeft = Math.min(this.tuning.blitzCap || 120, this.timeLeft + count * this.tuning.blitzPerLine);
+      this.hooks.timeAdded();
+    }
+
+    this.collectCrystals(removal);
+    this.paintLines(lines, removal);
+
+    /* Взрывные блоки: +5 очков за каждую клетку взрыва */
+    if (removal.blasts.length > 0) {
+      const blastScore = removal.blastCells * CONFIG.BARREL_CELL_SCORE;
+      this.score += blastScore;
+      this.audio.play('bomb');
+      this.haptics.vibrate('boom');
+      if (this.hooks.blasted) {
+        this.hooks.blasted(removal.blasts);
+      }
+      if (blastScore > 0) {
+        const b = removal.blasts[0];
+        this.hooks.floatText('+' + blastScore, b.r + 0.5, b.c + 0.5, true);
+      }
+      this.bus.emit('barrels_blasted', { value: removal.blasts.length, mode: this.mode });
+    }
+
+    /* «Чистое поле!» — на поле не осталось ничего */
+    let allClear = false;
+    if (this.board.isClear()) {
+      allClear = true;
+      this.score += CONFIG.ALL_CLEAR_SCORE;
+      this.coinsEarned += CONFIG.ALL_CLEAR_COINS;
+      this.profile.addCoins(CONFIG.ALL_CLEAR_COINS, 'all_clear');
+    }
+
+    this.bus.emit('lines_cleared', { value: count, mode: this.mode });
+    this.bus.emit('combo', { value: this.combo, mode: this.mode });
+
+    /* На «Чистом поле» звучит его собственный «вау», без обычной линии */
+    if (!this.board.isClear()) {
+      this.audio.play('clear', count, this.combo);
+    }
+    if (this.combo >= 2) {
+      this.audio.play('combo', this.combo);
+    }
+    this.haptics.vibrateClear(count, this.combo);
+
+    this.hooks.cleared(removal, lines, this.combo);
+    this.hooks.floatText('+' + (lineScore + comboBonus), centerR, centerC, false);
+    if (this.combo >= 2) {
+      this.hooks.floatText(I18N.t('combo', { n: this.combo }), centerR - 1, centerC, true);
+    }
+    /* Похвала словом (и иногда голосом): за несколько линий —
+       по числу линий, иначе за длинную серию комбо 3 / 5 / 8 */
+    let praise = '';
+    if (count >= 2) {
+      praise = ['', '', 'great', 'super', 'amazing'][Math.min(count, 4)];
+    } else if (this.combo === 3) {
+      praise = 'good';
+    } else if (this.combo === 5) {
+      praise = 'combo';
+    } else if (this.combo >= 8 && this.combo % 4 === 0) {
+      praise = 'super';
+    }
+    /* Похвала за несколько линий одним ходом: 2 — «Отлично!», 3 — «Супер!», 4+ — «Невероятно!» */
+    if (allClear) {
+      this.hooks.floatText(I18N.t('all_clear'), CONFIG.BOARD_SIZE / 2 - 0.5, CONFIG.BOARD_SIZE / 2, 'praise');
+      this.hooks.floatText('+' + CONFIG.ALL_CLEAR_SCORE, CONFIG.BOARD_SIZE / 2 + 0.6, CONFIG.BOARD_SIZE / 2, true);
+      this.audio.play('all_clear');
+      this.haptics.vibrate('reward');
+      if (this.hooks.allClear) {
+        this.hooks.allClear();
+      }
+      if (this.hooks.praise) {
+        this.hooks.praise('clear', I18N.t('all_clear'));
+      }
+    } else if (praise) {
+      const text = I18N.t('praise_' + praise);
+      this.hooks.floatText(text, CONFIG.BOARD_SIZE / 2 - 0.5, CONFIG.BOARD_SIZE / 2, 'praise');
+      if (this.hooks.praise) {
+        this.hooks.praise(praise, text);
+      }
+    }
+    return allClear ? coins + CONFIG.ALL_CLEAR_COINS : coins;
+  }
+
+  /* «Закрась поле»: отмеченные клетки в сгоревших линиях и в зоне взрыва */
+  paintLines(lines, removal) {
+    if (!this.goal || this.goal.type !== 'paint' || !lines) {
+      return;
+    }
+    const size = CONFIG.BOARD_SIZE;
+    const hit = {};
+    for (let i = 0; i < lines.rows.length; i++) {
+      for (let c = 0; c < size; c++) {
+        hit[lines.rows[i] * size + c] = true;
+      }
+    }
+    for (let i = 0; i < lines.cols.length; i++) {
+      for (let r = 0; r < size; r++) {
+        hit[r * size + lines.cols[i]] = true;
+      }
+    }
+    for (let i = 0; i < removal.removed.length; i++) {
+      hit[removal.removed[i].r * size + removal.removed[i].c] = true;
+    }
+    for (let i = 0; i < this.goal.cells.length; i++) {
+      const idx = this.goal.cells[i];
+      if (hit[idx] && this.goal.painted.indexOf(idx) === -1) {
+        this.goal.painted.push(idx);
+      }
+    }
+  }
+
+  collectCrystals(removal) {
+    if (removal.stars > 0) {
+      this.starsEarned += removal.stars;
+      this.audio.play('coin');
+      this.haptics.vibrate('tap');
+      if (this.hooks.starsCollected) {
+        this.hooks.starsCollected(removal.stars);
+      }
+    }
+    if (removal.ice > 0 && this.goal && this.goal.type === 'ice') {
+      this.goal.progress = Math.min(this.goal.target, this.goal.progress + removal.ice);
+    }
+    if (removal.crystalTotal === 0) {
+      return;
+    }
+    if (this.goal && this.goal.type === 'crystals') {
+      const keys = Object.keys(this.goal.targets);
+      for (let i = 0; i < keys.length; i++) {
+        const gem = keys[i];
+        this.goal.progress[gem] = Math.min(this.goal.targets[gem], (this.goal.progress[gem] || 0) + removal.crystals[gem]);
+      }
+    }
+    this.bus.emit('crystals_collected', { value: removal.crystalTotal, mode: this.mode });
+  }
+
+  /* Доспавн кристаллов каждые N ходов (этапы 8, 10 и чётные 12+).
+     Клетка выбирается так, чтобы не собрать готовую линию */
+  spawnCrystal() {
+    if (this.spawn.length === 0 || this.moves % CONFIG.CRYSTAL_SPAWN_EVERY !== 0) {
+      return;
+    }
+    const free = this.rng.shuffle(this.board.emptyIndices());
+    if (free.length === 0) {
+      return;
+    }
+    const gem = this.spawn.shift();
+    let chosen = free[0];
+    for (let i = 0; i < free.length; i++) {
+      this.board.cells[free[i]] = { k: 'g', g: gem };
+      const full = this.board.findFullLines().count > 0;
+      this.board.cells[free[i]] = null;
+      if (!full) {
+        chosen = free[i];
+        break;
+      }
+    }
+    this.board.cells[chosen] = { k: 'g', g: gem };
+  }
+
+  goalReached() {
+    if (!this.goal) {
+      return false;
+    }
+    if (this.goal.type === 'score') {
+      return this.score >= this.goal.target;
+    }
+    if (this.goal.type === 'ice') {
+      return this.goal.progress >= this.goal.target;
+    }
+    if (this.goal.type === 'paint') {
+      return this.goal.painted.length >= this.goal.cells.length;
+    }
+    const keys = Object.keys(this.goal.targets);
+    for (let i = 0; i < keys.length; i++) {
+      if ((this.goal.progress[keys[i]] || 0) < this.goal.targets[keys[i]]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  checkGoal() {
+    if ((this.mode === 'adventure' || this.mode === 'daily') && this.goalReached()) {
+      this.end(true, 'goal');
+      return true;
+    }
+    return false;
+  }
+
+  hasAnyMove() {
+    for (let i = 0; i < this.tray.length; i++) {
+      if (this.canPieceFit(i)) {
+        return true;
+      }
+    }
+    if (this.canPieceFit(CONFIG.TRAY_SIZE)) {
+      return true;
+    }
+    /* Последняя фигура набора в пустой карман — придёт новый набор */
+    const left = this.tray.filter((p) => !p.used).length;
+    return left === 1 && !this.pocket && !this.pocketLock && this.pocketLeft() > 0;
+  }
+
+  checkGameOver() {
+    if (this.over || this.awaitingChance || this.hasAnyMove()) {
+      return false;
+    }
+    if (this.offerChanceFor('no_moves')) {
+      return true;
+    }
+    this.end(false, 'no_moves');
+    return true;
+  }
+
+  /* Один раз за партию предлагаем «Ещё шанс» (нет ходов или прилив) */
+  offerChanceFor(reason) {
+    if (this.chanceUsed || !this.hooks.offerChance) {
+      return false;
+    }
+    this.chanceReason = reason;
+    this.awaitingChance = true;
+    this.paused = true;
+    this.bombArmed = false;
+    this.rotateArmed = false;
+    this.save();
+    this.hooks.offerChance(CONFIG.SECOND_CHANCE_PRICE, reason);
+    return true;
+  }
+
+  /* «Ещё шанс» принят (монеты уже списаны или реклама досмотрена):
+     освобождаем центр поля, даём новые фигуры, отмена хода сгорает */
+  acceptChance() {
+    if (!this.awaitingChance || this.over) {
+      return false;
+    }
+    let removal;
+    if (this.chanceReason === 'tide') {
+      /* Прилив: убираем три верхних ряда, поле поднимается, отсчёт заново */
+      removal = this.board.clearArea(0, 0, 3, CONFIG.BOARD_SIZE);
+      this.board.riseTide(this.rng);
+      this.tideLeft = this.tideEvery();
+    } else {
+      const size = CONFIG.SECOND_CHANCE_AREA;
+      const start = Math.floor((CONFIG.BOARD_SIZE - size) / 2);
+      removal = this.board.clearArea(start, start, size, size);
+    }
+    this.collectCrystals(removal);
+    this.awaitingChance = false;
+    this.chanceUsed = true;
+    this.history = null;
+    this.combo = 0;
+    this.refillTray();
+    this.paused = false;
+    this.audio.play('bomb');
+    this.audio.play('chance');
+    this.haptics.vibrate('boom');
+    this.hooks.cleared(removal, null, 0);
+    this.bus.emit('second_chance', { mode: this.mode });
+    this.hooks.changed();
+    if (!this.checkGoal()) {
+      this.save();
+      this.checkGameOver();
+    }
+    return true;
+  }
+
+  /* «Нет, спасибо» — обычное окончание партии */
+  declineChance() {
+    if (!this.awaitingChance) {
+      return;
+    }
+    this.awaitingChance = false;
+    this.end(false, this.chanceReason || 'no_moves');
+  }
+
+  /* ---------- Таймер «Блица» ---------- */
+  update(dt) {
+    if (this.mode !== 'blitz' || !this.isPlaying()) {
+      return;
+    }
+    /* Время Блица идёт с первого хода и не идёт, пока видна карточка режима */
+    if (this.moves === 0 || (this.timerHoldUntil && Date.now() < this.timerHoldUntil)) {
+      return;
+    }
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    const tick = Math.ceil(this.timeLeft);
+    if (tick !== this.lastTick) {
+      this.lastTick = tick;
+      if (tick > 0 && tick <= CONFIG.BLITZ_WARNING_SECONDS) {
+        this.audio.play('tick');
+      }
+      this.hooks.timerChanged();
+    }
+    if (this.timeLeft <= 0) {
+      this.hooks.timeUp();
+      this.end(false, 'time');
+    }
+  }
+
+  /* ---------- Бустеры ---------- */
+  boosterAllowed(type) {
+    if (!this.isPlaying()) {
+      return false;
+    }
+    /* Правило дня «Без помощников» — запрещены ВСЕ, включая отмену
+       (тест логики №2: отмена работала, а награда шла +50%) */
+    if (this.dailyRule === 'nobooster') {
+      return false;
+    }
+    if (type === 'time') {
+      return this.mode === 'blitz';
+    }
+    if (type === 'undo') {
+      return this.history !== null;
+    }
+    return true;
+  }
+
+  boosterUsable(type) {
+    return this.boosterAllowed(type) && this.profile.canUseBooster(type, CONFIG.BOOSTERS[type].price);
+  }
+
+  consume(type) {
+    const paid = this.profile.consumeBooster(type, CONFIG.BOOSTERS[type].price);
+    if (!paid) {
+      return false;
+    }
+    this.bus.emit('booster_used', { value: 1, type: type, mode: this.mode });
+    return true;
+  }
+
+  useShuffle() {
+    if (!this.boosterUsable('shuffle') || !this.consume('shuffle')) {
+      return false;
+    }
+    this.bombArmed = false;
+    this.history = null;
+    this.refillTray();
+    this.audio.play('ui');
+    this.haptics.vibrate('tap');
+    this.save();
+    this.hooks.changed();
+    return true;
+  }
+
+  useTime() {
+    if (!this.boosterUsable('time') || !this.consume('time')) {
+      return false;
+    }
+    this.bombArmed = false;
+    this.history = null;
+    this.timeLeft += CONFIG.BLITZ_BOOSTER_SECONDS;
+    this.lastTick = Math.ceil(this.timeLeft);
+    this.audio.play('time_bonus');
+    this.haptics.vibrate('tap');
+    this.hooks.timeAdded();
+    this.save();
+    this.hooks.changed();
+    return true;
+  }
+
+  /* Отмена последней обычной постановки (глубина 1).
+     Монеты, полученные за отменённый ход, списываются,
+     иначе отмену можно было бы использовать для фарма монет */
+  useUndo() {
+    if (!this.boosterUsable('undo')) {
+      return false;
+    }
+    const h = this.history;
+    if (!this.consume('undo')) {
+      return false;
+    }
+    this.bombArmed = false;
+    this.history = null;
+    this.board = Board.deserialize(h.board, CONFIG.BOARD_SIZE);
+    this.tray = h.tray;
+    this.pocket = h.pocket || null;
+    this.pocketLock = !!h.pocketLock;
+    /* Карман, отменённый вместе с ходом, возвращается в запас */
+    if (typeof h.pocketUses === 'number') {
+      this.pocketUses = h.pocketUses;
+    }
+    this.score = h.score;
+    this.combo = h.combo;
+    this.moves = h.moves;
+    this.dryMoves = h.dryMoves || 0;
+    this.linesTotal = h.linesTotal || 0;
+    this.starsEarned = h.starsEarned || 0;
+    this.tideLeft = h.tideLeft || 0;
+    this.goal = h.goal;
+    this.spawn = h.spawn;
+    if (this.rng instanceof SeededRandom && typeof h.rngState === 'number') {
+      this.rng.state = h.rngState;
+    }
+    /* Блиц: секунды, добавленные отменённой линией, забираются */
+    if (this.mode === 'blitz' && typeof h.timeLeft === 'number') {
+      this.timeLeft = Math.min(this.timeLeft, h.timeLeft);
+    }
+    /* Если отменённый ход принёс новый набор — он же придёт снова
+       (иначе отменой можно перебирать наборы фигур) */
+    if (h.refilled) {
+      this.nextTray = h.refilled;
+    }
+    if (h.coins > 0) {
+      const back = Math.min(h.coins, this.profile.getCoins());
+      this.profile.spendCoins(back);
+      this.coinsEarned = Math.max(0, this.coinsEarned - back);
+    }
+    this.audio.play('return');
+    this.haptics.vibrate('tap');
+    this.save();
+    this.hooks.changed();
+    return true;
+  }
+
+  /* Прицеливание бомбы: включение и выключение без списания */
+  toggleBomb() {
+    if (this.bombArmed) {
+      this.bombArmed = false;
+      this.hooks.changed();
+      return;
+    }
+    if (!this.boosterUsable('bomb')) {
+      return;
+    }
+    this.rotateArmed = false;
+    this.bombArmed = true;
+    this.audio.play('ui');
+    this.haptics.vibrate('tap');
+    this.hooks.changed();
+  }
+
+  bombAt(row, col) {
+    if (!this.bombArmed || !this.isPlaying()) {
+      return false;
+    }
+    const preview = this.board.serialize();
+    const removal = this.board.bomb(row, col);
+    if (!removal) {
+      /* Мимо блоков — бомба не тратится и выключается, с подсказкой */
+      this.audio.play('bomb_fail');
+      this.haptics.vibrate('fail');
+      this.bombArmed = false;
+      this.hooks.bombFailed();
+      this.hooks.changed();
+      return false;
+    }
+    if (!this.consume('bomb')) {
+      this.board = Board.deserialize(preview, CONFIG.BOARD_SIZE);
+      this.bombArmed = false;
+      this.hooks.changed();
+      return false;
+    }
+    this.bombArmed = false;
+    this.history = null;
+    this.collectCrystals(removal);
+    this.audio.play('bomb');
+    this.haptics.vibrate('boom');
+    this.hooks.bombed(removal, row, col);
+    this.hooks.changed();
+    if (!this.checkGoal()) {
+      this.save();
+    }
+    return true;
+  }
+
+  /* Поворот: включение режима (затем тап по фигуре в лотке) */
+  toggleRotate() {
+    if (this.rotateArmed) {
+      this.rotateArmed = false;
+      this.hooks.changed();
+      return;
+    }
+    if (!this.boosterUsable('rotate')) {
+      return;
+    }
+    this.bombArmed = false;
+    this.rotateArmed = true;
+    this.audio.play('ui');
+    this.haptics.vibrate('tap');
+    this.hooks.changed();
+  }
+
+  /* Поворот фигуры index на 90°. Списывается только при успехе */
+  rotatePiece(index) {
+    if (!this.rotateArmed || !this.isPlaying()) {
+      return false;
+    }
+    const piece = this.pieceAt(index);
+    if (!piece || piece.used) {
+      return false;
+    }
+    const turn = SHAPES.rotated(piece.shapeId);
+    if (!turn) {
+      this.rotateArmed = false;
+      this.hooks.changed();
+      this.audio.play('bomb_fail');
+      this.haptics.vibrate('fail');
+      if (this.hooks.rotateFailed) {
+        this.hooks.rotateFailed();
+      }
+      return false;
+    }
+    if (!this.consume('rotate')) {
+      this.rotateArmed = false;
+      this.hooks.changed();
+      return false;
+    }
+    piece.shapeId = turn.id;
+    if (piece.sp) {
+      piece.sp.i = Math.max(0, turn.map[piece.sp.i]);
+    }
+    this.rotateArmed = false;
+    this.history = null;
+    this.audio.play('rotate');
+    this.haptics.vibrate('tap');
+    this.save();
+    this.hooks.changed();
+    /* Повёрнутая фигура может больше никуда не влезать — проверяем конец партии */
+    this.checkGameOver();
+    return true;
+  }
+
+  /* ---------- Конец партии ---------- */
+  /* Античит: за один ход нельзя набрать больше теоретического
+     максимума (фигура + 4+ линии + комбо + взрыв всего поля +
+     чистое поле). Невозможный прирост откатывается */
+  static maxGainPerMove(shapeSize, combo) {
+    const lines = CONFIG.LINE_SCORES[CONFIG.LINE_SCORES.length - 1];
+    const blast = CONFIG.BOARD_SIZE * CONFIG.BOARD_SIZE * CONFIG.BARREL_CELL_SCORE;
+    return shapeSize * CONFIG.SCORE_PER_CELL + lines + CONFIG.COMBO_BONUS * Math.max(1, combo) + blast + CONFIG.ALL_CLEAR_SCORE;
+  }
+
+  guardScore(before, shape) {
+    const gain = this.score - before;
+    if (!Number.isSafeInteger(this.score) || gain < 0 || gain > GameSession.maxGainPerMove(shape.size, this.combo)) {
+      this.score = before;
+      this.anomalies = (this.anomalies || 0) + 1;
+    }
+  }
+
+  /* Сохранённая партия: счёт не может быть больше максимума за её ходы */
+  static plausibleScore(score, moves) {
+    if (!Number.isSafeInteger(score) || score < 0) {
+      return 0;
+    }
+    const m = Math.max(0, Math.floor(Number(moves) || 0));
+    let cap = 0;
+    for (let i = 1; i <= m; i++) {
+      cap += GameSession.maxGainPerMove(9, i);
+    }
+    return Math.min(score, cap, MAX_SCORE);
+  }
+
+  end(win, reason) {
+    if (this.over) {
+      return;
+    }
+    this.over = true;
+    this.paused = false;
+    this.awaitingChance = false;
+    this.bombArmed = false;
+    this.rotateArmed = false;
+    this.history = null;
+    this.ads.setGameplayActive(false);
+    this.ads.registerRoundEnd();
+    this.profile.clearSession(this.mode);
+
+    const result = {
+      mode: this.mode,
+      win: win,
+      reason: reason,
+      score: this.score,
+      stage: this.stage,
+      coins: this.coinsEarned,
+      stars: this.starsEarned,
+      moves: this.moves,
+      lines: this.linesTotal,
+      easy: this.easy,
+      easyOffer: false,
+      finale: false,
+      newRecord: false,
+      best: 0,
+      prevBest: 0,
+      dailyReward: false,
+      dailyAlreadyClaimed: false
+    };
+
+    if (this.mode === 'classic' || this.mode === 'blitz' || this.mode === 'daily' || this.mode === 'tide') {
+      /* Прошлый рекорд нужен экрану «Новый рекорд» (счёт набегает от него, плашка +N%) */
+      result.prevBest = this.profile.getRecord(this.mode);
+      result.newRecord = this.profile.submitScore(this.mode, this.score);
+      result.best = this.profile.getRecord(this.mode);
+    }
+
+    this.bus.emit('game_end', { value: this.score, mode: this.mode, win: win });
+
+    if (this.mode === 'adventure' && win) {
+      this.profile.passStage(this.stage);
+      /* Финал: пройден 100-й этап — праздничный экран и награда (один раз) */
+      if (this.stage === CONFIG.STAGE_COUNT && this.profile.claimFinale(CONFIG.FINALE_REWARD)) {
+        result.finale = true;
+        result.coins += CONFIG.FINALE_REWARD;
+      }
+    }
+    if (this.mode === 'adventure') {
+      const fails = this.profile.noteStageResult(this.stage, win);
+      result.easyOffer = !win && !this.easy && fails >= CONFIG.EASY_AFTER_FAILS;
+    }
+    if (this.mode === 'daily' && win) {
+      result.dailyAlreadyClaimed = this.profile.isDailyChallengeClaimed(this.dailyKey);
+      if (!result.dailyAlreadyClaimed) {
+        const reward = this.dailyRule === 'nobooster' ? Math.round(CONFIG.DAILY_CHALLENGE_REWARD * 1.5) : CONFIG.DAILY_CHALLENGE_REWARD;
+        result.dailyReward = this.profile.claimDailyChallenge(reward, this.dailyKey);
+        if (result.dailyReward) {
+          const bonus = this.profile.lastDailyBonus || { coins: 0 };
+          result.dailyRewardAmount = reward;
+          result.dailyBonus = bonus;
+          result.coins += reward + bonus.coins;
+        }
+      }
+    }
+
+    /* «Почти рекорд» (до рекорда не хватило меньше 15%) — звук,
+       который не «закрывается»: хочется сыграть ещё раз */
+    const almost = !win && !result.newRecord && result.prevBest > 0 && this.score >= result.prevBest * 0.85;
+    if (result.newRecord && !win) {
+      this.audio.play('record');
+      this.haptics.vibrate('reward');
+    } else if (win || result.newRecord) {
+      this.audio.play('win');
+      this.haptics.vibrate('reward');
+    } else if (almost) {
+      this.audio.play('almost');
+      this.haptics.vibrate('gameover');
+    } else {
+      this.audio.play('gameover');
+      this.haptics.vibrate('gameover');
+    }
+    this.hooks.changed();
+    this.hooks.ended(result);
+  }
+
+  /* Выход в меню без конца партии: партия остаётся в «Продолжить» */
+  leave() {
+    if (this.active && !this.over) {
+      this.save();
+    }
+    this.active = false;
+    this.paused = false;
+    this.bombArmed = false;
+    this.rotateArmed = false;
+    this.ads.setGameplayActive(false);
+  }
+}
+
+/* ---------------------------------------------------------
+   Renderer — отрисовка поля, лотка, призрака, фигуры в руке
+   и эффектов. Фон поля рисуется один раз в offscreen-слой,
+   блоки — готовыми спрайтами через drawImage().
+   Кадр рисуется только когда что-то изменилось.
+   --------------------------------------------------------- */
+class Renderer {
+  constructor(canvas, sprites) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: true });
+    this.sprites = sprites;
+    this.layout = null;
+    this.boardLayer = null;
+    this.colors = {};
+    this.effects = [];
+    this.floats = [];
+    this.dirty = true;
+    this.skin = 'classic';
+    this.theme = 'dark';
+    this.lineMask = new Uint8Array(CONFIG.BOARD_SIZE * CONFIG.BOARD_SIZE);
+    /* «Уменьшить движение» в системе — без осколков */
+    this.reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  readThemeColors() {
+    const style = getComputedStyle(document.body);
+    const read = (name, fallback) => (style.getPropertyValue(name) || '').trim() || fallback;
+    this.colors = {
+      boardBg: read('--board-bg', '#161920'),
+      cellEmpty: read('--cell-empty', '#222631'),
+      gridLine: read('--grid-line', '#2b3040'),
+      ghost: read('--ghost', 'rgba(255,255,255,0.28)'),
+      trayBg: read('--tray-bg', '#13161c'),
+      text: read('--text', '#f2f4f8'),
+      accent: read('--accent', '#ffb020'),
+      danger: read('--danger', '#ef5350'),
+      lineHint: read('--line-hint', 'rgba(255,255,255,0.14)')
+    };
+  }
+
+  setStyle(skin, theme) {
+    this.skin = skin;
+    this.theme = theme;
+    this.readThemeColors();
+    this.rebuild();
+  }
+
+  /* Пересчёт размеров под контейнер (портрет, любой экран) */
+  resize() {
+    const parent = this.canvas.parentElement;
+    if (!parent) {
+      return;
+    }
+    const style = getComputedStyle(parent);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const w = Math.max(100, parent.clientWidth - padX);
+    const h = Math.max(140, parent.clientHeight - padY);
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
+    this.dpr = dpr;
+
+    const trayRatio = 0.36;
+    const gap = 14;
+    const boardSize = Math.floor(Math.min(w, (h - gap) / (1 + trayRatio), 560));
+    const cell = boardSize / CONFIG.BOARD_SIZE;
+    let trayH = Math.max(boardSize * trayRatio, cell * 2.6);
+    let gap2 = gap;
+    /* Высокий экран (поле упёрлось в ширину): лишнее место — лотку
+       (фигуры крупнее, их легче взять) и промежутку, а не пустоте */
+    const spare = h - (boardSize + gap + trayH);
+    if (spare > 40) {
+      trayH += Math.min(spare * 0.45, boardSize * 0.18);
+      gap2 += Math.min(spare * 0.12, 22);
+    }
+    const totalH = boardSize + gap2 + trayH;
+    const offsetY = Math.max(0, (h - totalH) / 2);
+
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+
+    this.layout = {
+      w: w,
+      h: h,
+      dpr: dpr,
+      boardSize: boardSize,
+      cell: cell,
+      boardX: Math.round((w - boardSize) / 2),
+      boardY: Math.round(offsetY),
+      trayX: Math.round((w - boardSize) / 2),
+      trayY: Math.round(offsetY + boardSize + gap2),
+      trayW: boardSize,
+      trayH: trayH,
+      /* Справа в лотке — карман для одной фигуры */
+      pocketW: boardSize * CONFIG.POCKET_RATIO,
+      pocketX: Math.round((w - boardSize) / 2) + boardSize * (1 - CONFIG.POCKET_RATIO),
+      slotW: boardSize * (1 - CONFIG.POCKET_RATIO) / CONFIG.TRAY_SIZE,
+      trayCell: Math.min(cell * 0.55, (boardSize * (1 - CONFIG.POCKET_RATIO) / CONFIG.TRAY_SIZE) / 5.0, trayH / 5.4)
+    };
+    this.readThemeColors();
+    this.rebuild();
+  }
+
+  rebuild() {
+    if (!this.layout) {
+      return;
+    }
+    this.sprites.build(this.skin, this.layout.cell * this.layout.dpr, this.theme);
+    this.buildBoardLayer();
+    this.dirty = true;
+  }
+
+  buildBoardLayer() {
+    const L = this.layout;
+    const pad = Math.max(4, L.cell * 0.12);
+    const layer = SpriteCache.createCanvas((L.boardSize + pad * 2) * L.dpr, (L.boardSize + pad * 2) * L.dpr);
+    const ctx = layer.getContext('2d');
+    ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+    SpriteCache.roundRect(ctx, 0, 0, L.boardSize + pad * 2, L.boardSize + pad * 2, L.cell * 0.3);
+    ctx.fillStyle = this.colors.boardBg;
+    ctx.fill();
+    const inset = L.cell * 0.05;
+    for (let r = 0; r < CONFIG.BOARD_SIZE; r++) {
+      for (let c = 0; c < CONFIG.BOARD_SIZE; c++) {
+        SpriteCache.roundRect(ctx, pad + c * L.cell + inset, pad + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.14);
+        ctx.fillStyle = this.colors.cellEmpty;
+        ctx.fill();
+      }
+    }
+    this.boardLayer = layer;
+    this.boardPad = pad;
+  }
+
+  /* ---------- Координаты ---------- */
+  cellAt(x, y) {
+    const L = this.layout;
+    if (!L) {
+      return null;
+    }
+    const c = Math.floor((x - L.boardX) / L.cell);
+    const r = Math.floor((y - L.boardY) / L.cell);
+    if (r < 0 || c < 0 || r >= CONFIG.BOARD_SIZE || c >= CONFIG.BOARD_SIZE) {
+      return null;
+    }
+    return { r: r, c: c };
+  }
+
+  slotAt(x, y) {
+    const L = this.layout;
+    if (!L || y < L.trayY - L.cell * 0.4 || y > L.trayY + L.trayH + L.cell || x < L.trayX || x > L.trayX + L.trayW) {
+      return -1;
+    }
+    if (x >= L.pocketX) {
+      return CONFIG.TRAY_SIZE;
+    }
+    return Math.min(CONFIG.TRAY_SIZE - 1, Math.floor((x - L.trayX) / L.slotW));
+  }
+
+  slotCenter(index) {
+    const L = this.layout;
+    if (index === CONFIG.TRAY_SIZE) {
+      return { x: L.pocketX + L.pocketW / 2, y: L.trayY + L.trayH / 2 };
+    }
+    return { x: L.trayX + L.slotW * (index + 0.5), y: L.trayY + L.trayH / 2 };
+  }
+
+  /* Палец над карманом (с запасом вниз — палец закрывает фигуру) */
+  overPocket(x, y) {
+    const L = this.layout;
+    return !!L && x >= L.pocketX - L.cell * 0.25 && x <= L.pocketX + L.pocketW && y >= L.trayY - L.cell * 0.3 && y <= L.trayY + L.trayH + L.cell;
+  }
+
+  /* Размер клетки фигуры в слоте: в кармане фигура вписывается в узкую ячейку */
+  pieceCell(index, shape) {
+    const L = this.layout;
+    if (index !== CONFIG.TRAY_SIZE) {
+      return L.trayCell;
+    }
+    return Math.max(Math.min(13, L.trayCell), Math.min(L.trayCell, (L.pocketW * 0.92) / shape.w, (L.trayH * 0.5) / shape.h));
+  }
+
+  /* Верхний левый угол фигуры на поле для позиции пальца */
+  /* Насколько фигура выше пальца: нижний край всегда на 1 клетку
+     над пальцем — высокие фигуры не прячутся под ним (тест №3) */
+  dragLift(shape) {
+    return (CONFIG.DRAG_GAP_CELLS + shape.h / 2) * this.layout.cell;
+  }
+
+  /* Фигура не уезжает за край экрана: центр зажат по ширине холста
+     (и цель на поле считается от того же центра) */
+  dragX(shape, x) {
+    const L = this.layout;
+    const half = (shape.w * L.cell) / 2 + 4;
+    return Math.max(half, Math.min(L.w - half, x));
+  }
+
+  /* Палец заметно ниже поля над карманом — приоритет карману, даже
+     если «магнит» нашёл место в нижнем ряду поля */
+  pocketPriority(x, y) {
+    const L = this.layout;
+    return this.overPocket(x, y) && y > L.boardY + L.boardSize + L.cell * 1.4;
+  }
+
+  targetFor(shape, x, y) {
+    const L = this.layout;
+    const cx = this.dragX(shape, x);
+    const cy = y - this.dragLift(shape);
+    const left = cx - (shape.w * L.cell) / 2;
+    const top = cy - (shape.h * L.cell) / 2;
+    const fr = (top - L.boardY) / L.cell;
+    const fc = (left - L.boardX) / L.cell;
+    return { row: Math.round(fr), col: Math.round(fc), fr: fr, fc: fc };
+  }
+
+  /* ---------- Эффекты ----------
+     Всё рисуется готовыми спрайтами (drawImage) и простыми
+     прямоугольниками; одновременно не больше ~200 объектов
+     и только ~0,5 с после хода — без нагрузки на слабые Android. */
+  addClear(removal, lines) {
+    const now = performance.now();
+    for (let i = 0; i < removal.removed.length; i++) {
+      const item = removal.removed[i];
+      const key = SpriteCache.keyFor(item.cell);
+      const t0 = now + (i % 8) * 14;
+      this.effects.push({ r: item.r, c: item.c, key: key, t0: t0, dur: 320 });
+      if (!this.reduceMotion) {
+        /* Два осколка-«кубика» из каждого блока разлетаются и падают */
+        for (let k = 0; k < 2; k++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 0.9 + Math.random() * 1.4;
+          this.effects.push({
+            shard: true, key: key, r: item.r, c: item.c, t0: t0, dur: 480,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1.2,
+            s: 0.22 + Math.random() * 0.14
+          });
+        }
+      }
+    }
+    if (lines) {
+      for (let i = 0; i < lines.rows.length; i++) {
+        this.effects.push({ flash: 'row', i: lines.rows[i], t0: now, dur: 280 });
+      }
+      for (let i = 0; i < lines.cols.length; i++) {
+        this.effects.push({ flash: 'col', i: lines.cols[i], t0: now, dur: 280 });
+      }
+    }
+    this.dirty = true;
+  }
+
+  /* Фигура «приземлилась»: клетки чуть подпрыгивают (упругий «поп»)
+     и на миг вспыхивают. Клетки по очереди с шагом 18 мс — волна */
+  addPlace(shape, row, col) {
+    const now = performance.now();
+    const calm = Renderer.reducedMotion;
+    for (let i = 0; i < shape.cells.length; i++) {
+      const r = row + shape.cells[i][0];
+      const c = col + shape.cells[i][1];
+      this.effects.push({ land: true, r: r, c: c, t0: now + (calm ? 0 : i * 18), dur: calm ? 200 : 300 });
+    }
+    this.dirty = true;
+  }
+
+  addBomb(removal, row, col) {
+    this.addClear(removal, null);
+    this.effects.push({ blast: true, r: row, c: col, t0: performance.now(), dur: 380 });
+  }
+
+  /* Надписи над полем идут по очереди (не друг на друге):
+     каждая следующая — не раньше чем через 220 мс после прошлой */
+  addFloat(text, r, c, accent) {
+    const praise = accent === 'praise';
+    const now = performance.now();
+    const t0 = Math.max(now, (this.lastFloatT0 || 0) + 220);
+    this.lastFloatT0 = t0;
+    this.floats.push({ text: text, r: r, c: c, accent: !!accent, praise: praise, t0: t0, dur: praise ? 1000 : 850 });
+    this.dirty = true;
+  }
+
+  /* «Волна» по полю (3+ линии или комбо ×4): оставшиеся блоки по
+     очереди слегка подпрыгивают от места сгорания, 22 мс на клетку */
+  addWave(board, r0, c0) {
+    if (Renderer.reducedMotion) {
+      return;
+    }
+    const now = performance.now();
+    const n = CONFIG.BOARD_SIZE;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (board.cells[r * n + c]) {
+          const d = Math.hypot(r - r0, c - c0);
+          this.effects.push({ land: true, wave: true, amp: 0.08, r: r, c: c, t0: now + 60 + d * 22, dur: 220 });
+        }
+      }
+    }
+    this.dirty = true;
+  }
+
+  /* «Прилив» поднял поле: блоки плавно въезжают на ряд вверх */
+  addTideRise() {
+    this.tideT0 = Renderer.reducedMotion ? 0 : performance.now();
+    this.dirty = true;
+  }
+
+  /* Поражение: поле гаснет волной снизу вверх, ряд за рядом */
+  startGameOverFx() {
+    this.overT0 = Renderer.reducedMotion ? 0 : performance.now();
+    this.dirty = true;
+  }
+
+  clearEffects() {
+    this.effects = [];
+    this.floats = [];
+    this.tideT0 = 0;
+    this.overT0 = 0;
+    this.lastFloatT0 = 0;
+    this.dirty = true;
+  }
+
+  isAnimating(now) {
+    this.effects = this.effects.filter((e) => now < e.t0 + e.dur);
+    this.floats = this.floats.filter((f) => now < f.t0 + f.dur);
+    const trayPop = this.trayT0 && now < this.trayT0 + 2 * 70 + 280;
+    const tide = this.tideT0 && now < this.tideT0 + 240;
+    const over = this.overT0 && now < this.overT0 + CONFIG.BOARD_SIZE * 35 + 240;
+    return this.effects.length > 0 || this.floats.length > 0 || !!trayPop || !!tide || !!over;
+  }
+
+  /* ---------- Кадр ---------- */
+  drawSprite(key, x, y, size, alpha) {
+    const sprite = this.sprites.get(key);
+    if (!sprite) {
+      return;
+    }
+    if (alpha !== undefined && alpha < 1) {
+      this.ctx.globalAlpha = alpha;
+      this.ctx.drawImage(sprite, x, y, size, size);
+      this.ctx.globalAlpha = 1;
+    } else {
+      this.ctx.drawImage(sprite, x, y, size, size);
+    }
+  }
+
+  /* sp — особая клетка фигуры (взрывной блок или звезда) */
+  drawShape(shape, color, x, y, size, alpha, sp) {
+    const key = 'b' + color;
+    for (let i = 0; i < shape.cells.length; i++) {
+      const k = sp && sp.i === i ? sp.t : key;
+      this.drawSprite(k, x + shape.cells[i][1] * size, y + shape.cells[i][0] * size, size, alpha);
+    }
+  }
+
+  /* Взрывы бочек: вспышки по центрам */
+  addBlasts(blasts) {
+    const now = performance.now();
+    for (let i = 0; i < blasts.length; i++) {
+      this.effects.push({ blast: true, r: blasts[i].r, c: blasts[i].c, t0: now + i * 70, dur: 420 });
+    }
+    this.dirty = true;
+  }
+
+  /* «Закрась поле»: отмеченные клетки. Под блоками — золотая
+     заливка закрашенных, поверх — рамка ещё не закрашенных */
+  drawPaint(goal, top) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    const size = CONFIG.BOARD_SIZE;
+    const inset = L.cell * 0.1;
+    for (let i = 0; i < goal.cells.length; i++) {
+      const idx = goal.cells[i];
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      const done = goal.painted.indexOf(idx) !== -1;
+      if (!top && done) {
+        ctx.fillStyle = 'rgba(255, 200, 60, 0.32)';
+        SpriteCache.roundRect(ctx, L.boardX + c * L.cell + inset * 0.4, L.boardY + r * L.cell + inset * 0.4, L.cell - inset * 0.8, L.cell - inset * 0.8, L.cell * 0.18);
+        ctx.fill();
+      } else if (top && !done) {
+        ctx.lineWidth = Math.max(2, L.cell * 0.07);
+        ctx.strokeStyle = 'rgba(255, 205, 70, 0.95)';
+        SpriteCache.roundRect(ctx, L.boardX + c * L.cell + inset, L.boardY + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.16);
+        ctx.stroke();
+      }
+    }
+  }
+
+  draw(session, input, now) {
+    const L = this.layout;
+    if (!L) {
+      return;
+    }
+    const animating = this.isAnimating(now);
+    const inputActive = input.isActive(now);
+    /* Когда эффекты закончились, рисуем ещё один чистый кадр,
+       иначе на поле остаётся почти прозрачный «след» надписи */
+    const finishing = this.wasAnimating && !animating;
+    this.wasAnimating = animating || inputActive;
+    if (!this.dirty && !animating && !inputActive && !finishing) {
+      return;
+    }
+    this.dirty = false;
+
+    const ctx = this.ctx;
+    ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+    ctx.clearRect(0, 0, L.w, L.h);
+
+    ctx.drawImage(this.boardLayer, L.boardX - this.boardPad, L.boardY - this.boardPad, L.boardSize + this.boardPad * 2, L.boardSize + this.boardPad * 2);
+
+    if (session.bombArmed) {
+      ctx.save();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = this.colors.danger;
+      SpriteCache.roundRect(ctx, L.boardX - this.boardPad + 1.5, L.boardY - this.boardPad + 1.5, L.boardSize + this.boardPad * 2 - 3, L.boardSize + this.boardPad * 2 - 3, L.cell * 0.3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Прицел бомбы: зона 3×3 под пальцем */
+    if (input.bombAim && input.bombAim.r >= 0) {
+      const a = input.bombAim;
+      const r0 = Math.max(0, a.r - 1);
+      const c0 = Math.max(0, a.c - 1);
+      const r1 = Math.min(CONFIG.BOARD_SIZE - 1, a.r + 1);
+      const c1 = Math.min(CONFIG.BOARD_SIZE - 1, a.c + 1);
+      const ctx2 = this.ctx;
+      ctx2.save();
+      SpriteCache.roundRect(ctx2, L.boardX + c0 * L.cell + 2, L.boardY + r0 * L.cell + 2, (c1 - c0 + 1) * L.cell - 4, (r1 - r0 + 1) * L.cell - 4, L.cell * 0.22);
+      ctx2.fillStyle = 'rgba(255,80,80,' + (0.18 + 0.08 * Math.sin(now / 120)).toFixed(3) + ')';
+      ctx2.fill();
+      ctx2.lineWidth = 3;
+      ctx2.strokeStyle = 'rgba(255,120,120,0.95)';
+      ctx2.stroke();
+      ctx2.restore();
+      this.dirty = true;
+    }
+
+    const drag = input.drag;
+    const dragPiece = drag ? session.pieceAt(drag.index) : null;
+    const hint = dragPiece && drag.target && drag.lines ? this.buildLineMask(drag.lines) : null;
+    if (hint) {
+      this.drawLineHint(drag.lines, now);
+      if (drag.blast) {
+        const inset = L.cell * 0.06;
+        ctx.globalAlpha = 0.35 + 0.15 * Math.sin(now / 160);
+        ctx.fillStyle = this.colors.lineHint;
+        for (let i = 0; i < drag.blast.length; i++) {
+          const k = drag.blast[i];
+          SpriteCache.roundRect(ctx, L.boardX + (k % CONFIG.BOARD_SIZE) * L.cell + inset, L.boardY + Math.floor(k / CONFIG.BOARD_SIZE) * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.18);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const paint = session.goal && session.goal.type === 'paint' ? session.goal : null;
+    if (paint) {
+      this.drawPaint(paint, false);
+    }
+
+    /* «Прилив»: верхний ряд краснеет, когда скоро подъём */
+    if (session.mode === 'tide' && session.tideLeft <= 2 && !session.over) {
+      ctx.globalAlpha = session.tideLeft <= 1 ? 0.4 : 0.22;
+      ctx.fillStyle = this.colors.danger;
+      SpriteCache.roundRect(ctx, L.boardX, L.boardY, L.boardSize, L.cell, L.cell * 0.2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    const board = session.board;
+    let tideOff = 0;
+    if (this.tideT0 && now < this.tideT0 + 240) {
+      const tt = (now - this.tideT0) / 240;
+      tideOff = L.cell * Math.pow(1 - tt, 3);
+      this.dirty = true;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(L.boardX, L.boardY, L.boardSize, L.boardSize);
+      ctx.clip();
+    }
+    for (let r = 0; r < CONFIG.BOARD_SIZE; r++) {
+      for (let c = 0; c < CONFIG.BOARD_SIZE; c++) {
+        const idx = r * CONFIG.BOARD_SIZE + c;
+        const cell = board.cells[idx];
+        if (cell) {
+          /* Обычные блоки в сгорающих линиях перекрашиваются в цвет
+             фигуры в руке; камни и кристаллы остаются собой */
+          const plain = cell.k === 'b' && !cell.x && !cell.st;
+          const key = hint && hint[idx] && plain ? 'b' + dragPiece.color : SpriteCache.keyFor(cell);
+          this.drawSprite(key, L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff, L.cell);
+          if (cell.i) {
+            this.drawSprite('ice', L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff, L.cell);
+          }
+        }
+      }
+    }
+    if (tideOff) {
+      ctx.restore();
+    }
+    /* Поражение: ряды гаснут снизу вверх (35 мс на ряд) */
+    if (this.overT0) {
+      for (let r = 0; r < CONFIG.BOARD_SIZE; r++) {
+        const t = Math.max(0, Math.min(1, (now - this.overT0 - (CONFIG.BOARD_SIZE - 1 - r) * 35) / 220));
+        if (t > 0) {
+          ctx.fillStyle = 'rgba(14,10,34,' + (0.55 * t).toFixed(3) + ')';
+          ctx.fillRect(L.boardX, L.boardY + r * L.cell, L.boardSize, L.cell);
+        }
+      }
+      if (now < this.overT0 + CONFIG.BOARD_SIZE * 35 + 240) {
+        this.dirty = true;
+      }
+    }
+
+    if (paint) {
+      this.drawPaint(paint, true);
+    }
+
+    this.drawEffects(now, board);
+
+    if (dragPiece && drag.target) {
+      this.drawShape(session.shapeOf(dragPiece), dragPiece.color, L.boardX + drag.target.col * L.cell, L.boardY + drag.target.row * L.cell, L.cell, hint ? 0.6 : 0.35, dragPiece.sp);
+    }
+
+    this.drawTray(session, input, now);
+    this.drawFloats(now);
+
+    if (drag) {
+      const piece = session.pieceAt(drag.index);
+      if (piece) {
+        const shape = session.shapeOf(piece);
+        /* Взятие (тест анимации №3): 120 мс фигура плавно растёт из
+           размера лотка и поднимается над пальцем, с лёгким перелётом */
+        const dt = Renderer.reducedMotion ? 1 : Math.min(1, (now - (drag.t0 || 0)) / 120);
+        const k = 1 - Math.pow(1 - dt, 3);
+        const from = this.pieceCell(drag.index, shape);
+        const size = (from + (L.cell - from) * k) * (1 + 0.06 * Math.sin(Math.PI * dt));
+        const cx = this.dragX(shape, drag.x);
+        const cy = drag.y - this.dragLift(shape) * k;
+        this.drawShape(shape, piece.color, cx - (shape.w * size) / 2, cy - (shape.h * size) / 2, size, 1, piece.sp);
+        if (dt < 1) {
+          this.dirty = true;
+        }
+      }
+    }
+
+    const back = input.returning;
+    if (back) {
+      const piece = session.pieceAt(back.index);
+      if (piece && !piece.used) {
+        const t = Math.min(1, (now - back.t0) / back.dur);
+        const target = this.slotCenter(back.index);
+        const shape = session.shapeOf(piece);
+        const slotCell = this.pieceCell(back.index, shape);
+        let x;
+        let y;
+        let size;
+        if (back.bounce) {
+          /* Полёт в слот (первые 48%), затем фигура подпрыгивает:
+             лёгкий скачок вверх с «пружинкой» масштаба и затуханием */
+          const m = Math.min(1, t / 0.48);
+          const e = 1 - Math.pow(1 - m, 3);
+          x = back.x + (target.x - back.x) * e;
+          y = back.y + (target.y - back.y) * e;
+          size = L.cell + (slotCell - L.cell) * e;
+          if (t > 0.48) {
+            const q = (t - 0.48) / 0.52;
+            const damp = 1 - q;
+            y -= slotCell * 0.8 * Math.max(0, Math.sin(Math.PI * Math.min(1, q / 0.6))) * damp;
+            size *= 1 + 0.12 * Math.sin(Math.PI * 2 * q) * damp;
+          }
+        } else {
+          const e = 1 - Math.pow(1 - t, 3);
+          x = back.x + (target.x - back.x) * e;
+          y = back.y + (target.y - back.y) * e;
+          size = L.cell + (slotCell - L.cell) * e;
+        }
+        this.drawShape(shape, piece.color, x - (shape.w * size) / 2, y - (shape.h * size) / 2, size, 1, piece.sp);
+      }
+    }
+  }
+
+  /* Маска клеток сгорающих линий (переиспользуемый массив, без мусора) */
+  buildLineMask(lines) {
+    const size = CONFIG.BOARD_SIZE;
+    const mask = this.lineMask;
+    mask.fill(0);
+    for (let i = 0; i < lines.rows.length; i++) {
+      for (let c = 0; c < size; c++) {
+        mask[lines.rows[i] * size + c] = 1;
+      }
+    }
+    for (let i = 0; i < lines.cols.length; i++) {
+      for (let r = 0; r < size; r++) {
+        mask[r * size + lines.cols[i]] = 1;
+      }
+    }
+    return mask;
+  }
+
+  /* Мягко пульсирующие полосы под сгорающими линиями */
+  drawLineHint(lines, now) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    const inset = L.cell * 0.04;
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 160);
+    ctx.fillStyle = this.colors.lineHint;
+    for (let i = 0; i < lines.rows.length; i++) {
+      SpriteCache.roundRect(ctx, L.boardX + inset, L.boardY + lines.rows[i] * L.cell + inset, L.boardSize - inset * 2, L.cell - inset * 2, L.cell * 0.18);
+      ctx.fill();
+    }
+    for (let i = 0; i < lines.cols.length; i++) {
+      SpriteCache.roundRect(ctx, L.boardX + lines.cols[i] * L.cell + inset, L.boardY + inset, L.cell - inset * 2, L.boardSize - inset * 2, L.cell * 0.18);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawTray(session, input, now) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    SpriteCache.roundRect(ctx, L.trayX, L.trayY, L.trayW, L.trayH, L.cell * 0.3);
+    ctx.fillStyle = this.colors.trayBg;
+    ctx.fill();
+    if (session.rotateArmed) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = this.colors.accent;
+      SpriteCache.roundRect(ctx, L.trayX + 1.5, L.trayY + 1.5, L.trayW - 3, L.trayH - 3, L.cell * 0.3);
+      ctx.stroke();
+    }
+
+    /* Новый набор фигур «выпрыгивает» в лоток по очереди (тест анимаций):
+       масштаб с лёгким перелётом, 260 мс на фигуру, сдвиг 70 мс */
+    if (session.tray !== this.trayRef) {
+      this.trayRef = session.tray;
+      this.trayT0 = Renderer.reducedMotion ? 0 : now;
+    }
+    for (let i = 0; i < session.tray.length; i++) {
+      const piece = session.tray[i];
+      if (!piece || piece.used) {
+        continue;
+      }
+      if (input.drag && input.drag.index === i) {
+        continue;
+      }
+      if (input.returning && input.returning.index === i && now < input.returning.t0 + input.returning.dur) {
+        continue;
+      }
+      const shape = session.shapeOf(piece);
+      const center = this.slotCenter(i);
+      const size = L.trayCell;
+      const alpha = session.canPieceFit(i) && !session.over ? 1 : 0.32;
+      const k = this.trayT0 ? Math.max(0, Math.min(1, (now - this.trayT0 - i * 70) / 260)) : 1;
+      if (k < 1) {
+        if (k <= 0) {
+          continue;
+        }
+        const back = 1.70158;
+        const e = 1 + (back + 1) * Math.pow(k - 1, 3) + back * Math.pow(k - 1, 2);
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.scale(e, e);
+        ctx.translate(-center.x, -center.y);
+        this.drawShape(shape, piece.color, center.x - (shape.w * size) / 2, center.y - (shape.h * size) / 2, size, alpha * Math.min(1, k * 2), piece.sp);
+        ctx.restore();
+      } else {
+        this.drawShape(shape, piece.color, center.x - (shape.w * size) / 2, center.y - (shape.h * size) / 2, size, alpha, piece.sp);
+      }
+    }
+    this.drawPocket(session, input, now);
+  }
+
+  /* Карман: пунктирная ячейка справа. Подсвечивается, когда фигуру
+     несут над ним; в этом наборе уже использован — приглушён и с замком */
+  drawPocket(session, input, now) {
+    const L = this.layout;
+    const index = CONFIG.TRAY_SIZE;
+    const drag = input.drag;
+    const hover = !!(drag && drag.overPocket);
+    const locked = session.pocketLock || session.pocketLeft() <= 0;
+    const pad = Math.max(3, L.pocketW * 0.06);
+    const x = L.pocketX + pad;
+    const y = L.trayY + L.trayH * 0.1;
+    const w = L.pocketW - pad * 2;
+    const h = L.trayH * 0.8;
+    const fontSize = Math.max(9, Math.round(Math.min(w * 0.17, 13)));
+    /* Рамка, надпись и точки рисуются один раз в отдельный холст
+       и в кадре просто копируются (тест №3: drawPocket съедал ~75%
+       времени кадра при перетаскивании) */
+    const key = [hover, locked, session.pocketLeft(), I18N.lang, this.theme, Math.round(w), Math.round(h), this.dpr].join('|');
+    if (!this.pocketCache || this.pocketCache.key !== key) {
+      const dpr = this.dpr || 1;
+      const off = document.createElement('canvas');
+      off.width = Math.ceil((w + 8) * dpr);
+      off.height = Math.ceil((h + 8) * dpr);
+      const octx = off.getContext('2d');
+      octx.scale(dpr, dpr);
+      this.paintPocketFrame(octx, 4, 4, w, h, hover, locked, session.pocketLeft(), fontSize);
+      this.pocketCache = { key: key, canvas: off };
+    }
+    this.ctx.drawImage(this.pocketCache.canvas, x - 4, y - 4, w + 8, h + 8);
+    this.drawPocketContent(session, input, now, x, y, w, h, fontSize);
+  }
+
+  paintPocketFrame(ctx, x, y, w, h, hover, locked, left, fontSize) {
+    const ink = 'rgba(255,255,255,';
+    ctx.save();
+    SpriteCache.roundRect(ctx, x, y, w, h, Math.min(w, h) * 0.22);
+    ctx.fillStyle = hover ? (locked ? 'rgba(255,90,90,0.16)' : 'rgba(120,215,255,0.2)') : ink + '0.05)';
+    ctx.fill();
+    ctx.lineWidth = hover ? 3 : 2;
+    ctx.setLineDash(hover ? [] : [6, 5]);
+    ctx.strokeStyle = hover ? (locked ? 'rgba(255,110,110,0.9)' : 'rgba(130,220,255,0.95)') : (locked ? ink + '0.14)' : ink + '0.3)');
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '800 ' + fontSize + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = locked ? ink + '0.35)' : ink + '0.6)';
+    ctx.fillText((locked ? '🔒 ' : '') + I18N.t('pocket_label'), x + w / 2, y + fontSize * 0.45);
+    /* Сколько раз ещё можно за партию — точки внизу ячейки */
+    const dot = Math.max(2.5, fontSize * 0.28);
+    for (let i = 0; i < CONFIG.POCKET_PER_GAME; i++) {
+      ctx.beginPath();
+      ctx.arc(x + w / 2 + (i - (CONFIG.POCKET_PER_GAME - 1) / 2) * dot * 3, y + h - dot * 2.4, dot, 0, Math.PI * 2);
+      ctx.fillStyle = i < left ? 'rgba(130,220,255,0.9)' : ink + '0.18)';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Каждый кадр: только пульсация подсказки и фигура в кармане */
+  drawPocketContent(session, input, now, x, y, w, h, fontSize) {
+    const ctx = this.ctx;
+    const index = CONFIG.TRAY_SIZE;
+    const drag = input.drag;
+    /* Подсказка «Новое: карман» — ячейка мягко пульсирует */
+    if (this.pocketHintUntil && now < this.pocketHintUntil) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 160);
+      ctx.save();
+      SpriteCache.roundRect(ctx, x - 2, y - 2, w + 4, h + 4, Math.min(w, h) * 0.24);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(130,220,255,' + (0.35 + 0.55 * pulse).toFixed(2) + ')';
+      ctx.stroke();
+      ctx.restore();
+      this.dirty = true;
+    }
+
+    const piece = session.pocket;
+    if (!piece || (drag && drag.index === index)) {
+      return;
+    }
+    const back = input.returning;
+    if (back && back.index === index && now < back.t0 + back.dur) {
+      return;
+    }
+    const shape = session.shapeOf(piece);
+    const size = this.pieceCell(index, shape);
+    const center = this.slotCenter(index);
+    const cy = center.y + fontSize * 0.5;
+    const alpha = session.canPieceFit(index) && !session.over ? 1 : 0.32;
+    this.drawShape(shape, piece.color, center.x - (shape.w * size) / 2, cy - (shape.h * size) / 2, size, alpha, piece.sp);
+  }
+
+  drawEffects(now, board) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    for (let i = 0; i < this.effects.length; i++) {
+      const e = this.effects[i];
+      if (now < e.t0) {
+        if (e.land) {
+          continue;
+        }
+        if (!e.blast && !e.shard && !e.flash && !e.land) {
+          this.drawSprite(e.key, L.boardX + e.c * L.cell, L.boardY + e.r * L.cell, L.cell);
+        }
+        continue;
+      }
+      const t = Math.min(1, (now - e.t0) / e.dur);
+      if (e.blast) {
+        const cx = L.boardX + (e.c + 0.5) * L.cell;
+        const cy = L.boardY + (e.r + 0.5) * L.cell;
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = this.colors.accent;
+        ctx.beginPath();
+        ctx.arc(cx, cy, L.cell * (0.6 + t * 1.6), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (e.flash) {
+        /* Вспышка вдоль сгоревшей линии: растёт из центра и гаснет */
+        const grow = 1 - Math.pow(1 - Math.min(1, t * 2.2), 3);
+        const long = L.boardSize * grow;
+        const thick = L.cell * (1 - t * 0.5);
+        ctx.globalAlpha = 0.6 * (1 - t);
+        ctx.fillStyle = '#ffffff';
+        if (e.flash === 'row') {
+          const y = L.boardY + (e.i + 0.5) * L.cell - thick / 2;
+          ctx.fillRect(L.boardX + (L.boardSize - long) / 2, y, long, thick);
+        } else {
+          const x = L.boardX + (e.i + 0.5) * L.cell - thick / 2;
+          ctx.fillRect(x, L.boardY + (L.boardSize - long) / 2, thick, long);
+        }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (e.land) {
+        /* Упругий прыжок клетки: 1 → 1.14 → 0.98 → 1. Рисуем поверх
+           только если клетка ещё на поле (линия могла сгореть) */
+        const cell = board ? board.cells[e.r * CONFIG.BOARD_SIZE + e.c] : null;
+        if (cell && !Renderer.reducedMotion && t < 1) {
+          const k = Math.sin(Math.PI * Math.min(1, t / 0.55));
+          const s2 = t < 0.55 ? 1 + (e.amp || 0.14) * k : 1 - 0.02 * Math.sin(Math.PI * (t - 0.55) / 0.45);
+          if (s2 > 1.001) {
+            const size = L.cell * s2;
+            const lift = L.cell * 0.1 * (t < 0.55 ? k : 0);
+            this.drawSprite(SpriteCache.keyFor(cell), L.boardX + e.c * L.cell + (L.cell - size) / 2, L.boardY + e.r * L.cell + (L.cell - size) / 2 - lift, size);
+          }
+        }
+        if (e.wave) {
+          continue;
+        }
+        ctx.globalAlpha = 0.45 * (1 - t);
+        ctx.fillStyle = '#ffffff';
+        const pad = L.cell * 0.08;
+        SpriteCache.roundRect(ctx, L.boardX + e.c * L.cell + pad, L.boardY + e.r * L.cell + pad, L.cell - pad * 2, L.cell - pad * 2, L.cell * 0.2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (e.shard) {
+        /* Осколок летит по дуге (простая «гравитация») */
+        const size = L.cell * e.s * (1 - t * 0.5);
+        const x = L.boardX + (e.c + 0.5 + e.vx * t) * L.cell - size / 2;
+        const y = L.boardY + (e.r + 0.5 + e.vy * t + 2.2 * t * t) * L.cell - size / 2;
+        this.drawSprite(e.key, x, y, size, 1 - t);
+        continue;
+      }
+      /* Блок: короткий «поп» (чуть больше) и исчезает */
+      const scale = t < 0.25 ? 1 + t * 0.6 : 1.15 - (t - 0.25) / 0.75 * 1.0;
+      const size = L.cell * Math.max(0.05, scale);
+      const x = L.boardX + e.c * L.cell + (L.cell - size) / 2;
+      const y = L.boardY + e.r * L.cell + (L.cell - size) / 2;
+      this.drawSprite(e.key, x, y, size, t < 0.25 ? 1 : 1 - (t - 0.25) / 0.75);
+    }
+  }
+
+  drawFloats(now) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < this.floats.length; i++) {
+      const f = this.floats[i];
+      if (now < f.t0) {
+        continue;
+      }
+      const t = Math.min(1, (now - f.t0) / f.dur);
+      let x = L.boardX + f.c * L.cell;
+      const rise = f.praise ? t * L.cell * 0.4 : t * L.cell * 0.9;
+      const y = L.boardY + f.r * L.cell - rise;
+      /* Появление с «прыжком»: сначала крупнее, потом обычный размер */
+      const pop = t < 0.12 ? 0.6 + (t / 0.12) * 0.6 : (t < 0.22 ? 1.2 - ((t - 0.12) / 0.1) * 0.2 : 1);
+      const base = f.praise ? 0.95 : (f.accent ? 0.5 : 0.6);
+      const fontSize = Math.max(10, Math.round(L.cell * base * pop));
+      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      ctx.font = '900 ' + fontSize + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+      /* Надпись целиком внутри поля (не обрезается у края):
+         слишком широкая — уменьшаем шрифт до 92% ширины поля */
+      let width = ctx.measureText(f.text).width;
+      if (width > L.boardSize * 0.92) {
+        const fitted = Math.max(10, Math.floor(fontSize * L.boardSize * 0.92 / width));
+        ctx.font = '900 ' + fitted + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+        width = ctx.measureText(f.text).width;
+      }
+      const half = width / 2 + 4;
+      x = Math.max(L.boardX + half, Math.min(L.boardX + L.boardSize - half, x));
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, fontSize * (f.praise ? 0.2 : 0.16));
+      ctx.strokeStyle = '#1a0f2e';
+      ctx.strokeText(f.text, x, y);
+      ctx.fillStyle = f.praise ? '#ffcf2e' : (f.accent ? this.colors.accent : '#ffffff');
+      ctx.fillText(f.text, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+Renderer.reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------------------------------------------------------
+   InputController — сенсорное управление на Canvas
+   (Pointer Events, один палец).
+   Фигура при взятии увеличивается до размера клетки и
+   смещается вверх на 1.5 × cellSize от пальца.
+   Отпускание вне поля или на занятых клетках — плавный
+   возврат в слот лотка.
+   --------------------------------------------------------- */
+class InputController {
+  constructor(canvas, renderer, getSession, callbacks) {
+    this.canvas = canvas;
+    this.renderer = renderer;
+    this.getSession = getSession;
+    this.callbacks = callbacks;
+    this.drag = null;
+    this.returning = null;
+    this.pointerId = null;
+
+    this.onDown = this.onDown.bind(this);
+    this.onMove = this.onMove.bind(this);
+    this.onUp = this.onUp.bind(this);
+    this.onCancel = this.onCancel.bind(this);
+
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    canvas.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('pointercancel', this.onCancel);
+    canvas.addEventListener('lostpointercapture', this.onCancel);
+  }
+
+  isActive(now) {
+    if (this.returning && now >= this.returning.t0 + this.returning.dur) {
+      this.returning = null;
+      this.renderer.dirty = true;
+    }
+    return this.drag !== null || this.returning !== null;
+  }
+
+  /* Прямоугольник холста берём один раз на касание (onDown),
+     а не на каждый pointermove — меньше пересчётов раскладки */
+  point(e, fresh) {
+    if (fresh || !this.rect) {
+      this.rect = this.canvas.getBoundingClientRect();
+    }
+    return { x: e.clientX - this.rect.left, y: e.clientY - this.rect.top };
+  }
+
+  onDown(e) {
+    const session = this.getSession();
+    if (!session || !session.isPlaying() || this.pointerId !== null) {
+      return;
+    }
+    e.preventDefault();
+    const p = this.point(e, true);
+
+    if (session.bombArmed) {
+      const cell = this.renderer.cellAt(p.x, p.y);
+      if (cell) {
+        /* Бомба: при касании — только прицел 3×3, взрыв при отпускании.
+           Увёл палец за поле — отмена (тест №3: срабатывала сразу) */
+        this.bombAim = { r: cell.r, c: cell.c };
+        this.pointerId = e.pointerId;
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch (err) {
+          /* без захвата */
+        }
+        this.renderer.dirty = true;
+        return;
+      }
+      /* Нажал мимо поля (например, на фигуру) — бомба выключается,
+         и касание работает как обычно: игра никогда не «залипает» */
+      session.toggleBomb();
+    }
+
+    const index = this.renderer.slotAt(p.x, p.y);
+    if (session.rotateArmed) {
+      if (index >= 0) {
+        session.rotatePiece(index);
+      } else {
+        session.toggleRotate();
+      }
+      return;
+    }
+    if (index < 0) {
+      return;
+    }
+    const piece = session.pieceAt(index);
+    if (!piece || piece.used) {
+      return;
+    }
+    if (this.returning && this.returning.index === index) {
+      this.returning = null;
+    }
+    this.pointerId = e.pointerId;
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* захват не поддерживается — работаем без него */
+    }
+    this.drag = { index: index, x: p.x, y: p.y, sx: p.x, sy: p.y, t0: performance.now(), moved: false, target: null, lines: null, blast: null, heard: 0 };
+    this.updateTarget(session);
+    this.callbacks.picked(index);
+    this.renderer.dirty = true;
+  }
+
+  onMove(e) {
+    if (this.bombAim && e.pointerId === this.pointerId) {
+      e.preventDefault();
+      const q = this.point(e);
+      const cell = this.renderer.cellAt(q.x, q.y);
+      this.bombAim = cell ? { r: cell.r, c: cell.c } : { r: -1, c: -1 };
+      this.renderer.dirty = true;
+      return;
+    }
+    if (!this.drag || e.pointerId !== this.pointerId) {
+      return;
+    }
+    e.preventDefault();
+    const p = this.point(e);
+    this.drag.x = p.x;
+    this.drag.y = p.y;
+    if (!this.drag.moved && Math.hypot(p.x - this.drag.sx, p.y - this.drag.sy) > this.renderer.layout.cell * 0.35) {
+      this.drag.moved = true;
+    }
+    const session = this.getSession();
+    if (session) {
+      this.updateTarget(session);
+    }
+    this.renderer.dirty = true;
+  }
+
+  /* Цель на поле и линии, которые сгорят. Линии пересчитываются
+     только когда фигура переходит на другую клетку, а не каждый кадр */
+  updateTarget(session) {
+    const piece = session.pieceAt(this.drag.index);
+    /* Пока палец не сдвинулся — фигура только «в руке»: простой тап
+       ничего не ставит (тест №3: тап по верху лотка ставил фигуру) */
+    if (!piece || !this.drag.moved) {
+      this.drag.overPocket = false;
+      this.drag.target = null;
+      this.drag.lines = null;
+      this.drag.blast = null;
+      return;
+    }
+    const shape = session.shapeOf(piece);
+    const t = this.renderer.targetFor(shape, this.drag.x, this.drag.y);
+    let next = session.board.canPlace(shape, t.row, t.col) ? { row: t.row, col: t.col } : null;
+    /* «Магнит»: округлённая клетка не подходит — берём ближайшую
+       допустимую из соседних (до 4 проверок, в пределах 0,75 клетки) */
+    if (!next) {
+      let best = null;
+      const rows = [Math.floor(t.fr), Math.ceil(t.fr)];
+      const cols = [Math.floor(t.fc), Math.ceil(t.fc)];
+      for (let i = 0; i < 2; i++) {
+        for (let j = 0; j < 2; j++) {
+          const dr = Math.abs(rows[i] - t.fr);
+          const dc = Math.abs(cols[j] - t.fc);
+          if (dr > 0.75 || dc > 0.75 || !session.board.canPlace(shape, rows[i], cols[j])) {
+            continue;
+          }
+          const d = dr * dr + dc * dc;
+          if (!best || d < best.d) {
+            best = { row: rows[i], col: cols[j], d: d };
+          }
+        }
+      }
+      next = best ? { row: best.row, col: best.col } : null;
+    }
+    /* Карман — только если на поле фигуре места нет: иначе правый
+       нижний угол поля был недостижим (палец оказывался над карманом) */
+    this.drag.overPocket = this.drag.index < CONFIG.TRAY_SIZE && (this.renderer.pocketPriority(this.drag.x, this.drag.y) || (!next && this.renderer.overPocket(this.drag.x, this.drag.y)));
+    if (this.drag.overPocket) {
+      this.drag.target = null;
+      this.drag.lines = null;
+      this.drag.blast = null;
+      return;
+    }
+    const prev = this.drag.target;
+    if (prev && next && prev.row === next.row && prev.col === next.col) {
+      return;
+    }
+    this.drag.target = next;
+    this.drag.lines = next ? session.board.previewLines(shape, next.row, next.col) : null;
+    if (this.drag.lines && this.drag.lines.count === 0) {
+      this.drag.lines = null;
+    }
+    /* Бочка в сгорающей линии — показываем и её зону 3×3 */
+    this.drag.blast = this.drag.lines ? session.board.previewBlast(this.drag.lines, shape, next.row, next.col, piece.sp) : null;
+    /* Предвкушение: тихий звук, когда фигура впервые «ловит» сгорающие
+       линии (или их стало больше); на соседних клетках не повторяется */
+    const count = this.drag.lines ? this.drag.lines.count : 0;
+    if (count > this.drag.heard && this.callbacks.preview) {
+      this.callbacks.preview(count);
+    }
+    this.drag.heard = count;
+  }
+
+  onUp(e) {
+    if (this.bombAim && e.pointerId === this.pointerId) {
+      e.preventDefault();
+      const aim = this.bombAim;
+      this.bombAim = null;
+      this.releasePointer();
+      this.renderer.dirty = true;
+      const session = this.getSession();
+      if (session && session.isPlaying() && session.bombArmed && aim.r >= 0) {
+        session.bombAt(aim.r, aim.c);
+      }
+      return;
+    }
+    if (!this.drag || e.pointerId !== this.pointerId) {
+      return;
+    }
+    e.preventDefault();
+    const drag = this.drag;
+    this.releasePointer();
+    const session = this.getSession();
+    if (!drag.moved) {
+      /* Простой тап по фигуре — она мягко возвращается на место */
+      this.startReturn(drag, true);
+      return;
+    }
+    if (session && session.isPlaying() && drag.overPocket) {
+      if (session.stashPiece(drag.index)) {
+        /* Фигура «влетает» в карман с подскоком */
+        drag.index = CONFIG.TRAY_SIZE;
+        this.startReturn(drag, true);
+        return;
+      }
+      if (this.callbacks.pocketLocked) {
+        this.callbacks.pocketLocked();
+      }
+    }
+    if (session && session.isPlaying() && drag.target && session.tryPlace(drag.index, drag.target.row, drag.target.col)) {
+      this.drag = null;
+      this.renderer.dirty = true;
+      return;
+    }
+    this.startReturn(drag);
+  }
+
+  onCancel(e) {
+    if (this.bombAim) {
+      this.bombAim = null;
+      this.releasePointer();
+      this.renderer.dirty = true;
+    }
+    if (!this.drag || (e && e.pointerId !== undefined && e.pointerId !== this.pointerId)) {
+      return;
+    }
+    this.cancelDrag();
+  }
+
+  releasePointer() {
+    if (this.pointerId !== null) {
+      try {
+        this.canvas.releasePointerCapture(this.pointerId);
+      } catch (err) {
+        /* захват уже снят */
+      }
+    }
+    this.pointerId = null;
+  }
+
+  startReturn(drag, quiet) {
+    this.drag = null;
+    this.returning = {
+      index: drag.index,
+      x: this.renderer.dragX(this.liftShape(drag), drag.x),
+      y: drag.y - this.renderer.dragLift(this.liftShape(drag)),
+      t0: performance.now(),
+      dur: Renderer.reducedMotion ? 160 : 360,
+      bounce: !Renderer.reducedMotion
+    };
+    if (!quiet) {
+      this.callbacks.returned();
+    }
+    this.renderer.dirty = true;
+  }
+
+  liftShape(drag) {
+    const session = this.getSession();
+    const piece = session ? session.pieceAt(drag.index) : null;
+    return piece ? session.shapeOf(piece) : { h: 1 };
+  }
+
+  /* Сворачивание, пауза, конец таймера: фигура из руки — в лоток */
+  cancelDrag() {
+    if (!this.drag) {
+      return;
+    }
+    const drag = this.drag;
+    this.releasePointer();
+    this.startReturn(drag);
+  }
+
+  reset() {
+    this.releasePointer();
+    this.drag = null;
+    this.bombAim = null;
+    this.returning = null;
+    this.renderer.dirty = true;
+  }
+}
+/* =========================================================
+   МИНИ-ИГРЫ (обновление 18.12.2026)
+   Змейка, Раскраска по номерам, Крестики-нолики, 2048,
+   Найди пару. Каждая игра — свой класс с start()/stop():
+   работает только пока открыта, потом всё останавливается
+   и удаляется. Рисование — DOM или небольшой canvas по
+   событию (без постоянного цикла), слабым Android не тяжело.
+   Монеты: только за первую законченную раскраску (+10),
+   чтобы мини-игры не ломали экономику основной игры.
+   ========================================================= */
+const PIXEL_PICTURES = [
+  {
+    id: 'heart', ru: 'Сердце', en: 'Heart',
+    palette: ['#fde7ef', '#e23b4f', '#ff7a8a', '#ffffff'],
+    rows: [
+      '0011100011100',
+      '0122210111110',
+      '1223211111111',
+      '1232111111111',
+      '1221111111111',
+      '1111111111111',
+      '0111111111110',
+      '0011111111100',
+      '0001111111000',
+      '0000111110000',
+      '0000011100000',
+      '0000001000000'
+    ]
+  },
+  {
+    id: 'star', ru: 'Звезда', en: 'Star',
+    palette: ['#1f1b4d', '#ffb300', '#ffe066'],
+    rows: [
+      '0000000000000',
+      '0000001000000',
+      '0000001000000',
+      '0000021100000',
+      '0000021100000',
+      '0222221111110',
+      '0022221111100',
+      '0000111110000',
+      '0000111110000',
+      '0001111111000',
+      '0001100011000',
+      '0001000001000',
+      '0000000000000'
+    ]
+  },
+  {
+    id: 'flag', ru: 'Флаг Таджикистана', en: 'Flag of Tajikistan',
+    palette: ['#cc0000', '#ffffff', '#006600', '#f8c300'],
+    rows: [
+      '00000000000000',
+      '00000000000000',
+      '00000000000000',
+      '11113131313111',
+      '11311111111311',
+      '11111313131111',
+      '11111333331111',
+      '22222222222222',
+      '22222222222222',
+      '22222222222222'
+    ]
+  },
+  {
+    id: 'mushroom', ru: 'Грибок', en: 'Mushroom',
+    palette: ['#dff3ff', '#e53935', '#ffffff', '#f5deb3', '#3b1f1f'],
+    rows: [
+      '000044440000',
+      '000411114000',
+      '004122111400',
+      '041122111140',
+      '411111112214',
+      '412211112214',
+      '411111111114',
+      '044443344440',
+      '000043334000',
+      '000043334000',
+      '000043334000',
+      '000004440000'
+    ]
+  },
+  {
+    id: 'fish', ru: 'Рыбка', en: 'Fish',
+    palette: ['#bde8ff', '#ff8c1a', '#ffd28a', '#1a1a2e', '#e05a00', '#ffffff'],
+    rows: [
+      '00000000000050',
+      '00000111100000',
+      '40001112211005',
+      '44011111132100',
+      '04411111111110',
+      '04411111111110',
+      '44011111111100',
+      '40001111111000',
+      '00000444110000',
+      '00000000000000'
+    ]
+  },
+  {
+    id: 'house', ru: 'Домик', en: 'House',
+    palette: ['#cfeaff', '#c62828', '#ffe0b2', '#795548', '#4fc3f7', '#43a047', '#5d4037'],
+    rows: [
+      '000000066000',
+      '000011166000',
+      '000111111000',
+      '001111111100',
+      '011111111110',
+      '002222222200',
+      '002442224200',
+      '002442224200',
+      '002222332200',
+      '002222332200',
+      '555555555555',
+      '555555555555'
+    ]
+  },
+  {
+    id: 'rocket', ru: 'Ракета', en: 'Rocket',
+    palette: ['#1a1446', '#eceff1', '#4fc3f7', '#e53935', '#ffb300', '#fff59d'],
+    rows: [
+      '000000330000',
+      '050003113000',
+      '000003113000',
+      '000031111300',
+      '000011221100',
+      '000011221100',
+      '000011111100',
+      '000011111100',
+      '000311111130',
+      '003311111133',
+      '003300440033',
+      '000004444000',
+      '050000440000',
+      '000000040005'
+    ]
+  },
+  {
+    id: 'blocks', ru: 'Кубики', en: 'Blocks',
+    palette: ['#241b4d', '#ef5350', '#ff8a80', '#ffc400', '#fff59d', '#43a047', '#a5d6a7', '#7e57c2', '#d1c4e9'],
+    rows: [
+      '000000000000',
+      '011110033330',
+      '012110034330',
+      '011110033330',
+      '011110033330',
+      '000000000000',
+      '055550077770',
+      '056550078770',
+      '055550077770',
+      '055550077770',
+      '000000000000',
+      '000000000000'
+    ]
+  }
+];
+deepFreeze(PIXEL_PICTURES);
+
+/* Свайп и стрелки клавиатуры: up / down / left / right */
+class MiniSwipe {
+  constructor(element, onDir) {
+    this.element = element;
+    this.onDir = onDir;
+    this.start = null;
+    this.handlers = {
+      ts: (e) => {
+        if (e.touches.length === 1) {
+          this.start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      },
+      tm: (e) => {
+        /* Не даём странице прокручиваться, пока ведём пальцем по игре */
+        if (this.start && e.cancelable) {
+          e.preventDefault();
+        }
+      },
+      te: (e) => {
+        const t = e.changedTouches[0];
+        if (this.start && t) {
+          this.finish(t.clientX, t.clientY);
+        }
+      },
+      pd: (e) => {
+        if (e.pointerType === 'mouse') {
+          this.start = { x: e.clientX, y: e.clientY };
+        }
+      },
+      pu: (e) => {
+        if (e.pointerType === 'mouse' && this.start) {
+          this.finish(e.clientX, e.clientY);
+        }
+      },
+      key: (e) => {
+        const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+        if (map[e.key]) {
+          e.preventDefault();
+          this.onDir(map[e.key]);
+        }
+      }
+    };
+    element.addEventListener('touchstart', this.handlers.ts, { passive: true });
+    element.addEventListener('touchmove', this.handlers.tm, { passive: false });
+    element.addEventListener('touchend', this.handlers.te, { passive: true });
+    element.addEventListener('pointerdown', this.handlers.pd);
+    element.addEventListener('pointerup', this.handlers.pu);
+    window.addEventListener('keydown', this.handlers.key);
+  }
+
+  finish(x, y) {
+    const dx = x - this.start.x;
+    const dy = y - this.start.y;
+    this.start = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      this.onDir(dx > 0 ? 'right' : 'left');
+    } else {
+      this.onDir(dy > 0 ? 'down' : 'up');
+    }
+  }
+
+  destroy() {
+    const el = this.element;
+    el.removeEventListener('touchstart', this.handlers.ts);
+    el.removeEventListener('touchmove', this.handlers.tm);
+    el.removeEventListener('touchend', this.handlers.te);
+    el.removeEventListener('pointerdown', this.handlers.pd);
+    el.removeEventListener('pointerup', this.handlers.pu);
+    window.removeEventListener('keydown', this.handlers.key);
+  }
+}
+
+/* Общее для всех мини-игр: корень, строка счёта, звук, рекорды */
+class MiniGameBase {
+  constructor(host) {
+    this.host = host;
+    this.app = host.app;
+    this.root = host.root;
+    this.store = host.store();
+    this.timers = [];
+  }
+
+  el(tag, cls, text) {
+    return UIController.make(tag, cls, text);
+  }
+
+  setStat(text) {
+    this.host.setStat(text);
+  }
+
+  sound(name, param) {
+    this.app.audio.play(name, param);
+  }
+
+  vibrate(name) {
+    this.app.haptics.vibrate(name);
+  }
+
+  later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    this.timers.push(id);
+    return id;
+  }
+
+  /* Новая игра/раунд: отложенные ходы бота и окна прошлой игры отменяются */
+  clearTimers() {
+    for (let i = 0; i < this.timers.length; i++) {
+      clearTimeout(this.timers[i]);
+    }
+    this.timers = [];
+    this.closeOverlay();
+  }
+
+  save() {
+    this.app.profile.save();
+  }
+
+  /* Цель дня мини-игр: сообщаем результат (add — прибавить, иначе — максимум) */
+  goal(id, value, add) {
+    this.host.reportGoal(id, value, add);
+  }
+
+  /* Окно поверх игры: заголовок, текст, кнопка «Ещё раз» */
+  overlay(title, text, buttonText, onButton, button2Text, onButton2) {
+    this.closeOverlay();
+    const box = this.el('div', 'mg-overlay');
+    const card = this.el('div', 'mg-overlay-card');
+    card.appendChild(this.el('h3', 'mg-overlay-title', title));
+    if (text) {
+      card.appendChild(this.el('p', 'mg-overlay-text', text));
+    }
+    if (buttonText) {
+      const btn = this.el('button', 'menu-btn primary', buttonText);
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        this.closeOverlay();
+        onButton();
+      });
+      card.appendChild(btn);
+    }
+    if (button2Text) {
+      const btn2 = this.el('button', 'menu-btn', button2Text);
+      btn2.type = 'button';
+      btn2.addEventListener('click', () => {
+        this.closeOverlay();
+        onButton2();
+      });
+      card.appendChild(btn2);
+    }
+    box.appendChild(card);
+    this.root.appendChild(box);
+    this.overlayNode = box;
+  }
+
+  closeOverlay() {
+    if (this.overlayNode && this.overlayNode.parentNode) {
+      this.overlayNode.parentNode.removeChild(this.overlayNode);
+    }
+    this.overlayNode = null;
+  }
+
+  /* Пауза при сворачивании приложения (переопределяют игры с таймером) */
+  pause() {}
+
+  stop() {
+    for (let i = 0; i < this.timers.length; i++) {
+      clearTimeout(this.timers[i]);
+    }
+    this.timers = [];
+    if (this.swipe) {
+      this.swipe.destroy();
+      this.swipe = null;
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   Змейка: поле 16×16, свайп или кнопки; змейка из блоков
+   текущего скина, еда — кристалл. Скорость растёт с каждым
+   кристаллом (150 → 75 мс на шаг).
+   --------------------------------------------------------- */
+class MiniSnake extends MiniGameBase {
+  start() {
+    this.size = 16;
+    const wrap = this.el('div', 'mg-center');
+    this.canvas = this.el('canvas', 'mg-canvas');
+    wrap.appendChild(this.canvas);
+    this.root.appendChild(wrap);
+    this.root.appendChild(this.buildPad());
+    this.fit();
+    const skin = this.app.profile.getSelectedSkin();
+    const theme = this.app.profile.getSetting('theme');
+    this.sprites = {
+      body: SpriteCache.renderCell({ k: 'b', c: 3 }, skin, 48, theme),
+      head: SpriteCache.renderCell({ k: 'b', c: 2 }, skin, 48, theme),
+      food: SpriteCache.renderCell({ k: 'g', g: 'ruby' }, skin, 48, theme)
+    };
+    this.swipe = new MiniSwipe(this.root, (d) => this.turn(d));
+    this.reset();
+  }
+
+  buildPad() {
+    const pad = this.el('div', 'mg-pad');
+    const dirs = [['up', '▲'], ['left', '◀'], ['down', '▼'], ['right', '▶']];
+    for (let i = 0; i < dirs.length; i++) {
+      const b = this.el('button', 'mg-pad-btn mg-pad-' + dirs[i][0], dirs[i][1]);
+      b.type = 'button';
+      b.setAttribute('aria-label', I18N.t('mg_dir_' + dirs[i][0]));
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.turn(dirs[i][0]);
+      });
+      pad.appendChild(b);
+    }
+    return pad;
+  }
+
+  fit() {
+    const w = this.root.clientWidth - 24;
+    const h = this.root.clientHeight - 190;
+    this.px = Math.max(200, Math.floor(Math.min(w, h, 460)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(this.px * dpr);
+    this.canvas.height = Math.round(this.px * dpr);
+    this.canvas.style.width = this.px + 'px';
+    this.canvas.style.height = this.px + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  reset() {
+    const mid = Math.floor(this.size / 2);
+    /* Старт у левого края — до стены впереди далеко (раньше было ~1 с) */
+    this.snake = [{ x: 3, y: mid }, { x: 2, y: mid }, { x: 1, y: mid }];
+    this.dir = 'right';
+    this.queue = [];
+    this.score = 0;
+    this.speed = 150;
+    this.running = false;
+    this.over = false;
+    this.placeFood();
+    this.updateStat();
+    this.draw();
+    this.overlay(I18N.t('mg_snake'), I18N.t('mg_snake_hint'), I18N.t('mg_start'), () => this.run());
+  }
+
+  updateStat() {
+    this.setStat(I18N.t('mg_score_best', { n: this.score, b: this.store.snake }));
+  }
+
+  placeFood() {
+    const free = [];
+    for (let y = 0; y < this.size; y++) {
+      for (let x = 0; x < this.size; x++) {
+        if (!this.snake.some((s) => s.x === x && s.y === y)) {
+          free.push({ x: x, y: y });
+        }
+      }
+    }
+    this.food = free[Math.floor(Math.random() * free.length)];
+  }
+
+  turn(d) {
+    if (this.over) {
+      return;
+    }
+    if (!this.running) {
+      this.closeOverlay();
+      this.run();
+    }
+    const last = this.queue.length ? this.queue[this.queue.length - 1] : this.dir;
+    const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' };
+    if (d !== last && d !== opposite[last] && this.queue.length < 2) {
+      this.queue.push(d);
+    }
+  }
+
+  run() {
+    if (this.running || this.over) {
+      return;
+    }
+    this.running = true;
+    /* Небольшая пауза перед первым шагом — успеть приготовиться */
+    clearTimeout(this.timer);
+    this.timer = this.later(() => this.tick(), 600);
+  }
+
+  pause() {
+    if (this.running) {
+      this.running = false;
+      clearTimeout(this.timer);
+      this.overlay(I18N.t('pause'), '', I18N.t('resume'), () => this.run());
+    }
+  }
+
+  tick() {
+    if (!this.running) {
+      return;
+    }
+    if (this.queue.length) {
+      this.dir = this.queue.shift();
+    }
+    const head = this.snake[0];
+    const step = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[this.dir];
+    const next = { x: head.x + step[0], y: head.y + step[1] };
+    const ate = next.x === this.food.x && next.y === this.food.y;
+    const body = ate ? this.snake : this.snake.slice(0, -1);
+    if (next.x < 0 || next.y < 0 || next.x >= this.size || next.y >= this.size || body.some((s) => s.x === next.x && s.y === next.y)) {
+      this.gameOver();
+      return;
+    }
+    this.snake.unshift(next);
+    if (ate) {
+      this.score += 1;
+      this.goal('snake', this.score);
+      this.speed = Math.max(75, this.speed - 4);
+      this.sound('place');
+      this.vibrate('tap');
+      this.placeFood();
+      this.updateStat();
+    } else {
+      this.snake.pop();
+    }
+    this.draw();
+    this.timer = this.later(() => this.tick(), this.speed);
+  }
+
+  gameOver() {
+    this.running = false;
+    this.over = true;
+    const record = this.score > this.store.snake;
+    if (record) {
+      this.store.snake = this.score;
+      this.save();
+    }
+    this.sound(record && this.score > 0 ? 'win' : 'gameover');
+    this.vibrate('gameover');
+    this.updateStat();
+    this.draw();
+    this.later(() => {
+      this.overlay(record && this.score > 0 ? I18N.t('new_record') : I18N.t('game_over'), I18N.t('mg_score_best', { n: this.score, b: this.store.snake }), I18N.t('play_again'), () => this.reset());
+    }, 350);
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const c = this.px / this.size;
+    const light = this.app.profile.getSetting('theme') === 'light';
+    ctx.clearRect(0, 0, this.px, this.px);
+    ctx.fillStyle = light ? '#ddd6f3' : 'rgba(20, 16, 58, 0.85)';
+    SpriteCache.roundRect(ctx, 0, 0, this.px, this.px, 14);
+    ctx.fill();
+    ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.6)' : 'rgba(255, 255, 255, 0.04)';
+    for (let y = 0; y < this.size; y++) {
+      for (let x = (y % 2); x < this.size; x += 2) {
+        ctx.fillRect(x * c, y * c, c, c);
+      }
+    }
+    ctx.drawImage(this.sprites.food, this.food.x * c, this.food.y * c, c, c);
+    for (let i = this.snake.length - 1; i >= 0; i--) {
+      const s = this.snake[i];
+      ctx.drawImage(i === 0 ? this.sprites.head : this.sprites.body, s.x * c, s.y * c, c, c);
+    }
+    /* Глаза у головы */
+    const h = this.snake[0];
+    ctx.fillStyle = '#1a0f2e';
+    const ex = this.dir === 'left' ? 0.3 : (this.dir === 'right' ? 0.7 : 0.5);
+    const ey = this.dir === 'up' ? 0.3 : (this.dir === 'down' ? 0.7 : 0.5);
+    const off = (this.dir === 'left' || this.dir === 'right') ? [0, 0.18] : [0.18, 0];
+    for (let k = -1; k <= 1; k += 2) {
+      ctx.beginPath();
+      ctx.arc((h.x + ex + off[0] * k) * c, (h.y + ey + off[1] * k) * c, c * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  stop() {
+    this.running = false;
+    clearTimeout(this.timer);
+    super.stop();
+  }
+}
+
+/* ---------------------------------------------------------
+   Раскраска по номерам: выбираешь цвет внизу и закрашиваешь
+   клетки с тем же номером (можно вести пальцем). Прогресс
+   каждой картинки сохраняется. За первую законченную
+   картинку — +10 монет.
+   --------------------------------------------------------- */
+class MiniPixel extends MiniGameBase {
+  start() {
+    this.showList();
+  }
+
+  progressOf(pic) {
+    const saved = this.store.pixel[pic.id] || '';
+    const total = pic.rows.length * pic.rows[0].length;
+    let done = 0;
+    for (let i = 0; i < saved.length; i++) {
+      if (saved[i] === '1') {
+        done++;
+      }
+    }
+    return { done: done, total: total, ratio: total ? done / total : 0 };
+  }
+
+  showList() {
+    this.stopPaint();
+    UIController.clear(this.root);
+    this.closeOverlay();
+    this.setStat(I18N.t('mg_pixel_done_count', { n: this.store.pixelDone.length, t: PIXEL_PICTURES.length }));
+    const grid = this.el('div', 'mg-pic-grid');
+    for (let i = 0; i < PIXEL_PICTURES.length; i++) {
+      const pic = PIXEL_PICTURES[i];
+      const prog = this.progressOf(pic);
+      const btn = this.el('button', 'mg-pic');
+      btn.type = 'button';
+      const thumb = this.el('canvas', 'mg-pic-thumb');
+      this.drawThumb(thumb, pic, this.store.pixel[pic.id] || '');
+      btn.appendChild(thumb);
+      btn.appendChild(this.el('span', 'mg-pic-name', I18N.lang === 'en' ? pic.en : pic.ru));
+      const done = this.store.pixelDone.indexOf(pic.id) !== -1;
+      btn.appendChild(this.el('span', 'mg-pic-prog' + (done ? ' done' : ''), done ? '✓' : Math.floor(prog.ratio * 100) + '%'));
+      btn.addEventListener('click', () => {
+        this.sound('ui');
+        this.openPicture(pic);
+      });
+      grid.appendChild(btn);
+    }
+    this.root.appendChild(grid);
+  }
+
+  /* Миниатюра: закрашенные клетки — цветом, остальные — бледно */
+  drawThumb(canvas, pic, saved) {
+    const h = pic.rows.length;
+    const w = pic.rows[0].length;
+    const c = 8;
+    canvas.width = w * c;
+    canvas.height = h * c;
+    const ctx = canvas.getContext('2d');
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        const color = pic.palette[Number(pic.rows[y][x])];
+        ctx.fillStyle = saved[idx] === '1' ? color : MiniPixel.pale(color);
+        ctx.fillRect(x * c, y * c, c, c);
+      }
+    }
+  }
+
+  static pale(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    /* Серый оттенок той же яркости: силуэт картинки виден, цвета — нет */
+    const gray = 0.3 * r + 0.59 * g + 0.11 * b;
+    const v = Math.round(110 + gray * 0.55);
+    return 'rgb(' + v + ',' + v + ',' + Math.min(255, v + 10) + ')';
+  }
+
+  openPicture(pic) {
+    UIController.clear(this.root);
+    this.pic = pic;
+    this.h = pic.rows.length;
+    this.w = pic.rows[0].length;
+    const saved = this.store.pixel[pic.id] || '';
+    this.painted = [];
+    for (let i = 0; i < this.w * this.h; i++) {
+      this.painted.push(saved[i] === '1');
+    }
+    this.selected = this.firstUnfinishedColor();
+
+    const back = this.el('button', 'mg-link', I18N.t('mg_pictures'));
+    back.type = 'button';
+    back.addEventListener('click', () => {
+      this.sound('ui');
+      this.showList();
+    });
+    this.root.appendChild(back);
+
+    const wrap = this.el('div', 'mg-center');
+    this.canvas = this.el('canvas', 'mg-canvas mg-paint');
+    wrap.appendChild(this.canvas);
+    this.root.appendChild(wrap);
+    this.palette = this.el('div', 'mg-palette');
+    this.root.appendChild(this.palette);
+
+    const maxW = this.root.clientWidth - 24;
+    const maxH = this.root.clientHeight - 200;
+    this.cell = Math.max(14, Math.floor(Math.min(maxW / this.w, maxH / this.h, 34)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(this.w * this.cell * dpr);
+    this.canvas.height = Math.round(this.h * this.cell * dpr);
+    this.canvas.style.width = (this.w * this.cell) + 'px';
+    this.canvas.style.height = (this.h * this.cell) + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    this.painting = false;
+    this.paintHandlers = {
+      down: (e) => {
+        this.painting = true;
+        this.lastPaintSound = 0;
+        this.paintAt(e);
+      },
+      move: (e) => {
+        if (this.painting) {
+          this.paintAt(e);
+        }
+      },
+      up: () => {
+        if (this.painting) {
+          this.painting = false;
+          this.commit();
+        }
+      }
+    };
+    this.canvas.style.touchAction = 'none';
+    this.canvas.addEventListener('pointerdown', this.paintHandlers.down);
+    this.canvas.addEventListener('pointermove', this.paintHandlers.move);
+    window.addEventListener('pointerup', this.paintHandlers.up);
+    window.addEventListener('pointercancel', this.paintHandlers.up);
+    this.renderPalette();
+    this.drawAll();
+    this.updatePaintStat();
+  }
+
+  stopPaint() {
+    if (this.paintHandlers) {
+      window.removeEventListener('pointerup', this.paintHandlers.up);
+      window.removeEventListener('pointercancel', this.paintHandlers.up);
+      this.paintHandlers = null;
+    }
+    this.pic = null;
+  }
+
+  remaining(colorIndex) {
+    let n = 0;
+    for (let y = 0; y < this.h; y++) {
+      for (let x = 0; x < this.w; x++) {
+        if (Number(this.pic.rows[y][x]) === colorIndex && !this.painted[y * this.w + x]) {
+          n++;
+        }
+      }
+    }
+    return n;
+  }
+
+  firstUnfinishedColor() {
+    for (let i = 0; i < this.pic.palette.length; i++) {
+      if (this.remaining(i) > 0) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  renderPalette() {
+    UIController.clear(this.palette);
+    for (let i = 0; i < this.pic.palette.length; i++) {
+      const left = this.remaining(i);
+      const b = this.el('button', 'mg-color' + (i === this.selected ? ' selected' : '') + (left === 0 ? ' done' : ''));
+      b.type = 'button';
+      b.style.setProperty('--mg-color', this.pic.palette[i]);
+      b.appendChild(this.el('b', '', left === 0 ? '✓' : String(i + 1)));
+      b.setAttribute('aria-label', I18N.t('mg_color_n', { n: i + 1 }));
+      b.addEventListener('click', () => {
+        this.selected = i;
+        this.sound('ui');
+        this.renderPalette();
+        this.drawAll();
+      });
+      this.palette.appendChild(b);
+    }
+  }
+
+  paintAt(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / this.cell);
+    const y = Math.floor((e.clientY - rect.top) / this.cell);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) {
+      return;
+    }
+    const idx = y * this.w + x;
+    if (this.painted[idx]) {
+      return;
+    }
+    if (Number(this.pic.rows[y][x]) !== this.selected) {
+      if (e.type === 'pointerdown') {
+        this.vibrate('tap');
+      }
+      return;
+    }
+    this.painted[idx] = true;
+    this.goal('pixel', 1, true);
+    this.drawCell(x, y);
+    const now = performance.now();
+    if (now - this.lastPaintSound > 70) {
+      this.lastPaintSound = now;
+      this.sound('pick');
+    }
+  }
+
+  /* Сохранить прогресс и проверить, не закончена ли картинка/цвет */
+  commit() {
+    const wasDone = this.store.pixel[this.pic.id] && this.store.pixel[this.pic.id].indexOf('0') === -1;
+    const str = this.painted.map((p) => (p ? '1' : '0')).join('');
+    this.store.pixel[this.pic.id] = str;
+    this.save();
+    if (this.remaining(this.selected) === 0) {
+      const next = this.firstUnfinishedColor();
+      if (this.remaining(next) > 0) {
+        this.selected = next;
+      }
+      this.drawAll();
+    }
+    this.renderPalette();
+    this.updatePaintStat();
+    /* окно «Готово» — только когда картинку закончили этим касанием */
+    if (!wasDone && this.painted.every((p) => p)) {
+      this.complete();
+    }
+  }
+
+  updatePaintStat() {
+    const done = this.painted.filter((p) => p).length;
+    this.setStat(Math.floor(done / this.painted.length * 100) + '%');
+  }
+
+  complete() {
+    const first = this.store.pixelDone.indexOf(this.pic.id) === -1;
+    if (first) {
+      this.store.pixelDone.push(this.pic.id);
+      this.app.profile.addCoins(10, 'minigame');
+      this.save();
+    }
+    this.sound('win');
+    this.vibrate('reward');
+    /* «Следующий рисунок» — первая ещё не законченная картинка */
+    const next = PIXEL_PICTURES.find((p) => p.id !== this.pic.id && this.store.pixelDone.indexOf(p.id) === -1) ||
+      PIXEL_PICTURES[(PIXEL_PICTURES.indexOf(this.pic) + 1) % PIXEL_PICTURES.length];
+    this.overlay(I18N.t('mg_pixel_complete'), first ? I18N.t('mg_pixel_reward', { n: 10 }) : '',
+      I18N.t('mg_next_picture'), () => this.openPicture(next),
+      I18N.t('mg_pictures'), () => this.showList());
+  }
+
+  drawAll() {
+    for (let y = 0; y < this.h; y++) {
+      for (let x = 0; x < this.w; x++) {
+        this.drawCell(x, y);
+      }
+    }
+  }
+
+  drawCell(x, y) {
+    const ctx = this.ctx;
+    const c = this.cell;
+    const n = Number(this.pic.rows[y][x]);
+    const idx = y * this.w + x;
+    if (this.painted[idx]) {
+      ctx.fillStyle = this.pic.palette[n];
+      ctx.fillRect(x * c, y * c, c, c);
+      return;
+    }
+    const active = n === this.selected;
+    ctx.fillStyle = active ? '#c9c2ea' : ((x + y) % 2 ? '#f4f2fb' : '#ebe8f6');
+    ctx.fillRect(x * c, y * c, c, c);
+    ctx.fillStyle = active ? '#241b4d' : '#9a94bf';
+    ctx.font = '900 ' + Math.max(8, Math.round(c * 0.5)) + 'px Nunito, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(n + 1), (x + 0.5) * c, (y + 0.54) * c);
+  }
+
+  stop() {
+    this.stopPaint();
+    super.stop();
+  }
+}
+
+/* ---------------------------------------------------------
+   Крестики-нолики: с ботом или вдвоём на одном телефоне.
+   Бот играет почти идеально (минимакс), но в 1 случае из 4
+   ошибается — выиграть можно. Счёт сохраняется.
+   --------------------------------------------------------- */
+class MiniTicTacToe extends MiniGameBase {
+  start() {
+    this.vsBot = this.store.tttMode !== 'duo';
+    /* Бот: «легко» — ошибается в 1 ходе из 4, «сложно» — не ошибается */
+    this.hard = this.store.tttMode === 'hard';
+    this.youStart = true;
+    const modes = this.el('div', 'mg-modes');
+    this.modeIds = ['bot', 'hard', 'duo'];
+    this.modeBtns = [['bot', I18N.t('mg_ttt_bot')], ['hard', I18N.t('mg_ttt_hard')], ['duo', I18N.t('mg_ttt_duo')]].map((m) => {
+      const b = this.el('button', 'mg-mode', m[1]);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        this.vsBot = m[0] !== 'duo';
+        this.hard = m[0] === 'hard';
+        this.store.tttMode = m[0];
+        this.save();
+        this.sound('ui');
+        this.newRound();
+      });
+      modes.appendChild(b);
+      return b;
+    });
+    this.root.appendChild(modes);
+    this.status = this.el('p', 'mg-status');
+    this.root.appendChild(this.status);
+    this.board = this.el('div', 'mg-ttt');
+    this.cells = [];
+    for (let i = 0; i < 9; i++) {
+      const b = this.el('button', 'mg-ttt-cell');
+      b.type = 'button';
+      b.addEventListener('click', () => this.play(i));
+      this.board.appendChild(b);
+      this.cells.push(b);
+    }
+    this.root.appendChild(this.board);
+    const again = this.el('button', 'menu-btn primary mg-again', I18N.t('mg_ttt_again'));
+    again.type = 'button';
+    again.addEventListener('click', () => {
+      this.sound('ui');
+      this.newRound();
+    });
+    this.root.appendChild(again);
+    this.newRound();
+  }
+
+  newRound() {
+    this.clearTimers();
+    this.cellsState = Array(9).fill('');
+    this.turnMark = 'X';
+    this.done = false;
+    const current = !this.vsBot ? 'duo' : (this.hard ? 'hard' : 'bot');
+    for (let i = 0; i < this.modeBtns.length; i++) {
+      this.modeBtns[i].classList.toggle('active', this.modeIds[i] === current);
+    }
+    for (let i = 0; i < 9; i++) {
+      this.cells[i].className = 'mg-ttt-cell';
+      this.cells[i].textContent = '';
+    }
+    this.renderScore();
+    /* С ботом ходим по очереди: в следующем раунде первым ходит бот */
+    if (this.vsBot && !this.youStart) {
+      this.status.textContent = I18N.t('mg_ttt_bot_turn');
+      this.later(() => this.botMove(), 450);
+    } else {
+      this.status.textContent = this.vsBot ? I18N.t('mg_ttt_your_turn') : I18N.t('mg_ttt_turn', { m: this.turnMark });
+    }
+    this.youStart = !this.youStart;
+  }
+
+  renderScore() {
+    const s = this.store.ttt;
+    this.setStat(this.vsBot ? I18N.t('mg_ttt_score', { w: s.w, d: s.d, l: s.l }) : '');
+  }
+
+  static lines() {
+    return [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  }
+
+  static winner(b) {
+    const L = MiniTicTacToe.lines();
+    for (let i = 0; i < L.length; i++) {
+      const [a, c, d] = L[i];
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+        return { mark: b[a], line: L[i] };
+      }
+    }
+    return b.every((v) => v) ? { mark: '', line: [] } : null;
+  }
+
+  /* Игрок — всегда «X» против бота; бот — «O» */
+  play(i) {
+    if (this.done || this.cellsState[i]) {
+      return;
+    }
+    if (this.vsBot && this.turnMark !== 'X') {
+      return;
+    }
+    this.mark(i, this.turnMark);
+    if (this.finishIfOver()) {
+      return;
+    }
+    this.turnMark = this.turnMark === 'X' ? 'O' : 'X';
+    if (this.vsBot) {
+      this.status.textContent = I18N.t('mg_ttt_bot_turn');
+      this.later(() => this.botMove(), 420);
+    } else {
+      this.status.textContent = I18N.t('mg_ttt_turn', { m: this.turnMark });
+    }
+  }
+
+  mark(i, m) {
+    this.cellsState[i] = m;
+    this.cells[i].textContent = m === 'X' ? '✕' : '◯';
+    this.cells[i].classList.add(m === 'X' ? 'x' : 'o');
+    this.sound('place');
+    this.vibrate('tap');
+  }
+
+  botMove() {
+    if (this.done) {
+      return;
+    }
+    const free = [];
+    for (let i = 0; i < 9; i++) {
+      if (!this.cellsState[i]) {
+        free.push(i);
+      }
+    }
+    let move = free[Math.floor(Math.random() * free.length)];
+    if (this.hard || Math.random() > 0.25 || free.length >= 8) {
+      move = MiniTicTacToe.bestMove(this.cellsState.slice(), 'O');
+    }
+    this.turnMark = 'O';
+    this.mark(move, 'O');
+    if (this.finishIfOver()) {
+      return;
+    }
+    this.turnMark = 'X';
+    this.status.textContent = I18N.t('mg_ttt_your_turn');
+  }
+
+  static bestMove(b, me) {
+    const other = me === 'X' ? 'O' : 'X';
+    const score = (board, turn, depth) => {
+      const w = MiniTicTacToe.winner(board);
+      if (w) {
+        return w.mark === me ? 10 - depth : (w.mark === other ? depth - 10 : 0);
+      }
+      let best = turn === me ? -99 : 99;
+      for (let i = 0; i < 9; i++) {
+        if (!board[i]) {
+          board[i] = turn;
+          const v = score(board, turn === me ? other : me, depth + 1);
+          board[i] = '';
+          best = turn === me ? Math.max(best, v) : Math.min(best, v);
+        }
+      }
+      return best;
+    };
+    let bestI = -1;
+    let bestV = -99;
+    for (let i = 0; i < 9; i++) {
+      if (!b[i]) {
+        b[i] = me;
+        const v = score(b, other, 1);
+        b[i] = '';
+        if (v > bestV) {
+          bestV = v;
+          bestI = i;
+        }
+      }
+    }
+    return bestI;
+  }
+
+  finishIfOver() {
+    const w = MiniTicTacToe.winner(this.cellsState);
+    if (!w) {
+      return false;
+    }
+    this.done = true;
+    for (let k = 0; k < w.line.length; k++) {
+      this.cells[w.line[k]].classList.add('win');
+    }
+    const s = this.store.ttt;
+    if (!w.mark) {
+      this.status.textContent = I18N.t('mg_ttt_draw');
+      if (this.vsBot) {
+        s.d += 1;
+      }
+      this.sound('ui');
+    } else if (this.vsBot) {
+      if (w.mark === 'X') {
+        s.w += 1;
+        this.goal('ttt', 1, true);
+        this.status.textContent = I18N.t('mg_ttt_you_win');
+        this.sound('win');
+        this.vibrate('reward');
+      } else {
+        s.l += 1;
+        this.status.textContent = I18N.t('mg_ttt_bot_win');
+        this.sound('gameover');
+      }
+    } else {
+      this.status.textContent = I18N.t('mg_ttt_wins', { m: w.mark });
+      this.sound('win');
+    }
+    this.save();
+    this.renderScore();
+    return true;
+  }
+}
+
+/* ---------------------------------------------------------
+   2048: сдвигай плитки свайпом, одинаковые сливаются.
+   Плитки в цветах блоков игры.
+   --------------------------------------------------------- */
+class Mini2048 extends MiniGameBase {
+  start() {
+    this.grid = this.el('div', 'mg-2048');
+    this.root.appendChild(this.grid);
+    const again = this.el('button', 'menu-btn mg-again', I18N.t('mg_new_game'));
+    again.type = 'button';
+    again.addEventListener('click', () => {
+      this.sound('ui');
+      this.reset();
+    });
+    this.root.appendChild(again);
+    this.swipe = new MiniSwipe(this.root, (d) => this.move(d));
+    this.reset();
+  }
+
+  reset() {
+    this.clearTimers();
+    this.closeOverlay();
+    this.cells = Array(16).fill(0);
+    this.score = 0;
+    this.won = false;
+    this.fresh = [];
+    this.merged = [];
+    this.addTile();
+    this.addTile();
+    this.render();
+  }
+
+  addTile() {
+    const free = [];
+    for (let i = 0; i < 16; i++) {
+      if (!this.cells[i]) {
+        free.push(i);
+      }
+    }
+    if (!free.length) {
+      return;
+    }
+    const i = free[Math.floor(Math.random() * free.length)];
+    this.cells[i] = Math.random() < 0.9 ? 2 : 4;
+    this.fresh.push(i);
+  }
+
+  /* Сдвиг одной линии из 4 клеток к началу */
+  static slide(line) {
+    const vals = line.filter((v) => v);
+    const out = [];
+    const mergedAt = [];
+    let gained = 0;
+    for (let i = 0; i < vals.length; i++) {
+      if (vals[i] === vals[i + 1]) {
+        out.push(vals[i] * 2);
+        gained += vals[i] * 2;
+        mergedAt.push(out.length - 1);
+        i++;
+      } else {
+        out.push(vals[i]);
+      }
+    }
+    while (out.length < 4) {
+      out.push(0);
+    }
+    return { line: out, gained: gained, mergedAt: mergedAt };
+  }
+
+  move(dir) {
+    if (this.overlayNode) {
+      return;
+    }
+    const before = this.cells.join(',');
+    this.fresh = [];
+    this.merged = [];
+    let gained = 0;
+    for (let k = 0; k < 4; k++) {
+      const idx = [];
+      for (let j = 0; j < 4; j++) {
+        if (dir === 'left') idx.push(k * 4 + j);
+        if (dir === 'right') idx.push(k * 4 + (3 - j));
+        if (dir === 'up') idx.push(j * 4 + k);
+        if (dir === 'down') idx.push((3 - j) * 4 + k);
+      }
+      const r = Mini2048.slide(idx.map((i) => this.cells[i]));
+      for (let j = 0; j < 4; j++) {
+        this.cells[idx[j]] = r.line[j];
+      }
+      for (let m = 0; m < r.mergedAt.length; m++) {
+        this.merged.push(idx[r.mergedAt[m]]);
+      }
+      gained += r.gained;
+    }
+    if (this.cells.join(',') === before) {
+      return;
+    }
+    this.score += gained;
+    this.goal('g2048', this.score);
+    this.sound(gained ? 'clear' : 'place', gained ? 1 : undefined);
+    if (gained) {
+      this.vibrate('tap');
+    }
+    this.addTile();
+    if (this.score > this.store.g2048) {
+      this.store.g2048 = this.score;
+      this.save();
+    }
+    this.render();
+    if (!this.won && this.cells.some((v) => v >= 2048)) {
+      this.won = true;
+      this.sound('win');
+      this.overlay(I18N.t('mg_2048_win'), '', I18N.t('resume'), () => {});
+    } else if (!this.canMove()) {
+      this.sound('gameover');
+      this.vibrate('gameover');
+      this.later(() => this.overlay(I18N.t('game_over'), I18N.t('mg_score_best', { n: this.score, b: this.store.g2048 }), I18N.t('play_again'), () => this.reset()), 400);
+    }
+  }
+
+  canMove() {
+    for (let i = 0; i < 16; i++) {
+      if (!this.cells[i]) {
+        return true;
+      }
+      if (i % 4 < 3 && this.cells[i] === this.cells[i + 1]) {
+        return true;
+      }
+      if (i < 12 && this.cells[i] === this.cells[i + 4]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  render() {
+    UIController.clear(this.grid);
+    for (let i = 0; i < 16; i++) {
+      const v = this.cells[i];
+      const cell = this.el('div', 'mg-2048-cell');
+      if (v) {
+        const tile = this.el('div', 'mg-tile', String(v));
+        tile.setAttribute('data-v', String(Math.min(v, 4096)));
+        if (this.fresh.indexOf(i) !== -1) {
+          tile.classList.add('new');
+        }
+        if (this.merged.indexOf(i) !== -1) {
+          tile.classList.add('merged');
+        }
+        cell.appendChild(tile);
+      }
+      this.grid.appendChild(cell);
+    }
+    this.setStat(I18N.t('mg_score_best', { n: this.score, b: this.store.g2048 }));
+  }
+}
+
+/* ---------------------------------------------------------
+   Найди пару: 16 карточек (8 пар) с картинками игры.
+   Рекорд — наименьшее число ходов.
+   --------------------------------------------------------- */
+class MiniMemory extends MiniGameBase {
+  start() {
+    this.grid = this.el('div', 'mg-memory');
+    this.root.appendChild(this.grid);
+    const again = this.el('button', 'menu-btn mg-again', I18N.t('mg_new_game'));
+    again.type = 'button';
+    again.addEventListener('click', () => {
+      this.sound('ui');
+      this.reset();
+    });
+    this.root.appendChild(again);
+    this.reset();
+  }
+
+  static faces() {
+    return ['booster-shuffle', 'booster-time', 'booster-undo', 'booster-bomb', 'coin', 'crown', 'lock', 'logo'];
+  }
+
+  reset() {
+    this.clearTimers();
+    this.closeOverlay();
+    const faces = MiniMemory.faces();
+    const deck = faces.concat(faces);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = deck[i];
+      deck[i] = deck[j];
+      deck[j] = t;
+    }
+    this.deck = deck;
+    this.open = [];
+    this.found = 0;
+    this.moves = 0;
+    this.lock = false;
+    UIController.clear(this.grid);
+    this.cards = deck.map((face, i) => {
+      const card = this.el('button', 'mg-card');
+      card.type = 'button';
+      const inner = this.el('span', 'mg-card-inner');
+      inner.appendChild(this.el('span', 'mg-card-back'));
+      const front = this.el('span', 'mg-card-front');
+      const img = this.el('img');
+      img.src = 'assets/img/' + face + '.webp';
+      img.alt = '';
+      front.appendChild(img);
+      inner.appendChild(front);
+      card.appendChild(inner);
+      card.addEventListener('click', () => this.flip(i));
+      this.grid.appendChild(card);
+      return card;
+    });
+    this.updateStat();
+  }
+
+  updateStat() {
+    this.setStat(this.store.memory > 0 ? I18N.t('mg_memory_stat', { n: this.moves, b: this.store.memory }) : I18N.t('mg_memory_stat_new', { n: this.moves }));
+  }
+
+  flip(i) {
+    const card = this.cards[i];
+    if (this.lock || card.classList.contains('open') || card.classList.contains('found')) {
+      return;
+    }
+    card.classList.add('open');
+    this.sound('pick');
+    this.open.push(i);
+    if (this.open.length < 2) {
+      return;
+    }
+    this.moves += 1;
+    this.updateStat();
+    const [a, b] = this.open;
+    this.open = [];
+    if (this.deck[a] === this.deck[b]) {
+      this.cards[a].classList.add('found');
+      this.cards[b].classList.add('found');
+      this.found += 1;
+      this.sound('coin');
+      this.vibrate('tap');
+      if (this.found === 8) {
+        this.win();
+      }
+    } else {
+      this.lock = true;
+      this.later(() => {
+        this.cards[a].classList.remove('open');
+        this.cards[b].classList.remove('open');
+        this.lock = false;
+      }, 750);
+    }
+  }
+
+  win() {
+    this.goal('memory', 1);
+    const record = this.store.memory === 0 || this.moves < this.store.memory;
+    if (record) {
+      this.store.memory = this.moves;
+      this.save();
+    }
+    this.sound('win');
+    this.vibrate('reward');
+    this.updateStat();
+    this.later(() => this.overlay(record ? I18N.t('new_record') : I18N.t('mg_memory_win'), I18N.t('mg_memory_moves', { n: this.moves }), I18N.t('play_again'), () => this.reset()), 500);
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniGames — экран «Мини-игры» и запуск выбранной игры
+   --------------------------------------------------------- */
+/* ---------------------------------------------------------
+   Одна линия: проведи одну линию через все клетки, начиная
+   с отмеченной, не проходя дважды. Каждый шаг — нота мелодии.
+   Уровни генерируются: сначала строится путь (он и есть ответ),
+   клетки фигуры — клетки этого пути, поэтому решение всегда есть.
+   --------------------------------------------------------- */
+class MiniOneLine extends MiniGameBase {
+  start() {
+    this.level = Math.max(1, this.store.oneline || 1);
+    this.root.appendChild(this.el('p', 'mg-help', I18N.t('mg_oneline_hint')));
+    this.canvas = this.el('canvas', 'mg-line-canvas');
+    this.root.appendChild(this.canvas);
+    const bar = this.el('div', 'mg-actions');
+    this.hintBtn = this.el('button', 'menu-btn mg-small-btn');
+    this.hintBtn.type = 'button';
+    this.hintBtn.addEventListener('click', () => this.hint());
+    const restart = this.el('button', 'menu-btn mg-small-btn', I18N.t('mg_restart'));
+    restart.type = 'button';
+    restart.addEventListener('click', () => {
+      this.sound('ui');
+      this.path = [this.solution[0]];
+      this.draw();
+    });
+    bar.appendChild(restart);
+    bar.appendChild(this.hintBtn);
+    this.root.appendChild(bar);
+    this.canvas.addEventListener('pointerdown', (e) => this.onDown(e));
+    this.canvas.addEventListener('pointermove', (e) => this.onMove(e));
+    this.canvas.addEventListener('pointerup', () => {
+      this.dragging = false;
+    });
+    this.canvas.addEventListener('pointercancel', () => {
+      this.dragging = false;
+    });
+    this.newLevel();
+  }
+
+  /* Размер поля и длина пути растут с уровнем */
+  newLevel() {
+    this.solved = false;
+    this.closeOverlay();
+    const n = this.level;
+    /* Уровень 1 — уже 3×3 (раньше выходило 2×3, непонятно) */
+    this.w = Math.min(7, 3 + Math.floor((n + 1) / 4));
+    this.h = Math.min(8, 3 + Math.floor((n + 2) / 4));
+    const total = this.w * this.h;
+    const want = Math.max(7, Math.min(total, Math.round(total * (0.7 + Math.min(0.25, n * 0.02)))));
+    let best = null;
+    for (let attempt = 0; attempt < 60 && (!best || best.length < want); attempt++) {
+      const p = this.walk(want);
+      if (!best || p.length > best.length) {
+        best = p;
+      }
+    }
+    this.solution = best;
+    this.cells = {};
+    for (let i = 0; i < best.length; i++) {
+      this.cells[best[i]] = true;
+    }
+    this.path = [best[0]];
+    this.hints = 3;
+    this.dragging = false;
+    this.layout();
+    this.draw();
+    this.updateStat();
+  }
+
+  /* Случайный путь без самопересечений (эвристика Варнсдорфа:
+     сначала идём туда, откуда меньше выходов — путь получается длинным) */
+  walk(want) {
+    const w = this.w;
+    const h = this.h;
+    const used = {};
+    let cur = Math.floor(Math.random() * w * h);
+    const path = [cur];
+    used[cur] = true;
+    const nb = (i) => {
+      const x = i % w;
+      const y = Math.floor(i / w);
+      const out = [];
+      if (x > 0) out.push(i - 1);
+      if (x < w - 1) out.push(i + 1);
+      if (y > 0) out.push(i - w);
+      if (y < h - 1) out.push(i + w);
+      return out.filter((j) => !used[j]);
+    };
+    while (path.length < want) {
+      const options = nb(cur);
+      if (!options.length) {
+        break;
+      }
+      options.sort((a, b) => nb(a).length - nb(b).length + (Math.random() - 0.5) * 0.9);
+      cur = options[0];
+      used[cur] = true;
+      path.push(cur);
+    }
+    return path;
+  }
+
+  layout() {
+    const maxW = Math.min(this.root.clientWidth - 24, 440);
+    const maxH = Math.max(220, this.root.clientHeight - 150);
+    this.cell = Math.floor(Math.min(maxW / this.w, maxH / this.h));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = this.w * this.cell * dpr;
+    this.canvas.height = this.h * this.cell * dpr;
+    this.canvas.style.width = this.w * this.cell + 'px';
+    this.canvas.style.height = this.h * this.cell + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  updateStat() {
+    this.setStat(I18N.t('mg_level_n', { n: this.level }) + ' · ' + this.path.length + ' / ' + this.solution.length);
+    this.hintBtn.textContent = I18N.t('mg_hint') + ' (' + this.hints + ')';
+    this.hintBtn.disabled = this.hints <= 0;
+  }
+
+  cellAt(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / this.cell);
+    const y = Math.floor((e.clientY - rect.top) / this.cell);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) {
+      return -1;
+    }
+    return y * this.w + x;
+  }
+
+  adjacent(a, b) {
+    const ax = a % this.w;
+    const bx = b % this.w;
+    return (Math.abs(a - b) === 1 && Math.floor(a / this.w) === Math.floor(b / this.w)) || (Math.abs(a - b) === this.w && ax === bx);
+  }
+
+  onDown(e) {
+    const i = this.cellAt(e);
+    if (i < 0 || !this.cells[i] || this.solved) {
+      return;
+    }
+    e.preventDefault();
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* не страшно */
+    }
+    /* Начать можно с конца линии или с любой её клетки (линия обрежется) */
+    const at = this.path.indexOf(i);
+    if (at >= 0) {
+      this.path = this.path.slice(0, at + 1);
+      this.dragging = true;
+      this.draw();
+      this.updateStat();
+    }
+  }
+
+  onMove(e) {
+    if (!this.dragging) {
+      return;
+    }
+    const i = this.cellAt(e);
+    if (i < 0 || !this.cells[i]) {
+      return;
+    }
+    const end = this.path[this.path.length - 1];
+    if (i === end) {
+      return;
+    }
+    /* Шаг назад — стираем последнюю клетку */
+    if (this.path.length > 1 && i === this.path[this.path.length - 2]) {
+      this.path.pop();
+      this.draw();
+      this.updateStat();
+      return;
+    }
+    if (this.path.indexOf(i) === -1 && this.adjacent(end, i)) {
+      this.path.push(i);
+      this.sound('note', this.path.length - 1);
+      this.draw();
+      this.updateStat();
+      if (this.path.length === this.solution.length) {
+        this.win();
+      }
+    }
+  }
+
+  hint() {
+    if (this.hints <= 0 || this.solved) {
+      return;
+    }
+    let k = 0;
+    while (k < this.path.length && this.path[k] === this.solution[k]) {
+      k++;
+    }
+    this.path = this.solution.slice(0, Math.min(this.solution.length, Math.max(1, k) + 2));
+    this.hints -= 1;
+    this.sound('ui');
+    this.draw();
+    this.updateStat();
+    if (this.path.length === this.solution.length) {
+      this.win();
+    }
+  }
+
+  win() {
+    /* один уровень за одну победу, даже если нажать ещё раз до окна */
+    if (this.solved) {
+      return;
+    }
+    this.solved = true;
+    this.dragging = false;
+    this.level += 1;
+    this.store.oneline = Math.max(this.store.oneline || 1, this.level);
+    this.save();
+    this.goal('oneline', 1, true);
+    this.sound('win');
+    this.vibrate('reward');
+    this.later(() => this.overlay(I18N.t('mg_level_done'), '', I18N.t('mg_next_level'), () => this.newLevel()), 350);
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const c = this.cell;
+    ctx.clearRect(0, 0, this.w * c, this.h * c);
+    const on = {};
+    for (let i = 0; i < this.path.length; i++) {
+      on[this.path[i]] = true;
+    }
+    for (let i = 0; i < this.w * this.h; i++) {
+      if (!this.cells[i]) {
+        continue;
+      }
+      const x = (i % this.w) * c;
+      const y = Math.floor(i / this.w) * c;
+      /* Ярче (тест №7): пустая клетка — сочный фиолетовый с обводкой,
+         пройденная — тёплая оранжевая */
+      ctx.fillStyle = on[i] ? '#ffb347' : '#6a55d8';
+      SpriteCache.roundRect(ctx, x + 4, y + 4, c - 8, c - 8, c * 0.18);
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, c * 0.05);
+      ctx.strokeStyle = '#1a0f2e';
+      ctx.stroke();
+      if (!on[i]) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        SpriteCache.roundRect(ctx, x + c * 0.18, y + c * 0.14, c * 0.4, c * 0.12, c * 0.06);
+        ctx.fill();
+      }
+    }
+    /* Линия пути */
+    ctx.strokeStyle = '#fff1c9';
+    ctx.lineWidth = c * 0.26;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < this.path.length; i++) {
+      const p = this.path[i];
+      const x = (p % this.w + 0.5) * c;
+      const y = (Math.floor(p / this.w) + 0.5) * c;
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.stroke();
+    const s = this.solution[0];
+    ctx.fillStyle = '#fff1c9';
+    ctx.beginPath();
+    ctx.arc((s % this.w + 0.5) * c, (Math.floor(s / this.w) + 0.5) * c, c * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* ---------------------------------------------------------
+   Судоку 6×6: в каждой строке, столбце и прямоугольнике 2×3
+   цифры 1–6 без повторов. Выбери цифру снизу и нажми клетку.
+   Ошибка (цифра уже есть рядом) — минус сердечко, их три.
+   --------------------------------------------------------- */
+class MiniSudoku extends MiniGameBase {
+  start() {
+    this.level = Math.max(1, this.store.sudoku || 1);
+    this.hearts = this.el('div', 'mg-hearts');
+    this.root.appendChild(this.hearts);
+    this.grid = this.el('div', 'mg-sudoku');
+    this.root.appendChild(this.el('p', 'mg-help', I18N.t('sudoku_help')));
+    this.root.appendChild(this.grid);
+    this.pad = this.el('div', 'mg-pad');
+    this.root.appendChild(this.pad);
+    this.newGame();
+  }
+
+  stop() {
+    clearInterval(this.clock);
+    super.stop();
+  }
+
+  static solved() {
+    const base = [];
+    for (let r = 0; r < 6; r++) {
+      const row = [];
+      for (let c = 0; c < 6; c++) {
+        row.push(((r % 2) * 3 + Math.floor(r / 2) + c) % 6);
+      }
+      base.push(row);
+    }
+    const shuffle = (a) => {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+      }
+      return a;
+    };
+    const digits = shuffle([1, 2, 3, 4, 5, 6]);
+    const bands = shuffle([0, 1, 2]);
+    const rows = [];
+    bands.forEach((b) => shuffle([0, 1]).forEach((k) => rows.push(b * 2 + k)));
+    const stacks = shuffle([0, 1]);
+    const cols = [];
+    stacks.forEach((s) => shuffle([0, 1, 2]).forEach((k) => cols.push(s * 3 + k)));
+    return rows.map((r) => cols.map((c) => digits[base[r][c]]));
+  }
+
+  newGame() {
+    this.closeOverlay();
+    clearInterval(this.clock);
+    const sol = MiniSudoku.solved();
+    const holes = Math.min(24, 12 + this.level);
+    const idx = [];
+    for (let i = 0; i < 36; i++) {
+      idx.push(i);
+    }
+    idx.sort(() => Math.random() - 0.5);
+    this.values = [];
+    this.fixed = [];
+    for (let i = 0; i < 36; i++) {
+      this.values.push(sol[Math.floor(i / 6)][i % 6]);
+      this.fixed.push(true);
+    }
+    for (let k = 0; k < holes; k++) {
+      this.values[idx[k]] = 0;
+      this.fixed[idx[k]] = false;
+    }
+    this.lives = 3;
+    this.selected = 1;
+    this.time = 0;
+    this.clock = setInterval(() => {
+      this.time += 1;
+      this.updateStat();
+    }, 1000);
+    this.render();
+  }
+
+  conflict(i, v) {
+    const r = Math.floor(i / 6);
+    const c = i % 6;
+    for (let k = 0; k < 36; k++) {
+      if (k === i || this.values[k] !== v) {
+        continue;
+      }
+      const kr = Math.floor(k / 6);
+      const kc = k % 6;
+      if (kr === r || kc === c || (Math.floor(kr / 2) === Math.floor(r / 2) && Math.floor(kc / 3) === Math.floor(c / 3))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  tap(i) {
+    /* после проигрыша или победы поле не принимает нажатия до окна */
+    if (this.fixed[i] || this.lives <= 0 || this.values.every((v) => v > 0)) {
+      return;
+    }
+    if (this.values[i] === this.selected) {
+      this.values[i] = 0;
+      this.sound('return');
+      this.render();
+      return;
+    }
+    if (this.conflict(i, this.selected)) {
+      this.lives -= 1;
+      this.sound('bomb_fail');
+      this.vibrate('tap');
+      this.render(i);
+      if (this.lives <= 0) {
+        clearInterval(this.clock);
+        this.later(() => this.overlay(I18N.t('game_over'), I18N.t('mg_sudoku_lost'), I18N.t('play_again'), () => this.newGame()), 400);
+      }
+      return;
+    }
+    this.values[i] = this.selected;
+    this.sound('place');
+    if (this.values.every((v) => v > 0)) {
+      clearInterval(this.clock);
+      this.level += 1;
+      this.store.sudoku = Math.max(this.store.sudoku || 1, this.level);
+      if (!this.store.sudokuBest || this.time < this.store.sudokuBest) {
+        this.store.sudokuBest = this.time;
+      }
+      this.save();
+      this.goal('sudoku', 1, true);
+      this.sound('win');
+      this.vibrate('reward');
+      this.render();
+      this.later(() => this.overlay(I18N.t('mg_level_done'), I18N.t('mg_time', { t: DateUtil.formatMS(this.time) }), I18N.t('mg_next_level'), () => this.newGame()), 400);
+      return;
+    }
+    this.render();
+  }
+
+  updateStat() {
+    this.setStat(I18N.t('mg_level_n', { n: this.level }) + ' · ' + DateUtil.formatMS(this.time));
+  }
+
+  render(wrong) {
+    UIController.clear(this.hearts);
+    for (let k = 0; k < 3; k++) {
+      this.hearts.appendChild(this.el('span', 'mg-heart' + (k < this.lives ? '' : ' lost'), '♥'));
+    }
+    UIController.clear(this.grid);
+    for (let i = 0; i < 36; i++) {
+      const b = this.el('button', 'mg-sq');
+      b.type = 'button';
+      const r = Math.floor(i / 6);
+      const c = i % 6;
+      b.classList.toggle('fixed', this.fixed[i]);
+      b.classList.toggle('same', this.values[i] === this.selected && this.values[i] > 0);
+      b.classList.toggle('edge-r', c === 2);
+      b.classList.toggle('edge-b', r === 1 || r === 3);
+      b.classList.toggle('wrong', i === wrong);
+      b.textContent = this.values[i] ? String(this.values[i]) : '';
+      b.addEventListener('click', () => this.tap(i));
+      this.grid.appendChild(b);
+    }
+    UIController.clear(this.pad);
+    for (let d = 1; d <= 6; d++) {
+      const left = 6 - this.values.filter((v) => v === d).length;
+      const b = this.el('button', 'mg-pad-btn' + (d === this.selected ? ' active' : ''));
+      b.type = 'button';
+      b.appendChild(this.el('b', '', String(d)));
+      b.appendChild(this.el('small', '', I18N.t('mg_left', { n: left })));
+      b.disabled = left === 0;
+      b.addEventListener('click', () => {
+        this.selected = d;
+        this.sound('ui');
+        this.render();
+      });
+      this.pad.appendChild(b);
+    }
+    this.updateStat();
+  }
+}
+
+/* ---------------------------------------------------------
+   Общая основа настольных игр (шашки, шахматы): переключатель
+   «Бот: легко / Бот: сложно / Вдвоём», строка статуса, доска
+   8×8 из кнопок (DOM, без canvas — дёшево для слабых Android),
+   счёт побед. Игрок против бота всегда играет белыми (снизу).
+   --------------------------------------------------------- */
+class MiniBoardGame extends MiniGameBase {
+  setupBoard(key) {
+    this.key = key;
+    const saved = this.store[key + 'Mode'];
+    this.mode = ['bot', 'hard', 'duo'].indexOf(saved) === -1 ? 'bot' : saved;
+    const modes = this.el('div', 'mg-modes');
+    this.modeIds = ['bot', 'hard', 'duo'];
+    this.modeBtns = this.modeIds.map((id) => {
+      const b = this.el('button', 'mg-mode', I18N.t('mg_ttt_' + id));
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        this.mode = id;
+        this.store[key + 'Mode'] = id;
+        this.save();
+        this.sound('ui');
+        this.newGame();
+      });
+      modes.appendChild(b);
+      return b;
+    });
+    this.root.appendChild(modes);
+    this.status = this.el('p', 'mg-status');
+    this.status.setAttribute('aria-live', 'polite');
+    this.root.appendChild(this.status);
+    this.boardNode = this.el('div', 'mg-board');
+    this.boardNode.setAttribute('role', 'group');
+    this.boardNode.setAttribute('aria-label', I18N.t('mg_board_label'));
+    this.squares = [];
+    for (let i = 0; i < 64; i++) {
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      const sq = this.el('button', 'mg-sq ' + ((r + c) % 2 ? 'dark' : 'light'));
+      sq.type = 'button';
+      sq.addEventListener('click', () => this.onSquare(i));
+      this.boardNode.appendChild(sq);
+      this.squares.push(sq);
+    }
+    this.root.appendChild(this.boardNode);
+    const again = this.el('button', 'menu-btn primary mg-again', I18N.t('mg_board_new'));
+    again.type = 'button';
+    again.addEventListener('click', () => {
+      this.sound('ui');
+      this.newGame();
+    });
+    this.root.appendChild(again);
+  }
+
+  get vsBot() {
+    return this.mode !== 'duo';
+  }
+
+  /* Новая партия: отменяем отложенное окно и ход бота прошлой партии */
+  resetRound() {
+    this.round = (this.round || 0) + 1;
+    this.endFocusRow = 0;
+    clearTimeout(this.endTimer);
+    clearTimeout(this.botTimer);
+    this.closeOverlay();
+  }
+
+  renderModes() {
+    for (let i = 0; i < this.modeBtns.length; i++) {
+      this.modeBtns[i].classList.toggle('active', this.modeIds[i] === this.mode);
+    }
+  }
+
+  renderScore() {
+    const s = this.store[this.key];
+    this.setStat(this.vsBot ? I18N.t('mg_ttt_score', { w: s.w, d: s.d, l: s.l }) : '');
+  }
+
+  /* Клетка: текст фигуры и классы подсветки */
+  paintSquare(i, glyph, classes, label) {
+    const sq = this.squares[i];
+    sq.setAttribute('aria-label', this.squareName(i) + (label ? ', ' + label : ''));
+    const r = Math.floor(i / 8);
+    const c = i % 8;
+    sq.className = 'mg-sq ' + ((r + c) % 2 ? 'dark' : 'light') + (classes ? ' ' + classes : '');
+    sq.textContent = glyph;
+  }
+
+  turnText(white) {
+    if (this.vsBot) {
+      return white ? I18N.t('mg_board_your_turn') : I18N.t('mg_ttt_bot_turn');
+    }
+    if (!white && this.key === 'checkers') {
+      return I18N.t('mg_turn_red');
+    }
+    return I18N.t(white ? 'mg_turn_white' : 'mg_turn_black');
+  }
+
+  /* Плавный ход: фигура «едет» со старой клетки на новую (FLIP через
+     Web Animations — только transform, без перерисовки доски) */
+  animateMove(from, to, captured) {
+    if (!this.squares[to] || UIController.reducedMotion()) {
+      return;
+    }
+    const a = this.squares[from].getBoundingClientRect();
+    const b = this.squares[to].getBoundingClientRect();
+    const node = this.squares[to];
+    if (node.animate) {
+      node.animate([
+        { transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(1.08)', zIndex: 2 },
+        { transform: 'translate(0,0) scale(1.08)', zIndex: 2, offset: 0.85 },
+        { transform: 'none', zIndex: 2 }
+      ], { duration: 230, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    }
+    for (let i = 0; i < (captured || []).length; i++) {
+      const sq = this.squares[captured[i]];
+      if (sq && sq.animate) {
+        sq.animate([
+          { boxShadow: 'inset 0 0 0 100px rgba(255, 90, 90, 0.7)' },
+          { boxShadow: 'inset 0 0 0 100px rgba(255, 90, 90, 0)' }
+        ], { duration: 380, delay: 120, easing: 'ease-out' });
+      }
+    }
+  }
+
+  /* Подпись клетки для TalkBack: «e4, белый конь» */
+  squareName(i) {
+    return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
+  }
+
+  /* winner: 'white' | 'black' | '' (ничья) */
+  finish(winner, reasonText) {
+    this.done = true;
+    const s = this.store[this.key];
+    let text = '';
+    if (!winner) {
+      text = I18N.t('mg_ttt_draw');
+      if (this.vsBot) {
+        s.d += 1;
+      }
+      this.sound('ui');
+    } else if (this.vsBot) {
+      if (winner === 'white') {
+        s.w += 1;
+        text = I18N.t('mg_ttt_you_win');
+        this.sound('win');
+        this.vibrate('reward');
+        if (this.app && this.app.ui) {
+          this.app.ui.confetti(this.boardNode.getBoundingClientRect());
+        }
+      } else {
+        s.l += 1;
+        text = I18N.t('mg_ttt_bot_win');
+        this.sound('gameover');
+      }
+    } else {
+      const blackKey = this.key === 'checkers' ? 'mg_red_wins' : 'mg_black_wins';
+      text = I18N.t(winner === 'white' ? 'mg_white_wins' : blackKey);
+      this.sound('win');
+    }
+    this.status.textContent = (reasonText ? reasonText + ' ' : '') + text;
+    this.save();
+    this.renderScore();
+    /* Конец партии — заметное окно с кнопками, а не только строка статуса.
+       Таймер запоминаем: «Новая партия» раньше окна отменяет его (тест №11) */
+    const round = this.round;
+    clearTimeout(this.endTimer);
+    this.endTimer = this.later(() => {
+      if (this.round !== round || !this.done) {
+        return;
+      }
+      this.overlay(text, reasonText || '', I18N.t('mg_board_new'), () => this.newGame(), I18N.t('mg_board_look'), () => {});
+      const box = this.root.querySelector('.mg-overlay');
+      if (box) {
+        box.classList.add('board-end');
+        /* окно на той половине доски, где нет главной клетки (матовый король) */
+        if (this.endFocusRow >= 4) {
+          box.classList.add('top');
+        }
+      }
+    }, 700);
+  }
+}
+
+/* ---------------------------------------------------------
+   Шашки (русские правила): простые ходят вперёд по диагонали,
+   бьют вперёд и назад; бить обязательно, можно несколько шашек
+   за ход; дамка ходит и бьёт на любое расстояние. Побитые шашки
+   снимаются после хода («турецкий удар» запрещён). Кто не может
+   ходить — проиграл. 40 ходов подряд без взятия — ничья.
+   Клетка: 0 пусто, 1/2 белая шашка/дамка, −1/−2 чёрная.
+   --------------------------------------------------------- */
+class MiniCheckers extends MiniBoardGame {
+  start() {
+    this.setupBoard('checkers');
+    this.root.insertBefore(this.el('p', 'mg-help mg-board-help', I18N.t('mg_checkers_help')), this.boardNode);
+    this.newGame();
+  }
+
+  newGame() {
+    this.resetRound();
+    this.b = new Array(64).fill(0);
+    for (let i = 0; i < 64; i++) {
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      if ((r + c) % 2 === 1) {
+        if (r < 3) {
+          this.b[i] = -1;
+        } else if (r > 4) {
+          this.b[i] = 1;
+        }
+      }
+    }
+    this.side = 1;
+    this.done = false;
+    this.quiet = 0;
+    this.sel = -1;
+    this.partial = null;
+    this.lastMove = null;
+    this.renderModes();
+    this.renderScore();
+    this.refresh();
+  }
+
+  static seqs(b, side) {
+    const res = [];
+    for (let i = 0; i < 64; i++) {
+      if (b[i] * side > 0) {
+        MiniCheckers.capFrom(b, i, b[i], i, [], [], res);
+      }
+    }
+    if (res.length) {
+      return res;
+    }
+    const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (p * side <= 0) {
+        continue;
+      }
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      for (let d = 0; d < 4; d++) {
+        const dr = dirs[d][0];
+        const dc = dirs[d][1];
+        if (Math.abs(p) === 1) {
+          if (dr !== -side) {
+            continue;
+          }
+          const r2 = r + dr;
+          const c2 = c + dc;
+          if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && b[r2 * 8 + c2] === 0) {
+            res.push({ from: i, path: [r2 * 8 + c2], caps: [] });
+          }
+        } else {
+          let r2 = r + dr;
+          let c2 = c + dc;
+          while (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && b[r2 * 8 + c2] === 0) {
+            res.push({ from: i, path: [r2 * 8 + c2], caps: [] });
+            r2 += dr;
+            c2 += dc;
+          }
+        }
+      }
+    }
+    return res;
+  }
+
+  /* Все цепочки взятий из клетки sq; побитые остаются на доске до конца хода */
+  static capFrom(b, sq, piece, from, path, caps, res) {
+    const side = piece > 0 ? 1 : -1;
+    const king = Math.abs(piece) === 2;
+    const r = Math.floor(sq / 8);
+    const c = sq % 8;
+    const free = (x) => b[x] === 0 || x === from;
+    const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+    let found = false;
+    for (let d = 0; d < 4; d++) {
+      const dr = dirs[d][0];
+      const dc = dirs[d][1];
+      let r1 = r + dr;
+      let c1 = c + dc;
+      if (king) {
+        while (r1 >= 0 && r1 < 8 && c1 >= 0 && c1 < 8 && free(r1 * 8 + c1)) {
+          r1 += dr;
+          c1 += dc;
+        }
+      }
+      if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) {
+        continue;
+      }
+      const mid = r1 * 8 + c1;
+      if (b[mid] * side >= 0 || mid === from || caps.indexOf(mid) !== -1) {
+        continue;
+      }
+      let r2 = r1 + dr;
+      let c2 = c1 + dc;
+      /* Дамка обязана встать туда, откуда бьёт дальше, если такое поле
+         есть; иначе — на любое поле за побитой шашкой (русские правила) */
+      const branches = [];
+      while (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && free(r2 * 8 + c2)) {
+        const land = r2 * 8 + c2;
+        found = true;
+        const promote = !king && ((side === 1 && r2 === 0) || (side === -1 && r2 === 7));
+        const sub = [];
+        MiniCheckers.capFrom(b, land, promote ? side * 2 : piece, from, path.concat([land]), caps.concat([mid]), sub);
+        branches.push(sub);
+        if (!king) {
+          break;
+        }
+        r2 += dr;
+        c2 += dc;
+      }
+      const goesOn = branches.filter((sub) => sub.some((m) => m.path.length > path.length + 1));
+      const use = goesOn.length ? goesOn : branches;
+      for (let k = 0; k < use.length; k++) {
+        for (let q = 0; q < use[k].length; q++) {
+          res.push(use[k][q]);
+        }
+      }
+    }
+    if (!found && path.length) {
+      res.push({ from: from, path: path, caps: caps });
+    }
+  }
+
+  static apply(b, m) {
+    const n = b.slice();
+    let p = n[m.from];
+    const side = p > 0 ? 1 : -1;
+    n[m.from] = 0;
+    for (let k = 0; k < m.path.length; k++) {
+      const r = Math.floor(m.path[k] / 8);
+      if (Math.abs(p) === 1 && ((side === 1 && r === 0) || (side === -1 && r === 7))) {
+        p = side * 2;
+      }
+    }
+    for (let k = 0; k < m.caps.length; k++) {
+      n[m.caps[k]] = 0;
+    }
+    n[m.path[m.path.length - 1]] = p;
+    return n;
+  }
+
+  static evaluate(b) {
+    let v = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (!p) {
+        continue;
+      }
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      const center = (c >= 2 && c <= 5) ? 0.05 : 0;
+      if (p === 1) {
+        v += 1 + (7 - r) * 0.04 + center;
+      } else if (p === -1) {
+        v -= 1 + r * 0.04 + center;
+      } else {
+        v += p > 0 ? 3 : -3;
+      }
+    }
+    return v;
+  }
+
+  /* Минимакс с отсечением; side — кто ходит; оценка с точки зрения белых */
+  static search(b, side, depth, alpha, beta) {
+    const moves = MiniCheckers.seqs(b, side);
+    if (!moves.length) {
+      return side === 1 ? -100 - depth : 100 + depth;
+    }
+    if (depth === 0) {
+      return MiniCheckers.evaluate(b);
+    }
+    if (side === 1) {
+      let best = -Infinity;
+      for (let i = 0; i < moves.length; i++) {
+        best = Math.max(best, MiniCheckers.search(MiniCheckers.apply(b, moves[i]), -1, depth - 1, alpha, beta));
+        alpha = Math.max(alpha, best);
+        if (alpha >= beta) {
+          break;
+        }
+      }
+      return best;
+    }
+    let best = Infinity;
+    for (let i = 0; i < moves.length; i++) {
+      best = Math.min(best, MiniCheckers.search(MiniCheckers.apply(b, moves[i]), 1, depth - 1, alpha, beta));
+      beta = Math.min(beta, best);
+      if (alpha >= beta) {
+        break;
+      }
+    }
+    return best;
+  }
+
+  botMove() {
+    if (this.done) {
+      return;
+    }
+    const moves = MiniCheckers.seqs(this.b, -1);
+    if (!moves.length) {
+      this.finish('white');
+      return;
+    }
+    const hard = this.mode === 'hard';
+    const depth = hard ? 5 : 2;
+    let best = null;
+    let bestV = Infinity;
+    for (let i = 0; i < moves.length; i++) {
+      let v = MiniCheckers.search(MiniCheckers.apply(this.b, moves[i]), 1, depth - 1, -Infinity, Infinity);
+      if (!hard) {
+        v += (Math.random() - 0.5) * 1.6;
+      }
+      if (v < bestV) {
+        bestV = v;
+        best = moves[i];
+      }
+    }
+    this.commit(best);
+  }
+
+  commit(m) {
+    const startAt = this.partial ? this.partial.at : m.from;
+    this.b = MiniCheckers.apply(this.b, m);
+    this.lastMove = m;
+    this.quiet = m.caps.length ? 0 : this.quiet + 1;
+    this.sound(m.caps.length ? 'clear' : 'place');
+    this.vibrate('tap');
+    this.side = -this.side;
+    this.sel = -1;
+    this.partial = null;
+    this.refresh();
+    this.animateMove(startAt, m.path[m.path.length - 1], m.caps);
+  }
+
+  refresh() {
+    const moves = this.done ? [] : MiniCheckers.seqs(this.b, this.side);
+    this.moves = moves;
+    const targets = {};
+    const movable = {};
+    for (let i = 0; i < moves.length; i++) {
+      movable[moves[i].from] = true;
+    }
+    let ghosts = [];
+    let shownBoard = this.b;
+    if (this.partial) {
+      shownBoard = this.partial.board;
+      ghosts = this.partial.caps;
+      for (let i = 0; i < this.partial.cands.length; i++) {
+        targets[this.partial.cands[i].path[this.partial.step]] = true;
+      }
+    } else if (this.sel !== -1) {
+      for (let i = 0; i < moves.length; i++) {
+        if (moves[i].from === this.sel) {
+          targets[moves[i].path[0]] = true;
+        }
+      }
+    }
+    /* Шашки, которые можно побить выбранной, отмечены красным кольцом */
+    const threat = {};
+    const pool = this.partial ? this.partial.cands : moves.filter((m) => m.from === this.sel);
+    for (let i = 0; i < pool.length; i++) {
+      for (let k = 0; k < pool[i].caps.length; k++) {
+        threat[pool[i].caps[k]] = true;
+      }
+    }
+    const last = {};
+    if (this.lastMove) {
+      last[this.lastMove.from] = true;
+      last[this.lastMove.path[this.lastMove.path.length - 1]] = true;
+    }
+    const humanTurn = !this.done && (!this.vsBot || this.side === 1);
+    for (let i = 0; i < 64; i++) {
+      const p = shownBoard[i];
+      const cls = [];
+      let glyph = '';
+      if (p) {
+        cls.push('piece', p > 0 ? 'white' : 'black');
+        if (Math.abs(p) === 2) {
+          cls.push('king');
+          glyph = '♛';
+        }
+        if (ghosts.indexOf(i) !== -1) {
+          cls.push('ghost');
+        }
+      }
+      if (targets[i]) {
+        cls.push('target');
+      }
+      if (i === this.sel || (this.partial && i === this.partial.at)) {
+        cls.push('selected');
+      }
+      if (humanTurn && movable[i] && !this.partial && this.sel === -1) {
+        cls.push('movable');
+      }
+      if (last[i]) {
+        cls.push('last');
+      }
+      if (threat[i] && ghosts.indexOf(i) === -1) {
+        cls.push('threat');
+      }
+      let label = '';
+      if (p) {
+        label = I18N.t(p > 0 ? 'mg_piece_white' : 'mg_piece_red') + ' ' + I18N.t(Math.abs(p) === 2 ? 'mg_piece_king' : 'mg_piece_man');
+      }
+      this.paintSquare(i, glyph, cls.join(' '), label);
+    }
+    if (this.done) {
+      return;
+    }
+    if (!moves.length) {
+      const left = this.b.some((v) => v * this.side > 0);
+      this.finish(this.side === 1 ? 'black' : 'white', I18N.t(left ? 'mg_checkers_nomoves' : 'mg_checkers_allgone'));
+      return;
+    }
+    if (this.quiet >= 80) {
+      this.finish('', I18N.t('mg_checkers_quiet'));
+      return;
+    }
+    const mustTake = moves[0].caps.length > 0;
+    this.status.textContent = this.turnText(this.side === 1) + (mustTake && humanTurn ? ' · ' + I18N.t('mg_checkers_must') : '');
+    if (this.vsBot && this.side === -1) {
+      clearTimeout(this.botTimer);
+      this.botTimer = this.later(() => this.botMove(), 380);
+    }
+  }
+
+  onSquare(i) {
+    if (this.done || (this.vsBot && this.side !== 1)) {
+      return;
+    }
+    if (this.partial) {
+      const step = this.partial.step;
+      const cands = this.partial.cands.filter((m) => m.path[step] === i);
+      if (!cands.length) {
+        return;
+      }
+      this.advance(cands, step);
+      return;
+    }
+    const p = this.b[i];
+    if (p * this.side > 0 && this.moves.some((m) => m.from === i)) {
+      this.sel = i;
+      this.sound('ui');
+      this.refresh();
+      return;
+    }
+    if (this.sel === -1) {
+      if (p * this.side > 0) {
+        this.status.textContent = I18N.t('mg_checkers_must');
+      }
+      return;
+    }
+    const cands = this.moves.filter((m) => m.from === this.sel && m.path[0] === i);
+    if (!cands.length) {
+      return;
+    }
+    this.advance(cands, 0);
+  }
+
+  /* Шаг цепочки взятий: если путь однозначно закончен — ход сделан */
+  advance(cands, step) {
+    const finished = cands.filter((m) => m.path.length === step + 1);
+    if (finished.length && finished.length === cands.length) {
+      this.commit(finished[0]);
+      return;
+    }
+    const m = cands[0];
+    const board = (this.partial ? this.partial.board : this.b).slice();
+    const at = this.partial ? this.partial.at : m.from;
+    const land = m.path[step];
+    board[land] = board[at];
+    board[at] = 0;
+    const r = Math.floor(land / 8);
+    if (Math.abs(board[land]) === 1 && ((this.side === 1 && r === 0) || (this.side === -1 && r === 7))) {
+      board[land] = this.side * 2;
+    }
+    const caps = m.caps.slice(0, step + 1);
+    this.partial = { cands: cands.filter((x) => x.path.length > step + 1), step: step + 1, board: board, at: land, caps: caps };
+    this.sound('clear');
+    this.refresh();
+    this.animateMove(at, land, [m.caps[step]]);
+  }
+}
+
+/* ---------------------------------------------------------
+   Шахматы: все правила (рокировка, взятие на проходе,
+   превращение пешки — в ферзя), шах, мат, пат, ничья при
+   голых королях / короле с одной лёгкой фигурой и по правилу
+   50 ходов. Бот: «легко» — 1 полуход со случайностью,
+   «сложно» — перебор на 3 полухода с отсечением (на слабом
+   телефоне ~0,1–0,3 с, считается после отрисовки хода игрока).
+   Доска: 64 символа, белые — заглавные (PNBRQK), чёрные —
+   строчные; клетка 0 — a8 (верх слева), белые ходят вверх.
+   --------------------------------------------------------- */
+class MiniChess extends MiniBoardGame {
+  start() {
+    this.setupBoard('chess');
+    this.root.insertBefore(this.el('p', 'mg-help mg-board-help', I18N.t('mg_chess_help')), this.boardNode);
+    this.newGame();
+  }
+
+  newGame() {
+    this.resetRound();
+    const rows = ['rnbqkbnr', 'pppppppp', '........', '........', '........', '........', 'PPPPPPPP', 'RNBQKBNR'];
+    this.st = {
+      b: rows.join('').split('').map((ch) => (ch === '.' ? '' : ch)),
+      white: true,
+      castle: { K: true, Q: true, k: true, q: true },
+      ep: -1,
+      half: 0
+    };
+    this.done = false;
+    this.sel = -1;
+    this.lastMove = null;
+    this.renderModes();
+    this.renderScore();
+    this.refresh();
+  }
+
+  static isWhite(p) {
+    return p !== '' && p === p.toUpperCase();
+  }
+
+  /* Бьёт ли сторона byWhite клетку sq */
+  static attacked(b, sq, byWhite) {
+    const r = Math.floor(sq / 8);
+    const c = sq % 8;
+    const at = (rr, cc) => (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 ? b[rr * 8 + cc] : null);
+    const own = (p, t) => p && (byWhite ? p === t : p === t.toLowerCase());
+    const pr = byWhite ? r + 1 : r - 1;
+    if (own(at(pr, c - 1), 'P') || own(at(pr, c + 1), 'P')) {
+      return true;
+    }
+    const kn = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+    for (let i = 0; i < 8; i++) {
+      if (own(at(r + kn[i][0], c + kn[i][1]), 'N')) {
+        return true;
+      }
+    }
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if ((dr || dc) && own(at(r + dr, c + dc), 'K')) {
+          return true;
+        }
+      }
+    }
+    const rays = [[1, 0, 'R'], [-1, 0, 'R'], [0, 1, 'R'], [0, -1, 'R'], [1, 1, 'B'], [1, -1, 'B'], [-1, 1, 'B'], [-1, -1, 'B']];
+    for (let i = 0; i < 8; i++) {
+      let rr = r + rays[i][0];
+      let cc = c + rays[i][1];
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        const p = b[rr * 8 + cc];
+        if (p) {
+          if (own(p, rays[i][2]) || own(p, 'Q')) {
+            return true;
+          }
+          break;
+        }
+        rr += rays[i][0];
+        cc += rays[i][1];
+      }
+    }
+    return false;
+  }
+
+  static kingSq(b, white) {
+    return b.indexOf(white ? 'K' : 'k');
+  }
+
+  static inCheck(st, white) {
+    return MiniChess.attacked(st.b, MiniChess.kingSq(st.b, white), !white);
+  }
+
+  static pseudo(st) {
+    const b = st.b;
+    const white = st.white;
+    const moves = [];
+    const add = (from, to, extra) => {
+      const m = { from: from, to: to, cap: b[to] };
+      if (extra) {
+        Object.assign(m, extra);
+      }
+      moves.push(m);
+    };
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (!p || MiniChess.isWhite(p) !== white) {
+        continue;
+      }
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      const t = p.toUpperCase();
+      const enemy = (x) => b[x] && MiniChess.isWhite(b[x]) !== white;
+      if (t === 'P') {
+        const dir = white ? -1 : 1;
+        const r1 = r + dir;
+        const lastRow = white ? 0 : 7;
+        if (r1 >= 0 && r1 < 8) {
+          if (!b[r1 * 8 + c]) {
+            add(i, r1 * 8 + c, r1 === lastRow ? { promo: true } : null);
+            const startRow = white ? 6 : 1;
+            if (r === startRow && !b[(r + 2 * dir) * 8 + c]) {
+              add(i, (r + 2 * dir) * 8 + c, { double: true });
+            }
+          }
+          for (let dc = -1; dc <= 1; dc += 2) {
+            const c1 = c + dc;
+            if (c1 < 0 || c1 > 7) {
+              continue;
+            }
+            const to = r1 * 8 + c1;
+            if (enemy(to)) {
+              add(i, to, r1 === lastRow ? { promo: true } : null);
+            } else if (to === st.ep) {
+              add(i, to, { ep: true, cap: white ? 'p' : 'P' });
+            }
+          }
+        }
+      } else if (t === 'N' || t === 'K') {
+        const steps = t === 'N'
+          ? [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]
+          : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        for (let k = 0; k < 8; k++) {
+          const rr = r + steps[k][0];
+          const cc = c + steps[k][1];
+          if (rr < 0 || rr > 7 || cc < 0 || cc > 7) {
+            continue;
+          }
+          const to = rr * 8 + cc;
+          if (!b[to] || enemy(to)) {
+            add(i, to);
+          }
+        }
+        if (t === 'K') {
+          const home = white ? 60 : 4;
+          if (i === home && !MiniChess.attacked(b, home, !white)) {
+            const kSide = white ? 'K' : 'k';
+            const qSide = white ? 'Q' : 'q';
+            if (st.castle[kSide] && !b[home + 1] && !b[home + 2] && b[home + 3] === (white ? 'R' : 'r') &&
+                !MiniChess.attacked(b, home + 1, !white) && !MiniChess.attacked(b, home + 2, !white)) {
+              add(i, home + 2, { castle: 'k' });
+            }
+            if (st.castle[qSide] && !b[home - 1] && !b[home - 2] && !b[home - 3] && b[home - 4] === (white ? 'R' : 'r') &&
+                !MiniChess.attacked(b, home - 1, !white) && !MiniChess.attacked(b, home - 2, !white)) {
+              add(i, home - 2, { castle: 'q' });
+            }
+          }
+        }
+      } else {
+        const dirs = [];
+        if (t !== 'B') {
+          dirs.push([1, 0], [-1, 0], [0, 1], [0, -1]);
+        }
+        if (t !== 'R') {
+          dirs.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
+        }
+        for (let k = 0; k < dirs.length; k++) {
+          let rr = r + dirs[k][0];
+          let cc = c + dirs[k][1];
+          while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+            const to = rr * 8 + cc;
+            if (b[to]) {
+              if (enemy(to)) {
+                add(i, to);
+              }
+              break;
+            }
+            add(i, to);
+            rr += dirs[k][0];
+            cc += dirs[k][1];
+          }
+        }
+      }
+    }
+    return moves;
+  }
+
+  static make(st, m) {
+    const b = st.b.slice();
+    const p = b[m.from];
+    const white = st.white;
+    b[m.to] = m.promo ? (white ? 'Q' : 'q') : p;
+    b[m.from] = '';
+    if (m.ep) {
+      b[m.to + (white ? 8 : -8)] = '';
+    }
+    if (m.castle === 'k') {
+      b[m.from + 1] = b[m.from + 3];
+      b[m.from + 3] = '';
+    } else if (m.castle === 'q') {
+      b[m.from - 1] = b[m.from - 4];
+      b[m.from - 4] = '';
+    }
+    const castle = Object.assign({}, st.castle);
+    if (p === 'K') {
+      castle.K = false;
+      castle.Q = false;
+    } else if (p === 'k') {
+      castle.k = false;
+      castle.q = false;
+    }
+    if (m.from === 63 || m.to === 63) castle.K = false;
+    if (m.from === 56 || m.to === 56) castle.Q = false;
+    if (m.from === 7 || m.to === 7) castle.k = false;
+    if (m.from === 0 || m.to === 0) castle.q = false;
+    return {
+      b: b,
+      white: !white,
+      castle: castle,
+      ep: m.double ? (m.from + m.to) / 2 : -1,
+      half: (p.toUpperCase() === 'P' || m.cap) ? 0 : st.half + 1
+    };
+  }
+
+  static legal(st) {
+    const res = [];
+    const moves = MiniChess.pseudo(st);
+    for (let i = 0; i < moves.length; i++) {
+      const next = MiniChess.make(st, moves[i]);
+      if (!MiniChess.attacked(next.b, MiniChess.kingSq(next.b, st.white), !st.white)) {
+        res.push(moves[i]);
+      }
+    }
+    return res;
+  }
+
+  static insufficient(b) {
+    const left = b.filter((p) => p && p.toUpperCase() !== 'K');
+    return left.length === 0 || (left.length === 1 && 'NBnb'.indexOf(left[0]) !== -1);
+  }
+
+  /* Оценка с точки зрения белых: материал + центр + продвижение пешек */
+  static evaluate(b) {
+    const val = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+    let v = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (!p) {
+        continue;
+      }
+      const t = p.toUpperCase();
+      const w = p === t;
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      let s = val[t];
+      const center = 3.5 - Math.max(Math.abs(3.5 - r), Math.abs(3.5 - c));
+      if (t === 'N' || t === 'B') {
+        s += center * 8;
+      } else if (t === 'P') {
+        s += (w ? 6 - r : r - 1) * 6 + (c >= 2 && c <= 5 ? center * 4 : 0);
+      } else if (t === 'Q') {
+        s += center * 2;
+      }
+      v += w ? s : -s;
+    }
+    return v;
+  }
+
+  /* Порядок ходов для отсечения: сначала взятия ценных фигур дешёвыми */
+  static order(moves, b) {
+    const val = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      m.score = m.cap ? val[m.cap.toUpperCase()] * 10 - val[b[m.from].toUpperCase()] : (m.promo ? 50 : -100);
+    }
+    moves.sort((x, y) => y.score - x.score);
+    return moves;
+  }
+
+  /* Альфа-бета: легальность проверяем «лениво» — ход делается один раз,
+     и если свой король под ударом, ход пропускается (в 2–3 раза быстрее,
+     чем строить список легальных ходов в каждом узле) */
+  static search(st, depth, alpha, beta) {
+    if (depth === 0) {
+      return MiniChess.evaluate(st.b);
+    }
+    const moves = MiniChess.order(MiniChess.pseudo(st), st.b);
+    const white = st.white;
+    let best = white ? -Infinity : Infinity;
+    let any = false;
+    for (let i = 0; i < moves.length; i++) {
+      const next = MiniChess.make(st, moves[i]);
+      if (MiniChess.attacked(next.b, MiniChess.kingSq(next.b, white), !white)) {
+        continue;
+      }
+      any = true;
+      const v = MiniChess.search(next, depth - 1, alpha, beta);
+      if (white) {
+        if (v > best) best = v;
+        if (best > alpha) alpha = best;
+      } else {
+        if (v < best) best = v;
+        if (best < beta) beta = best;
+      }
+      if (alpha >= beta) {
+        break;
+      }
+    }
+    if (!any) {
+      if (MiniChess.inCheck(st, white)) {
+        return white ? -100000 - depth : 100000 + depth;
+      }
+      return 0;
+    }
+    return best;
+  }
+
+  botMove() {
+    if (this.done) {
+      return;
+    }
+    const moves = MiniChess.order(MiniChess.legal(this.st), this.st.b);
+    if (!moves.length) {
+      return;
+    }
+    const hard = this.mode === 'hard';
+    const depth = hard ? 3 : 1;
+    let best = moves[0];
+    let bestV = Infinity;
+    for (let i = 0; i < moves.length; i++) {
+      const noise = hard ? 0 : (Math.random() - 0.5) * 160;
+      /* окно отсечения от лучшего найденного хода (бот играет чёрными) */
+      const v = MiniChess.search(MiniChess.make(this.st, moves[i]), depth - 1, -Infinity, hard ? bestV : Infinity) + noise;
+      if (v < bestV) {
+        bestV = v;
+        best = moves[i];
+      }
+    }
+    this.commit(best);
+  }
+
+  commit(m) {
+    this.st = MiniChess.make(this.st, m);
+    this.lastMove = m;
+    this.sel = -1;
+    this.sound(m.cap ? 'clear' : 'place');
+    this.vibrate('tap');
+    this.refresh();
+    this.animateMove(m.from, m.to, m.ep ? [m.to + (this.st.white ? -8 : 8)] : []);
+    if (m.castle) {
+      const rookTo = m.castle === 'k' ? m.from + 1 : m.from - 1;
+      const rookFrom = m.castle === 'k' ? m.from + 3 : m.from - 4;
+      this.animateMove(rookFrom, rookTo, []);
+    }
+  }
+
+  static glyph(p) {
+    const map = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+    return p ? map[p.toUpperCase()] + '\uFE0E' : '';
+  }
+
+  refresh() {
+    const st = this.st;
+    const moves = this.done ? [] : MiniChess.legal(st);
+    this.moves = moves;
+    const targets = {};
+    if (this.sel !== -1) {
+      for (let i = 0; i < moves.length; i++) {
+        if (moves[i].from === this.sel) {
+          targets[moves[i].to] = moves[i].cap ? 'capture' : 'target';
+        }
+      }
+    }
+    const check = MiniChess.inCheck(st, st.white);
+    const kSq = MiniChess.kingSq(st.b, st.white);
+    for (let i = 0; i < 64; i++) {
+      const p = st.b[i];
+      const cls = [];
+      if (p) {
+        cls.push('piece', 'chess', MiniChess.isWhite(p) ? 'white' : 'black');
+      }
+      if (targets[i]) {
+        cls.push(targets[i]);
+      }
+      if (i === this.sel) {
+        cls.push('selected');
+      }
+      if (this.lastMove && (i === this.lastMove.from || i === this.lastMove.to)) {
+        cls.push('last');
+      }
+      if (check && i === kSq) {
+        cls.push('check');
+      }
+      const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
+      const fem = p && 'RP'.indexOf(p.toUpperCase()) !== -1;
+      const adj = p ? (MiniChess.isWhite(p) ? 'mg_piece_white' : 'mg_piece_black') + (fem ? '' : '_m') : '';
+      const label = p ? I18N.t(adj) + ' ' + I18N.t('mg_chess_' + names[p.toUpperCase()]) : '';
+      this.paintSquare(i, MiniChess.glyph(p), cls.join(' '), label);
+    }
+    if (this.done) {
+      return;
+    }
+    if (!moves.length) {
+      this.endFocusRow = Math.floor(kSq / 8);
+      if (check) {
+        this.finish(st.white ? 'black' : 'white', I18N.t('mg_chess_mate'));
+      } else {
+        this.finish('', I18N.t('mg_chess_stalemate'));
+      }
+      return;
+    }
+    if (MiniChess.insufficient(st.b)) {
+      this.finish('', I18N.t('mg_chess_insufficient'));
+      return;
+    }
+    if (st.half >= 100) {
+      this.finish('', I18N.t('mg_chess_fifty'));
+      return;
+    }
+    this.status.textContent = (check ? I18N.t('mg_chess_check') + ' ' : '') + this.turnText(st.white);
+    if (this.vsBot && !st.white) {
+      /* сначала показываем ход игрока, потом бот думает */
+      clearTimeout(this.botTimer);
+      this.botTimer = this.later(() => this.botMove(), 320);
+    }
+  }
+
+  onSquare(i) {
+    if (this.done || (this.vsBot && !this.st.white)) {
+      return;
+    }
+    const p = this.st.b[i];
+    if (p && MiniChess.isWhite(p) === this.st.white) {
+      this.sel = this.sel === i ? -1 : i;
+      this.sound('ui');
+      this.refresh();
+      return;
+    }
+    if (this.sel === -1) {
+      return;
+    }
+    const m = this.moves.find((x) => x.from === this.sel && x.to === i);
+    if (!m) {
+      this.sel = -1;
+      this.refresh();
+      return;
+    }
+    this.commit(m);
+  }
+}
+
+/* ---------------------------------------------------------
+   Найди одинаковые: выбери 2 (а с 4-го уровня — 3) одинаковые
+   плитки — они исчезают. Ошибся — выбор сбрасывается.
+   Очистил поле — следующий уровень, плиток больше.
+   --------------------------------------------------------- */
+class MiniMatch extends MiniGameBase {
+  start() {
+    this.level = Math.max(1, this.store.match || 1);
+    this.root.appendChild(this.el('p', 'mg-help', I18N.t('match_help')));
+    this.grid = this.el('div', 'mg-match');
+    this.root.appendChild(this.grid);
+    this.newLevel();
+  }
+
+  stop() {
+    clearInterval(this.clock);
+    super.stop();
+  }
+
+  newLevel() {
+    this.closeOverlay();
+    clearInterval(this.clock);
+    const n = this.level;
+    this.group = n >= 7 ? 4 : (n >= 4 ? 3 : 2);
+    const faces = MiniMemory.faces();
+    const kinds = Math.min(faces.length, 3 + Math.floor(n / 2));
+    const rounds = this.group === 2 ? 2 : 1;
+    let tiles = [];
+    for (let k = 0; k < kinds; k++) {
+      for (let r = 0; r < this.group * rounds; r++) {
+        tiles.push(faces[k]);
+      }
+    }
+    tiles = tiles.slice(0, Math.floor(30 / this.group) * this.group);
+    tiles.sort(() => Math.random() - 0.5);
+    this.tiles = tiles;
+    this.gone = tiles.map(() => false);
+    this.pick = [];
+    this.score = 0;
+    this.time = 0;
+    this.clock = setInterval(() => {
+      this.time += 1;
+      this.updateStat();
+    }, 1000);
+    UIController.clear(this.grid);
+    this.grid.style.gridTemplateColumns = 'repeat(' + (tiles.length > 20 ? 6 : (tiles.length > 12 ? 5 : 4)) + ', 1fr)';
+    this.btns = tiles.map((face, i) => {
+      const b = this.el('button', 'mg-tile');
+      b.type = 'button';
+      const img = this.el('img');
+      img.src = 'assets/img/' + face + '.webp';
+      img.alt = '';
+      b.appendChild(img);
+      b.addEventListener('click', () => this.tap(i));
+      this.grid.appendChild(b);
+      return b;
+    });
+    this.updateStat();
+  }
+
+  updateStat() {
+    this.setStat(I18N.t('mg_level_n', { n: this.level }) + ' · ' + I18N.t('mg_match_group', { n: this.group }) + ' · ' + DateUtil.formatMS(this.time));
+  }
+
+  tap(i) {
+    if (this.gone[i] || this.pick.indexOf(i) !== -1 || this.lock) {
+      return;
+    }
+    if (this.pick.length && this.tiles[this.pick[0]] !== this.tiles[i]) {
+      /* Не та плитка — выбор сбрасывается */
+      this.sound('bomb_fail');
+      this.btns[i].classList.add('bad');
+      const was = this.pick.concat([i]);
+      this.lock = true;
+      this.later(() => {
+        was.forEach((k) => this.btns[k].classList.remove('picked', 'bad'));
+        this.lock = false;
+      }, 300);
+      this.pick = [];
+      return;
+    }
+    this.pick.push(i);
+    this.btns[i].classList.add('picked');
+    this.sound('note', this.pick.length + 1);
+    if (this.pick.length === this.group) {
+      const done = this.pick;
+      this.pick = [];
+      this.sound('clear', 1, 1);
+      done.forEach((k) => {
+        this.gone[k] = true;
+        this.btns[k].classList.add('gone');
+      });
+      if (this.gone.every((g) => g)) {
+        clearInterval(this.clock);
+        this.level += 1;
+        this.store.match = Math.max(this.store.match || 1, this.level);
+        this.save();
+        this.goal('match', 1, true);
+        this.sound('win');
+        this.vibrate('reward');
+        this.later(() => this.overlay(I18N.t('mg_level_done'), I18N.t('mg_time', { t: DateUtil.formatMS(this.time) }), I18N.t('mg_next_level'), () => this.newLevel()), 450);
+      }
+    }
+  }
+}
+
+class MiniGames {
+  constructor(app) {
+    this.app = app;
+    this.root = document.getElementById('mini-root');
+    this.title = document.getElementById('mini-title');
+    this.stat = document.getElementById('mini-stat');
+    this.current = null;
+    this.currentId = '';
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.current) {
+        this.current.pause();
+      }
+    });
+  }
+
+  static get LIST() {
+    return [
+      { id: 'snake', cls: MiniSnake },
+      { id: 'pixel', cls: MiniPixel },
+      { id: 'ttt', cls: MiniTicTacToe },
+      { id: 'g2048', cls: Mini2048 },
+      { id: 'memory', cls: MiniMemory },
+      { id: 'oneline', cls: MiniOneLine },
+      { id: 'sudoku', cls: MiniSudoku },
+      { id: 'match', cls: MiniMatch },
+      { id: 'checkers', cls: MiniCheckers },
+      { id: 'chess', cls: MiniChess }
+    ];
+  }
+
+  store() {
+    return this.app.profile.section('minigames');
+  }
+
+  /* ---------- Цель дня в мини-играх ----------
+     Одна цель на день (по местной дате, одинаковая весь день),
+     награда 10 монет — забирает сам игрок кнопкой «Забрать» */
+  static get GOALS() {
+    return [
+      { id: 'snake', target: 10 },
+      { id: 'g2048', target: 600 },
+      { id: 'memory', target: 1 },
+      { id: 'ttt', target: 2 },
+      { id: 'pixel', target: 40 }
+    ];
+  }
+
+  dailyGoal() {
+    const date = DateUtil.localKey();
+    const d = this.store().daily;
+    /* Часы назад — цель не сбрасывается (тест логики №2) */
+    const back = typeof d.date === 'string' && d.date > date;
+    if (d.date !== date && !back) {
+      d.date = date;
+      d.progress = 0;
+      d.claimed = false;
+      this.app.profile.save();
+    }
+    const rng = new SeededRandom('mini-goal-' + (back ? d.date : date));
+    const goal = rng.pick(MiniGames.GOALS);
+    return { id: goal.id, target: goal.target, progress: Math.min(goal.target, d.progress), claimed: d.claimed, done: d.progress >= goal.target };
+  }
+
+  reportGoal(id, value, add) {
+    const goal = this.dailyGoal();
+    if (goal.id !== id || goal.done) {
+      return;
+    }
+    const d = this.store().daily;
+    d.progress = add ? d.progress + value : Math.max(d.progress, value);
+    this.app.profile.save();
+    if (d.progress >= goal.target) {
+      this.app.audio.play('reward');
+      this.app.ui.toast('🎯', I18N.t('mg_goal_done'), I18N.t('mg_goal_claim_hint', { n: CONFIG.MINI_GOAL_REWARD }), 0);
+      this.updateDot();
+    }
+  }
+
+  claimGoal() {
+    const goal = this.dailyGoal();
+    if (!goal.done || goal.claimed) {
+      return false;
+    }
+    this.store().daily.claimed = true;
+    this.app.profile.addCoins(CONFIG.MINI_GOAL_REWARD, 'minigame');
+    this.app.profile.saveNow();
+    this.updateDot();
+    return true;
+  }
+
+  updateDot() {
+    const goal = this.dailyGoal();
+    const dot = document.getElementById('games-dot');
+    if (dot) {
+      dot.hidden = !(goal.done && !goal.claimed);
+    }
+  }
+
+  renderGoal() {
+    const goal = this.dailyGoal();
+    const box = document.getElementById('mini-goal');
+    UIController.clear(box);
+    box.classList.toggle('done', goal.done);
+    box.classList.toggle('claimed', goal.claimed);
+    const head = UIController.make('div', 'mg-goal-head');
+    const icon = document.createElement('img');
+    icon.className = 'mg-goal-icon';
+    icon.src = 'assets/img/crown.webp';
+    icon.alt = '';
+    head.appendChild(icon);
+    const texts = UIController.make('div', 'mg-goal-texts');
+    texts.appendChild(UIController.make('span', 'mg-goal-label', I18N.t('mg_goal_title')));
+    texts.appendChild(UIController.make('b', 'mg-goal-text', I18N.t('mg_goal_' + goal.id, { n: goal.target })));
+    head.appendChild(texts);
+    box.appendChild(head);
+    const bar = UIController.make('span', 'mg-goal-bar');
+    const fill = UIController.make('i');
+    fill.style.transform = 'scaleX(' + (goal.progress / goal.target).toFixed(3) + ')';
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    const foot = UIController.make('div', 'mg-goal-foot');
+    foot.appendChild(UIController.make('span', 'mg-goal-count', goal.progress + ' / ' + goal.target));
+    if (goal.claimed) {
+      foot.appendChild(UIController.make('span', 'mg-goal-ok', I18N.t('mg_goal_claimed')));
+    } else if (goal.done) {
+      const button = UIController.make('button', 'mg-goal-claim', I18N.t('claim') + ' +' + CONFIG.MINI_GOAL_REWARD);
+      button.type = 'button';
+      button.setAttribute('data-action', 'mini-goal-claim');
+      foot.appendChild(button);
+    } else {
+      const reward = UIController.make('span', 'mg-goal-reward', '+' + CONFIG.MINI_GOAL_REWARD + ' ');
+      reward.appendChild(UIController.make('span', 'coin-icon mini'));
+      foot.appendChild(reward);
+    }
+    box.appendChild(foot);
+    this.updateDot();
+  }
+
+  renderList() {
+    const s = this.store();
+    this.renderGoal();
+    const grid = document.getElementById('mini-list');
+    UIController.clear(grid);
+    const skin = this.app.profile.getSelectedSkin();
+    const theme = this.app.profile.getSetting('theme');
+    const list = MiniGames.LIST;
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      const card = UIController.make('button', 'mg-game');
+      card.type = 'button';
+      card.setAttribute('data-mini', g.id);
+      const art = UIController.make('canvas', 'mg-game-art');
+      MiniGames.drawIcon(art, g.id, skin, theme);
+      card.appendChild(art);
+      card.appendChild(UIController.make('span', 'mg-game-name', I18N.t('mg_' + g.id)));
+      card.appendChild(UIController.make('span', 'mg-game-desc', I18N.t('mg_' + g.id + '_desc')));
+      card.appendChild(UIController.make('span', 'mg-game-best', MiniGames.bestText(g.id, s)));
+      grid.appendChild(card);
+    }
+  }
+
+  static bestText(id, s) {
+    switch (id) {
+      case 'snake': return s.snake ? I18N.t('hub_record', { n: s.snake }) : I18N.t('mg_new');
+      case 'pixel': return I18N.t('mg_pixel_done_count', { n: s.pixelDone.length, t: PIXEL_PICTURES.length });
+      case 'ttt': return s.ttt.w + s.ttt.d + s.ttt.l ? I18N.t('mg_ttt_score', { w: s.ttt.w, d: s.ttt.d, l: s.ttt.l }) : I18N.t('mg_new');
+      case 'g2048': return s.g2048 ? I18N.t('hub_record', { n: s.g2048 }) : I18N.t('mg_new');
+      case 'memory': return s.memory ? I18N.t('mg_memory_best', { n: s.memory }) : I18N.t('mg_new');
+      case 'oneline': return (s.oneline || 1) > 1 ? I18N.t('mg_level_n', { n: s.oneline }) : I18N.t('mg_new');
+      case 'sudoku': return (s.sudoku || 1) > 1 ? I18N.t('mg_level_n', { n: s.sudoku }) : I18N.t('mg_new');
+      case 'match': return (s.match || 1) > 1 ? I18N.t('mg_level_n', { n: s.match }) : I18N.t('mg_new');
+      case 'checkers':
+      case 'chess': {
+        const r = s[id];
+        return r && r.w + r.d + r.l ? I18N.t('mg_ttt_score', { w: r.w, d: r.d, l: r.l }) : I18N.t('mg_new');
+      }
+      default: return '';
+    }
+  }
+
+  /* Узнаваемая картинка каждой игры, в стиле Put Block:
+     тёмная «доска» и глянцевые блоки текущего скина */
+  static drawIcon(canvas, id, skin, theme) {
+    const S = 160;
+    canvas.width = S;
+    canvas.height = S;
+    const ctx = canvas.getContext('2d');
+    const light = theme === 'light';
+    ctx.clearRect(0, 0, S, S);
+    ctx.fillStyle = light ? '#ddd6f3' : 'rgba(10, 6, 40, 0.6)';
+    SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
+    ctx.fill();
+    const block = (c) => SpriteCache.renderCell({ k: 'b', c: c }, skin, 48, theme);
+    const grid = (n) => {
+      const cell = (S - 20) / n;
+      ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.05)';
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          SpriteCache.roundRect(ctx, 10 + x * cell + 1.5, 10 + y * cell + 1.5, cell - 3, cell - 3, 4);
+          ctx.fill();
+        }
+      }
+      return cell;
+    };
+    const text = (str, x, y, size, color) => {
+      ctx.font = '900 ' + size + 'px Nunito, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, size * 0.16);
+      ctx.strokeStyle = '#1a0f2e';
+      ctx.strokeText(str, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(str, x, y);
+    };
+
+    if (id === 'checkers' || id === 'chess') {
+      /* Доска 4×4: шашки — круглые фишки двух цветов, шахматы — фигуры */
+      const n = 4;
+      const cell = (S - 20) / n;
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          ctx.fillStyle = (x + y) % 2 ? '#7b4fd6' : '#f1e6ff';
+          ctx.fillRect(10 + x * cell, 10 + y * cell, cell + 0.5, cell + 0.5);
+        }
+      }
+      if (id === 'checkers') {
+        const disc = (x, y, white, king) => {
+          const cx = 10 + (x + 0.5) * cell;
+          const cy = 10 + (y + 0.5) * cell;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cell * 0.38, 0, Math.PI * 2);
+          ctx.fillStyle = white ? '#fff6e0' : '#e53935';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#1a0f2e';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, cell * 0.22, 0, Math.PI * 2);
+          ctx.strokeStyle = white ? 'rgba(26, 15, 46, 0.25)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (king) {
+            text('♛', cx, cy + 1, cell * 0.42, '#ffd740');
+          }
+        };
+        disc(1, 0, false, false);
+        disc(3, 0, false, false);
+        disc(0, 1, false, true);
+        disc(1, 2, true, false);
+        disc(3, 2, true, false);
+        disc(2, 3, true, true);
+      } else {
+        text('♚\uFE0E', 10 + 1.5 * cell, 10 + 1.3 * cell, cell * 1.3, '#fff6e0');
+        text('♞\uFE0E', 10 + 3 * cell, 10 + 2.7 * cell, cell * 1.0, '#1a0f2e');
+        text('♟\uFE0E', 10 + 0.9 * cell, 10 + 3.2 * cell, cell * 0.8, '#fff6e0');
+      }
+      return;
+    }
+
+    if (id === 'snake') {
+      /* Извилистая зелёная змейка с головой и кристаллом-едой */
+      const cell = grid(7);
+      const body = [[1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]];
+      const g = block(3);
+      for (let i = 0; i < body.length; i++) {
+        ctx.drawImage(g, 10 + body[i][0] * cell, 10 + body[i][1] * cell, cell, cell);
+      }
+      const hx = 10 + 5 * cell;
+      const hy = 10 + 1 * cell;
+      ctx.drawImage(block(2), hx, hy, cell, cell);
+      ctx.fillStyle = '#1a0f2e';
+      for (let k = -1; k <= 1; k += 2) {
+        ctx.beginPath();
+        ctx.arc(hx + cell * 0.7, hy + cell * (0.5 + 0.18 * k), cell * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.drawImage(SpriteCache.renderCell({ k: 'g', g: 'ruby' }, skin, 48, theme), 10 + 5 * cell, 10 + 4 * cell, cell, cell);
+    } else if (id === 'pixel') {
+      /* Сердце: половина уже раскрашена, на остальных клетках номера */
+      const rows = ['0110110', '1222111', '1221111', '1111111', '0111110', '0011100', '0001000'];
+      const cell = (S - 20) / 7;
+      const colors = ['', '#e23b4f', '#ff8a93'];
+      for (let y = 0; y < 7; y++) {
+        for (let x = 0; x < 7; x++) {
+          const n = Number(rows[y][x]);
+          const px = 10 + x * cell;
+          const py = 10 + y * cell;
+          if (n === 0) {
+            continue;
+          }
+          if (x + y < 7) {
+            ctx.fillStyle = colors[n];
+            ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
+          } else {
+            ctx.fillStyle = (x + y) % 2 ? '#f4f2fb' : '#e6e2f5';
+            ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
+            ctx.fillStyle = '#6e67a0';
+            ctx.font = '900 ' + Math.round(cell * 0.62) + 'px Nunito, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(n), px + cell / 2, py + cell * 0.55);
+          }
+        }
+      }
+    } else if (id === 'ttt') {
+      /* Сетка 3×3 с крестиками и ноликами */
+      const cell = (S - 30) / 3;
+      ctx.strokeStyle = light ? '#b9b0e0' : 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      for (let k = 1; k <= 2; k++) {
+        ctx.beginPath();
+        ctx.moveTo(15 + k * cell, 18);
+        ctx.lineTo(15 + k * cell, S - 18);
+        ctx.moveTo(18, 15 + k * cell);
+        ctx.lineTo(S - 18, 15 + k * cell);
+        ctx.stroke();
+      }
+      const marks = ['X', 'O', '', '', 'X', 'O', 'O', '', 'X'];
+      for (let i = 0; i < 9; i++) {
+        const cx = 15 + (i % 3 + 0.5) * cell;
+        const cy = 15 + (Math.floor(i / 3) + 0.5) * cell;
+        const r = cell * 0.28;
+        ctx.lineWidth = 9;
+        if (marks[i] === 'X') {
+          ctx.strokeStyle = '#ff5a6e';
+          ctx.beginPath();
+          ctx.moveTo(cx - r, cy - r);
+          ctx.lineTo(cx + r, cy + r);
+          ctx.moveTo(cx + r, cy - r);
+          ctx.lineTo(cx - r, cy + r);
+          ctx.stroke();
+        } else if (marks[i] === 'O') {
+          ctx.strokeStyle = '#3ec9ff';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      /* Линия победы по диагонали */
+      ctx.strokeStyle = 'rgba(255, 207, 46, 0.9)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(22, 22);
+      ctx.lineTo(S - 22, S - 22);
+      ctx.stroke();
+    } else if (id === 'g2048') {
+      /* Четыре плитки с числами, как в самой игре */
+      const tiles = [['2', '#26c6da'], ['4', '#66bb6a'], ['8', '#ffd740'], ['16', '#ffa726']];
+      const t = (S - 30) / 2;
+      for (let i = 0; i < 4; i++) {
+        const x = 10 + (i % 2) * (t + 10);
+        const y = 10 + Math.floor(i / 2) * (t + 10);
+        ctx.fillStyle = '#1a0f2e';
+        SpriteCache.roundRect(ctx, x, y, t, t, 14);
+        ctx.fill();
+        ctx.fillStyle = tiles[i][1];
+        SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 9, 11);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        SpriteCache.roundRect(ctx, x + 10, y + 7, t - 20, t * 0.22, 8);
+        ctx.fill();
+        text(tiles[i][0], x + t / 2, y + t / 2, tiles[i][0].length > 1 ? 32 : 40, '#ffffff');
+      }
+    } else if (id === 'memory') {
+      /* Карточки: две рубашкой вверх, две открыты — одинаковая монета */
+      const t = (S - 30) / 2;
+      const coin = new Image();
+      const drawCards = () => {
+        for (let i = 0; i < 4; i++) {
+          const x = 10 + (i % 2) * (t + 10);
+          const y = 10 + Math.floor(i / 2) * (t + 10);
+          const open = i === 0 || i === 3;
+          ctx.fillStyle = '#1a0f2e';
+          SpriteCache.roundRect(ctx, x, y, t, t, 14);
+          ctx.fill();
+          ctx.fillStyle = open ? '#fff8e0' : '#7a35e0';
+          SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
+          ctx.fill();
+          if (open) {
+            if (coin.complete && coin.naturalWidth) {
+              ctx.drawImage(coin, x + t * 0.16, y + t * 0.16, t * 0.68, t * 0.68);
+            }
+          } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            for (let k = -2; k < 4; k++) {
+              ctx.save();
+              ctx.beginPath();
+              SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
+              ctx.clip();
+              ctx.translate(x + k * 18, y);
+              ctx.rotate(Math.PI / 4);
+              ctx.fillRect(0, -40, 6, t * 2);
+              ctx.restore();
+            }
+            text('?', x + t / 2, y + t / 2, 34, '#ffffff');
+          }
+        }
+      };
+      coin.onload = drawCards;
+      coin.src = 'assets/img/coin.webp';
+      drawCards();
+    } else if (id === 'oneline') {
+      /* Оранжевые клетки и светлая линия через них */
+      const t = (S - 20) / 3;
+      const order = [6, 3, 0, 1, 2, 5, 4, 7, 8];
+      for (let i = 0; i < 9; i++) {
+        ctx.fillStyle = '#ffb347';
+        SpriteCache.roundRect(ctx, 10 + (i % 3) * t + 3, 10 + Math.floor(i / 3) * t + 3, t - 6, t - 6, 10);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#fff1c9';
+      ctx.lineWidth = t * 0.24;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      order.forEach((p, k) => {
+        const x = 10 + (p % 3 + 0.5) * t;
+        const y = 10 + (Math.floor(p / 3) + 0.5) * t;
+        if (k === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      });
+      ctx.stroke();
+      ctx.fillStyle = '#fff1c9';
+      ctx.beginPath();
+      ctx.arc(10 + 0.5 * t, 10 + 2.5 * t, t * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === 'sudoku') {
+      /* Кусочек судоку: цифры на светлых плитках и одна золотая */
+      const t = (S - 20) / 3;
+      const nums = ['1', '', '3', '', '6', '', '2', '', '5'];
+      for (let i = 0; i < 9; i++) {
+        const x = 10 + (i % 3) * t;
+        const y = 10 + Math.floor(i / 3) * t;
+        ctx.fillStyle = nums[i] ? (i === 4 ? '#ffc93c' : '#fde3d0') : (light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)');
+        SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 8);
+        ctx.fill();
+        if (nums[i]) {
+          text(nums[i], x + t / 2, y + t / 2 + 2, 30, '#5a2d0c');
+        }
+      }
+    } else if (id === 'match') {
+      /* Плитки с картинками: две одинаковые подсвечены */
+      const t = (S - 30) / 2;
+      const faces = ['coin', 'crown', 'coin', 'booster-bomb'];
+      const imgs = faces.map((f) => {
+        const im = new Image();
+        im.src = 'assets/img/' + f + '.webp';
+        return im;
+      });
+      const drawTiles = () => {
+        for (let i = 0; i < 4; i++) {
+          const x = 10 + (i % 2) * (t + 10);
+          const y = 10 + Math.floor(i / 2) * (t + 10);
+          ctx.fillStyle = '#1a0f2e';
+          SpriteCache.roundRect(ctx, x, y, t, t, 14);
+          ctx.fill();
+          ctx.fillStyle = faces[i] === 'coin' ? '#c8ffef' : '#fff8e0';
+          SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
+          ctx.fill();
+          if (imgs[i].complete && imgs[i].naturalWidth) {
+            ctx.drawImage(imgs[i], x + t * 0.18, y + t * 0.18, t * 0.64, t * 0.64);
+          }
+        }
+      };
+      imgs.forEach((im) => {
+        im.onload = drawTiles;
+      });
+      drawTiles();
+    }
+  }
+
+  open(id) {
+    const g = MiniGames.LIST.find((x) => x.id === id);
+    if (!g) {
+      return;
+    }
+    this.close();
+    this.app.ui.showScreen('mini');
+    this.title.textContent = I18N.t('mg_' + id);
+    this.stat.textContent = '';
+    UIController.clear(this.root);
+    this.currentId = id;
+    /* Размер области известен только после показа экрана */
+    requestAnimationFrame(() => {
+      if (this.currentId !== id) {
+        return;
+      }
+      this.current = new g.cls(this);
+      this.current.start();
+    });
+  }
+
+  setStat(text) {
+    this.stat.textContent = text;
+  }
+
+  close() {
+    if (this.current) {
+      this.current.stop();
+      this.current = null;
+    }
+    this.currentId = '';
+    UIController.clear(this.root);
+  }
+}
+
+
+/* =========================================================
+   Put Block — game.js — ЧАСТЬ 3/3
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   UIController — только DOM: экраны, модальные окна, HUD,
+   магазин, награды, тосты. Игровых правил здесь нет.
+   --------------------------------------------------------- */
+class UIController {
+  constructor() {
+    this.current = 'splash';
+    this.modalStack = [];
+    this.confirmHandler = null;
+    this.lastScore = 0;
+    this.toastLayer = this.el('toast-layer');
+  }
+
+  el(id) {
+    return document.getElementById(id);
+  }
+
+  static clear(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  static make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  static coinIcon(extra) {
+    const icon = UIController.make('span', 'coin-icon' + (extra ? ' ' + extra : ''));
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  }
+
+  /* ---------- Экраны и окна ---------- */
+  /* Аппаратная «Назад»: пока мы внутри приложения, сверху истории
+     всегда лежит запись 'app' — иначе следующее «Назад» закроет игру */
+  static ensureHistory() {
+    try {
+      if (history.state && history.state.pb === 'root') {
+        history.pushState({ pb: 'app' }, '');
+      }
+    } catch (e) {
+      /* история недоступна */
+    }
+  }
+
+  showScreen(id) {
+    UIController.ensureHistory();
+    /* Подсказки прошлого экрана не переезжают на новый */
+    if (this.toastLayer && (id !== 'game' || this.current !== 'game')) {
+      UIController.clear(this.toastLayer);
+      this.toastQueue = [];
+      this.toastBusy = false;
+    }
+    const screens = document.querySelectorAll('.screen');
+    for (let i = 0; i < screens.length; i++) {
+      if (screens[i].id !== 'splash') {
+        screens[i].classList.toggle('active', screens[i].id === id);
+      }
+    }
+    this.current = id;
+    /* В игре сообщения показываются внизу, чтобы не закрывать счёт */
+    document.body.classList.toggle('in-game', id === 'game');
+  }
+
+  openModal(id) {
+    UIController.ensureHistory();
+    /* Итог открылся — висящие сообщения убираем, новые подождут */
+    if (id === 'modal-result' && this.toastLayer) {
+      UIController.clear(this.toastLayer);
+      if (this.toastQueue && this.toastQueue.length) {
+        this.heldToasts = (this.heldToasts || []).concat(this.toastQueue.map((t) => [t.icon, t.title, t.text, t.reward, t.ms, t.onShow]));
+      }
+      this.toastQueue = [];
+      this.toastBusy = false;
+      document.getElementById('game').classList.remove('toast-on');
+    }
+    const node = this.el(id);
+    if (!node) {
+      return;
+    }
+    node.hidden = false;
+    const index = this.modalStack.indexOf(id);
+    if (index !== -1) {
+      this.modalStack.splice(index, 1);
+    }
+    this.modalStack.push(id);
+    /* Окно, открытое последним, всегда сверху (например,
+       «Настройки» поверх «Паузы»), независимо от порядка в HTML */
+    node.style.zIndex = String(50 + this.modalStack.length);
+  }
+
+  closeModal(id) {
+    if (this.heldToasts && this.heldToasts.length) {
+      const held = this.heldToasts;
+      this.heldToasts = [];
+      /* после окна сундук может открыться через 0,5 с — ждём дольше;
+         если новое окно уже открыто, сообщения снова подождут */
+      setTimeout(() => held.forEach((t) => this.toast(t[0], t[1], t[2], t[3], t[4], t[5])), 900);
+    }
+    const node = this.el(id);
+    if (node) {
+      node.hidden = true;
+    }
+    const index = this.modalStack.indexOf(id);
+    if (index !== -1) {
+      this.modalStack.splice(index, 1);
+    }
+  }
+
+  closeAllModals() {
+    const list = this.modalStack.slice();
+    for (let i = 0; i < list.length; i++) {
+      this.closeModal(list[i]);
+    }
+  }
+
+  topModal() {
+    return this.modalStack.length ? this.modalStack[this.modalStack.length - 1] : '';
+  }
+
+  hasModal() {
+    return this.modalStack.length > 0;
+  }
+
+  isOpen(id) {
+    return this.modalStack.indexOf(id) !== -1;
+  }
+
+  setActiveTab(button) {
+    const nav = button.closest('[data-tabs]');
+    if (!nav) {
+      return;
+    }
+    const tabs = nav.querySelectorAll('[data-tab]');
+    for (let i = 0; i < tabs.length; i++) {
+      const active = tabs[i] === button;
+      tabs[i].classList.toggle('active', active);
+      const panel = this.el(tabs[i].getAttribute('data-tab'));
+      if (panel) {
+        panel.classList.toggle('active', active);
+      }
+    }
+  }
+
+  activeTab(group) {
+    const nav = document.querySelector('[data-tabs="' + group + '"]');
+    const active = nav ? nav.querySelector('.tab.active') : null;
+    return active ? active.getAttribute('data-tab') : '';
+  }
+
+  confirm(text, onYes) {
+    this.el('confirm-text').textContent = text;
+    this.confirmHandler = onYes;
+    this.openModal('modal-confirm');
+  }
+
+  resolveConfirm(yes) {
+    const handler = this.confirmHandler;
+    this.confirmHandler = null;
+    this.closeModal('modal-confirm');
+    if (yes && handler) {
+      handler();
+    }
+  }
+
+  /* ---------- Общие элементы ---------- */
+  setTitle(title, version) {
+    document.title = title;
+    const logo = this.el('game-title').querySelector('img');
+    if (logo) {
+      logo.alt = title;
+    } else {
+      this.el('game-title').textContent = title;
+    }
+    this.el('about-game-title').textContent = title;
+    this.el('about-version').textContent = 'v' + version;
+  }
+
+  setCoins(value, bump) {
+    const nodes = document.querySelectorAll('[data-coins]');
+    for (let i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = String(value);
+      const badge = nodes[i].parentElement;
+      if (bump && badge) {
+        badge.classList.remove('bump');
+        void badge.offsetWidth;
+        badge.classList.add('bump');
+      }
+    }
+  }
+
+  applyTheme(theme) {
+    document.body.classList.toggle('theme-dark', theme !== 'light');
+    document.body.classList.toggle('theme-light', theme === 'light');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'light' ? '#f1eefb' : '#120e33');
+    }
+  }
+
+  syncSettings(profile, vibrationSupported) {
+    this.el('set-sound').checked = !!profile.getSetting('sound');
+    this.el('set-music').checked = !!profile.getSetting('music');
+    this.el('set-voice').checked = profile.getSetting('voice') !== false;
+    this.el('set-symbols').checked = !!profile.getSetting('symbols');
+    this.el('set-saver').checked = document.body.classList.contains('lite');
+    const vib = this.el('set-vibration');
+    vib.checked = vibrationSupported && !!profile.getSetting('vibration');
+    vib.disabled = !vibrationSupported;
+    this.el('row-vibration').title = vibrationSupported ? '' : I18N.t('vibration_unsupported');
+
+    const theme = profile.getSetting('theme');
+    const themeButtons = document.querySelectorAll('[data-theme-choice]');
+    for (let i = 0; i < themeButtons.length; i++) {
+      themeButtons[i].classList.toggle('active', themeButtons[i].getAttribute('data-theme-choice') === theme);
+    }
+    const langButtons = document.querySelectorAll('[data-lang-choice]');
+    for (let i = 0; i < langButtons.length; i++) {
+      langButtons[i].classList.toggle('active', langButtons[i].getAttribute('data-lang-choice') === I18N.lang);
+    }
+  }
+
+  /* Старая кнопка «Продолжить» в меню-хабе не показывается:
+     «Продолжить» уже есть на главной кнопке и значке карточки
+     (иначе на экране было три «Продолжить»). Ярлык ?start=continue
+     работает по-прежнему через App.continueLatest() */
+  setContinueVisible(visible) {
+    this.el('btn-continue').hidden = true;
+    this.continueAvailable = !!visible;
+  }
+
+  setDots(daily, quests, achievements) {
+    this.el('daily-dot').hidden = !daily;
+    this.el('quests-dot').hidden = !quests;
+    this.el('achievements-dot').hidden = !achievements;
+    this.el('rewards-dot').hidden = !(daily || quests || achievements);
+  }
+
+  setDailyDone(done) {
+    this.el('daily-done-mark').hidden = !done;
+  }
+
+  /* ---------- Игровой HUD ---------- */
+  /* Монеты летят от кнопки «Забрать» к счётчику монет на экране.
+     До 6 маленьких монет, только transform/opacity, потом удаляются */
+  /* Конфетти: 26 лёгких элементов, только transform/opacity, само
+     удаляется через 1,3 с. Для побед, покупок и наград (не в игре) */
+  static reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  confetti(rect) {
+    if (UIController.reducedMotion()) {
+      return;
+    }
+    const layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    const x0 = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y0 = rect ? rect.top + rect.height / 2 : window.innerHeight / 3;
+    const colors = ['#ffd740', '#ff7b1c', '#e53935', '#66d17a', '#26c6da', '#7e57c2', '#f06292'];
+    for (let i = 0; i < 26; i++) {
+      const bit = document.createElement('i');
+      const ang = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.5;
+      const dist = 70 + Math.random() * 110;
+      bit.style.left = x0 + 'px';
+      bit.style.top = y0 + 'px';
+      bit.style.background = colors[i % colors.length];
+      bit.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      bit.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 40) + 'px');
+      bit.style.setProperty('--rot', Math.round(Math.random() * 720 - 360) + 'deg');
+      bit.style.animationDelay = Math.round(Math.random() * 80) + 'ms';
+      if (i % 3 === 0) {
+        bit.className = 'round';
+      }
+      layer.appendChild(bit);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 1400);
+  }
+
+  /* Короткая «вспышка» на элементе: класс снимается после анимации */
+  flash(node, cls) {
+    if (!node || UIController.reducedMotion()) {
+      return;
+    }
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+    setTimeout(() => node.classList.remove(cls), 900);
+  }
+
+  flyCoins(rect) {
+    const dest = document.querySelector('.screen.active .coins-badge .coin-icon');
+    if (!rect || !dest || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      return;
+    }
+    const to = dest.getBoundingClientRect();
+    const x0 = rect.left + rect.width / 2;
+    const y0 = rect.top + rect.height / 2;
+    const coins = [];
+    for (let i = 0; i < 6; i++) {
+      const coin = UIController.make('span', 'coin-icon fly-coin');
+      coin.style.left = Math.round(x0 - 12 + (Math.random() - 0.5) * 30) + 'px';
+      coin.style.top = Math.round(y0 - 12 + (Math.random() - 0.5) * 20) + 'px';
+      coin.style.transitionDelay = (i * 0.06) + 's';
+      document.body.appendChild(coin);
+      coins.push(coin);
+    }
+    void document.body.offsetWidth;
+    for (let i = 0; i < coins.length; i++) {
+      const c = coins[i];
+      const dx = to.left + to.width / 2 - (parseFloat(c.style.left) + 12);
+      const dy = to.top + to.height / 2 - (parseFloat(c.style.top) + 12);
+      c.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px) scale(0.7)';
+      c.style.opacity = '0.2';
+    }
+    const badge = dest.closest('.coins-badge');
+    setTimeout(() => {
+      badge.classList.remove('coin-bump');
+      void badge.offsetWidth;
+      badge.classList.add('coin-bump');
+    }, 650);
+    setTimeout(() => {
+      for (let i = 0; i < coins.length; i++) {
+        if (coins[i].parentNode) {
+          coins[i].parentNode.removeChild(coins[i]);
+        }
+      }
+    }, 1100);
+  }
+
+  /* Счёт «бежит» к новому значению (~0,45 с); меньше — сразу (отмена, новая партия) */
+  tweenScore(node, target) {
+    const from = typeof this.scoreShown === 'number' ? this.scoreShown : 0;
+    if (target <= from || !this.scoreTweenAllowed) {
+      this.scoreShown = target;
+      cancelAnimationFrame(this.scoreFrame);
+      node.textContent = String(target);
+      return;
+    }
+    const start = performance.now();
+    cancelAnimationFrame(this.scoreFrame);
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 450);
+      const value = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+      this.scoreShown = value;
+      node.textContent = String(value);
+      if (k < 1) {
+        this.scoreFrame = requestAnimationFrame(step);
+      }
+    };
+    this.scoreFrame = requestAnimationFrame(step);
+  }
+
+  updateHud(session, profile) {
+    const scoreNode = this.el('hud-score');
+    this.tweenScore(scoreNode, session.score);
+    if (session.score > this.lastScore) {
+      scoreNode.classList.remove('bump');
+      void scoreNode.offsetWidth;
+      scoreNode.classList.add('bump');
+    }
+    this.lastScore = session.score;
+
+    const bestNode = this.el('hud-best');
+    const record = session.mode === 'adventure' ? 0 : profile.getRecord(session.mode);
+    bestNode.textContent = session.mode === 'adventure' ? '—' : UIController.num(Math.max(record, session.score));
+    this.updateGhost(session, record);
+
+    const stageNode = this.el('hud-stage');
+    stageNode.classList.remove('tide-soon');
+    if (session.mode === 'adventure') {
+      stageNode.textContent = I18N.t('stage', { n: session.stage }) + (session.easy ? ' · ' + I18N.t('easy_chip') : '');
+      stageNode.hidden = false;
+    } else if (session.mode === 'daily') {
+      stageNode.textContent = I18N.t('mode_daily');
+      stageNode.hidden = false;
+    } else if (session.mode === 'tide') {
+      stageNode.textContent = I18N.t('tide_in', { n: session.tideLeft });
+      stageNode.classList.toggle('tide-soon', session.tideLeft <= 1);
+      stageNode.hidden = false;
+    } else {
+      stageNode.hidden = true;
+    }
+    const ruleNode = this.el('hud-rule');
+    ruleNode.hidden = !session.dailyRule;
+    if (session.dailyRule) {
+      /* В игре — только значок (на узком экране плашка сдвигала поле),
+         полный текст — на карточке цели и по подсказке */
+      ruleNode.textContent = I18N.t('rule_short_' + session.dailyRule);
+      ruleNode.title = I18N.t('rule_' + session.dailyRule);
+    }
+
+    this.el('hud-timer').hidden = session.mode !== 'blitz';
+    this.setTimer(session);
+    this.renderGoal(session);
+    this.updateBoosters(session, profile);
+
+    this.el('daily-claimed-banner').hidden = !(session.mode === 'daily' && profile.isDailyChallengeClaimed());
+    this.el('board-wrap').classList.toggle('aiming', session.bombArmed);
+  }
+
+  /* Призрак рекорда: полоска заполняется по мере приближения к рекорду.
+     Только когда рекорд уже есть (в первой партии сравнивать не с чем) */
+  updateGhost(session, record) {
+    const bar = this.el('ghost-bar');
+    if (!record || session.mode === 'adventure') {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const ratio = Math.min(1, session.score / record);
+    this.el('ghost-fill').style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+    bar.classList.toggle('beaten', session.score > record);
+  }
+
+  setTimer(session) {
+    if (session.mode !== 'blitz') {
+      return;
+    }
+    const node = this.el('hud-timer');
+    node.textContent = DateUtil.formatMS(session.timeLeft);
+    node.classList.toggle('low', session.timeLeft <= CONFIG.BLITZ_WARNING_SECONDS);
+  }
+
+  bumpTimer() {
+    const node = this.el('hud-timer');
+    node.classList.remove('plus');
+    void node.offsetWidth;
+    node.classList.add('plus');
+  }
+
+  renderGoal(session) {
+    const wrap = this.el('hud-goal');
+    const items = this.el('goal-items');
+    UIController.clear(items);
+    const goal = session.goal;
+    if (!goal) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    if (goal.type === 'score') {
+      const item = UIController.make('span', 'goal-item', I18N.t('goal_score', { cur: Math.min(session.score, goal.target), target: goal.target }));
+      item.classList.toggle('done', session.score >= goal.target);
+      items.appendChild(item);
+      return;
+    }
+    if (goal.type === 'ice' || goal.type === 'paint') {
+      const have = goal.type === 'ice' ? goal.progress : goal.painted.length;
+      const need = goal.type === 'ice' ? goal.target : goal.cells.length;
+      const item = UIController.make('span', 'goal-item');
+      item.appendChild(UIController.make('span', 'goal-gem ' + (goal.type === 'ice' ? 'ice' : 'paint')));
+      item.appendChild(document.createTextNode(have + ' / ' + need));
+      item.classList.toggle('done', have >= need);
+      items.appendChild(item);
+      return;
+    }
+    const gems = Object.keys(goal.targets);
+    for (let i = 0; i < gems.length; i++) {
+      const gem = gems[i];
+      const have = goal.progress[gem] || 0;
+      const item = UIController.make('span', 'goal-item');
+      item.appendChild(UIController.make('span', 'goal-gem ' + gem));
+      item.appendChild(document.createTextNode(have + ' / ' + goal.targets[gem]));
+      item.classList.toggle('done', have >= goal.targets[gem]);
+      items.appendChild(item);
+    }
+  }
+
+  updateBoosters(session, profile) {
+    for (let i = 0; i < CONFIG.BOOSTER_ORDER.length; i++) {
+      const type = CONFIG.BOOSTER_ORDER[i];
+      const button = document.querySelector('[data-booster="' + type + '"]');
+      if (!button) {
+        continue;
+      }
+      if (type === 'time') {
+        button.hidden = session.mode !== 'blitz';
+      }
+      const count = profile.getBoosterCount(type);
+      const countNode = button.querySelector('[data-booster-count]');
+      const priceNode = button.querySelector('[data-booster-price]');
+      countNode.textContent = String(count);
+      priceNode.lastChild.textContent = String(CONFIG.BOOSTERS[type].price);
+      button.classList.toggle('no-stock', count === 0);
+      const usable = session.boosterUsable(type);
+      const armed = (type === 'bomb' && session.bombArmed) || (type === 'rotate' && session.rotateArmed);
+      button.classList.toggle('disabled', !usable && !armed);
+      button.classList.toggle('armed', armed);
+    }
+  }
+
+  shakeBoard() {
+    const node = this.el('board-wrap');
+    node.classList.remove('shake', 'thump');
+    void node.offsetWidth;
+    node.classList.add('shake');
+  }
+
+  /* Успех (много линий, «Чистое поле», взрыв) — упругий удар */
+  thumpBoard() {
+    const node = this.el('board-wrap');
+    node.classList.remove('shake', 'thump');
+    void node.offsetWidth;
+    node.classList.add('thump');
+  }
+
+  /* ---------- Экран результата (на весь экран) ----------
+     Три вида: is-record — новый рекорд (Бобби со звёздами, корона,
+     лучи, счёт набегает от прошлого рекорда, плашка +N%);
+     is-win — этап или вызов пройден (радостный Бобби, лучи);
+     is-lose — поражение (грустный Бобби, спокойный фон). */
+  showResult(result, adsAvailable) {
+    let title = I18N.t('game_over');
+    let subtitle = '';
+    if (result.mode === 'blitz') {
+      title = result.reason === 'time' ? I18N.t('time_up') : I18N.t('game_over');
+      subtitle = result.reason === 'time' ? '' : I18N.t('no_moves');
+    } else if (result.mode === 'classic') {
+      subtitle = I18N.t('no_moves');
+    } else if (result.mode === 'tide') {
+      subtitle = I18N.t(result.reason === 'tide' ? 'tide_over' : 'no_moves');
+    } else if (result.mode === 'adventure') {
+      title = I18N.t(result.win ? 'stage_complete' : 'stage_failed', { n: result.stage });
+      subtitle = result.win ? '' : I18N.t(result.easyOffer ? 'easy_hint' : 'no_moves');
+    } else if (result.mode === 'daily') {
+      title = I18N.t(result.win ? 'daily_complete' : 'daily_failed');
+      if (result.dailyReward) {
+        subtitle = I18N.t('daily_reward_received', { n: result.dailyRewardAmount || CONFIG.DAILY_CHALLENGE_REWARD });
+        const bonus = result.dailyBonus;
+        if (bonus && bonus.streak) {
+          subtitle += ' · ' + I18N.t('calendar_bonus_streak', { n: bonus.streak, c: DAILY_STREAK_BONUS });
+        }
+        if (bonus && bonus.month) {
+          subtitle += ' · ' + I18N.t('calendar_bonus_month', { c: DAILY_MONTH_BONUS });
+        }
+      } else if (result.win && result.dailyAlreadyClaimed) {
+        subtitle = I18N.t('daily_already_claimed');
+      } else if (!result.win) {
+        subtitle = I18N.t('no_moves');
+      }
+    } else if (result.reason === 'no_moves') {
+      subtitle = I18N.t('no_moves');
+    }
+
+    let kind = 'is-lose';
+    if (result.newRecord) {
+      kind = 'is-record';
+      /* Пройденный вызов дня называем «пройден», рекорд — плашкой */
+      const firstRecord = !result.prevBest;
+      title = result.mode === 'daily' && result.win ? I18N.t('daily_complete') : I18N.t(firstRecord ? 'first_record' : 'new_record');
+      /* Причина конца партии видна и на экране рекорда (тест №12) */
+      if (result.reason === 'tide') {
+        subtitle = I18N.t('tide_over');
+      } else if (result.reason === 'time') {
+        subtitle = I18N.t('time_up');
+      } else if (result.reason === 'no_moves') {
+        subtitle = I18N.t('no_moves');
+      } else if (!subtitle) {
+        subtitle = I18N.t('mode_' + result.mode);
+      }
+    } else if (result.win) {
+      kind = 'is-win';
+    }
+    /* Финал «Приключений» — как рекорд: корона, лучи, Бобби со звёздами */
+    if (result.finale) {
+      kind = 'is-record';
+      title = I18N.t('finale_title');
+      subtitle = I18N.t('finale_text', { n: CONFIG.FINALE_REWARD });
+    }
+
+    const screen = this.el('modal-result');
+    screen.classList.remove('is-record', 'is-win', 'is-lose');
+    screen.classList.add(kind);
+    const bobby = this.el('result-bobby');
+    const bobbyFile = kind === 'is-record' ? 'star' : (kind === 'is-win' ? 'happy' : 'sad');
+    bobby.src = 'assets/img/bobby-' + bobbyFile + '.webp';
+    this.el('result-crown').hidden = kind !== 'is-record';
+
+    this.el('result-title').textContent = title;
+    const sub = this.el('result-subtitle');
+    sub.textContent = subtitle;
+    sub.hidden = !subtitle;
+    this.el('result-record').hidden = !result.newRecord;
+
+    const prev = Math.max(0, result.prevBest || 0);
+    const percent = this.el('result-percent');
+    if (kind === 'is-record' && prev > 0) {
+      percent.textContent = '+' + Math.round((result.score - prev) / prev * 100) + '%';
+      percent.hidden = false;
+    } else {
+      percent.hidden = true;
+    }
+
+    const bestLabel = this.el('result-best-label');
+    const bestValue = this.el('result-best');
+    /* В приключениях рекорда нет — карточку прячем, остаются монеты */
+    bestLabel.parentNode.hidden = result.mode === 'adventure';
+    if (result.mode === 'adventure') {
+      bestLabel.textContent = I18N.t('best');
+      bestValue.textContent = '—';
+    } else if (kind === 'is-record') {
+      bestLabel.textContent = I18N.t('prev_record');
+      bestValue.textContent = prev > 0 ? UIController.num(prev) : '—';
+    } else {
+      bestLabel.textContent = I18N.t('best');
+      bestValue.textContent = UIController.num(result.best);
+    }
+    this.el('result-coins').textContent = String(result.coins);
+    /* Совет на пустом месте экрана итога — заодно объясняет слова игры */
+    const tips = I18N.t('result_tips').split('|');
+    this.el('result-tip').textContent = this.forcedTip || tips[Math.floor(Math.random() * tips.length)];
+    this.forcedTip = '';
+    const starsNode = this.el('result-stars');
+    starsNode.hidden = !(result.stars > 0);
+    starsNode.textContent = I18N.t('result_stars', { n: result.stars || 0 });
+
+    const canNext = result.mode === 'adventure' && result.win && result.stage < CONFIG.STAGE_COUNT;
+    this.el('btn-next-stage').hidden = !canNext;
+    this.el('btn-easy-stage').hidden = !result.easyOffer;
+    const retry = this.el('btn-retry');
+    retry.textContent = I18N.t(result.mode === 'adventure' && !result.win ? 'retry' : 'play_again');
+    retry.classList.toggle('primary', !canNext && !result.easyOffer);
+
+    const adButton = document.querySelector('[data-action="ad-double-coins"]');
+    adButton.hidden = !(adsAvailable && result.coins > 0);
+    /* «Поделиться» — когда есть чем: очки или пройденный этап */
+    let shareButton = document.getElementById('btn-share-result');
+    if (!shareButton) {
+      shareButton = UIController.make('button', 'menu-btn ghost share-btn');
+      shareButton.type = 'button';
+      shareButton.id = 'btn-share-result';
+      shareButton.setAttribute('data-action', 'share-result');
+      /* В одну строку с «В меню»: экран итога не становится выше
+         (на низких экранах кнопки не уезжают вниз) */
+      const menuButton = document.querySelector('#modal-result [data-action="to-menu"]');
+      const row = UIController.make('div', 'buttons-row result-share-row');
+      menuButton.parentNode.insertBefore(row, menuButton);
+      row.appendChild(menuButton);
+      row.appendChild(shareButton);
+    }
+    shareButton.textContent = '📤 ' + I18N.t('share_short');
+    shareButton.disabled = false;
+    shareButton.hidden = result.mode === 'adventure' ? !result.win : !(result.score > 0);
+    /* Вызов дня: «📅 Серия: N» рядом — открывает календарь поверх итога */
+    let seriesButton = document.getElementById('btn-result-series');
+    if (!seriesButton) {
+      seriesButton = UIController.make('button', 'menu-btn ghost share-btn');
+      seriesButton.type = 'button';
+      seriesButton.id = 'btn-result-series';
+      seriesButton.setAttribute('data-action', 'open-calendar');
+      shareButton.parentNode.appendChild(seriesButton);
+    }
+    seriesButton.textContent = I18N.t('calendar_series_btn', { n: this.app ? this.app.profile.getDailyStreak() : 0 });
+    seriesButton.hidden = result.mode !== 'daily';
+    this.openModal('modal-result');
+
+    /* Рекорд набегает от прошлого рекорда, остальное — от нуля;
+       старт совпадает с появлением счёта в CSS */
+    const from = kind === 'is-record' ? prev : 0;
+    this.countUp(this.el('result-score'), from, result.score, kind === 'is-lose' ? 1100 : 1200, kind === 'is-record' ? 1200 : 900);
+  }
+
+  /* Анимация числа: меняется только текст, раз в кадр, ~1 секунду;
+     останавливается, если экран закрыли */
+  countUp(node, from, to, delay, duration) {
+    if (this.countFrame) {
+      cancelAnimationFrame(this.countFrame);
+      this.countFrame = 0;
+    }
+    const target = Math.max(0, Math.floor(to));
+    const start = Math.min(Math.max(0, Math.floor(from)), target);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || target === start) {
+      node.textContent = UIController.num(target);
+      return;
+    }
+    node.textContent = UIController.num(start);
+    const begin = performance.now() + delay;
+    let last = -1;
+    const step = (now) => {
+      if (!this.isOpen('modal-result')) {
+        node.textContent = UIController.num(target);
+        this.countFrame = 0;
+        return;
+      }
+      const k = Math.min(1, Math.max(0, (now - begin) / duration));
+      const eased = 1 - Math.pow(1 - k, 3);
+      const value = Math.round(start + (target - start) * eased);
+      if (value !== last) {
+        last = value;
+        node.textContent = UIController.num(value);
+      }
+      if (k < 1) {
+        this.countFrame = requestAnimationFrame(step);
+      } else {
+        this.countFrame = 0;
+      }
+    };
+    this.countFrame = requestAnimationFrame(step);
+  }
+
+  /* ---------- Выбор этапа ---------- */
+  renderStageGrid(maxPassed) {
+    const grid = this.el('stage-grid');
+    UIController.clear(grid);
+    let current = null;
+    for (let n = 1; n <= CONFIG.STAGE_COUNT; n++) {
+      const button = UIController.make('button', 'stage-btn', String(n));
+      button.type = 'button';
+      button.setAttribute('data-stage', String(n));
+      button.setAttribute('aria-label', I18N.t('stage', { n: n }));
+      if (n <= maxPassed) {
+        button.classList.add('passed');
+      } else if (n === maxPassed + 1) {
+        button.classList.add('current');
+        current = button;
+      } else {
+        button.classList.add('locked');
+        button.disabled = true;
+      }
+      grid.appendChild(button);
+    }
+    if (current) {
+      const scroll = this.el('stage-scroll');
+      scroll.scrollTop = Math.max(0, current.offsetTop - scroll.clientHeight / 2);
+    }
+  }
+
+  /* ---------- Магазин ---------- */
+  renderShopBoosters(profile) {
+    const list = this.el('shop-booster-list');
+    UIController.clear(list);
+    for (let i = 0; i < CONFIG.BOOSTER_ORDER.length; i++) {
+      const type = CONFIG.BOOSTER_ORDER[i];
+      const def = CONFIG.BOOSTERS[type];
+      const item = UIController.make('div', 'list-item');
+      const icon = UIController.make('div', 'item-icon');
+      const img = document.createElement('img');
+      img.className = 'item-icon-img';
+      img.src = 'assets/img/booster-' + type + '.webp';
+      img.alt = '';
+      icon.appendChild(img);
+      item.appendChild(icon);
+      const body = UIController.make('div', 'item-body');
+      body.appendChild(UIController.make('div', 'item-title', I18N.t('booster_' + type)));
+      body.appendChild(UIController.make('div', 'item-desc', I18N.t('booster_' + type + '_desc')));
+      body.appendChild(UIController.make('div', 'item-meta', I18N.t('in_stock', { n: profile.getBoosterCount(type) })));
+      item.appendChild(body);
+      const button = UIController.make('button', 'small-btn');
+      button.type = 'button';
+      button.setAttribute('data-buy-booster', type);
+      button.appendChild(UIController.coinIcon('mini'));
+      button.appendChild(document.createTextNode(String(def.price)));
+      button.disabled = !profile.canAfford(def.price);
+      item.appendChild(button);
+      list.appendChild(item);
+    }
+  }
+
+  renderShopSkins(profile, theme) {
+    const grid = this.el('shop-skin-grid');
+    UIController.clear(grid);
+    for (let i = 0; i < CONFIG.SKINS.length; i++) {
+      const skin = CONFIG.SKINS[i];
+      const owned = profile.isSkinOwned(skin.id);
+      const selected = profile.getSelectedSkin() === skin.id;
+      const card = UIController.make('div', 'skin-card');
+      card.setAttribute('data-skin', skin.id);
+      card.classList.toggle('selected', selected);
+      const preview = UIController.make('canvas', 'skin-preview');
+      SpriteCache.drawPreview(preview, skin.id, theme);
+      card.appendChild(preview);
+      card.appendChild(UIController.make('div', 'skin-name', I18N.t('skin_' + skin.id)));
+      /* «Посмотреть» — бесплатная примерка стиля на целом поле */
+      const peek = UIController.make('button', 'skin-peek-btn', I18N.t('skin_peek'));
+      peek.type = 'button';
+      peek.setAttribute('data-preview-skin', skin.id);
+      card.appendChild(peek);
+      const button = UIController.make('button', 'small-btn');
+      button.type = 'button';
+      button.setAttribute('data-skin', skin.id);
+      if (selected) {
+        button.textContent = I18N.t('selected');
+        button.classList.add('done');
+      } else if (owned) {
+        button.textContent = I18N.t('select');
+        button.classList.add('secondary');
+      } else {
+        button.appendChild(UIController.coinIcon('mini'));
+        button.appendChild(document.createTextNode(String(skin.price)));
+        button.disabled = !profile.canAfford(skin.price);
+      }
+      card.appendChild(button);
+      grid.appendChild(card);
+    }
+  }
+
+  /* Примерка стиля: поле 8×8 с фигурами, кристаллом и камнем */
+  showSkinPreview(id, theme) {
+    this.closeSkinPreview();
+    const box = UIController.make('div', 'skin-peek');
+    box.id = 'skin-peek';
+    box.setAttribute('data-action', 'close-skin-preview');
+    const card = UIController.make('div', 'skin-peek-card');
+    card.appendChild(UIController.make('h3', 'skin-peek-title', I18N.t('skin_' + id)));
+    const canvas = document.createElement('canvas');
+    canvas.className = 'skin-peek-board';
+    const S = 320;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = S * dpr;
+    canvas.height = S * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const cell = S / 8;
+    const pat = ['00000000', '00000000', '00110077', '01122370', '00422350', '66455350', '64445333', 'g0044s77'];
+    ctx.fillStyle = theme === 'light' ? '#c4b8ee' : 'rgba(20, 16, 60, 0.9)';
+    SpriteCache.roundRect(ctx, 0, 0, S, S, 14);
+    ctx.fill();
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const ch = pat[r][c];
+        ctx.fillStyle = theme === 'light' ? '#e6e0f6' : 'rgba(44, 38, 112, 0.62)';
+        SpriteCache.roundRect(ctx, c * cell + 2, r * cell + 2, cell - 4, cell - 4, 6);
+        ctx.fill();
+        if (ch === '0') {
+          continue;
+        }
+        let data = { k: 'b', c: Number(ch) - 1 };
+        if (ch === 'g') {
+          data = { k: 'g', g: 'ruby' };
+        } else if (ch === 's') {
+          data = { k: 's' };
+        }
+        ctx.drawImage(SpriteCache.renderCell(data, id, 64, theme), c * cell, r * cell, cell, cell);
+      }
+    }
+    card.appendChild(canvas);
+    /* Купить или выбрать прямо из примерки */
+    const app = this.app;
+    if (app && app.profile.getSelectedSkin() !== id) {
+      const skin = CONFIG.SKINS.filter((x) => x.id === id)[0];
+      const owned = app.profile.isSkinOwned(id);
+      const buy = UIController.make('button', 'menu-btn primary skin-peek-buy');
+      buy.type = 'button';
+      buy.setAttribute('data-skin', id);
+      if (owned) {
+        buy.textContent = I18N.t('select');
+      } else {
+        if (!app.profile.canAfford(skin.price)) {
+          buy.classList.add('disabled');
+          buy.classList.remove('primary');
+        }
+        buy.appendChild(document.createTextNode(I18N.t('buy') + ' '));
+        buy.appendChild(UIController.coinIcon('mini'));
+        buy.appendChild(document.createTextNode(' ' + skin.price));
+      }
+      card.appendChild(buy);
+    }
+    const close = UIController.make('button', 'menu-btn', I18N.t('close'));
+    close.type = 'button';
+    close.setAttribute('data-action', 'close-skin-preview');
+    card.appendChild(close);
+    box.appendChild(card);
+    document.body.appendChild(box);
+  }
+
+  closeSkinPreview() {
+    const old = document.getElementById('skin-peek');
+    if (old) {
+      old.remove();
+    }
+  }
+
+  /* ---------- Награды ---------- */
+  renderDaily(dailyReward) {
+    const info = dailyReward.getInfo();
+    const can = info.claimable;
+    const button = this.el('btn-daily-claim');
+    button.disabled = !can;
+    button.textContent = I18N.t(can ? 'claim' : 'claimed');
+    this.el('daily-amount').textContent = '+' + info.amount;
+    this.el('streak-lost').hidden = !info.streakLost;
+    this.el('daily-timer-wrap').hidden = can;
+    this.el('daily-timer').textContent = DateUtil.formatHMS(dailyReward.msUntilNext());
+    this.renderStreak(info);
+  }
+
+  /* 7 дней серии: полученные — отмечены, сегодняшний — выделен */
+  renderStreak(info) {
+    const row = this.el('streak-row');
+    const key = info.day + '|' + info.claimedToday + '|' + I18N.lang;
+    if (row.getAttribute('data-key') === key) {
+      return;
+    }
+    row.setAttribute('data-key', key);
+    UIController.clear(row);
+    for (let i = 0; i < info.rewards.length; i++) {
+      const day = i + 1;
+      const item = UIController.make('div', 'streak-day');
+      if (day < info.day || (day === info.day && info.claimedToday)) {
+        item.classList.add('done');
+      }
+      if (day === info.day) {
+        item.classList.add('today');
+      }
+      if (day === info.rewards.length) {
+        item.classList.add('last');
+      }
+      item.setAttribute('aria-label', I18N.t('streak_day', { n: day }) + ': +' + info.rewards[i]);
+      item.appendChild(UIController.make('span', 'streak-num', I18N.t('streak_day_short', { n: day })));
+      item.appendChild(UIController.make('span', 'streak-amount', (item.classList.contains('done') && day !== info.day ? '✓' : '+' + info.rewards[i])));
+      row.appendChild(item);
+    }
+  }
+
+  renderQuestTimer(quests) {
+    this.el('quests-timer').textContent = DateUtil.formatHMS(quests.msUntilRefresh());
+  }
+
+  static progressBlock(progress, target) {
+    const wrap = UIController.make('div', 'progress');
+    const fill = UIController.make('div', 'progress-fill');
+    fill.style.transform = 'scaleX(' + Math.min(1, target > 0 ? progress / target : 0) + ')';
+    wrap.appendChild(fill);
+    return wrap;
+  }
+
+  renderQuests(quests) {
+    this.renderQuestTimer(quests);
+    const list = this.el('quest-list');
+    UIController.clear(list);
+    /* Готовые к получению — сверху, полученные — вниз */
+    const rank = (x) => (x.claimed ? 2 : (x.done ? 0 : 1));
+    const items = quests.getList().slice().sort((a, b) => rank(a) - rank(b));
+    for (let i = 0; i < items.length; i++) {
+      const q = items[i];
+      const item = UIController.make('div', 'list-item');
+      item.classList.toggle('done', q.claimed);
+      item.appendChild(UIController.make('div', 'item-icon', '★'));
+      const body = UIController.make('div', 'item-body');
+      body.appendChild(UIController.make('div', 'item-title', q.text));
+      body.appendChild(UIController.progressBlock(q.progress, q.target));
+      body.appendChild(UIController.make('div', 'progress-text', I18N.t('progress', { cur: q.progress, target: q.target })));
+      item.appendChild(body);
+      const button = UIController.make('button', 'small-btn');
+      button.type = 'button';
+      if (q.claimed) {
+        button.textContent = I18N.t('claimed');
+        button.classList.add('done');
+      } else {
+        button.setAttribute('data-claim-quest', q.id);
+        button.appendChild(document.createTextNode('+' + q.reward + ' '));
+        button.appendChild(UIController.coinIcon('mini'));
+        button.disabled = !q.done;
+      }
+      item.appendChild(button);
+      list.appendChild(item);
+    }
+  }
+
+  /* Иконка достижения в стиле игры: картинка (монета, бустер, корона)
+     или маленькая фигура из настоящих глянцевых блоков. Рисуется
+     один раз и запоминается — список не тормозит */
+  static achievementIcon(id) {
+    const box = UIController.make('div', 'item-icon ach-icon');
+    const images = { combo_3: 'booster-shuffle', combo_5: 'crown', sniper: 'booster-bomb', collector: 'coin', sprinter: 'booster-time' };
+    if (images[id]) {
+      const img = document.createElement('img');
+      img.className = 'item-icon-img';
+      img.src = 'assets/img/' + images[id] + '.webp';
+      img.alt = '';
+      box.appendChild(img);
+      return box;
+    }
+    if (!UIController.achCache) {
+      UIController.achCache = {};
+    }
+    if (!UIController.achCache[id]) {
+      const patterns = {
+        first_line: ['0000', '1111', '0000'],
+        lines_100: ['0000', '2222', '3333'],
+        lines_500: ['145', '623', '451'],
+        stylish: ['nN', 'Nn'],
+        adventurer: ['y']
+      };
+      const rows = patterns[id] || ['1'];
+      const S = 72;
+      const canvas = document.createElement('canvas');
+      canvas.width = S;
+      canvas.height = S;
+      const ctx = canvas.getContext('2d');
+      const n = Math.max(rows.length, rows[0].length);
+      const cell = Math.floor(S / n);
+      const ox = (S - cell * rows[0].length) / 2;
+      const oy = (S - cell * rows.length) / 2;
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < rows[r].length; c++) {
+          const ch = rows[r][c];
+          if (ch === '0') {
+            continue;
+          }
+          let sprite;
+          if (ch === 'y') {
+            sprite = SpriteCache.renderCell({ k: 'g', g: 'gold' }, 'classic', cell, 'dark');
+          } else if (ch === 'n' || ch === 'N') {
+            sprite = SpriteCache.renderCell({ k: 'b', c: ch === 'n' ? 4 : 6 }, ch === 'n' ? 'neon' : 'gold', cell, 'dark');
+          } else {
+            sprite = SpriteCache.renderCell({ k: 'b', c: Number(ch) - 1 }, 'classic', cell, 'dark');
+          }
+          ctx.drawImage(sprite, ox + c * cell, oy + r * cell, cell, cell);
+        }
+      }
+      UIController.achCache[id] = canvas.toDataURL();
+    }
+    const img = document.createElement('img');
+    img.className = 'item-icon-img';
+    img.src = UIController.achCache[id];
+    img.alt = '';
+    box.appendChild(img);
+    return box;
+  }
+
+  renderAchievements(achievements) {
+    const list = this.el('achievement-list');
+    UIController.clear(list);
+    /* Можно забрать — сверху, в процессе — посередине, полученные — вниз */
+    const rankA = (x) => (x.claimed ? 2 : (x.unlocked ? 0 : 1));
+    const items = achievements.getList().slice().sort((a, b) => rankA(a) - rankA(b));
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i];
+      const item = UIController.make('div', 'list-item');
+      /* Тусклая — только когда награда уже забрана; открытая — подсвечена */
+      item.classList.toggle('done', a.claimed);
+      item.classList.toggle('ready', a.unlocked && !a.claimed);
+      item.appendChild(UIController.achievementIcon(a.id));
+      const body = UIController.make('div', 'item-body');
+      body.appendChild(UIController.make('div', 'item-title', a.title));
+      body.appendChild(UIController.make('div', 'item-desc', a.desc));
+      body.appendChild(UIController.progressBlock(a.progress, a.target));
+      body.appendChild(UIController.make('div', 'progress-text', I18N.t('progress', { cur: a.progress, target: a.target })));
+      item.appendChild(body);
+      /* Награду забирает сам игрок, как в заданиях */
+      const button = UIController.make('button', 'small-btn');
+      button.type = 'button';
+      if (a.claimed) {
+        button.textContent = I18N.t('claimed');
+        button.classList.add('done');
+      } else {
+        button.setAttribute('data-claim-ach', a.id);
+        button.appendChild(document.createTextNode('+' + a.reward + ' '));
+        button.appendChild(UIController.coinIcon('mini'));
+        button.disabled = !a.unlocked;
+      }
+      item.appendChild(button);
+      list.appendChild(item);
+    }
+  }
+
+  /* ---------- Перенос прогресса ---------- */
+  openTransfer(code) {
+    this.el('transfer-export').value = code;
+    const input = this.el('transfer-import');
+    input.value = '';
+    input.setAttribute('placeholder', I18N.t('transfer_placeholder'));
+    this.el('copy-status').hidden = true;
+    this.el('import-error').hidden = true;
+    this.openModal('modal-transfer');
+  }
+
+  showCopyStatus(ok) {
+    const node = this.el('copy-status');
+    node.textContent = I18N.t(ok ? 'transfer_copied' : 'transfer_copy_failed');
+    node.classList.toggle('error', !ok);
+    node.hidden = false;
+  }
+
+  showImportError(key) {
+    const node = this.el('import-error');
+    node.textContent = key ? I18N.t(key) : '';
+    node.hidden = !key;
+  }
+
+  /* ---------- Статистика ---------- */
+  static num(value) {
+    const n = Math.max(0, Math.floor(Number(value) || 0));
+    try {
+      return n.toLocaleString(I18N.lang === 'ru' ? 'ru-RU' : 'en-US');
+    } catch (e) {
+      return String(n);
+    }
+  }
+
+  renderStats(summary) {
+    const set = (id, text) => {
+      this.el(id).textContent = text;
+    };
+    const num = UIController.num;
+    /* Новый игрок: вместо стены нулей — одна понятная надпись */
+    const statsRoot = document.getElementById('stats');
+    if (statsRoot) {
+      statsRoot.classList.toggle('stats-empty', !summary.gamesPlayed);
+      let note = document.getElementById('stats-empty-note');
+      if (!note) {
+        note = UIController.make('p', 'stats-empty-note', '');
+        note.id = 'stats-empty-note';
+        const area = statsRoot.querySelector('.scroll-area') || statsRoot;
+        area.insertBefore(note, area.firstChild);
+      }
+      note.textContent = I18N.t('stats_empty');
+      let play = document.getElementById('stats-empty-play');
+      if (!play) {
+        play = UIController.make('button', 'menu-btn primary stats-empty-play', '');
+        play.id = 'stats-empty-play';
+        play.type = 'button';
+        /* Та же кнопка, что «Играть» в меню: продолжит сохранённую партию,
+           а не затрёт её (тест ошибок) */
+        play.setAttribute('data-action', 'hub-play');
+        note.parentNode.insertBefore(play, note.nextSibling);
+      }
+      play.textContent = I18N.t('stats_empty_play');
+      play.hidden = !!summary.gamesPlayed;
+    }
+    set('st-rec-classic', num(summary.records.classic));
+    set('st-rec-blitz', num(summary.records.blitz));
+    set('st-rec-tide', num(summary.records.tide || 0));
+    set('st-rec-daily', num(summary.records.daily));
+    set('st-games-total', num(summary.gamesPlayed));
+    set('st-games-classic', num(summary.gamesByMode.classic));
+    set('st-games-blitz', num(summary.gamesByMode.blitz));
+    set('st-games-tide', num(summary.gamesByMode.tide || 0));
+    set('st-games-adventure', num(summary.gamesByMode.adventure));
+    set('st-games-daily', num(summary.gamesByMode.daily));
+    set('st-lines', num(summary.linesTotal));
+    set('st-pieces', num(summary.piecesPlaced));
+    set('st-best-combo', summary.bestCombo > 0 ? '×' + num(summary.bestCombo) : '0');
+    set('st-best-lines', num(summary.bestLinesOneMove));
+    set('st-stages', num(summary.stagesPassed) + ' / ' + CONFIG.STAGE_COUNT);
+    set('st-crystals', num(summary.crystalsTotal));
+    set('st-coins', num(summary.coinsEarned));
+    set('st-boosters', num(summary.boostersUsed));
+    set('st-daily-wins', num(summary.dailyWins));
+  }
+
+  /* ---------- Тосты ---------- */
+  /* Всплывающие сообщения показываются строго по одному, из очереди:
+     одно компактное сообщение закрывает меньше экрана, чем стопка.
+     Касание сообщения закрывает его сразу. */
+  toast(icon, title, text, reward, ms, onShow) {
+    /* Пока открыт экран итога, сообщения ждут: иначе плашка закрывает
+       Бобби и «Новый рекорд!» (тест №8). Покажем после закрытия итога */
+    if (this.hasModal()) {
+      this.heldToasts = this.heldToasts || [];
+      this.heldToasts.push([icon, title, text, reward, ms, onShow]);
+      return;
+    }
+    if (!this.toastQueue) {
+      this.toastQueue = [];
+      this.toastBusy = false;
+    }
+    if (this.toastQueue.length >= 5) {
+      this.toastQueue.shift();
+    }
+    this.toastQueue.push({ icon: icon, title: title, text: text, reward: reward, ms: ms, onShow: onShow });
+    this.nextToast();
+  }
+
+  nextToast() {
+    if (this.toastBusy || this.toastQueue.length === 0) {
+      return;
+    }
+    /* В партии тост ждёт, пока идут эффекты линий и комбо (не больше
+       1,2 с) — иначе он закрывал шкалу комбо в самый её момент */
+    const app = this.app;
+    if (this.current === 'game' && app && app.renderer && app.renderer.isAnimating(performance.now()) && (this.toastWaits || 0) < 4) {
+      this.toastWaits = (this.toastWaits || 0) + 1;
+      clearTimeout(this.toastWaitTimer);
+      this.toastWaitTimer = setTimeout(() => this.nextToast(), 300);
+      return;
+    }
+    this.toastWaits = 0;
+    this.toastBusy = true;
+    const data = this.toastQueue.shift();
+    const toast = UIController.make('div', 'toast');
+    toast.appendChild(UIController.make('span', 'toast-icon', data.icon));
+    const body = UIController.make('div', 'toast-text');
+    body.appendChild(UIController.make('div', 'toast-title', data.title));
+    if (data.text) {
+      body.appendChild(UIController.make('div', 'toast-sub', data.text));
+    }
+    toast.appendChild(body);
+    if (data.reward) {
+      const rewardNode = UIController.make('span', 'toast-reward', '+' + data.reward);
+      rewardNode.appendChild(UIController.coinIcon('mini'));
+      toast.appendChild(rewardNode);
+    }
+    let closed = false;
+    const close = () => {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      clearTimeout(timer);
+      toast.classList.add('out');
+      this.el('game').classList.remove('toast-on');
+      setTimeout(() => {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+        this.toastBusy = false;
+        this.nextToast();
+      }, 260);
+    };
+    toast.addEventListener('pointerdown', close);
+    /* Где показывать сообщение (тест №7):
+       — в игре: компактно сразу под счётом, поверх шкалы комбо —
+         не закрывает ни счёт, ни поле, ни лоток;
+       — в меню: внизу над панелью кнопок (логотип остаётся виден);
+       — на экране итога: в самом верху, не закрывая «Новый рекорд!» */
+    const layer = this.toastLayer;
+    layer.style.top = '';
+    layer.style.bottom = '';
+    layer.classList.remove('compact');
+    const gameScreen = this.el('game');
+    if (document.body.classList.contains('in-game')) {
+      const head = document.querySelector('#game .game-top');
+      const bottom = head ? head.getBoundingClientRect().bottom : 60;
+      layer.style.top = Math.round(bottom + 2) + 'px';
+      layer.classList.add('compact');
+      /* шкала комбо на время сообщения прячется — ничего не торчит из-под плашки */
+      gameScreen.classList.add('toast-on');
+    } else if (this.current === 'menu') {
+      /* в меню — компактно под верхней панелью, поверх логотипа:
+         монеты, настройки и «Играть» остаются открыты (тест №10) */
+      const bar = document.querySelector('#menu .top-bar, #menu .menu-top, #menu header');
+      const bottom = bar ? bar.getBoundingClientRect().bottom : 60;
+      layer.style.top = Math.round(bottom + 4) + 'px';
+      layer.classList.add('compact');
+    }
+    this.toastLayer.appendChild(toast);
+    const timer = setTimeout(close, data.ms || 2000);
+    if (data.onShow) {
+      data.onShow();
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   HubMenu — главное меню-хаб
+   Карусель из 4 карточек режимов листается пальцем (нативный
+   CSS scroll-snap — плавно и без нагрузки). Карусель
+   бесконечная: по краям стоят копии крайних карточек
+   («Вызов дня» слева, «Классика» справа). Когда прокрутка
+   остановилась на копии, карусель незаметно перескакивает
+   на настоящую карточку — после «Вызова дня» свайп влево
+   сразу приводит к «Классике», и наоборот.
+   Выбранный режим запоминается; «Играть» запускает его.
+   --------------------------------------------------------- */
+class HubMenu {
+  constructor(profile, onPlayLabelChange) {
+    this.profile = profile;
+    this.carousel = document.getElementById('hub-carousel');
+    this.cards = Array.prototype.slice.call(this.carousel.querySelectorAll('.hub-card'));
+    /* Вкладки режимов над карточкой (вместо точек) */
+    this.dots = Array.prototype.slice.call(document.querySelectorAll('.hub-tab'));
+    this.modes = this.cards.map((c) => c.getAttribute('data-mode'));
+    this.count = this.cards.length;
+    this.index = Math.max(0, this.modes.indexOf(profile.getSetting('lastMode')));
+    this.artKey = '';
+    this.frame = 0;
+    this.settleTimer = 0;
+    this.onPlayLabelChange = onPlayLabelChange;
+
+    /* Копии крайних карточек для бесконечной прокрутки */
+    this.headClone = HubMenu.makeClone(this.cards[this.count - 1], this.count - 1);
+    this.tailClone = HubMenu.makeClone(this.cards[0], 0);
+    this.carousel.insertBefore(this.headClone, this.cards[0]);
+    this.carousel.appendChild(this.tailClone);
+    this.clones = [this.headClone, this.tailClone];
+
+    this.carousel.addEventListener('scroll', () => {
+      if (!this.frame) {
+        this.frame = requestAnimationFrame(() => {
+          this.frame = 0;
+          this.syncFromScroll();
+        });
+      }
+      /* Остановка прокрутки: scrollend есть не во всех WebView — запасной таймер */
+      clearTimeout(this.settleTimer);
+      this.settleTimer = setTimeout(() => this.settle(), 160);
+    }, { passive: true });
+    this.carousel.addEventListener('scrollend', () => this.settle(), { passive: true });
+
+    /* Мышь и тачпад ноутбука: карусель тянется мышью, как пальцем */
+    this.drag = null;
+    this.dragMoved = false;
+    this.carousel.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') {
+        return;
+      }
+      this.drag = { x: e.clientX, left: this.carousel.scrollLeft };
+      this.dragMoved = false;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.drag) {
+        return;
+      }
+      const dx = e.clientX - this.drag.x;
+      if (Math.abs(dx) > 6) {
+        this.dragMoved = true;
+        this.carousel.style.scrollSnapType = 'none';
+      }
+      this.carousel.scrollLeft = this.drag.left - dx;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!this.drag) {
+        return;
+      }
+      this.drag = null;
+      this.carousel.style.scrollSnapType = '';
+      if (this.dragMoved) {
+        const raw = Math.round(this.carousel.scrollLeft / this.step());
+        this.scrollToRaw(raw, true);
+      }
+    });
+    this.carousel.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        this.scrollToRaw(this.index + 1 + (e.key === 'ArrowRight' ? 1 : -1), true);
+      }
+    });
+  }
+
+  static makeClone(card, realIndex) {
+    const clone = card.cloneNode(true);
+    clone.classList.add('hub-clone');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.removeAttribute('role');
+    clone.setAttribute('data-real', String(realIndex));
+    return clone;
+  }
+
+  get mode() {
+    return this.modes[this.index];
+  }
+
+  /* Шаг карточки = её ширина + промежуток */
+  step() {
+    return Math.max(1, this.cards[1].offsetLeft - this.cards[0].offsetLeft);
+  }
+
+  /* Позиция в ленте (0 — копия слева, 1..count — настоящие, count+1 — копия справа)
+     → номер настоящей карточки */
+  realIndex(raw) {
+    return ((raw - 1) % this.count + this.count) % this.count;
+  }
+
+  syncFromScroll() {
+    const raw = Math.max(0, Math.min(this.count + 1, Math.round(this.carousel.scrollLeft / this.step())));
+    const i = this.realIndex(raw);
+    if (i !== this.index) {
+      this.index = i;
+      this.profile.setSetting('lastMode', this.mode);
+      this.markSelected();
+    }
+  }
+
+  /* Прокрутка остановилась на копии — перескок на настоящую карточку */
+  settle() {
+    clearTimeout(this.settleTimer);
+    if (this.drag) {
+      return;
+    }
+    const raw = Math.round(this.carousel.scrollLeft / this.step());
+    if (raw <= 0 || raw >= this.count + 1) {
+      this.jumpTo(this.realIndex(raw));
+    }
+  }
+
+  jumpTo(index) {
+    this.carousel.style.scrollSnapType = 'none';
+    this.carousel.scrollLeft = (index + 1) * this.step();
+    void this.carousel.offsetWidth;
+    this.carousel.style.scrollSnapType = '';
+  }
+
+  scrollToRaw(raw, smooth) {
+    const r = Math.max(0, Math.min(this.count + 1, raw));
+    this.index = this.realIndex(r);
+    this.profile.setSetting('lastMode', this.mode);
+    this.markSelected();
+    const left = r * this.step();
+    try {
+      this.carousel.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' });
+    } catch (e) {
+      this.carousel.scrollLeft = left;
+    }
+  }
+
+  scrollToIndex(i, smooth) {
+    this.scrollToRaw(((i % this.count) + this.count) % this.count + 1, smooth);
+  }
+
+  /* Нажатие по карточке: не выбранная — прокрутить к ней, выбранная — играть */
+  onCardTap(card) {
+    if (this.dragMoved) {
+      this.dragMoved = false;
+      return false;
+    }
+    let raw = this.cards.indexOf(card) + 1;
+    if (card === this.headClone) {
+      raw = 0;
+    } else if (card === this.tailClone) {
+      raw = this.count + 1;
+    }
+    if (raw === 0 && this.cards.indexOf(card) === -1 && card !== this.headClone) {
+      return false;
+    }
+    if (this.realIndex(raw) !== this.index) {
+      this.scrollToRaw(raw, true);
+      return false;
+    }
+    return true;
+  }
+
+  markSelected() {
+    for (let i = 0; i < this.cards.length; i++) {
+      this.cards[i].classList.toggle('selected', i === this.index);
+      this.cards[i].setAttribute('aria-selected', i === this.index ? 'true' : 'false');
+      if (this.dots[i]) {
+        this.dots[i].classList.toggle('active', i === this.index);
+        this.dots[i].setAttribute('aria-selected', i === this.index ? 'true' : 'false');
+      }
+    }
+    for (let i = 0; i < this.clones.length; i++) {
+      this.clones[i].classList.toggle('selected', Number(this.clones[i].getAttribute('data-real')) === this.index);
+    }
+    this.onPlayLabelChange(this.mode);
+  }
+
+  render(skin, theme) {
+    const p = this.profile;
+    for (let i = 0; i < this.cards.length; i++) {
+      const mode = this.modes[i];
+      const stat = this.cards[i].querySelector('[data-stat]');
+      if (mode === 'adventure') {
+        stat.textContent = I18N.t('hub_stage', { n: p.getMaxPassedStage() });
+      } else if (mode === 'daily') {
+        /* Новый вызов — в полночь UTC: показываем, сколько осталось
+           (тест логики №2: «Завтра — новый» путал — у нас это 05:00) */
+        const left = DateUtil.formatHMS(DateUtil.msUntilUtcMidnight()).slice(0, 5);
+        stat.textContent = p.isDailyChallengeClaimed() ? I18N.t('hub_daily_next', { t: left }) : I18N.t('hub_daily_new', { n: CONFIG.DAILY_CHALLENGE_REWARD });
+        const streak = p.getDailyStreak();
+        const chip = this.cards[i].querySelector('[data-streak]');
+        if (chip) {
+          chip.textContent = '🔥 ' + streak;
+          chip.hidden = streak <= 0;
+        }
+      } else {
+        const best = p.getRecord(mode);
+        stat.textContent = best > 0 ? I18N.t('hub_record', { n: UIController.num(best) }) : I18N.t('hub_no_record');
+      }
+      this.cards[i].querySelector('[data-continue]').hidden = !p.getSession(mode);
+    }
+    const key = skin + '|' + theme;
+    if (key !== this.artKey) {
+      this.artKey = key;
+      this.drawArt(skin, theme);
+    }
+    this.syncClones();
+    this.scrollToIndex(this.index, false);
+  }
+
+  /* Копии повторяют тексты и картинку своих карточек */
+  syncClones() {
+    for (let i = 0; i < this.clones.length; i++) {
+      const clone = this.clones[i];
+      const source = this.cards[Number(clone.getAttribute('data-real'))];
+      const texts = ['.hub-name', '.hub-desc', '.hub-stat'];
+      for (let t = 0; t < texts.length; t++) {
+        clone.querySelector(texts[t]).textContent = source.querySelector(texts[t]).textContent;
+      }
+      clone.querySelector('[data-continue]').hidden = source.querySelector('[data-continue]').hidden;
+      clone.querySelector('[data-continue]').textContent = source.querySelector('[data-continue]').textContent;
+      const from = source.querySelector('canvas');
+      const to = clone.querySelector('canvas');
+      const ctx = to.getContext('2d');
+      ctx.clearRect(0, 0, to.width, to.height);
+      ctx.drawImage(from, 0, 0);
+    }
+  }
+
+  /* Картинки карточек: 8×5 клеток из тех же спрайтов, что и в игре.
+     Цифры — цвет блока, s — камень, r/e/b/y — кристаллы, 0 — пусто */
+  static get ART() {
+    return {
+      classic: ['00000000', '00000330', '01100333', '61144253', '61224255'],
+      blitz: ['00000220', '00002200', '00022000', '00222220', '00002200'],
+      tide: ['00000000', '00330000', '04430550', 'ss0sssss', 'sssss0ss'],
+      adventure: ['s000r00s', '00e00000', '0000s0b0', '0r00000e', 's00y000s'],
+      daily: ['00055000', '05555550', '00555500', '00500500', '05000050']
+    };
+  }
+
+  drawArt(skin, theme) {
+    const gems = { r: 'ruby', e: 'emerald', b: 'blue', y: 'gold' };
+    const cache = {};
+    const sprite = (code) => {
+      if (!cache[code]) {
+        let cell;
+        if (code === 's') {
+          cell = { k: 's' };
+        } else if (gems[code]) {
+          cell = { k: 'g', g: gems[code] };
+        } else {
+          cell = { k: 'b', c: Number(code) };
+        }
+        cache[code] = SpriteCache.renderCell(cell, skin, 48, theme);
+      }
+      return cache[code];
+    };
+    const art = HubMenu.ART;
+    for (let i = 0; i < this.cards.length; i++) {
+      const canvas = this.cards[i].querySelector('canvas[data-art]');
+      const rows = art[canvas.getAttribute('data-art')];
+      const ctx = canvas.getContext('2d');
+      const cell = 24;
+      const ox = (canvas.width - cell * 8) / 2;
+      const oy = (canvas.height - cell * 5) / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 8; c++) {
+          const code = rows[r][c];
+          if (code === '0') {
+            ctx.fillStyle = theme === 'light' ? 'rgba(120, 100, 200, 0.12)' : 'rgba(255, 255, 255, 0.06)';
+            SpriteCache.roundRect(ctx, ox + c * cell + 2, oy + r * cell + 2, cell - 4, cell - 4, 5);
+            ctx.fill();
+          } else {
+            const img = sprite(code);
+            if (img) {
+              ctx.drawImage(img, ox + c * cell, oy + r * cell, cell, cell);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   SwipeTabs — переключение вкладок свайпом влево/вправо
+   («Магазин», «Награды»).
+   Слушаем touch-события, а не pointer: если браузер начинает
+   свою прокрутку, pointer-жест обрывается (pointercancel),
+   а touchend приходит всегда — свайп не теряется.
+   Мышь (ноутбук) — через pointer-события.
+   Засчитывается, если палец ушёл в сторону ≥ 45 px и движение
+   скорее горизонтальное, чем вертикальное.
+   --------------------------------------------------------- */
+class SwipeTabs {
+  constructor(screenIds, onSwitch) {
+    this.onSwitch = onSwitch;
+    this.start = null;
+    for (let i = 0; i < screenIds.length; i++) {
+      const screen = document.getElementById(screenIds[i]);
+      if (!screen) {
+        continue;
+      }
+      screen.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          this.begin(e.touches[0].clientX, e.touches[0].clientY, e.target, screen);
+        } else {
+          this.start = null;
+        }
+      }, { passive: true });
+      screen.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0];
+        if (t) {
+          this.finish(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+      screen.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') {
+          this.begin(e.clientX, e.clientY, e.target, screen);
+        }
+      });
+      screen.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'mouse') {
+          this.finish(e.clientX, e.clientY);
+        }
+      });
+    }
+  }
+
+  begin(x, y, target, screen) {
+    if (target.closest && target.closest('.tabs, input, textarea, .top-bar')) {
+      this.start = null;
+      return;
+    }
+    this.start = { x: x, y: y, t: Date.now(), screen: screen };
+  }
+
+  finish(x, y) {
+    const s = this.start;
+    this.start = null;
+    if (!s) {
+      return;
+    }
+    const dx = x - s.x;
+    const dy = y - s.y;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.2 || Date.now() - s.t > 900) {
+      return;
+    }
+    const nav = s.screen.querySelector('[data-tabs]');
+    if (!nav) {
+      return;
+    }
+    const tabs = Array.prototype.slice.call(nav.querySelectorAll('[data-tab]'));
+    const current = tabs.findIndex((t) => t.classList.contains('active'));
+    const next = current + (dx < 0 ? 1 : -1);
+    if (current === -1 || next < 0 || next >= tabs.length) {
+      return;
+    }
+    /* Свайп не должен засчитаться как нажатие на кнопку под пальцем */
+    SwipeTabs.blockNextClick();
+    this.onSwitch(tabs[next], dx < 0 ? 'left' : 'right');
+  }
+
+  static blockNextClick() {
+    const block = (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    document.addEventListener('click', block, true);
+    setTimeout(() => document.removeEventListener('click', block, true), 350);
+  }
+}
+
+/* ---------------------------------------------------------
+   GameAtmosphere — «живой» фон игрового экрана
+   Ставит уровень «жара» по комбо (data-fever 0–3), держит
+   подсветку под полем, запускает вспышку экрана. DOM меняется
+   только при смене состояния; всё движение — CSS.
+   --------------------------------------------------------- */
+class GameAtmosphere {
+  constructor(screen, renderer, canvas) {
+    this.screen = screen;
+    this.renderer = renderer;
+    this.canvas = canvas;
+    this.glow = document.getElementById('board-glow');
+    this.flashNode = document.getElementById('game-flash');
+    this.fever = -1;
+    this.paused = null;
+    this.layoutRef = null;
+    this.meter = document.getElementById('combo-meter');
+    this.pips = Array.prototype.slice.call(this.meter.querySelectorAll('.combo-pips i'));
+    this.comboText = document.getElementById('combo-x');
+    this.combo = -1;
+  }
+
+  static feverLevel(combo) {
+    if (combo >= 6) {
+      return 3;
+    }
+    if (combo >= 4) {
+      return 2;
+    }
+    if (combo >= 2) {
+      return 1;
+    }
+    return 0;
+  }
+
+  update(session) {
+    const combo = session.active && !session.over ? session.combo : 0;
+    if (combo !== this.combo) {
+      this.combo = combo;
+      for (let i = 0; i < this.pips.length; i++) {
+        this.pips[i].classList.toggle('on', i < combo);
+      }
+      this.comboText.textContent = '×' + combo;
+      this.meter.classList.toggle('active', combo >= 1);
+      this.meter.classList.remove('pulse');
+      if (combo >= 2) {
+        void this.meter.offsetWidth;
+        this.meter.classList.add('pulse');
+      }
+    }
+    const level = session.active && !session.over ? GameAtmosphere.feverLevel(session.combo) : 0;
+    if (level !== this.fever) {
+      this.fever = level;
+      this.screen.setAttribute('data-fever', String(level));
+      this.meter.setAttribute('data-level', String(level));
+    }
+    const paused = !session.isPlaying();
+    if (paused !== this.paused) {
+      this.paused = paused;
+      this.screen.classList.toggle('is-paused', paused);
+    }
+    const L = this.renderer.layout;
+    if (L && L !== this.layoutRef) {
+      this.layoutRef = L;
+      const box = this.canvas.getBoundingClientRect();
+      const host = this.screen.getBoundingClientRect();
+      const pad = L.cell * 0.15;
+      this.glow.style.left = Math.round(box.left - host.left + L.boardX - pad) + 'px';
+      this.glow.style.top = Math.round(box.top - host.top + L.boardY - pad) + 'px';
+      this.glow.style.width = Math.round(L.boardSize + pad * 2) + 'px';
+      this.glow.style.height = Math.round(L.boardSize + pad * 2) + 'px';
+    }
+  }
+
+  flash() {
+    this.flashNode.classList.remove('on');
+    void this.flashNode.offsetWidth;
+    this.flashNode.classList.add('on');
+  }
+}
+
+/* ---------------------------------------------------------
+   TutorialHints — подсказки без текста с Бобби
+   1) Перетаскивание: пока игрок ни разу не поставил фигуру,
+      маленький Бобби «показывает жест» — летит из лотка на
+      поле туда, куда фигура точно помещается. Исчезает, когда
+      палец касается экрана; после первой поставленной фигуры
+      больше не появляется.
+   2) Бомба: при первом прицеливании поле подсвечивается
+      пульсирующей рамкой, Бобби показывает на поле; после
+      первого взрыва подсказка больше не появляется.
+   Проверка в кадре — несколько сравнений; DOM меняется только
+   при смене состояния. Анимация — CSS transform/opacity.
+   --------------------------------------------------------- */
+class TutorialHints {
+  constructor(profile, bus, renderer, canvas) {
+    this.profile = profile;
+    this.renderer = renderer;
+    this.canvas = canvas;
+    this.wrap = canvas.parentElement;
+    this.layer = UIController.make('div', 'tut-layer');
+    this.layer.setAttribute('aria-hidden', 'true');
+    this.guide = UIController.make('img', 'tut-bobby');
+    this.guide.alt = '';
+    this.guide.src = 'assets/img/bobby-happy.webp';
+    this.pointer = UIController.make('img', 'tut-pointer');
+    this.pointer.alt = '';
+    this.pointer.src = 'assets/img/bobby-surprised.webp';
+    this.ring = UIController.make('div', 'tut-ring');
+    this.layer.appendChild(this.ring);
+    /* Контур места на поле, куда «летит» фигура (до 9 клеток) */
+    this.spot = UIController.make('div', 'tut-spot');
+    this.layer.appendChild(this.spot);
+    this.layer.appendChild(this.guide);
+    this.layer.appendChild(this.pointer);
+    /* Подпись к обучению: новичку нужны слова, а не только жест */
+    this.caption = UIController.make('div', 'tut-caption', I18N.t('tut_drag_hint'));
+    this.layer.appendChild(this.caption);
+    this.wrap.appendChild(this.layer);
+    this.mode = '';
+    this.layoutRef = null;
+    this.trayKey = '';
+    this.readySince = 0;
+
+    /* Старые игроки уже умеют играть — им подсказку не показываем */
+    if (this.profile.data.stats && this.profile.data.stats.piecesPlaced > 0) {
+      this.profile.markTutorialDone('drag');
+    }
+
+    bus.on('piece_placed', () => {
+      this.profile.markTutorialDone('drag');
+    });
+    bus.on('booster_used', (data) => {
+      if (data && data.type === 'bomb') {
+        this.profile.markTutorialDone('bomb');
+      }
+    });
+  }
+
+  allDone() {
+    return this.profile.isTutorialDone('drag') && this.profile.isTutorialDone('bomb');
+  }
+
+  /* Вызывается из игрового цикла */
+  update(session, input, onGameScreen, hasModal, now) {
+    /* Игрок уже поставил фигуру (любым способом) — подсказка больше не нужна */
+    if (session.moves > 0 && !this.profile.isTutorialDone('drag')) {
+      this.profile.markTutorialDone('drag');
+    }
+    let want = '';
+    if (onGameScreen && !hasModal && session.isPlaying()) {
+      if (session.bombArmed && !this.profile.isTutorialDone('bomb')) {
+        want = 'bomb';
+      } else if (!session.bombArmed && !input.drag && !this.profile.isTutorialDone('drag')) {
+        want = 'drag';
+      }
+    }
+    /* Подсказку перетаскивания показываем после короткой паузы,
+       чтобы она не мелькала между касаниями */
+    if (want === 'drag') {
+      if (!this.readySince) {
+        this.readySince = now;
+      }
+      if (now - this.readySince < 700) {
+        want = '';
+      }
+    } else {
+      this.readySince = 0;
+    }
+
+    const L = this.renderer.layout;
+    const trayKey = want === 'drag' ? TutorialHints.trayKey(session) : '';
+    if (want === this.mode && L === this.layoutRef && trayKey === this.trayKey) {
+      return;
+    }
+    this.layoutRef = L;
+    this.trayKey = trayKey;
+    this.show(want, session);
+  }
+
+  static trayKey(session) {
+    let key = '';
+    for (let i = 0; i < session.tray.length; i++) {
+      const p = session.tray[i];
+      key += p && !p.used ? (p.shapeId + ':' + i + ',') : '-,';
+    }
+    return key;
+  }
+
+  show(mode, session) {
+    this.mode = mode;
+    this.layer.classList.remove('drag', 'bomb');
+    if (!mode) {
+      return;
+    }
+    const L = this.renderer.layout;
+    if (!L) {
+      this.mode = '';
+      return;
+    }
+    const ox = this.canvas.offsetLeft;
+    const oy = this.canvas.offsetTop;
+    const size = Math.round(Math.max(38, Math.min(60, L.cell * 1.3)));
+    const maxLeft = this.wrap.clientWidth - size;
+    this.layer.style.setProperty('--tut-size', size + 'px');
+
+    if (mode === 'bomb') {
+      const pad = Math.round(L.cell * 0.12);
+      this.ring.style.left = Math.round(ox + L.boardX - pad) + 'px';
+      this.ring.style.top = Math.round(oy + L.boardY - pad) + 'px';
+      this.ring.style.width = Math.round(L.boardSize + pad * 2) + 'px';
+      this.ring.style.height = Math.round(L.boardSize + pad * 2) + 'px';
+      this.pointer.style.left = Math.round(Math.min(maxLeft, ox + L.boardX + L.boardSize - size * 0.8)) + 'px';
+      this.pointer.style.top = Math.round(oy + L.boardY - size * 0.55) + 'px';
+      this.layer.classList.add('bomb');
+      return;
+    }
+
+    const move = TutorialHints.findMove(session);
+    if (!move) {
+      this.mode = '';
+      return;
+    }
+    const from = this.renderer.slotCenter(move.index);
+    const toX = L.boardX + (move.col + move.shape.w / 2) * L.cell;
+    const toY = L.boardY + (move.row + move.shape.h / 2) * L.cell;
+    UIController.clear(this.spot);
+    for (let i = 0; i < move.shape.cells.length; i++) {
+      const cell = UIController.make('i', 'tut-cell');
+      cell.style.left = Math.round(ox + L.boardX + (move.col + move.shape.cells[i][1]) * L.cell + 2) + 'px';
+      cell.style.top = Math.round(oy + L.boardY + (move.row + move.shape.cells[i][0]) * L.cell + 2) + 'px';
+      cell.style.width = Math.round(L.cell - 4) + 'px';
+      cell.style.height = Math.round(L.cell - 4) + 'px';
+      this.spot.appendChild(cell);
+    }
+    /* Талисман «держит» фигуру за нижний правый угол, а не закрывает её */
+    /* (тест №11) меньше и ниже-правее центра фигуры: фигура видна целиком */
+    this.guide.style.left = Math.round(ox + from.x + size * 0.15) + 'px';
+    this.guide.style.top = Math.round(oy + from.y + size * 0.2) + 'px';
+    this.caption.textContent = I18N.t('tut_drag_hint');
+    this.caption.style.top = Math.round(oy + L.boardY + CONFIG.BOARD_SIZE * L.cell + 4) + 'px';
+    this.layer.style.setProperty('--tut-dx', Math.round(toX - from.x) + 'px');
+    this.layer.style.setProperty('--tut-dy', Math.round(toY - from.y) + 'px');
+    /* Перезапуск анимации с начала при новом маршруте */
+    void this.layer.offsetWidth;
+    this.layer.classList.add('drag');
+  }
+
+  /* Первая фигура лотка, которую можно поставить, и место для неё
+     ближе к центру поля — так жест хорошо виден */
+  static findMove(session) {
+    const size = CONFIG.BOARD_SIZE;
+    for (let i = 0; i < session.tray.length; i++) {
+      const piece = session.tray[i];
+      if (!piece || piece.used) {
+        continue;
+      }
+      const shape = session.shapeOf(piece);
+      let best = null;
+      for (let r = 0; r <= size - shape.h; r++) {
+        for (let c = 0; c <= size - shape.w; c++) {
+          if (!session.board.canPlace(shape, r, c)) {
+            continue;
+          }
+          const dr = r + shape.h / 2 - size / 2;
+          const dc = c + shape.w / 2 - size / 2;
+          const d = dr * dr + dc * dc;
+          if (!best || d < best.d) {
+            best = { index: i, row: r, col: c, shape: shape, d: d };
+          }
+        }
+      }
+      if (best) {
+        return best;
+      }
+    }
+    return null;
+  }
+}
+
+/* ---------------------------------------------------------
+   App — сборка всех модулей, навигация, жизненный цикл,
+   игровой цикл на requestAnimationFrame.
+   --------------------------------------------------------- */
+/* ---------------------------------------------------------
+   ButtonFX — «кнопка как у Apple» (19.12.2026) для всех кнопок:
+   1) при нажатии кнопка не уменьшается, а растёт (~на 10 px
+      с каждой стороны) — её видно из-под пальца;
+   2) размер меняется пружиной (скорость + затухание), без рывков;
+   3) под пальцем светлое пятно (радиальный градиент);
+   4) если вести палец в сторону, кнопка тянется за ним
+      (tanh — чем дальше, тем слабее) и пружинит обратно.
+   Один общий обработчик на документ, один цикл requestAnimationFrame
+   только пока что-то движется; меняются лишь transform и opacity —
+   дёшево для слабых Android. С «Убрать анимацию» выключено.
+   --------------------------------------------------------- */
+class ButtonFX {
+  constructor() {
+    this.enabled = !UIController.reducedMotion();
+    this.states = new Map();
+    this.active = null;
+    this.raf = 0;
+    this.last = 0;
+    this.light = document.createElement('div');
+    this.light.className = 'btn-light';
+    this.light.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(this.light);
+    this.tick = this.tick.bind(this);
+    if (!this.enabled) {
+      return;
+    }
+    document.addEventListener('pointerdown', (e) => this.onDown(e), { capture: true, passive: true });
+    document.addEventListener('pointermove', (e) => this.onMove(e), { passive: true });
+    document.addEventListener('pointerup', () => this.onUp(), { passive: true });
+    document.addEventListener('pointercancel', () => this.onUp(), { passive: true });
+    window.addEventListener('blur', () => this.onUp());
+  }
+
+  /* Кнопки — да; клетки досок, карточки «Памяти», поля ввода и
+     перелистываемые карточки режимов — нет (у них своё поведение) */
+  static pick(target) {
+    const el = target && target.closest ? target.closest('button, .nav-btn, .tab, .hub-tab, .pf-frame') : null;
+    if (!el || el.disabled || el.classList.contains('disabled')) {
+      return null;
+    }
+    if (el.closest('.mg-sq, .mg-card, .mg-tile, .mg-board, .hub-card, .ts-tap, .no-fx, input, select, textarea')) {
+      return null;
+    }
+    return el;
+  }
+
+  state(el) {
+    let st = this.states.get(el);
+    if (!st) {
+      /* base — собственный transform кнопки (например, центрирование
+         translateX(−50%)): наш сдвиг и масштаб добавляются поверх него */
+      const cs = window.getComputedStyle(el);
+      st = { s: 1, vs: 0, tx: 0, vx: 0, ty: 0, vy: 0, kx: 0, vkx: 0, ky: 0, vky: 0,
+        toS: 1, toX: 0, toY: 0, toKx: 0, toKy: 0, pressed: false,
+        base: cs.transform && cs.transform !== 'none' ? cs.transform + ' ' : '' };
+      this.states.set(el, st);
+    }
+    return st;
+  }
+
+  onDown(e) {
+    if (e.button !== undefined && e.button !== 0) {
+      return;
+    }
+    const el = ButtonFX.pick(e.target);
+    if (!el) {
+      return;
+    }
+    const st = this.state(el);
+    const rect = el.getBoundingClientRect();
+    /* центр и размер без нашего текущего сдвига/масштаба */
+    st.w = el.offsetWidth || rect.width;
+    st.h = el.offsetHeight || rect.height;
+    st.cx = rect.left + rect.width / 2 - st.tx;
+    st.cy = rect.top + rect.height / 2 - st.ty;
+    st.px = e.clientX;
+    st.py = e.clientY;
+    st.pressed = true;
+    /* рост ~ 10 px с каждой стороны, но не больше 14 % */
+    st.toS = 1 + Math.min(0.14, 20 / Math.max(st.w, st.h, 1));
+    st.toX = 0;
+    st.toY = 0;
+    st.toKx = 0;
+    st.toKy = 0;
+    this.active = el;
+    el.classList.add('fx-on');
+    const cs = window.getComputedStyle(el);
+    this.light.style.borderRadius = cs.borderRadius;
+    this.light.style.width = st.w + 'px';
+    this.light.style.height = st.h + 'px';
+    this.light.style.left = st.cx - st.w / 2 + 'px';
+    this.light.style.top = st.cy - st.h / 2 + 'px';
+    this.moveLight(e.clientX, e.clientY, st);
+    this.light.classList.add('on');
+    this.start();
+  }
+
+  onMove(e) {
+    const el = this.active;
+    if (!el) {
+      return;
+    }
+    const st = this.states.get(el);
+    if (!st || !st.pressed) {
+      return;
+    }
+    const fx = e.clientX - st.px;
+    const fy = e.clientY - st.py;
+    /* тянется за пальцем: сдвиг до 8 px и лёгкое вытягивание по оси движения */
+    st.toX = 8 * Math.tanh(fx / 90);
+    st.toY = 8 * Math.tanh(fy / 90);
+    st.toKx = 0.06 * Math.abs(Math.tanh(fx / 90));
+    st.toKy = 0.06 * Math.abs(Math.tanh(fy / 90));
+    this.moveLight(e.clientX, e.clientY, st);
+    this.start();
+  }
+
+  onUp() {
+    const el = this.active;
+    this.active = null;
+    this.light.classList.remove('on');
+    if (!el) {
+      return;
+    }
+    const st = this.states.get(el);
+    if (st) {
+      st.pressed = false;
+      st.toS = 1;
+      st.toX = 0;
+      st.toY = 0;
+      st.toKx = 0;
+      st.toKy = 0;
+    }
+    this.start();
+  }
+
+  moveLight(x, y, st) {
+    this.light.style.setProperty('--lx', Math.round(x - (st.cx - st.w / 2)) + 'px');
+    this.light.style.setProperty('--ly', Math.round(y - (st.cy - st.h / 2)) + 'px');
+  }
+
+  start() {
+    if (!this.raf) {
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.tick);
+    }
+  }
+
+  /* Пружина: v += ((цель − x)·k − v·c)·dt, шаг 4 мс — устойчиво при любом FPS */
+  static spring(st, key, vkey, to, dt) {
+    const k = 0.0011;
+    const c = 0.034;
+    let x = st[key];
+    let v = st[vkey];
+    for (let t = 0; t < dt; t += 4) {
+      const h = Math.min(4, dt - t);
+      v += ((to - x) * k - v * c) * h;
+      x += v * h;
+    }
+    st[key] = x;
+    st[vkey] = v;
+    return Math.abs(to - x) > 0.0005 || Math.abs(v) > 0.00005;
+  }
+
+  tick(now) {
+    const dt = Math.min(48, Math.max(0, now - this.last));
+    this.last = now;
+    let moving = false;
+    this.states.forEach((st, el) => {
+      let m = false;
+      m = ButtonFX.spring(st, 's', 'vs', st.toS, dt) || m;
+      m = ButtonFX.spring(st, 'tx', 'vx', st.toX, dt) || m;
+      m = ButtonFX.spring(st, 'ty', 'vy', st.toY, dt) || m;
+      m = ButtonFX.spring(st, 'kx', 'vkx', st.toKx, dt) || m;
+      m = ButtonFX.spring(st, 'ky', 'vky', st.toKy, dt) || m;
+      if (!m && !st.pressed) {
+        el.style.transform = '';
+        el.classList.remove('fx-on');
+        this.states.delete(el);
+        return;
+      }
+      moving = moving || m || st.pressed;
+      const sx = st.s * (1 + st.kx) / (1 + st.ky * 0.5);
+      const sy = st.s * (1 + st.ky) / (1 + st.kx * 0.5);
+      const tf = st.base + 'translate(' + st.tx.toFixed(2) + 'px,' + st.ty.toFixed(2) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
+      el.style.transform = tf;
+      if (el === this.active) {
+        this.light.style.transform = tf.slice(st.base.length);
+      }
+    });
+    if (moving || this.states.size) {
+      this.raf = requestAnimationFrame(this.tick);
+    } else {
+      this.raf = 0;
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   TouchRipple — отклик на касание (20.12.2026): в точке касания
+   появляется маленький голубой светящийся кружок, расходится
+   колечком и гаснет, вокруг разлетаются 4 искорки (~0.45 с).
+   Пул из 5 готовых элементов (без создания DOM на каждое касание),
+   анимируются только transform и opacity — дёшево для слабых
+   Android. Слушатель пассивный: ничего не блокирует.
+   С «Убрать анимацию» — без колечка и искр, только короткий кружок.
+   --------------------------------------------------------- */
+/* ---------------------------------------------------------
+   ResultShare — «Поделиться результатом» (20.12.2026). У Block Blast
+   и Woodoku игроки хвастаются результатом; мы делаем это без сервера:
+   рисуем картинку-карточку на canvas (1080×1350) и отдаём её в
+   системное меню «Поделиться» (Web Share API: TikTok, Telegram,
+   WhatsApp...). Нет Web Share — картинка скачивается.
+   Рисуем только по нажатию: ничего не тратим, пока кнопку не нажали.
+   На file:// Chrome не даёт выгрузить canvas с картинками —
+   тогда карточка рисуется без картинок, только текстом.
+   --------------------------------------------------------- */
+/* ---------------------------------------------------------
+   DailyCalendar — календарь ежедневных вызовов (20.12.2026), как у
+   Woodoku и Blockudoku: пройденные дни отмечены, видна серия и
+   прогресс месяца. Даты — сутки UTC, как и сам вызов дня.
+   Листать можно от месяца первого пройденного дня до текущего.
+   --------------------------------------------------------- */
+class DailyCalendar {
+  constructor(profile) {
+    this.profile = profile;
+    this.offset = 0;
+  }
+
+  static monthStart(offset) {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+  }
+
+  /* Сколько месяцев назад можно листать */
+  minOffset() {
+    const done = this.profile.data.dailyChallenge.done;
+    if (!done.length) {
+      return 0;
+    }
+    const first = done[0].split('-');
+    const now = new Date();
+    const diff = (Number(first[0]) - now.getUTCFullYear()) * 12 + (Number(first[1]) - 1 - now.getUTCMonth());
+    return Math.max(-24, Math.min(0, diff));
+  }
+
+  open() {
+    this.offset = 0;
+    this.render();
+  }
+
+  shift(delta) {
+    this.offset = Math.max(this.minOffset(), Math.min(0, this.offset + delta));
+    this.render();
+  }
+
+  render() {
+    const p = this.profile;
+    const start = DailyCalendar.monthStart(this.offset);
+    const year = start.getUTCFullYear();
+    const month = start.getUTCMonth();
+    const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const todayKey = DateUtil.utcKey();
+    const months = I18N.t('calendar_months').split('|');
+    document.getElementById('cal-month').textContent = months[month] + ' ' + year;
+    document.getElementById('cal-prev').disabled = this.offset <= this.minOffset();
+    document.getElementById('cal-next').disabled = this.offset >= 0;
+
+    const grid = document.getElementById('cal-grid');
+    UIController.clear(grid);
+    const names = I18N.t('calendar_days').split('|');
+    for (let i = 0; i < 7; i++) {
+      grid.appendChild(UIController.make('span', 'cal-wd', names[i]));
+    }
+    /* Неделя с понедельника: воскресенье (0) — седьмой столбец */
+    const lead = (start.getUTCDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) {
+      grid.appendChild(UIController.make('span', 'cal-day empty'));
+    }
+    let doneCount = 0;
+    for (let d = 1; d <= days; d++) {
+      const key = DateUtil.utcKey(new Date(Date.UTC(year, month, d)));
+      let cls = 'cal-day';
+      if (key > todayKey) {
+        cls += ' future';
+      } else if (p.isDailyDone(key)) {
+        cls += ' done';
+        doneCount += 1;
+      } else if (key < todayKey) {
+        cls += ' missed';
+      }
+      if (key === todayKey) {
+        cls += ' today';
+      }
+      grid.appendChild(UIController.make('span', cls, String(d)));
+    }
+    document.getElementById('cal-streak').textContent = '🔥 ' + I18N.t('calendar_streak', { n: p.getDailyStreak() });
+    document.getElementById('cal-best').textContent = '🏆 ' + I18N.t('calendar_best', { n: p.getDailyBestStreak() });
+    document.getElementById('cal-progress').textContent = I18N.t('calendar_month', { n: doneCount, m: days });
+    document.getElementById('btn-cal-play').hidden = p.isDailyChallengeClaimed();
+  }
+}
+
+class ResultShare {
+  static loadImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const timer = setTimeout(() => resolve(null), 1500);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
+
+  static drawCard(result, images) {
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createRadialGradient(W / 2, H * 0.4, 60, W / 2, H * 0.4, H * 0.8);
+    bg.addColorStop(0, '#3a2a8c');
+    bg.addColorStop(0.5, '#1b1446');
+    bg.addColorStop(1, '#0b0a1e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    const colors = CONFIG.COLORS;
+    for (let i = 0; i < 12; i++) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.translate((i * 197) % W, (i * 331) % H);
+      ctx.rotate(i * 0.4);
+      ctx.fillStyle = colors[i % colors.length];
+      SpriteCache.roundRect(ctx, -45, -45, 90, 90, 20);
+      ctx.fill();
+      ctx.restore();
+    }
+    const font = (size) => '900 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+    const text = (str, y, size, fill) => {
+      ctx.font = font(size);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(6, size * 0.12);
+      ctx.strokeStyle = '#1a0f2e';
+      ctx.strokeText(str, W / 2, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(str, W / 2, y);
+    };
+    if (images && images.logo) {
+      const lw = 560;
+      const lh = lw * images.logo.height / images.logo.width;
+      ctx.drawImage(images.logo, (W - lw) / 2, 60, lw, lh);
+    } else {
+      text('PUT BLOCK', 150, 120, '#ffd740');
+    }
+    const adventure = result.mode === 'adventure';
+    text(adventure ? I18N.t('mode_adventure') : I18N.t('share_card_title'), 400, 64, '#e8e1ff');
+    text(adventure ? I18N.t('stage', { n: result.stage }) : UIController.num(result.score), 560, adventure ? 170 : 220, '#ffd740');
+    if (!adventure) {
+      text(I18N.t('mode_' + result.mode), 720, 60, '#e8e1ff');
+    }
+    if (result.newRecord) {
+      text('👑 ' + I18N.t('new_record'), 820, 64, '#ffffff');
+    }
+    if (images && images.bobby) {
+      const bw = 400;
+      const bh = bw * images.bobby.height / images.bobby.width;
+      ctx.drawImage(images.bobby, (W - bw) / 2, 880, bw, bh);
+    }
+    text(I18N.t('share_card_cta'), 1270, 76, '#ffffff');
+    return canvas;
+  }
+
+  static toBlob(canvas) {
+    return new Promise((resolve) => {
+      try {
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  static async share(result) {
+    if (!result) {
+      return;
+    }
+    const message = result.mode === 'adventure'
+      ? I18N.t('share_text_stage', { n: result.stage })
+      : I18N.t('share_text', { n: UIController.num(result.score) });
+    const images = {
+      logo: await ResultShare.loadImage('assets/img/logo.webp'),
+      bobby: await ResultShare.loadImage('assets/img/bobby-star.webp')
+    };
+    let blob = await ResultShare.toBlob(ResultShare.drawCard(result, images));
+    if (!blob) {
+      blob = await ResultShare.toBlob(ResultShare.drawCard(result, null));
+    }
+    try {
+      if (blob && typeof File === 'function' && navigator.canShare) {
+        const file = new File([blob], 'putblock-result.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: message });
+          return;
+        }
+      }
+      if (navigator.share) {
+        await navigator.share({ text: message });
+        return;
+      }
+    } catch (err) {
+      /* Игрок закрыл меню «Поделиться» — это не ошибка */
+      return;
+    }
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'putblock-result.png';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return 'saved';
+    }
+    return 'none';
+  }
+}
+
+class TouchRipple {
+  constructor() {
+    this.pool = [];
+    this.next = 0;
+    this.calm = UIController.reducedMotion();
+    const layer = document.createElement('div');
+    layer.className = 'touch-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 5; i++) {
+      const node = document.createElement('div');
+      node.className = 'touch-fx';
+      for (let k = 0; k < 4; k++) {
+        const spark = document.createElement('i');
+        node.appendChild(spark);
+      }
+      layer.appendChild(node);
+      this.pool.push(node);
+    }
+    document.body.appendChild(layer);
+    document.addEventListener('pointerdown', (e) => this.show(e), { capture: true, passive: true });
+  }
+
+  show(e) {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) {
+      return;
+    }
+    const node = this.pool[this.next];
+    this.next = (this.next + 1) % this.pool.length;
+    node.style.transform = 'translate3d(' + Math.round(e.clientX) + 'px,' + Math.round(e.clientY) + 'px,0)';
+    /* Перезапуск анимации без принудительной раскладки (offsetWidth):
+       элемент уже отыграл — отматываем его анимации в начало */
+    const done = node.classList.contains('on') && !this.calm && node.getAnimations;
+    const anims = done ? node.getAnimations({ subtree: true }) : [];
+    if (anims.length) {
+      for (let i = 0; i < anims.length; i++) {
+        anims[i].currentTime = 0;
+        anims[i].play();
+      }
+      return;
+    }
+    node.classList.remove('on', 'calm');
+    void node.offsetWidth;
+    node.classList.add('on');
+    if (this.calm) {
+      node.classList.add('calm');
+    }
+  }
+}
+
+class App {
+  constructor() {
+    this.storage = new SafeStorage('putblock.');
+    this.bus = new EventBus();
+    this.profile = new Profile(this.storage, this.bus);
+
+    const savedLang = this.profile.getSetting('lang');
+    I18N.setLang(savedLang || I18N.detect());
+    if (!savedLang) {
+      this.profile.setSetting('lang', I18N.lang);
+    }
+
+    this.dailyReward = new DailyReward(this.profile, this.bus);
+    this.quests = new QuestManager(this.profile, this.bus);
+    this.achievements = new AchievementManager(this.profile, this.bus);
+    this.stats = new StatsTracker(this.profile, this.bus);
+    this.level = new PlayerLevel(this.profile, this.bus);
+    this.skill = new PlayerSkill(this.profile);
+    this.identity = new PlayerIdentity(this.profile);
+    this.rate = new RatePrompt(this.profile);
+    this.transfer = new ProgressTransfer(this.profile);
+
+    this.audio = new SoundManager({
+      soundEnabled: this.profile.getSetting('sound'),
+      musicEnabled: this.profile.getSetting('music'),
+      useAssets: CONFIG.USE_AUDIO_ASSETS
+    });
+    this.haptics = new HapticManager(this.profile.getSetting('vibration'));
+    this.voice = new VoicePraise(this.audio, CONFIG.VOICE_FILES);
+    this.voice.setEnabled(this.profile.getSetting('voice') !== false);
+
+    this.ads = new AdManager({
+      enabled: CONFIG.ADS_ENABLED,
+      onAdStart: () => this.onAdStart(),
+      onAdEnd: () => this.onAdEnd()
+    });
+
+    this.ui = new UIController();
+    this.ui.app = this;
+    this.buttonFx = new ButtonFX();
+    /* Слабое устройство (≤ 2 ГБ памяти, или ≤ 3 ГБ и ≤ 4 ядер) —
+       облегчённый фон: без вращения лучей и лишних световых пятен */
+    const mem = navigator.deviceMemory || 8;
+    const cores = navigator.hardwareConcurrency || 8;
+    this.weakDevice = mem <= 2 || (mem <= 3 && cores <= 4);
+    this.touchFx = new TouchRipple();
+    this.sprites = new SpriteCache();
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new Renderer(this.canvas, this.sprites);
+    this.generator = new PieceGenerator(SHAPES);
+
+    this.session = new GameSession({
+      profile: this.profile,
+      bus: this.bus,
+      audio: this.audio,
+      haptics: this.haptics,
+      ads: this.ads,
+      generator: this.generator,
+      hooks: this.createHooks()
+    });
+
+    this.input = new InputController(this.canvas, this.renderer, () => this.session, {
+      picked: (index) => {
+        this.audio.play(index === CONFIG.TRAY_SIZE ? 'unstash' : 'pick');
+        this.haptics.vibrate('tap');
+      },
+      preview: (lines) => this.audio.play('preview', lines),
+      returned: () => this.audio.play('return'),
+      /* Карман в этом наборе уже был — фигура возвращается, подсказка */
+      pocketLocked: () => {
+        this.audio.play('bomb_fail');
+        this.ui.toast('🔒', I18N.t(this.session.pocketLeft() <= 0 ? 'pocket_empty' : 'pocket_locked'), '', 0);
+      }
+    });
+
+    this.tutorial = new TutorialHints(this.profile, this.bus, this.renderer, this.canvas);
+    this.atmosphere = new GameAtmosphere(document.getElementById('game'), this.renderer, this.canvas);
+    this.swipeTabs = new SwipeTabs(['shop', 'rewards'], (tab, dir) => this.switchTabBySwipe(tab, dir));
+    this.hub = new HubMenu(this.profile, (mode) => this.updateHubPlay(mode));
+    this.minigames = new MiniGames(this);
+    this.calendar = new DailyCalendar(this.profile);
+
+    this.lastResult = null;
+    this.lastFrame = 0;
+    this.rewardsTimer = 0;
+    this.splashDone = false;
+  }
+
+  createHooks() {
+    return {
+      changed: () => {
+        this.ui.updateHud(this.session, this.profile);
+        this.renderer.dirty = true;
+        this.checkRecordBeaten();
+        this.explainSpecials();
+      },
+      cleared: (removal, lines, combo) => {
+        this.renderer.addClear(removal, lines);
+        /* Большое сгорание (3+ линии) или комбо ×3 — поле вздрагивает */
+        if (lines && (lines.count >= 3 || combo >= 3)) {
+          this.ui.thumpBoard();
+        }
+        /* Волна по полю — от центра сгоревших линий */
+        if (lines && (lines.count >= 3 || combo >= 4)) {
+          const rows = lines.rows || [];
+          const cols = lines.cols || [];
+          const r0 = rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : 3.5;
+          const c0 = cols.length ? cols.reduce((a, b) => a + b, 0) / cols.length : 3.5;
+          this.renderer.addWave(this.session.board, r0, c0);
+        }
+        /* Вспышка экрана: 2+ линии сразу или комбо ×3 */
+        if (lines && (lines.count >= 2 || combo >= 3)) {
+          this.atmosphere.flash();
+        }
+      },
+      placed: (shape, row, col) => this.renderer.addPlace(shape, row, col),
+      allClear: () => {
+        this.ui.thumpBoard();
+        this.atmosphere.flash();
+      },
+      offerChance: (price, reason) => this.offerChance(price, reason),
+      praise: (id, text) => this.voice.say(id, text, I18N.lang),
+      floatText: (text, r, c, accent) => this.renderer.addFloat(text, r, c, accent),
+      bombed: (removal, r, c) => this.renderer.addBomb(removal, r, c),
+      bombFailed: () => {
+        this.ui.shakeBoard();
+        this.ui.toast('!', I18N.t('bomb_hint'), '', 0);
+      },
+      blasted: (blasts) => {
+        this.renderer.addBlasts(blasts);
+        this.ui.thumpBoard();
+        this.atmosphere.flash();
+      },
+      starsCollected: (n) => {
+        this.renderer.addFloat(I18N.t('stars_got', { n: n }), CONFIG.BOARD_SIZE / 2 + 1.4, CONFIG.BOARD_SIZE / 2, true);
+      },
+      tideWarn: () => {
+        this.renderer.addFloat(I18N.t('tide_warn'), 1, CONFIG.BOARD_SIZE / 2, true);
+      },
+      tideRose: () => {
+        this.ui.thumpBoard();
+        this.renderer.addTideRise();
+        this.renderer.addFloat(I18N.t('tide_rose'), CONFIG.BOARD_SIZE - 1.5, CONFIG.BOARD_SIZE / 2, 'praise');
+      },
+      rotateFailed: () => {
+        this.ui.shakeBoard();
+        this.ui.toast('🔄', I18N.t('rotate_fail'), '', 0);
+      },
+      timeAdded: () => this.ui.bumpTimer(),
+      timerChanged: () => this.ui.setTimer(this.session),
+      timeUp: () => this.input.cancelDrag(),
+      ended: (result) => this.onGameEnded(result)
+    };
+  }
+
+  /* Время суток по часам телефона: 5–11 утро, 11–17 день,
+     17–21 вечер, остальное — ночь. Только атрибут на body:
+     оттенок фона меню меняет CSS, без перерисовки и нагрузки */
+  static daypart(hour) {
+    if (hour >= 5 && hour < 11) {
+      return 'morning';
+    }
+    if (hour >= 11 && hour < 17) {
+      return 'day';
+    }
+    if (hour >= 17 && hour < 21) {
+      return 'evening';
+    }
+    return 'night';
+  }
+
+  static applyDaypart() {
+    const part = App.daypart(new Date().getHours());
+    if (document.body.getAttribute('data-daypart') !== part) {
+      document.body.setAttribute('data-daypart', part);
+    }
+  }
+
+  /* ---------- Запуск ---------- */
+  init() {
+    /* Сохранение правили вручную — сообщаем, что подделка отклонена */
+    if (this.profile.integrity) {
+      setTimeout(() => this.ui.toast('⚠️', I18N.t(this.profile.integrity === 'restored' ? 'save_restored' : 'save_reset'), '', 0), 1200);
+    }
+    this.ui.setTitle(CONFIG.GAME_TITLE, CONFIG.VERSION);
+    this.ui.applyTheme(this.profile.getSetting('theme'));
+    SpriteCache.symbols = !!this.profile.getSetting('symbols');
+    I18N.applyTo(document);
+    this.applySaver();
+    this.ui.syncSettings(this.profile, this.haptics.supported);
+    this.ui.setCoins(this.profile.getCoins(), false);
+    this.renderer.setStyle(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
+
+    this.bindEvents();
+    this.bindBus();
+    this.bindProfileName();
+    this.initHistory();
+    this.refreshMenu();
+    this.runSplash();
+
+    if (!this.profile.isPersistent()) {
+      setTimeout(() => this.ui.toast('!', I18N.t('storage_unavailable'), '', 0), CONFIG.SPLASH_MS + 400);
+    }
+
+    App.registerServiceWorker();
+
+    /* Фон меню по времени суток (утро / день / вечер / ночь) */
+    App.applyDaypart();
+    setInterval(() => App.applyDaypart(), 60000);
+
+    /* Раз в минуту, пока открыто главное меню, обновляем красные точки:
+       в полночь появляется новая ежедневная награда и новые задания */
+    setInterval(() => {
+      if (this.ui.current === 'menu' && !document.hidden) {
+        this.quests.ensureToday();
+        this.refreshDots();
+        this.hub.render(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
+      }
+    }, 60000);
+
+    this.lastFrame = performance.now();
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /* Офлайн-работа: только на HTTPS (или localhost). При запуске
+     двойным кликом (file://) браузер не поддерживает Service Worker —
+     пропускаем без ошибок */
+  static registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+      return;
+    }
+    const secure = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+    if (!secure) {
+      return;
+    }
+    const register = () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {
+        /* без офлайна игра всё равно работает */
+      });
+    };
+    if (document.readyState === 'complete') {
+      register();
+    } else {
+      window.addEventListener('load', register);
+    }
+  }
+
+  /* Ярлыки приложения (долгое нажатие на иконку): index.html?start=continue|daily|blitz.
+     Читаем один раз после заставки; неизвестное значение — обычное меню */
+  static shortcutTarget() {
+    try {
+      const value = new URLSearchParams(window.location.search).get('start');
+      return value === 'continue' || value === 'daily' || value === 'blitz' ? value : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  openShortcut(target) {
+    if (target === 'continue') {
+      if (this.profile.hasAnySession()) {
+        this.continueLatest();
+      }
+    } else if (target === 'daily' || target === 'blitz') {
+      this.startOrResume(target);
+    }
+  }
+
+  /* Заставка ждёт касания «Нажми, чтобы продолжить»: это касание
+     разрешает браузеру включить музыку (без него звук молчит) */
+  runSplash() {
+    const splash = document.getElementById('splash');
+    const shortcut = App.shortcutTarget();
+    let left = false;
+    const leave = () => {
+      if (left) {
+        return;
+      }
+      left = true;
+      splash.removeEventListener('pointerdown', onTap);
+      document.removeEventListener('keydown', onKey);
+      this.audio.onGesture();
+      this.ui.showScreen('menu');
+      if (shortcut) {
+        this.openShortcut(shortcut);
+      }
+      splash.classList.add('fade-out');
+      setTimeout(() => {
+        splash.classList.remove('active');
+        splash.classList.remove('fade-out');
+        this.splashDone = true;
+      }, CONFIG.SPLASH_FADE_MS);
+    };
+    const readyAt = Date.now() + CONFIG.SPLASH_TAP_READY_MS;
+    const onTap = () => {
+      if (Date.now() >= readyAt) {
+        leave();
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        onTap();
+      }
+    };
+    /* автотесты (file:// + ?qa) идут дальше сами, как раньше */
+    if (QA_MODE) {
+      setTimeout(leave, CONFIG.SPLASH_MS);
+      return;
+    }
+    splash.addEventListener('pointerdown', onTap);
+    document.addEventListener('keydown', onKey);
+  }
+
+  frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
+    this.lastFrame = now;
+    if (this.ui.current === 'game' && !document.hidden) {
+      this.session.update(dt);
+      this.renderer.draw(this.session, this.input, now);
+      this.atmosphere.update(this.session);
+      /* Первое комбо — одна строка объяснения, один раз за всю игру */
+      if (this.session.combo >= 2 && !this.profile.isTutorialDone('comboTip')) {
+        this.profile.markTutorialDone('comboTip');
+        this.ui.toast('🔥', I18N.t('combo_tip_title'), I18N.t('combo_tip'), 0);
+      }
+    }
+    this.syncMusic();
+    if (!this.tutorialFinished) {
+      this.tutorial.update(this.session, this.input, this.ui.current === 'game', this.ui.hasModal(), now);
+      this.tutorialFinished = this.tutorial.allDone() && !this.tutorial.mode;
+    }
+    /* Вне партии кадры каждые 100 мс, а не 60 раз в секунду
+       (тест №3: пустой цикл занимал поток на 20–25%) */
+    if (this.ui.current === 'game' && !document.hidden) {
+      requestAnimationFrame((t) => this.frame(t));
+    } else {
+      setTimeout(() => requestAnimationFrame((t) => this.frame(t)), 100);
+    }
+  }
+
+  /* ---------- События DOM ---------- */
+  bindEvents() {
+    document.addEventListener('click', (e) => this.onClick(e));
+    /* Нажатие кнопки: звук «щелчка» и лёгкая вибрация в момент касания,
+       а сама кнопка в CSS «утапливается» — как настоящая */
+    document.addEventListener('pointerdown', (e) => {
+      const button = e.target.closest('button, [data-action], .hub-card');
+      if (!button || button.disabled || button.classList.contains('disabled')) {
+        return;
+      }
+      this.audio.play('press');
+      this.haptics.vibrate('press');
+    }, { passive: true });
+    document.addEventListener('change', (e) => this.onChange(e));
+    document.addEventListener('contextmenu', (e) => {
+      if (!App.isTextField(e.target)) {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('selectstart', (e) => {
+      if (!App.isTextField(e.target)) {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('dblclick', (e) => e.preventDefault());
+    document.addEventListener('visibilitychange', () => this.onVisibility());
+    window.addEventListener('pagehide', () => this.persist());
+    window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
+  }
+
+  /* В полях кода переноса выделение и меню вставки разрешены */
+  static isTextField(target) {
+    return !!(target && target.closest && target.closest('textarea, input[type="text"]'));
+  }
+
+  bindBus() {
+    this.bus.on('profile_imported', () => this.onProfileImported());
+    this.bus.on('coins_changed', (data) => {
+      this.ui.setCoins(data.value, data.delta > 0);
+      this.refreshOpenLists();
+      if (this.session.active) {
+        this.ui.updateBoosters(this.session, this.profile);
+      }
+    });
+    this.bus.on('boosters_changed', () => {
+      if (this.session.active) {
+        this.ui.updateBoosters(this.session, this.profile);
+      }
+      this.refreshOpenLists();
+    });
+    this.bus.on('achievement_unlocked', (data) => {
+      /* Награда не выдаётся сама: подсказываем, где её забрать */
+      /* Во время партии не мешаем: покажем после её конца */
+      const show = () => this.ui.toast('🏆', I18N.t('achievement_unlocked'), data.title + ' · ' + I18N.t('achievement_claim_hint'), 0);
+      if (this.session.active && !this.session.over) {
+        this.deferredToasts = (this.deferredToasts || []).concat([show]);
+      } else {
+        show();
+      }
+      this.audio.play('reward');
+      this.haptics.vibrate('reward');
+      this.refreshOpenLists();
+      this.refreshDots();
+    });
+    this.bus.on('quest_completed', (data) => {
+      this.ui.toast('★', I18N.t('quest_completed'), data.text, 0);
+      this.refreshDots();
+      this.refreshOpenLists();
+    });
+  }
+
+  onClick(e) {
+    const mini = e.target.closest('[data-mini]');
+    if (mini) {
+      this.audio.play('ui');
+      this.minigames.open(mini.getAttribute('data-mini'));
+      return;
+    }
+    const hubTab = e.target.closest('[data-hub-index]');
+    if (hubTab) {
+      this.audio.play('ui');
+      this.hub.scrollToIndex(Number(hubTab.getAttribute('data-hub-index')), true);
+      return;
+    }
+    const card = e.target.closest('.hub-card');
+    if (card) {
+      if (this.hub.onCardTap(card)) {
+        this.audio.play('ui');
+        this.hubPlay();
+      }
+      return;
+    }
+    const target = e.target.closest('[data-action],[data-booster],[data-tab],[data-theme-choice],[data-lang-choice],[data-buy-booster],[data-skin],[data-claim-quest],[data-claim-ach],[data-pick-avatar],[data-pick-frame],[data-preview-skin],[data-stage]');
+    if (!target || target.disabled) {
+      return;
+    }
+    /* Откуда полетят монеты, если это кнопка «Забрать» (список потом перерисуется) */
+    this.clickRect = target.getBoundingClientRect();
+
+    if (target.hasAttribute('data-booster')) {
+      this.onBooster(target.getAttribute('data-booster'));
+      return;
+    }
+
+    this.audio.play('ui');
+    this.haptics.vibrate('tap');
+
+    if (target.hasAttribute('data-action')) {
+      this.onAction(target.getAttribute('data-action'));
+    } else if (target.hasAttribute('data-tab')) {
+      this.ui.setActiveTab(target);
+      this.refreshOpenLists();
+    } else if (target.hasAttribute('data-theme-choice')) {
+      this.setTheme(target.getAttribute('data-theme-choice'));
+    } else if (target.hasAttribute('data-lang-choice')) {
+      this.setLanguage(target.getAttribute('data-lang-choice'));
+    } else if (target.hasAttribute('data-buy-booster')) {
+      this.buyBooster(target.getAttribute('data-buy-booster'));
+    } else if (target.hasAttribute('data-skin')) {
+      this.onSkin(target.getAttribute('data-skin'));
+    } else if (target.hasAttribute('data-claim-quest')) {
+      this.claimQuest(target.getAttribute('data-claim-quest'));
+    } else if (target.hasAttribute('data-preview-skin')) {
+      this.audio.play('ui');
+      this.ui.showSkinPreview(target.getAttribute('data-preview-skin'), this.profile.getSetting('theme'));
+    } else if (target.hasAttribute('data-pick-frame')) {
+      if (this.profile.setFrame(Number(target.getAttribute('data-pick-frame')))) {
+        this.audio.play('ui');
+        this.haptics.vibrate('tap');
+        this.renderProfile();
+        this.updateLevelBadge();
+      }
+    } else if (target.hasAttribute('data-pick-avatar')) {
+      this.identity.setAvatar(Number(target.getAttribute('data-pick-avatar')));
+      this.audio.play('ui');
+      this.haptics.vibrate('tap');
+      this.renderProfile();
+      this.updateLevelBadge();
+    } else if (target.hasAttribute('data-claim-ach')) {
+      this.claimAchievement(target.getAttribute('data-claim-ach'));
+    } else if (target.hasAttribute('data-stage')) {
+      this.startOrResume('adventure', Number(target.getAttribute('data-stage')));
+    }
+  }
+
+  /* Экономия батареи: выбор игрока, а если не выбирал — по слабости
+     телефона. Отключает фоновые CSS-анимации (лучи, блики, пятна) */
+  applySaver() {
+    const pick = this.profile.getSetting('saver');
+    const on = typeof pick === 'boolean' ? pick : !!this.weakDevice;
+    document.body.classList.toggle('lite', on);
+  }
+
+  onChange(e) {
+    const input = e.target;
+    if (!input || !input.hasAttribute || !input.hasAttribute('data-setting')) {
+      return;
+    }
+    const name = input.getAttribute('data-setting');
+    const value = !!input.checked;
+    this.profile.setSetting(name, value);
+    if (name === 'sound') {
+      this.audio.setSoundEnabled(value);
+      this.audio.play('ui');
+    } else if (name === 'music') {
+      this.audio.setMusicEnabled(value);
+    } else if (name === 'voice') {
+      this.voice.setEnabled(value);
+      /* Включили — сразу слышно, что делает переключатель */
+      if (value && this.audio.soundEnabled) {
+        this.audio.play('v_great');
+      } else {
+        this.audio.play('ui');
+      }
+    } else if (name === 'vibration') {
+      this.haptics.setEnabled(value);
+      this.haptics.vibrate('tap');
+    } else if (name === 'saver') {
+      this.applySaver();
+      this.audio.play('ui');
+    } else if (name === 'symbols') {
+      /* Значки на блоках — для тех, кто плохо различает цвета */
+      SpriteCache.symbols = value;
+      this.renderer.setStyle(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
+      this.renderer.dirty = true;
+      this.refreshOpenLists();
+      this.audio.play('ui');
+    }
+  }
+
+  onAction(action) {
+    switch (action) {
+      case 'open-settings':
+        this.ui.syncSettings(this.profile, this.haptics.supported);
+        this.ui.openModal('modal-settings');
+        break;
+      case 'close-modal':
+        this.ui.closeModal(this.ui.topModal());
+        break;
+      case 'open-calendar':
+        this.calendar.open();
+        this.ui.openModal('modal-calendar');
+        break;
+      case 'cal-prev':
+        this.calendar.shift(-1);
+        break;
+      case 'cal-next':
+        this.calendar.shift(1);
+        break;
+      case 'calendar-play':
+        this.ui.closeModal('modal-calendar');
+        this.startOrResume('daily');
+        break;
+      case 'continue':
+        this.continueLatest();
+        break;
+      case 'open-modes':
+        this.ui.setDailyDone(this.profile.isDailyChallengeClaimed());
+        this.ui.showScreen('modes');
+        break;
+      case 'back-menu':
+        if (this.ui.current === 'stats' && this.statsFrom === 'profile') {
+          this.statsFrom = 'menu';
+          this.openProfileScreen();
+          break;
+        }
+        this.goMenu();
+        break;
+      case 'back-modes':
+        this.ui.showScreen('modes');
+        break;
+      case 'open-adventure':
+        this.ui.showScreen('adventure');
+        this.ui.renderStageGrid(this.profile.getMaxPassedStage());
+        break;
+      case 'open-shop':
+        this.ui.showScreen('shop');
+        this.refreshOpenLists();
+        break;
+      case 'open-rewards':
+        this.openRewards();
+        break;
+      case 'open-stats':
+        /* Из профиля «Назад» ведёт обратно в профиль */
+        this.statsFrom = this.ui.current === 'profile' ? 'profile' : 'menu';
+        this.ui.showScreen('stats');
+        this.refreshOpenLists();
+        document.querySelector('#stats .scroll-area').scrollTop = 0;
+        break;
+      case 'start-classic':
+        this.startOrResume('classic');
+        break;
+      case 'start-blitz':
+        this.startOrResume('blitz');
+        break;
+      case 'start-daily':
+        this.startOrResume('daily');
+        break;
+      case 'pause':
+        this.pauseGame();
+        break;
+      case 'resume':
+        this.ui.closeModal('modal-pause');
+        this.session.setPaused(false);
+        break;
+      case 'restart':
+        this.ui.confirm(I18N.t('confirm_restart'), () => this.restartGame());
+        break;
+      case 'to-menu':
+        this.leaveToMenu();
+        break;
+      case 'share-result': {
+        const btn = document.getElementById('btn-share-result');
+        if (btn.disabled) {
+          break;
+        }
+        btn.disabled = true;
+        ResultShare.share(this.lastResult).then((how) => {
+          btn.disabled = false;
+          if (how === 'saved') {
+            btn.textContent = I18N.t('share_saved');
+            setTimeout(() => {
+              btn.textContent = '📤 ' + I18N.t('share_short');
+            }, 2200);
+          }
+        });
+        break;
+      }
+      case 'retry':
+        this.afterResult(() => this.startGame(this.lastResult.mode, this.lastResult.stage, { easy: !!this.lastResult.easy }));
+        break;
+      case 'retry-easy':
+        this.afterResult(() => this.startGame('adventure', this.lastResult.stage, { easy: true }));
+        break;
+      case 'next-stage':
+        this.afterResult(() => this.startGame('adventure', this.lastResult.stage + 1));
+        break;
+      case 'claim-daily':
+        this.claimDaily();
+        break;
+      case 'confirm-yes':
+        this.ui.resolveConfirm(true);
+        break;
+      case 'confirm-no':
+        this.ui.resolveConfirm(false);
+        break;
+      case 'ad-double-coins':
+        this.doubleCoinsByAd();
+        break;
+      case 'hub-play':
+        this.hubPlay();
+        break;
+      case 'chest-later':
+        this.postponeChest();
+        break;
+      case 'chest-open':
+        this.onChestButton();
+        break;
+      case 'open-chest':
+        if (this.level.pending.length > 0) {
+          this.showLevelUp(this.level.peekChest());
+        }
+        break;
+      case 'close-skin-preview':
+        this.ui.closeSkinPreview();
+        break;
+      case 'mini-goal-claim':
+        if (this.minigames.claimGoal()) {
+          this.audio.play('coin');
+          this.haptics.vibrate('reward');
+          this.ui.flyCoins(this.clickRect);
+          this.ui.confetti(this.clickRect);
+          this.minigames.renderGoal();
+        }
+        break;
+      case 'open-minigames':
+        this.ui.showScreen('minigames');
+        this.minigames.renderList();
+        document.querySelector('#minigames .scroll-area').scrollTop = 0;
+        break;
+      case 'back-minigames':
+        this.minigames.close();
+        this.ui.showScreen('minigames');
+        this.minigames.renderList();
+        break;
+      case 'open-profile':
+        this.openProfileScreen();
+        break;
+      case 'pf-random':
+        this.identity.setName(PlayerIdentity.randomName());
+        this.renderProfile();
+        this.updateLevelBadge();
+        break;
+      case 'rate-yes':
+        this.rate.markRated();
+        this.ui.closeModal('modal-rate');
+        break;
+      case 'rate-later':
+        this.ui.closeModal('modal-rate');
+        break;
+      case 'chance-buy':
+        this.buyChance();
+        break;
+      case 'chance-ad':
+        this.chanceByAd();
+        break;
+      case 'chance-no':
+        this.declineChance();
+        break;
+      case 'open-transfer':
+        this.openTransfer();
+        break;
+      case 'copy-code':
+        this.copyCode();
+        break;
+      case 'paste-code':
+        this.pasteCode();
+        break;
+      case 'import-code':
+        this.importCode();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* ---------- Навигация ---------- */
+  goMenu() {
+    this.stopRewardsTimer();
+    this.refreshMenu();
+    this.ui.showScreen('menu');
+    /* Сундук, который не успели показать в игре */
+    if (this.level.pending.length > 0 && !this.ui.isOpen('modal-level') && !this.chestShownInMenu) {
+      this.chestShownInMenu = true;
+      setTimeout(() => {
+        if (this.ui.current === 'menu' && !this.ui.hasModal()) {
+          this.showLevelUp(this.level.peekChest());
+        }
+      }, 500);
+    }
+  }
+
+  openProfileScreen() {
+    this.ui.showScreen('profile');
+    this.renderProfile();
+    document.querySelector('#profile .scroll-area').scrollTop = 0;
+  }
+
+  refreshMenu() {
+    this.updateLevelBadge();
+    this.hub.render(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
+    this.ui.setContinueVisible(this.profile.hasAnySession());
+    this.ui.setCoins(this.profile.getCoins(), false);
+    this.refreshDots();
+    this.minigames.updateDot();
+  }
+
+  refreshDots() {
+    this.ui.setDots(this.dailyReward.canClaim(), this.quests.hasClaimable(), this.achievements.hasClaimable());
+  }
+
+  openRewards() {
+    this.ui.showScreen('rewards');
+    this.refreshOpenLists();
+    this.stopRewardsTimer();
+    this.rewardsTimer = setInterval(() => {
+      if (this.ui.current !== 'rewards') {
+        this.stopRewardsTimer();
+        return;
+      }
+      if (this.quests.ensureToday()) {
+        this.ui.renderQuests(this.quests);
+      }
+      this.ui.renderDaily(this.dailyReward);
+      this.ui.renderQuestTimer(this.quests);
+      this.refreshDots();
+    }, 1000);
+  }
+
+  stopRewardsTimer() {
+    if (this.rewardsTimer) {
+      clearInterval(this.rewardsTimer);
+      this.rewardsTimer = 0;
+    }
+  }
+
+  /* Перерисовка открытых списков магазина и наград */
+  refreshOpenLists() {
+    if (this.ui.current === 'shop') {
+      if (this.ui.activeTab('shop') === 'shop-skins') {
+        this.ui.renderShopSkins(this.profile, this.profile.getSetting('theme'));
+      } else {
+        this.ui.renderShopBoosters(this.profile);
+      }
+    } else if (this.ui.current === 'rewards') {
+      this.ui.renderDaily(this.dailyReward);
+      this.ui.renderQuests(this.quests);
+      this.ui.renderAchievements(this.achievements);
+      this.refreshDots();
+    } else if (this.ui.current === 'stats') {
+      this.ui.renderStats(this.stats.getSummary());
+    } else if (this.ui.current === 'profile') {
+      this.renderProfile();
+    }
+  }
+
+  /* ---------- Партии ---------- */
+  startOrResume(mode, stage) {
+    const saved = this.profile.getSession(mode);
+    if (saved && (mode !== 'adventure' || saved.stage === stage)) {
+      this.resumeSession(saved);
+      return;
+    }
+    this.startGame(mode, stage);
+  }
+
+  continueLatest() {
+    const saved = this.profile.getLatestSession();
+    if (saved) {
+      this.resumeSession(saved);
+    } else {
+      this.refreshMenu();
+    }
+  }
+
+  prepareGameScreen() {
+    this.hideGoalCard();
+    this.recordWatch = null;
+    clearTimeout(this.recordTimer);
+    this.ui.el('record-banner').hidden = true;
+    this.ui.scoreTweenAllowed = false;
+    setTimeout(() => {
+      this.ui.scoreTweenAllowed = true;
+    }, 300);
+    this.stopRewardsTimer();
+    this.ui.closeAllModals();
+    this.input.reset();
+    this.renderer.clearEffects();
+    this.ui.lastScore = 0;
+    this.ui.showScreen('game');
+    this.renderer.resize();
+  }
+
+  startGame(mode, stage, extra) {
+    this.gameStartedAt = Date.now();
+    this.prepareGameScreen();
+    this.level.sessionXp = 0;
+    this.session.tuning = this.skill.tuning();
+    this.session.start(mode, Object.assign({ stage: stage }, extra || {}));
+    this.renderer.dirty = true;
+    this.gameStartedAt = Date.now();
+    this.showGoalCard();
+    this.showPocketTip();
+  }
+
+  /* Один раз рассказываем про карман — опытным игрокам (новичку
+     сначала нужна подсказка «перетащи фигуру») */
+  showPocketTip() {
+    /* Не в первых партиях (там свои подсказки: бочка, звезда) —
+       с 3-й партии, когда игрок освоился */
+    const played = (this.profile.data.stats && this.profile.data.stats.gamesPlayed) || 0;
+    if (this.profile.isTutorialDone('pocket') || !this.profile.isTutorialDone('drag') || played < 2) {
+      return;
+    }
+    /* Подсказка 6 с, ячейка кармана в это время пульсирует. Отмечаем
+       «показано» только когда она реально на экране */
+    setTimeout(() => {
+      if (this.ui.current === 'game' && !this.ui.hasModal() && !this.profile.isTutorialDone('pocket')) {
+        this.profile.markTutorialDone('pocket');
+        /* Ячейка пульсирует ровно пока подсказка на экране */
+        this.ui.toast('👝', I18N.t('pocket_tip_title'), I18N.t('pocket_tip_text'), 0, 6000, () => {
+          this.renderer.pocketHintUntil = performance.now() + 6000;
+          this.renderer.dirty = true;
+        });
+      }
+    }, 1600);
+  }
+
+  resumeSession(saved) {
+    this.prepareGameScreen();
+    this.level.sessionXp = 0;
+    this.session.tuning = this.skill.tuning();
+    this.session.restore(saved);
+    if (!this.session.over) {
+      this.session.setPaused(false);
+    }
+    this.ui.lastScore = this.session.score;
+    this.renderer.dirty = true;
+  }
+
+  restartGame() {
+    const mode = this.session.mode;
+    const stage = this.session.stage;
+    this.profile.clearSession(mode);
+    this.startGame(mode, stage);
+  }
+
+  pauseGame() {
+    if (!this.session.active || this.session.over || this.session.awaitingChance) {
+      return;
+    }
+    this.input.cancelDrag();
+    this.session.setPaused(true);
+    if (!this.ui.isOpen('modal-pause')) {
+      this.ui.openModal('modal-pause');
+    }
+  }
+
+  leaveToMenu(noAd) {
+    const fromResult = this.ui.isOpen('modal-result') && !noAd;
+    this.ui.closeAllModals();
+    this.input.reset();
+    this.session.leave();
+    this.goMenu();
+    if (fromResult) {
+      this.ads.showInterstitialAd();
+    }
+  }
+
+  afterResult(next) {
+    if (!this.lastResult) {
+      return;
+    }
+    this.ui.closeAllModals();
+    next();
+    this.ads.showInterstitialAd();
+  }
+
+  onGameEnded(result) {
+    this.lastResult = result;
+    if (this.deferredToasts && this.deferredToasts.length) {
+      const list = this.deferredToasts;
+      this.deferredToasts = [];
+      setTimeout(() => list.forEach((f) => f()), 1500);
+    }
+    /* Один раз после второй партии — подсказка про «Значки на блоках» */
+    const tut = this.profile.data.tutorial;
+    if (!tut.symbolsTip && !this.profile.getSetting('symbols') && this.profile.data.stats && this.profile.data.stats.gamesPlayed >= 1) {
+      tut.symbolsTip = true;
+      this.profile.save();
+      /* совет — в карточке итога, а не тостом поверх логотипа меню */
+      this.ui.forcedTip = '◆ ' + I18N.t('symbols_tip_title') + ' ' + I18N.t('symbols_tip');
+    }
+    /* Анализ игры: партия влияет на рейтинг навыка */
+    this.skill.record(result, result.moves || 0, result.lines || 0);
+    /* Звёзды за партию — в альбом; новые рамки — тостом */
+    const opened = this.profile.addStars(result.stars || 0);
+    for (let i = 0; i < opened.length; i++) {
+      this.ui.toast('🖼', I18N.t('album_new_frame'), I18N.t('album_need', { n: ALBUM_FRAMES[opened[i]].stars }), 0);
+    }
+    if (opened.length > 0) {
+      this.updateLevelBadge();
+    }
+    this.input.reset();
+    this.refreshDots();
+    const xpGained = this.level.sessionXp;
+    this.level.sessionXp = 0;
+    /* Поражение — поле гаснет волной, итог чуть позже */
+    const lose = !result.win && !result.newRecord;
+    if (lose) {
+      this.renderer.startGameOverFx();
+    }
+    setTimeout(() => {
+      if (this.lastResult === result) {
+        this.ui.showResult(result, this.ads.isRewardedAvailable());
+        this.showResultLevel(xpGained);
+      }
+    }, lose && !Renderer.reducedMotion ? 750 : 450);
+    /* После анимаций экрана результата: сундук за уровень,
+       иначе (после победы или рекорда) — «Нравится игра?» */
+    setTimeout(() => {
+      if (this.lastResult !== result || !this.ui.isOpen('modal-result') || this.ui.topModal() !== 'modal-result') {
+        return;
+      }
+      /* Сундук за уровень больше не открывается поверх итога (было много
+         окон подряд): его ждёт красная точка на значке уровня в меню */
+      const positive = (result.win || result.newRecord) && this.rate.registerPositive();
+      if (positive && this.level.pending.length === 0) {
+        this.rate.markShown();
+        this.ui.openModal('modal-rate');
+      }
+    }, 3400);
+  }
+
+  /* ---------- Уровень игрока ---------- */
+  updateLevelBadge() {
+    const info = this.level.info();
+    this.ui.el('level-num').textContent = I18N.t('level_short', { n: info.level });
+    const avatar = this.ui.el('menu-avatar');
+    avatar.textContent = this.identity.initial();
+    avatar.setAttribute('data-avatar', String(this.identity.data().avatar));
+    avatar.setAttribute('data-frame', ALBUM_FRAMES[this.profile.getFrame()].id);
+    this.ui.el('level-fill').style.transform = 'scaleX(' + info.ratio.toFixed(3) + ')';
+    this.ui.el('level-badge').setAttribute('aria-label', I18N.t('level_reached', { n: info.level }));
+    this.ui.el('level-dot').hidden = this.level.pending.length === 0;
+    this.ui.el('level-badge').setAttribute('aria-label', I18N.t('profile') + ': ' + this.identity.data().name + ', ' + I18N.t('level_reached', { n: info.level }));
+  }
+
+  /* ---------- Профиль игрока ---------- */
+  renderProfile() {
+    const id = this.identity.data();
+    const info = this.level.info();
+    const avatar = this.ui.el('pf-avatar');
+    avatar.textContent = this.identity.initial();
+    avatar.setAttribute('data-avatar', String(id.avatar));
+    avatar.setAttribute('data-frame', ALBUM_FRAMES[this.profile.getFrame()].id);
+    this.renderAlbum(id);
+    const input = this.ui.el('pf-name');
+    if (document.activeElement !== input) {
+      input.value = id.name;
+    }
+    const rank = PlayerIdentity.rankFor(info.level);
+    this.ui.el('pf-rank').textContent = I18N.t(rank.key);
+    const since = id.since ? id.since.split('-').reverse().join('.') : '';
+    this.ui.el('pf-since').textContent = since ? I18N.t('profile_since', { d: since }) : '';
+    const dots = document.querySelectorAll('#pf-colors [data-pick-avatar]');
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('selected', Number(dots[i].getAttribute('data-pick-avatar')) === id.avatar);
+    }
+
+    this.ui.el('pf-level').textContent = String(info.level);
+    this.ui.el('pf-fill').style.transform = 'scaleX(' + info.ratio.toFixed(3) + ')';
+    this.ui.el('pf-xp').textContent = I18N.t('profile_xp', { cur: UIController.num(info.xp), need: UIController.num(info.need) });
+    const next = PlayerLevel.rewardFor(info.level + 1);
+    this.ui.el('pf-next').textContent = I18N.t(next.booster ? 'profile_next_chest_booster' : 'profile_next_chest', { n: next.level, c: next.coins });
+    const chest = this.ui.el('pf-chest');
+    chest.hidden = this.level.pending.length === 0;
+    chest.textContent = I18N.t('profile_open_chests', { n: this.level.pending.length });
+
+    const summary = this.stats.getSummary();
+    this.ui.el('pf-rec').textContent = UIController.num(this.profile.getRecord('classic'));
+    this.ui.el('pf-stages').textContent = UIController.num(this.profile.getMaxPassedStage());
+    const ach = this.achievements.getList();
+    this.ui.el('pf-ach').textContent = ach.filter((a) => a.unlocked).length + ' / ' + ach.length;
+    this.ui.el('pf-lines').textContent = UIController.num(summary.linesTotal || 0);
+
+    const list = this.ui.el('pf-ranks');
+    UIController.clear(list);
+    for (let i = 0; i < PLAYER_RANKS.length; i++) {
+      const r = PLAYER_RANKS[i];
+      const item = UIController.make('li', 'pf-rank-item');
+      item.classList.toggle('current', r === rank);
+      item.classList.toggle('reached', info.level >= r.level);
+      item.appendChild(UIController.make('b', '', I18N.t(r.key)));
+      item.appendChild(UIController.make('span', '', I18N.t('profile_rank_from', { n: r.level })));
+      list.appendChild(item);
+    }
+  }
+
+  /* Альбом звёзд: рамки аватара (закрытые показывают, сколько звёзд нужно) */
+  renderAlbum(id) {
+    const stars = this.profile.getStars();
+    this.ui.el('pf-album-stars').textContent = I18N.t('album_stars', { n: UIController.num(stars) }) + ' ⭐';
+    const list = this.ui.el('pf-frames');
+    UIController.clear(list);
+    for (let i = 0; i < ALBUM_FRAMES.length; i++) {
+      const frame = ALBUM_FRAMES[i];
+      const open = stars >= frame.stars;
+      const button = UIController.make('button', 'pf-frame');
+      button.type = 'button';
+      button.classList.toggle('locked', !open);
+      button.classList.toggle('selected', this.profile.getFrame() === i);
+      if (open) {
+        button.setAttribute('data-pick-frame', String(i));
+        button.setAttribute('aria-label', I18N.t('album_choose'));
+      }
+      /* В рамке — звезда (у закрытой серая): так сразу понятно,
+         что это награды альбома, а не копии аватара (тест №7) */
+      const av = UIController.make('span', 'avatar avatar-mini', '★');
+      av.setAttribute('data-avatar', String(id.avatar));
+      av.setAttribute('data-frame', frame.id);
+      button.appendChild(av);
+      button.appendChild(UIController.make('span', 'pf-frame-need', open ? '' : I18N.t('album_need', { n: frame.stars })));
+      list.appendChild(button);
+    }
+  }
+
+  /* Имя: сохраняем при выходе из поля или по «Готово» на клавиатуре */
+  bindProfileName() {
+    const input = this.ui.el('pf-name');
+    const save = () => {
+      if (!this.identity.setName(input.value)) {
+        input.value = this.identity.data().name;
+        return;
+      }
+      input.value = this.identity.data().name;
+      this.renderProfile();
+      this.updateLevelBadge();
+    };
+    input.addEventListener('change', save);
+    input.addEventListener('blur', save);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        input.blur();
+      }
+    });
+  }
+
+  /* Полоска опыта на экране результата: заполняется от прошлого значения */
+  showResultLevel(xpGained) {
+    const info = this.level.info();
+    const fill = this.ui.el('result-level-fill');
+    const leveled = xpGained > info.xp;
+    const before = leveled ? 0 : Math.max(0, (info.xp - xpGained) / info.need);
+    this.ui.el('result-level-num').textContent = String(info.level);
+    this.ui.el('result-xp').textContent = xpGained > 0 ? I18N.t('xp_gain', { n: xpGained }) : '';
+    fill.style.transition = 'none';
+    fill.style.transform = 'scaleX(' + before.toFixed(3) + ')';
+    void fill.offsetWidth;
+    fill.style.transition = '';
+    setTimeout(() => {
+      fill.style.transform = 'scaleX(' + info.ratio.toFixed(3) + ')';
+    }, 1700);
+  }
+
+  showLevelUp(reward) {
+    if (!reward) {
+      return;
+    }
+    this.chestReward = reward;
+    const modal = this.ui.el('modal-level');
+    modal.classList.remove('opened');
+    this.ui.el('level-reached').textContent = I18N.t('level_reached', { n: reward.level });
+    this.ui.el('chest-coins').textContent = '+' + reward.coins;
+    const boosterItem = this.ui.el('chest-booster-item');
+    boosterItem.hidden = !reward.booster;
+    if (reward.booster) {
+      this.ui.el('chest-booster').src = 'assets/img/booster-' + reward.booster + '.webp';
+    }
+    this.ui.el('btn-chest').textContent = I18N.t('chest_open');
+    this.ui.el('btn-chest-later').hidden = false;
+    this.audio.play('win');
+    this.ui.openModal('modal-level');
+  }
+
+  onChestButton() {
+    const modal = this.ui.el('modal-level');
+    if (!modal.classList.contains('opened')) {
+      modal.classList.add('opened');
+      this.audio.play('reward');
+      this.haptics.vibrate('reward');
+      this.ui.el('btn-chest').textContent = I18N.t('chest_take');
+      this.ui.el('btn-chest-later').hidden = true;
+      return;
+    }
+    this.closeChest();
+  }
+
+  /* «Забрать»: только сейчас монеты и бустер попадают игроку */
+  closeChest() {
+    const rect = this.ui.el('chest-wrap').getBoundingClientRect();
+    this.level.claimChest();
+    this.ui.closeModal('modal-level');
+    this.ui.flyCoins(rect);
+    this.updateLevelBadge();
+    if (this.ui.current === 'profile') {
+      this.renderProfile();
+    }
+    const next = this.level.peekChest();
+    if (next) {
+      setTimeout(() => this.showLevelUp(next), 300);
+    }
+  }
+
+  /* Закрыть без получения (кнопка «Назад»): сундук останется,
+     его можно открыть позже по значку уровня в меню */
+  postponeChest() {
+    this.ui.closeModal('modal-level');
+    this.updateLevelBadge();
+  }
+
+  /* ---------- Карточка цели на старте этапа / вызова дня ---------- */
+  showGoalCard() {
+    const s = this.session;
+    const tide = s.mode === 'tide';
+    /* «Блиц» объясняем только в первой партии */
+    const tut = this.profile.data.tutorial;
+    /* «Блиц» объясняем в первых трёх партиях этого режима */
+    const seen = Math.max(tut.blitzSeen || 0, tut.blitz ? 1 : 0);
+    const blitz = s.mode === 'blitz' && seen < 3;
+    if (blitz) {
+      tut.blitz = true;
+      tut.blitzSeen = seen + 1;
+      this.profile.save();
+    }
+    if (!tide && !blitz && (!s.goal || (s.mode !== 'adventure' && s.mode !== 'daily'))) {
+      return;
+    }
+    const card = this.ui.el('goal-card');
+    let title = s.mode === 'adventure' ? I18N.t('stage', { n: s.stage }) : I18N.t('mode_daily');
+    const items = this.ui.el('goal-card-items');
+    let text = '';
+    let extra = '';
+    if (tide) {
+      title = I18N.t('mode_tide');
+      text = I18N.t('mode_tide_desc');
+      extra = I18N.t('tide_tip');
+      UIController.clear(items);
+    } else if (blitz) {
+      title = I18N.t('mode_blitz');
+      text = I18N.t('mode_blitz_desc');
+      extra = I18N.t('blitz_tip');
+      UIController.clear(items);
+    } else if (s.goal.type === 'score') {
+      text = I18N.t('goal_card_score', { n: UIController.num(s.goal.target) });
+      UIController.clear(items);
+    } else if (s.goal.type === 'ice') {
+      text = I18N.t('goal_card_ice', { n: s.goal.target });
+      extra = I18N.t('goal_card_ice_hint');
+      UIController.clear(items);
+    } else if (s.goal.type === 'paint') {
+      text = I18N.t('goal_card_paint', { n: s.goal.cells.length });
+      extra = I18N.t('goal_card_paint_hint');
+      UIController.clear(items);
+    } else {
+      text = I18N.t('goal_card_crystals');
+      extra = I18N.t('crystals_tip');
+      /* Копия значков цели без innerHTML: клонируем готовые узлы */
+      UIController.clear(items);
+      const src = this.ui.el('goal-items').childNodes;
+      for (let i = 0; i < src.length; i++) {
+        items.appendChild(src[i].cloneNode(true));
+      }
+    }
+    if (s.dailyRule) {
+      extra = I18N.t('rule_title') + ': ' + I18N.t('rule_' + s.dailyRule);
+    }
+    this.ui.el('goal-card-title').textContent = title;
+    this.ui.el('goal-card-text').textContent = text;
+    const extraNode = this.ui.el('goal-card-extra');
+    extraNode.textContent = extra;
+    extraNode.hidden = !extra;
+    card.hidden = false;
+    card.classList.remove('show');
+    void card.offsetWidth;
+    card.classList.add('show');
+    clearTimeout(this.goalCardTimer);
+    const showFor = extra ? 3000 : 2000;
+    /* Пока игрок читает карточку, время Блица не идёт */
+    s.timerHoldUntil = Date.now() + showFor;
+    card.style.animationDuration = showFor + 'ms';
+    this.goalCardTimer = setTimeout(() => {
+      card.hidden = true;
+    }, showFor);
+  }
+
+  hideGoalCard() {
+    clearTimeout(this.goalCardTimer);
+    this.ui.el('goal-card').hidden = true;
+  }
+
+  /* Мелодия по экрану: в игре — своя для каждого режима, иначе — мелодия меню.
+     Громкость слоёв растёт вместе с «жаром» комбо. Только сравнения — дёшево */
+  syncMusic() {
+    const inGame = this.ui.current === 'game' && this.session.active && !this.session.over;
+    const track = inGame ? (this.session.mode === 'tide' ? 'blitz' : this.session.mode) : 'menu';
+    if (track !== this.musicTrack) {
+      this.musicTrack = track;
+      this.audio.setTrack(track);
+    }
+    const level = inGame ? GameAtmosphere.feverLevel(this.session.combo) : 0;
+    if (level !== this.musicLevel) {
+      this.musicLevel = level;
+      this.audio.setMusicIntensity(level);
+    }
+    /* Пауза: музыка не обрывается, а уходит на фон (тест звука №1) */
+    this.audio.setMusicDim(inGame && this.session.paused ? 0.35 : 1);
+  }
+
+  /* ---------- «Ещё шанс» ---------- */
+  offerChance(price, reason) {
+    this.input.cancelDrag();
+    const chanceText = document.querySelector('#modal-chance [data-i18n="chance_text"]');
+    if (chanceText) {
+      chanceText.textContent = I18N.t(reason === 'tide' ? 'chance_text_tide' : 'chance_text');
+    }
+    /* Схема на окне: для Прилива — три верхних ряда, иначе центр 4×4 */
+    const demo = document.querySelectorAll('#modal-chance .chance-demo i');
+    for (let i = 0; i < demo.length; i++) {
+      const r = Math.floor(i / 8);
+      const c = i % 8;
+      const free = reason === 'tide' ? r < 3 : (r >= 2 && r <= 5 && c >= 2 && c <= 5);
+      demo[i].classList.toggle('free', free);
+    }
+    this.ui.closeModal('modal-pause');
+    const enough = this.profile.getCoins() >= price;
+    /* Монет не хватает и рекламы нет — окно было бы тупиком с серой
+       кнопкой: сразу переходим к итогу партии */
+    if (!enough && !this.ads.isRewardedAvailable()) {
+      setTimeout(() => {
+        if (this.session.awaitingChance) {
+          this.session.declineChance();
+        }
+      }, 450);
+      return;
+    }
+    this.ui.el('chance-price').textContent = String(price);
+    const buy = this.ui.el('btn-chance-buy');
+    buy.disabled = !enough;
+    buy.classList.toggle('disabled', !enough);
+    this.ui.el('chance-need').hidden = enough;
+    /* Кнопка рекламы появится сама, когда реклама будет включена (ADS_ENABLED) */
+    this.ui.el('btn-chance-ad').hidden = !this.ads.isRewardedAvailable();
+    /* Небольшая пауза, чтобы игрок увидел заполненное поле */
+    setTimeout(() => {
+      if (this.session.awaitingChance && this.ui.current === 'game') {
+        this.ui.openModal('modal-chance');
+      }
+    }, 450);
+  }
+
+  buyChance() {
+    const price = CONFIG.SECOND_CHANCE_PRICE;
+    if (!this.session.awaitingChance) {
+      return;
+    }
+    if (!this.profile.spendCoins(price, 'second_chance')) {
+      this.ui.toast('🪙', I18N.t('not_enough_coins'), '', 0);
+      return;
+    }
+    this.ui.closeModal('modal-chance');
+    this.session.acceptChance();
+  }
+
+  chanceByAd() {
+    if (!this.session.awaitingChance) {
+      return;
+    }
+    this.ads.showRewardedAd(() => {
+      this.ui.closeModal('modal-chance');
+      this.session.acceptChance();
+    }, () => {});
+  }
+
+  declineChance() {
+    this.ui.closeModal('modal-chance');
+    this.session.declineChance();
+  }
+
+  doubleCoinsByAd() {
+    const result = this.lastResult;
+    if (!result || result.doubled || result.coins <= 0) {
+      return;
+    }
+    this.ads.showRewardedAd(() => {
+      result.doubled = true;
+      this.profile.addCoins(result.coins, 'ad');
+      result.coins *= 2;
+      this.ui.el('result-coins').textContent = String(result.coins);
+      document.querySelector('[data-action="ad-double-coins"]').hidden = true;
+    }, () => {});
+  }
+
+  /* Первая встреча с взрывным блоком и звездой — одна подсказка */
+  explainSpecials() {
+    const s = this.session;
+    if (!s.active || s.over) {
+      return;
+    }
+    /* Не две подсказки сразу: пока видна карточка режима (или она
+       вот-вот появится в первые доли секунды партии), ждём */
+    if (!this.ui.el('goal-card').hidden || Date.now() - (this.gameStartedAt || 0) < 500) {
+      clearTimeout(this.explainTimer);
+      this.explainTimer = setTimeout(() => this.explainSpecials(), 600);
+      return;
+    }
+    const seen = this.profile.data.tutorial;
+    for (let i = 0; i < s.tray.length; i++) {
+      const sp = s.tray[i].sp;
+      if (!sp || s.tray[i].used) {
+        continue;
+      }
+      const flag = sp.t === 'x' ? 'barrel' : 'star';
+      if (!seen[flag]) {
+        seen[flag] = true;
+        this.profile.save();
+        this.ui.toast(sp.t === 'x' ? '💥' : '⭐', I18N.t('new_mechanic_' + flag), '', 0);
+      }
+    }
+  }
+
+  /* ---------- Бустеры ---------- */
+  onBooster(type) {
+    const session = this.session;
+    if (!session.isPlaying()) {
+      return;
+    }
+    if (type === 'bomb') {
+      session.toggleBomb();
+      return;
+    }
+    /* Первое нажатие на бустер — короткое объяснение, что он делает */
+    const tut = this.profile.data.tutorial;
+    if (Object.prototype.hasOwnProperty.call(tut, 'b_' + type) && !tut['b_' + type]) {
+      tut['b_' + type] = true;
+      this.profile.save();
+      this.ui.toast(CONFIG.BOOSTERS[type].icon, I18N.t('booster_' + type), I18N.t('booster_' + type + '_desc'), 0);
+    }
+    /* Бустеров нет и монет не хватает — говорим об этом, а не молчим */
+    if (this.profile.getBoosterCount(type) === 0 && this.profile.getCoins() < CONFIG.BOOSTERS[type].price && session.boosterAllowed(type)) {
+      this.ui.toast('!', I18N.t('not_enough_coins'), '', 0);
+      return;
+    }
+    if (type === 'rotate') {
+      this.input.cancelDrag();
+      session.toggleRotate();
+      if (session.rotateArmed) {
+        this.ui.toast('🔄', I18N.t('rotate_hint'), '', 0);
+      }
+      return;
+    }
+    this.input.cancelDrag();
+    if (type === 'shuffle') {
+      session.useShuffle();
+    } else if (type === 'time') {
+      session.useTime();
+    } else if (type === 'undo') {
+      session.useUndo();
+    }
+    this.renderer.dirty = true;
+  }
+
+  /* ---------- Магазин и награды ---------- */
+  buyBooster(type) {
+    if (this.profile.buyBooster(type, CONFIG.BOOSTERS[type].price)) {
+      this.audio.play('coin');
+      this.haptics.vibrate('reward');
+    } else {
+      this.ui.toast('!', I18N.t('not_enough_coins'), '', 0);
+    }
+    this.refreshOpenLists();
+  }
+
+  onSkin(id) {
+    this.ui.closeSkinPreview();
+    const skin = CONFIG.SKINS.filter((s) => s.id === id)[0];
+    if (!skin) {
+      return;
+    }
+    if (this.profile.isSkinOwned(id)) {
+      this.selectSkin(id);
+      return;
+    }
+    if (!this.profile.canAfford(skin.price)) {
+      this.ui.toast('!', I18N.t('not_enough_coins'), '', 0);
+      return;
+    }
+    this.ui.confirm(I18N.t('confirm_buy_skin', { name: I18N.t('skin_' + id), price: skin.price }), () => {
+      if (this.profile.buySkin(id, skin.price)) {
+        this.audio.play('coin');
+        this.haptics.vibrate('reward');
+        this.selectSkin(id);
+        /* покупка стиля — конфетти и «вспышка» карточки */
+        const card = document.querySelector('.skin-card[data-skin="' + id + '"]') || document.querySelector('.skin-peek-card');
+        this.ui.confetti(card ? card.getBoundingClientRect() : null);
+        this.ui.flash(card, 'just-bought');
+      }
+    });
+  }
+
+  selectSkin(id) {
+    if (this.profile.selectSkin(id)) {
+      this.renderer.setStyle(id, this.profile.getSetting('theme'));
+      this.refreshOpenLists();
+    }
+  }
+
+  claimDaily() {
+    if (this.dailyReward.claim()) {
+      this.audio.play('coin');
+      this.haptics.vibrate('reward');
+      this.ui.flyCoins(this.clickRect);
+    }
+    this.refreshOpenLists();
+    this.refreshDots();
+  }
+
+  /* ---------- «Новый рекорд!» посреди партии ----------
+     Один раз за партию, когда счёт обгоняет прежний рекорд
+     (только режимы с рекордом и только если он уже был) */
+  checkRecordBeaten() {
+    const s = this.session;
+    if (!s.active || s.over || s.mode === 'adventure') {
+      return;
+    }
+    const best = this.profile.getRecord(s.mode);
+    if (this.recordWatch !== s) {
+      this.recordWatch = s;
+      this.recordAnnounced = s.score > best;
+      this.recordStartBest = best;
+    }
+    if (this.recordAnnounced || best <= 0 || s.score <= best) {
+      return;
+    }
+    this.recordAnnounced = true;
+    const banner = this.ui.el('record-banner');
+    banner.hidden = false;
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    this.audio.play('record');
+    this.haptics.vibrate('reward');
+    this.atmosphere.flash();
+    clearTimeout(this.recordTimer);
+    this.recordTimer = setTimeout(() => {
+      banner.hidden = true;
+    }, 2300);
+  }
+
+  /* ---------- Меню-хаб ---------- */
+  updateHubPlay(mode) {
+    const play = this.ui.el('btn-hub-play');
+    const map = this.ui.el('btn-hub-map');
+    map.hidden = mode !== 'adventure';
+    this.ui.el('btn-hub-calendar').hidden = mode !== 'daily';
+    /* На кнопке сразу видно, что запустится */
+    const name = I18N.t(mode === 'daily' ? 'mode_daily_short' : 'mode_' + mode);
+    if (this.profile.getSession(mode)) {
+      play.textContent = I18N.t('continue_mode', { m: name });
+    } else if (mode === 'adventure') {
+      play.textContent = I18N.t('play_stage', { n: this.nextStage() });
+    } else {
+      play.textContent = I18N.t('play_mode', { m: name });
+    }
+  }
+
+  nextStage() {
+    return Math.min(CONFIG.STAGE_COUNT, this.profile.getMaxPassedStage() + 1);
+  }
+
+  hubPlay() {
+    const mode = this.hub.mode;
+    if (mode === 'adventure') {
+      const saved = this.profile.getSession('adventure');
+      this.startOrResume('adventure', saved ? saved.stage : this.nextStage());
+      return;
+    }
+    this.startOrResume(mode);
+  }
+
+  switchTabBySwipe(tab, dir) {
+    this.audio.play('ui');
+    this.haptics.vibrate('tap');
+    this.ui.setActiveTab(tab);
+    this.refreshOpenLists();
+    const panel = this.ui.el(tab.getAttribute('data-tab'));
+    if (panel) {
+      panel.classList.remove('swipe-left', 'swipe-right');
+      void panel.offsetWidth;
+      panel.classList.add(dir === 'left' ? 'swipe-left' : 'swipe-right');
+    }
+  }
+
+  claimAchievement(id) {
+    if (this.achievements.claim(id)) {
+      this.audio.play('coin');
+      this.haptics.vibrate('reward');
+      this.ui.flyCoins(this.clickRect);
+    }
+    this.refreshOpenLists();
+    this.refreshDots();
+  }
+
+  claimQuest(id) {
+    if (this.quests.claim(id)) {
+      this.audio.play('coin');
+      this.haptics.vibrate('reward');
+      this.ui.flyCoins(this.clickRect);
+    }
+    this.refreshOpenLists();
+    this.refreshDots();
+  }
+
+  /* ---------- Перенос прогресса ---------- */
+  openTransfer() {
+    if (this.session.active && !this.session.over) {
+      this.ui.toast('!', I18N.t('transfer_menu_only'), '', 0);
+      return;
+    }
+    this.ui.openTransfer(this.transfer.exportCode());
+  }
+
+  copyCode() {
+    const field = this.ui.el('transfer-export');
+    const fallback = () => {
+      try {
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+        return document.execCommand('copy');
+      } catch (e) {
+        return false;
+      }
+    };
+    const done = (ok) => {
+      this.ui.showCopyStatus(ok);
+      if (ok) {
+        this.haptics.vibrate('tap');
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(field.value).then(() => done(true), () => done(fallback()));
+    } else {
+      done(fallback());
+    }
+  }
+
+  pasteCode() {
+    const field = this.ui.el('transfer-import');
+    this.ui.showImportError('');
+    if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext) {
+      navigator.clipboard.readText().then((text) => {
+        field.value = text;
+      }, () => field.focus());
+    } else {
+      field.focus();
+    }
+  }
+
+  importCode() {
+    const code = this.ui.el('transfer-import').value;
+    const check = ProgressTransfer.parse(code);
+    if (!check.ok) {
+      this.ui.showImportError('transfer_err_' + check.error);
+      this.audio.play('bomb_fail');
+      return;
+    }
+    this.ui.showImportError('');
+    const sum = check.summary;
+    this.ui.confirm(I18N.t('transfer_confirm', {
+      coins: UIController.num(sum.coins),
+      skins: sum.skins,
+      stages: sum.stagesPassed,
+      record: UIController.num(sum.recordClassic),
+      ach: sum.achievements
+    }), () => this.transfer.importCode(code));
+  }
+
+  /* После импорта весь интерфейс перечитывает новый профиль */
+  onProfileImported() {
+    this.ui.closeAllModals();
+    this.input.reset();
+    this.quests.ensureToday();
+    this.renderer.setStyle(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
+    this.goMenu();
+    this.audio.play('reward');
+    this.haptics.vibrate('reward');
+    this.ui.toast('✓', I18N.t('transfer_done'), '', 0);
+  }
+
+  /* ---------- Настройки ---------- */
+  setTheme(theme) {
+    this.profile.setSetting('theme', theme);
+    this.ui.applyTheme(theme);
+    this.ui.syncSettings(this.profile, this.haptics.supported);
+    this.renderer.setStyle(this.profile.getSelectedSkin(), theme);
+    this.refreshOpenLists();
+  }
+
+  setLanguage(lang) {
+    I18N.setLang(lang);
+    this.profile.setSetting('lang', I18N.lang);
+    I18N.applyTo(document);
+    this.ui.syncSettings(this.profile, this.haptics.supported);
+    if (this.session.active) {
+      this.ui.updateHud(this.session, this.profile);
+    }
+    /* Значок уровня, карточки режимов и кнопка «Играть» — на новом языке */
+    this.refreshMenu();
+    this.updateHubPlay(this.hub.mode);
+    if (this.ui.current === 'adventure') {
+      this.ui.renderStageGrid(this.profile.getMaxPassedStage());
+    }
+    this.refreshOpenLists();
+  }
+
+  /* ---------- Жизненный цикл ---------- */
+  persist() {
+    if (this.session.active && !this.session.over) {
+      this.session.save();
+    }
+    this.profile.saveNow();
+  }
+
+  /* Сворачивание: фигура из руки возвращается в лоток,
+     таймер «Блица» останавливается, всё сохраняется */
+  onVisibility() {
+    if (document.hidden) {
+      if (this.ui.current === 'game' && this.session.active && !this.session.over) {
+        this.pauseGame();
+      }
+      this.persist();
+    } else {
+      this.lastFrame = performance.now();
+      this.renderer.dirty = true;
+      this.refreshDots();
+    }
+  }
+
+  onResize() {
+    if (this.ui.current === 'game') {
+      this.input.cancelDrag();
+      this.renderer.resize();
+    }
+  }
+
+  onAdStart() {
+    if (this.session.active && !this.session.over) {
+      this.session.setPaused(true);
+    }
+    this.audio.suspend();
+  }
+
+  onAdEnd() {
+    this.audio.resume();
+  }
+
+  /* Кнопка «Назад» на Android: закрывает окно или ведёт на
+     предыдущий экран; из главного меню — выход из игры */
+  initHistory() {
+    try {
+      history.replaceState({ pb: 'root' }, '');
+      history.pushState({ pb: 'app' }, '');
+    } catch (e) {
+      return;
+    }
+    window.addEventListener('popstate', () => {
+      if (this.handleBack()) {
+        try {
+          history.pushState({ pb: 'app' }, '');
+        } catch (e) {
+          /* история недоступна */
+        }
+      }
+    });
+  }
+
+  handleBack() {
+    if (!this.splashDone) {
+      return true;
+    }
+    /* «Назад» закрывает примерку стиля */
+    if (document.getElementById('skin-peek')) {
+      this.ui.closeSkinPreview();
+      return true;
+    }
+    const top = this.ui.topModal();
+    if (top === 'modal-result') {
+      /* «Назад» с итога — без межстраничной рекламы (неожиданно) */
+      this.leaveToMenu(true);
+      return true;
+    }
+    if (top === 'modal-level') {
+      this.postponeChest();
+      return true;
+    }
+    if (top === 'modal-chance') {
+      this.declineChance();
+      return true;
+    }
+    if (top === 'modal-pause') {
+      this.ui.closeModal('modal-pause');
+      this.session.setPaused(false);
+      return true;
+    }
+    if (top === 'modal-confirm') {
+      this.ui.resolveConfirm(false);
+      return true;
+    }
+    if (top) {
+      this.ui.closeModal(top);
+      return true;
+    }
+    switch (this.ui.current) {
+      case 'game':
+        this.pauseGame();
+        return true;
+      case 'adventure':
+        this.goMenu();
+        return true;
+      case 'stats':
+        if (this.statsFrom === 'profile') {
+          this.statsFrom = 'menu';
+          this.openProfileScreen();
+          return true;
+        }
+        this.goMenu();
+        return true;
+      case 'modes':
+      case 'shop':
+      case 'rewards':
+      case 'profile':
+      case 'minigames':
+        this.goMenu();
+        return true;
+      case 'mini':
+        this.minigames.close();
+        this.ui.showScreen('minigames');
+        this.minigames.renderList();
+        return true;
+      default:
+        /* Меню: выход только по второму «Назад» за 2 с (тест логики №2:
+           после первого «Назад» следующее закрывало игру даже посреди
+           партии — запись истории терялась) */
+        /* Первое «Назад» — подсказка, запись 'app' не возвращаем:
+           следующее «Назад» закроет приложение. Через 2 с, если игрок
+           остался в меню, запись возвращается (выход снова по двум) */
+        this.ui.toast('↩', I18N.t('back_exit'), '', 0);
+        clearTimeout(this.backRearm);
+        this.backRearm = setTimeout(() => UIController.ensureHistory(), 2000);
+        return false;
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   Точка входа. Скрипты подключены с defer, поэтому DOM готов.
+   --------------------------------------------------------- */
+(function boot() {
+  const start = () => {
+    try {
+      /* Ссылка на игру в window — только для автотестов с диска
+         (?qa в адресе). В TWA/на сайте объект игры из консоли не достать */
+      const app = new App();
+      if (QA_MODE) {
+        window.putBlockApp = app;
+      }
+      app.init();
+      if (!QA_MODE) {
+        /* классы экономики нельзя «пропатчить» в консоли (например,
+           подменить spendCoins), даже не имея ссылки на игру */
+        [Profile, DailyReward, QuestManager, AchievementManager, PlayerLevel, ProgressTransfer, SafeStorage, AdManager].forEach((cls) => {
+          Object.freeze(cls.prototype);
+          Object.freeze(cls);
+        });
+        Object.freeze(Integrity);
+      }
+    } catch (e) {
+      console.error('[Put Block] Ошибка запуска', e);
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();

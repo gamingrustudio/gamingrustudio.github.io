@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#120e33">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <meta name="color-scheme" content="dark light">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Put Block — головоломка с блоками на поле 8×8">
+  <title>Put Block</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark ads-off">
+
+  <!-- ============ ЗАСТАВКА СТУДИИ ============ -->
+  <div id="splash" class="screen splash-screen active">
+    <!-- Заставка студии «Gamingru Studio» (логотип автора, 21.12.2026) -->
+    <div class="ts-logo gs-logo">
+      <img class="gs-mark" src="assets/img/studio-logo.webp" alt="Gamingru Studio" width="640" height="521">
+    </div>
+    <!-- Касание включает звук: браузер (и TWA) не даёт играть музыку до первого касания -->
+    <button type="button" class="ts-tap" id="splash-tap" data-i18n="tap_to_continue">Нажми, чтобы продолжить</button>
+  </div>
+
+  <!-- ============ ГЛАВНОЕ МЕНЮ ============ -->
+  <div id="menu" class="screen menu-screen">
+    <!-- Фон меню: лучи и размытые блоки — готовые картинки, анимируется только поворот/сдвиг -->
+    <div class="menu-bg" aria-hidden="true">
+      <img class="rays" src="assets/img/rays.webp" alt="">
+      <img class="bg-block b1" src="assets/img/bg-red.webp" alt="">
+      <img class="bg-block b2" src="assets/img/bg-green.webp" alt="">
+      <img class="bg-block b3" src="assets/img/bg-yellow.webp" alt="">
+      <img class="bg-block b4" src="assets/img/bg-purple.webp" alt="">
+      <img class="bg-block b5" src="assets/img/bg-orange.webp" alt="">
+    </div>
+
+    <header class="top-bar">
+      <div class="coins-badge" aria-live="polite">
+        <span class="coin-icon" aria-hidden="true"></span>
+        <span class="coins-value" data-coins>0</span>
+      </div>
+      <!-- Уровень игрока: номер и полоска опыта -->
+      <!-- Аватар и уровень игрока: нажатие открывает «Профиль» -->
+      <button class="level-badge" type="button" id="level-badge" data-action="open-profile">
+        <span class="avatar avatar-mini" id="menu-avatar" data-avatar="0">?</span>
+        <span class="level-col">
+          <span class="level-caption" id="level-num">Ур. 1</span>
+          <span class="level-bar"><i id="level-fill"></i></span>
+        </span>
+        <span class="dot-badge" id="level-dot" hidden></span>
+      </button>
+      <span class="spacer"></span>
+      <button class="icon-btn" type="button" data-action="open-settings" data-i18n-aria="settings" aria-label="Настройки">⚙</button>
+    </header>
+
+    <!-- Главное меню-хаб (обновление 18.12.2026): карусель режимов листается
+         пальцем (CSS scroll-snap), «Играть» запускает выбранный режим,
+         внизу — панель «Магазин / Награды / Статистика» -->
+    <main class="menu-center hub">
+      <h1 class="game-title" id="game-title"><img class="logo" src="assets/img/logo.webp" alt="Put Block"></h1>
+ <!-- Понятный выбор режима: вкладки сверху (нажать) + карточка (можно листать) -->
+      <div class="hub-tabs" role="tablist" data-i18n-aria="choose_mode" aria-label="Выбери свой режим">
+        <button class="hub-tab" type="button" role="tab" data-hub-index="0" data-i18n="mode_classic">Классика</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="1" data-i18n="mode_blitz">Блиц</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="2" data-i18n="mode_tide">Прилив</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="3" data-i18n="hub_tab_adventure">Этапы</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="4" data-i18n="hub_tab_daily">Вызов</button>
+      </div>
+      <div class="hub-carousel" id="hub-carousel" role="listbox" data-i18n-aria="choose_mode" aria-label="Выбери свой режим">
+        <article class="hub-card" data-mode="classic" role="option" data-i18n-aria="mode_classic" aria-label="Классика">
+          <canvas class="hub-art" data-art="classic" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="classic" data-i18n="continue" hidden>Продолжить</span>
+          <h3 class="hub-name" data-i18n="mode_classic">Классика</h3>
+          <p class="hub-desc" data-i18n="mode_classic_desc">Бесконечная игра без таймера</p>
+          <p class="hub-stat" data-stat="classic"></p>
+        </article>
+        <article class="hub-card" data-mode="blitz" role="option" data-i18n-aria="mode_blitz" aria-label="Блиц">
+          <canvas class="hub-art" data-art="blitz" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="blitz" data-i18n="continue" hidden>Продолжить</span>
+          <h3 class="hub-name" data-i18n="mode_blitz">Блиц</h3>
+          <p class="hub-desc" data-i18n="mode_blitz_desc">На время: 60 с, линии добавляют секунды</p>
+          <p class="hub-stat" data-stat="blitz"></p>
+        </article>
+        <article class="hub-card" data-mode="tide" role="option" data-i18n-aria="mode_tide" aria-label="Прилив">
+          <canvas class="hub-art" data-art="tide" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="tide" data-i18n="continue" hidden>Продолжить</span>
+          <h3 class="hub-name" data-i18n="mode_tide">Прилив</h3>
+          <p class="hub-desc" data-i18n="mode_tide_desc">Снизу поднимаются камни — держи верх свободным</p>
+          <p class="hub-stat" data-stat="tide"></p>
+        </article>
+        <article class="hub-card" data-mode="adventure" role="option" data-i18n-aria="mode_adventure" aria-label="Этапы">
+          <canvas class="hub-art" data-art="adventure" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="adventure" data-i18n="continue" hidden>Продолжить</span>
+          <h3 class="hub-name" data-i18n="mode_adventure">Этапы</h3>
+          <p class="hub-desc" data-i18n="mode_adventure_desc">100 этапов с целями</p>
+          <p class="hub-stat" data-stat="adventure"></p>
+        </article>
+        <article class="hub-card" data-mode="daily" role="option" data-i18n-aria="mode_daily" aria-label="Ежедневный вызов">
+          <canvas class="hub-art" data-art="daily" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="daily" data-i18n="continue" hidden>Продолжить</span>
+          <span class="hub-streak" data-streak hidden></span>
+          <h3 class="hub-name" data-i18n="mode_daily">Вызов дня</h3>
+          <p class="hub-desc" data-i18n="mode_daily_desc">Новая головоломка каждый день</p>
+          <p class="hub-stat" data-stat="daily"></p>
+        </article>
+      </div>
+      <div class="hub-actions">
+        <button class="menu-btn primary hub-play" type="button" id="btn-hub-play" data-action="hub-play" data-i18n="play">Играть</button>
+        <button class="hub-map" type="button" id="btn-hub-map" data-action="open-adventure" data-i18n="stage_map" hidden>Карта этапов</button>
+        <button class="hub-map" type="button" id="btn-hub-calendar" data-action="open-calendar" data-i18n="calendar_open" hidden>📅 Календарь вызовов</button>
+      </div>
+      <!-- Старая кнопка «Продолжить» осталась для ярлыков и тестов, в меню скрыта -->
+      <button class="menu-btn" type="button" id="btn-continue" data-action="continue" data-i18n="continue" hidden>Продолжить</button>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Меню">
+      <button class="nav-btn" type="button" data-action="open-shop">
+        <img class="nav-icon" src="assets/img/coin.webp" alt="" aria-hidden="true">
+        <span data-i18n="shop">Магазин</span>
+      </button>
+      <button class="nav-btn" type="button" data-action="open-minigames">
+        <span class="nav-icon nav-games" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span data-i18n="nav_games">Игры</span>
+        <span class="dot-badge" id="games-dot" hidden></span>
+      </button>
+      <button class="nav-btn" type="button" data-action="open-rewards">
+        <img class="nav-icon" src="assets/img/crown.webp" alt="" aria-hidden="true">
+        <span data-i18n="rewards">Награды</span>
+        <span class="dot-badge" id="rewards-dot" hidden></span>
+      </button>
+      <button class="nav-btn" type="button" data-action="open-stats">
+        <span class="nav-icon nav-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span data-i18n="stats">Статистика</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ ВЫБОР РЕЖИМА ============ -->
+  <div id="modes" class="screen modes-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="choose_mode">Выбери свой режим</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+
+    <main class="scroll-area">
+      <div class="modes-list">
+        <button class="mode-card" type="button" data-action="start-classic">
+          <span class="mode-icon" aria-hidden="true">▦</span>
+          <span class="mode-text">
+            <span class="mode-name" data-i18n="mode_classic">Классика</span>
+            <span class="mode-desc" data-i18n="mode_classic_desc">Бесконечная игра без таймера</span>
+          </span>
+        </button>
+        <button class="mode-card" type="button" data-action="start-blitz">
+          <span class="mode-icon" aria-hidden="true">⏱</span>
+          <span class="mode-text">
+            <span class="mode-name" data-i18n="mode_blitz">Блиц</span>
+            <span class="mode-desc" data-i18n="mode_blitz_desc">На время: 60 с, линии добавляют секунды</span>
+          </span>
+        </button>
+        <button class="mode-card" type="button" data-action="open-adventure">
+          <span class="mode-icon" aria-hidden="true">◆</span>
+          <span class="mode-text">
+            <span class="mode-name" data-i18n="mode_adventure">Этапы</span>
+            <span class="mode-desc" data-i18n="mode_adventure_desc">100 этапов с целями</span>
+          </span>
+        </button>
+        <button class="mode-card" type="button" data-action="start-daily">
+          <span class="mode-icon" aria-hidden="true">★</span>
+          <span class="mode-text">
+            <span class="mode-name" data-i18n="mode_daily">Вызов дня</span>
+            <span class="mode-desc" data-i18n="mode_daily_desc">Новая головоломка каждый день</span>
+          </span>
+          <span class="mode-check" id="daily-done-mark" hidden>✓</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ ВЫБОР ЭТАПА (ПРИКЛЮЧЕНИЯ) ============ -->
+  <div id="adventure" class="screen adventure-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="mode_adventure">Этапы</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+
+    <main class="scroll-area" id="stage-scroll">
+      <div class="stage-grid" id="stage-grid"></div>
+    </main>
+  </div>
+
+  <!-- ============ ИГРОВОЙ ЭКРАН ============ -->
+  <div id="game" class="screen game-screen" data-fever="0">
+    <!-- Живой фон: светящиеся пятна, плывущие блоки, лучи и вспышки.
+         Уровень «жара» (data-fever 0–3) растёт с комбо — фон разгорается -->
+    <div class="game-bg" aria-hidden="true">
+      <i class="glow glow-a"></i>
+      <i class="glow glow-b"></i>
+      <i class="glow glow-fever"></i>
+      <img class="game-rays" src="assets/img/rays.webp" alt="">
+      <i class="board-glow" id="board-glow"></i>
+      <img class="drift d1" src="assets/img/bg-purple.webp" alt="">
+      <img class="drift d2" src="assets/img/bg-green.webp" alt="">
+      <img class="drift d3" src="assets/img/bg-red.webp" alt="">
+      <img class="drift d4" src="assets/img/bg-yellow.webp" alt="">
+      <img class="drift d5" src="assets/img/bg-orange.webp" alt="">
+      <i class="game-flash" id="game-flash"></i>
+    </div>
+    <!-- Карточка цели на старте этапа и вызова дня (1,6 с, касания проходят сквозь) -->
+    <div class="goal-card" id="goal-card" aria-live="polite" hidden>
+      <span class="goal-card-title" id="goal-card-title"></span>
+      <span class="goal-card-text" id="goal-card-text"></span>
+      <span class="goal-card-items" id="goal-card-items"></span>
+      <span class="goal-card-extra" id="goal-card-extra" hidden></span>
+    </div>
+    <header class="game-top">
+      <button class="icon-btn" type="button" data-action="pause" data-i18n-aria="pause" aria-label="Пауза">❚❚</button>
+
+      <div class="hud-score">
+        <span class="hud-label" data-i18n="score">Очки</span>
+        <span class="hud-value" id="hud-score">0</span>
+        <!-- Призрак рекорда: тонкая полоска «сколько осталось до рекорда» -->
+        <span class="ghost-bar" id="ghost-bar" hidden><i id="ghost-fill"></i></span>
+      </div>
+
+      <div class="hud-best">
+        <span class="hud-label" data-i18n="best">Рекорд</span>
+        <span class="hud-value small" id="hud-best">0</span>
+      </div>
+
+      <div class="coins-badge compact">
+        <span class="coin-icon" aria-hidden="true"></span>
+        <span class="coins-value" data-coins>0</span>
+      </div>
+    </header>
+
+    <div class="hud-row">
+      <div class="hud-chip" id="hud-stage" hidden></div>
+      <div class="hud-chip hud-rule" id="hud-rule" hidden></div>
+      <div class="hud-timer" id="hud-timer" hidden>01:00</div>
+      <div class="hud-goal" id="hud-goal" hidden>
+        <div class="goal-items" id="goal-items"></div>
+      </div>
+    </div>
+
+    <!-- Шкала комбо: 6 делений, на 2/4/6 разгорается «жар» -->
+    <div class="combo-meter" id="combo-meter" data-level="0" aria-hidden="true">
+      <span class="combo-word" data-i18n="combo_word">Комбо</span>
+      <span class="combo-pips"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <b class="combo-x" id="combo-x">×0</b>
+    </div>
+
+    <!-- Баннер «Новый рекорд!» посреди партии -->
+    <div class="record-banner" id="record-banner" hidden>
+      <img src="assets/img/crown.webp" alt="" aria-hidden="true">
+      <span data-i18n="new_record">Новый рекорд!</span>
+    </div>
+
+    <div class="booster-bar" id="booster-bar">
+      <button class="booster" type="button" data-booster="shuffle" data-i18n-aria="booster_shuffle" aria-label="Замена набора">
+        <img class="booster-icon" src="assets/img/booster-shuffle.webp" alt="" aria-hidden="true">
+        <span class="booster-count" data-booster-count="shuffle">1</span>
+        <span class="booster-price" data-booster-price="shuffle"><span class="coin-icon mini" aria-hidden="true"></span>35</span>
+      </button>
+      <button class="booster" type="button" data-booster="time" data-i18n-aria="booster_time" aria-label="Бонус времени" hidden>
+        <img class="booster-icon" src="assets/img/booster-time.webp" alt="" aria-hidden="true">
+        <span class="booster-count" data-booster-count="time">1</span>
+        <span class="booster-price" data-booster-price="time"><span class="coin-icon mini" aria-hidden="true"></span>40</span>
+      </button>
+      <button class="booster" type="button" data-booster="undo" data-i18n-aria="booster_undo" aria-label="Отмена хода">
+        <img class="booster-icon" src="assets/img/booster-undo.webp" alt="" aria-hidden="true">
+        <span class="booster-count" data-booster-count="undo">1</span>
+        <span class="booster-price" data-booster-price="undo"><span class="coin-icon mini" aria-hidden="true"></span>55</span>
+      </button>
+      <button class="booster" type="button" data-booster="bomb" data-i18n-aria="booster_bomb" aria-label="Бомба">
+        <img class="booster-icon" src="assets/img/booster-bomb.webp" alt="" aria-hidden="true">
+        <span class="booster-count" data-booster-count="bomb">1</span>
+        <span class="booster-price" data-booster-price="bomb"><span class="coin-icon mini" aria-hidden="true"></span>70</span>
+      </button>
+      <button class="booster" type="button" data-booster="rotate" data-i18n-aria="booster_rotate" aria-label="Поворот">
+        <img class="booster-icon" src="assets/img/booster-rotate.webp" alt="" aria-hidden="true">
+        <span class="booster-count" data-booster-count="rotate">1</span>
+        <span class="booster-price" data-booster-price="rotate"><span class="coin-icon mini" aria-hidden="true"></span>50</span>
+      </button>
+    </div>
+
+    <div class="board-wrap" id="board-wrap">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <div class="banner" id="daily-claimed-banner" hidden data-i18n="daily_already_claimed">Награда дня уже получена. Можно играть для удовольствия.</div>
+  </div>
+
+  <!-- ============ МАГАЗИН ============ -->
+  <div id="shop" class="screen shop-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="shop">Магазин</h2>
+      <div class="coins-badge compact">
+        <span class="coin-icon" aria-hidden="true"></span>
+        <span class="coins-value" data-coins>0</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" data-tabs="shop">
+      <button class="tab active" type="button" role="tab" data-tab="shop-boosters" data-i18n="tab_boosters">Помощники</button>
+      <button class="tab" type="button" role="tab" data-tab="shop-skins" data-i18n="tab_skins">Стили блоков</button>
+    </nav>
+
+    <main class="scroll-area">
+      <section class="tab-panel active" id="shop-boosters" role="tabpanel">
+        <div class="item-list" id="shop-booster-list"></div>
+      </section>
+      <section class="tab-panel" id="shop-skins" role="tabpanel">
+        <div class="skin-grid" id="shop-skin-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ НАГРАДЫ ============ -->
+  <div id="rewards" class="screen rewards-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="rewards">Награды</h2>
+      <div class="coins-badge compact">
+        <span class="coin-icon" aria-hidden="true"></span>
+        <span class="coins-value" data-coins>0</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" data-tabs="rewards">
+      <button class="tab active" type="button" role="tab" data-tab="rewards-daily">
+        <span data-i18n="tab_daily">Подарок</span><span class="dot-badge" id="daily-dot" hidden></span>
+      </button>
+      <button class="tab" type="button" role="tab" data-tab="rewards-quests">
+        <span data-i18n="tab_quests">Задания</span><span class="dot-badge" id="quests-dot" hidden></span>
+      </button>
+      <button class="tab" type="button" role="tab" data-tab="rewards-achievements">
+        <span data-i18n="tab_achievements">Достижения</span><span class="dot-badge" id="achievements-dot" hidden></span>
+      </button>
+    </nav>
+
+    <main class="scroll-area">
+      <section class="tab-panel active" id="rewards-daily" role="tabpanel">
+        <div class="daily-card">
+          <div class="daily-coin" aria-hidden="true"><span class="coin-icon big"></span></div>
+          <div class="daily-amount" id="daily-amount">+15</div>
+          <p class="daily-text" data-i18n="daily_reward_text">Заходи каждый день — награда растёт</p>
+          <div class="streak-row" id="streak-row"></div>
+          <p class="streak-lost" id="streak-lost" hidden data-i18n="streak_lost">Серия прервана — начинаем с первого дня</p>
+          <button class="menu-btn primary" type="button" id="btn-daily-claim" data-action="claim-daily" data-i18n="claim">Забрать</button>
+          <p class="daily-timer" id="daily-timer-wrap" hidden>
+            <span data-i18n="next_reward_in">Следующая награда через</span>
+            <span class="timer-value" id="daily-timer">00:00:00</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="rewards-quests" role="tabpanel">
+        <p class="panel-note">
+          <span data-i18n="quests_refresh_in">Новые задания через</span>
+          <span class="timer-value" id="quests-timer">00:00:00</span>
+        </p>
+        <div class="item-list" id="quest-list"></div>
+      </section>
+
+      <section class="tab-panel" id="rewards-achievements" role="tabpanel">
+        <div class="item-list" id="achievement-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ СТАТИСТИКА ============ -->
+  <!-- ============ МИНИ-ИГРЫ: список ============ -->
+  <div id="minigames" class="screen minigames-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="minigames">Мини-игры</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+    <main class="scroll-area">
+      <div class="mg-goal" id="mini-goal"></div>
+      <div class="mg-list" id="mini-list"></div>
+    </main>
+  </div>
+
+  <!-- ============ МИНИ-ИГРА (одна на экран) ============ -->
+  <div id="mini" class="screen mini-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-minigames" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" id="mini-title">Мини-игра</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+    <p class="mini-stat" id="mini-stat" aria-live="polite"></p>
+    <main class="mini-root" id="mini-root"></main>
+  </div>
+
+  <!-- ============ ПРОФИЛЬ ИГРОКА ============ -->
+  <div id="profile" class="screen profile-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="profile">Профиль</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+
+    <main class="scroll-area">
+      <section class="pf-hero">
+        <span class="avatar avatar-big" id="pf-avatar" data-avatar="0">?</span>
+        <label class="pf-name-label" for="pf-name" data-i18n="profile_name">Имя игрока</label>
+        <div class="pf-name-row">
+          <input class="pf-name" id="pf-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" enterkeyhint="done">
+          <button class="icon-btn pf-dice" type="button" data-action="pf-random" data-i18n-aria="profile_random_name" aria-label="Случайное имя">
+            <span class="dice" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+        <p class="pf-rank" id="pf-rank">Новичок</p>
+        <p class="pf-since" id="pf-since"></p>
+      </section>
+
+      <section class="pf-block">
+        <h3 class="stats-heading" data-i18n="profile_color">Цвет аватара</h3>
+        <div class="pf-colors" id="pf-colors">
+          <button type="button" class="avatar avatar-dot" data-avatar="0" data-pick-avatar="0" aria-label="1"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="1" data-pick-avatar="1" aria-label="2"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="2" data-pick-avatar="2" aria-label="3"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="3" data-pick-avatar="3" aria-label="4"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="4" data-pick-avatar="4" aria-label="5"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="5" data-pick-avatar="5" aria-label="6"></button>
+          <button type="button" class="avatar avatar-dot" data-avatar="6" data-pick-avatar="6" aria-label="7"></button>
+        </div>
+      </section>
+
+      <section class="pf-block pf-album">
+        <h3 class="stats-heading" data-i18n="album_title">Альбом звёзд</h3>
+        <p class="pf-album-stars" id="pf-album-stars"></p>
+        <div class="pf-frames" id="pf-frames"></div>
+        <p class="pf-album-hint" data-i18n="album_hint">Золотые блоки со звездой попадают в альбом, когда сгорают</p>
+      </section>
+
+      <section class="pf-block pf-level">
+        <div class="pf-level-top">
+          <span class="pf-level-num" id="pf-level">1</span>
+          <div class="pf-level-info">
+            <span class="pf-level-word" data-i18n="profile_level">Уровень</span>
+            <span class="level-bar pf-bar"><i id="pf-fill"></i></span>
+            <span class="pf-xp" id="pf-xp"></span>
+          </div>
+        </div>
+        <p class="pf-next" id="pf-next"></p>
+        <button class="menu-btn primary pf-chest" type="button" data-action="open-chest" id="pf-chest" hidden></button>
+      </section>
+
+      <section class="pf-block">
+        <h3 class="stats-heading" data-i18n="profile_summary">Коротко о тебе</h3>
+        <div class="stats-grid">
+          <div class="stat-card accent">
+            <span class="stat-card-value" id="pf-rec">0</span>
+            <span class="stat-card-label" data-i18n="mode_classic">Классика</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="pf-stages">0</span>
+            <span class="stat-card-label" data-i18n="stat_stages">Пройдено этапов</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="pf-ach">0</span>
+            <span class="stat-card-label" data-i18n="profile_achievements">Достижения</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="pf-lines">0</span>
+            <span class="stat-card-label" data-i18n="stat_lines">Собрано линий</span>
+          </div>
+        </div>
+        <button class="menu-btn pf-all-stats" type="button" data-action="open-stats" data-i18n="profile_all_stats">Вся статистика</button>
+      </section>
+
+      <section class="pf-block">
+        <h3 class="stats-heading" data-i18n="profile_ranks">Звания</h3>
+        <ol class="pf-ranks" id="pf-ranks"></ol>
+      </section>
+    </main>
+  </div>
+
+  <div id="stats" class="screen stats-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="stats">Статистика</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+
+    <main class="scroll-area">
+      <section class="stats-block">
+        <h3 class="stats-heading" data-i18n="stats_records">Рекорды</h3>
+        <div class="stats-grid">
+          <div class="stat-card accent">
+            <span class="stat-card-value" id="st-rec-classic">0</span>
+            <span class="stat-card-label" data-i18n="mode_classic">Классика</span>
+          </div>
+          <div class="stat-card accent">
+            <span class="stat-card-value" id="st-rec-blitz">0</span>
+            <span class="stat-card-label" data-i18n="mode_blitz">Блиц</span>
+          </div>
+          <div class="stat-card accent">
+            <span class="stat-card-value" id="st-rec-tide">0</span>
+            <span class="stat-card-label" data-i18n="mode_tide">Прилив</span>
+          </div>
+          <div class="stat-card accent">
+            <span class="stat-card-value" id="st-rec-daily">0</span>
+            <span class="stat-card-label" data-i18n="mode_daily_short">Вызов дня</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-block">
+        <h3 class="stats-heading" data-i18n="stats_games">Партии</h3>
+        <div class="stats-grid">
+          <div class="stat-card wide">
+            <span class="stat-card-value" id="st-games-total">0</span>
+            <span class="stat-card-label" data-i18n="stat_games_total">Всего сыграно</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-classic">0</span>
+            <span class="stat-card-label" data-i18n="mode_classic">Классика</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-blitz">0</span>
+            <span class="stat-card-label" data-i18n="mode_blitz">Блиц</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-tide">0</span>
+            <span class="stat-card-label" data-i18n="mode_tide">Прилив</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-adventure">0</span>
+            <span class="stat-card-label" data-i18n="mode_adventure">Этапы</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-daily">0</span>
+            <span class="stat-card-label" data-i18n="mode_daily_short">Вызов дня</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-block">
+        <h3 class="stats-heading" data-i18n="stats_play">Игра</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-lines">0</span>
+            <span class="stat-card-label" data-i18n="stat_lines">Линий очищено</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-pieces">0</span>
+            <span class="stat-card-label" data-i18n="stat_pieces">Фигур поставлено</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-best-combo">0</span>
+            <span class="stat-card-label" data-i18n="stat_best_combo">Лучшее комбо</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-best-lines">0</span>
+            <span class="stat-card-label" data-i18n="stat_best_lines">Больше всего линий за ход</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-stages">0</span>
+            <span class="stat-card-label" data-i18n="stat_stages">Этапов пройдено</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-crystals">0</span>
+            <span class="stat-card-label" data-i18n="stat_crystals">Кристаллов собрано</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-block">
+        <h3 class="stats-heading" data-i18n="stats_economy">Монеты и бонусы</h3>
+        <div class="stats-grid">
+          <div class="stat-card wide">
+            <span class="stat-card-value" id="st-coins">0</span>
+            <span class="stat-card-label" data-i18n="stat_coins">Монет заработано</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-boosters">0</span>
+            <span class="stat-card-label" data-i18n="stat_boosters">Бустеров использовано</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-daily-wins">0</span>
+            <span class="stat-card-label" data-i18n="stat_daily_wins">Вызовов дня выиграно</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ ============ -->
+  <div class="modal-overlay" id="modal-settings" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="settings-title" data-i18n="settings">Настройки</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+
+      <div class="modal-body">
+        <label class="switch-row">
+          <span data-i18n="sound">Звук</span>
+          <input class="switch-input" type="checkbox" id="set-sound" data-setting="sound">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="music">Музыка</span>
+          <input class="switch-input" type="checkbox" id="set-music" data-setting="music">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="setting_voice">Голос похвалы</span>
+          <input class="switch-input" type="checkbox" id="set-voice" data-setting="voice">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row">
+          <span data-i18n="setting_saver">Экономия батареи</span>
+          <input class="switch-input" type="checkbox" id="set-saver" data-setting="saver">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row" id="row-symbols">
+          <span data-i18n="setting_symbols">Значки на блоках</span>
+          <input class="switch-input" type="checkbox" id="set-symbols" data-setting="symbols">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row" id="row-vibration">
+          <span data-i18n="vibration">Вибрация</span>
+          <input class="switch-input" type="checkbox" id="set-vibration" data-setting="vibration">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <div class="setting-row">
+          <span data-i18n="theme">Тема</span>
+          <div class="segmented" role="group">
+            <button class="seg-btn active" type="button" data-theme-choice="dark" data-i18n="theme_dark">Тёмная</button>
+            <button class="seg-btn" type="button" data-theme-choice="light" data-i18n="theme_light">Светлая</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span data-i18n="language">Язык</span>
+          <div class="segmented" role="group">
+            <button class="seg-btn active" type="button" data-lang-choice="ru">RU</button>
+            <button class="seg-btn" type="button" data-lang-choice="en">EN</button>
+          </div>
+        </div>
+
+        <button class="setting-link" type="button" data-action="open-transfer">
+          <span data-i18n="transfer">Перенос прогресса</span>
+          <span class="setting-arrow" aria-hidden="true">›</span>
+        </button>
+
+        <details class="about">
+          <summary data-i18n="about">Об игре</summary>
+          <div class="about-body">
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v2.8.3</span></p>
+            <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
+            <p class="about-studio">© Gamingru Studio</p>
+            <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифты Nunito и Titan One (OFL) · Бобби нарисован с помощью Google Gemini</p>
+            <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy_policy">Политика конфиденциальности</a>
+            <!-- Страница появится после публикации в Google Play. Без награды за оценку (это запрещено правилами Google Play) -->
+            <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.mamatkulov.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: ПЕРЕНОС ПРОГРЕССА ============ -->
+  <div class="modal-overlay" id="modal-transfer" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="transfer-title" data-i18n="transfer">Перенос прогресса</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+
+      <div class="modal-body">
+        <section class="transfer-section">
+          <h4 class="transfer-heading" data-i18n="transfer_export_title">Твой код прогресса</h4>
+          <p class="transfer-hint" data-i18n="transfer_export_hint">Сохрани код, например в заметках. С ним прогресс можно перенести на новый телефон.</p>
+          <textarea class="transfer-code" id="transfer-export" rows="4" readonly spellcheck="false"></textarea>
+          <button class="menu-btn primary" type="button" data-action="copy-code" data-i18n="transfer_copy">Скопировать код</button>
+          <p class="transfer-status" id="copy-status" hidden></p>
+        </section>
+
+        <section class="transfer-section">
+          <h4 class="transfer-heading" data-i18n="transfer_import_title">Загрузить прогресс</h4>
+          <p class="transfer-hint" data-i18n="transfer_import_hint">Вставь код со старого телефона.</p>
+          <textarea class="transfer-code" id="transfer-import" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <p class="transfer-status error" id="import-error" hidden></p>
+          <div class="buttons-row">
+            <button class="menu-btn" type="button" data-action="paste-code" data-i18n="transfer_paste">Вставить</button>
+            <button class="menu-btn primary" type="button" data-action="import-code" data-i18n="transfer_load">Загрузить</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: КАЛЕНДАРЬ ВЫЗОВОВ ============ -->
+  <div class="modal-overlay" id="modal-calendar" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="calendar-title" data-i18n="calendar_title">Календарь вызовов</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="modal-body">
+        <div class="cal-nav">
+          <button class="icon-btn small cal-arrow" type="button" data-action="cal-prev" id="cal-prev" aria-label="‹">‹</button>
+          <span class="cal-month" id="cal-month"></span>
+          <button class="icon-btn small cal-arrow" type="button" data-action="cal-next" id="cal-next" aria-label="›">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-stats">
+          <span class="cal-chip" id="cal-streak"></span>
+          <span class="cal-chip" id="cal-best"></span>
+        </div>
+        <p class="cal-progress" id="cal-progress"></p>
+        <p class="cal-hint" data-i18n="calendar_hint">Проходи вызов каждый день — собери полный месяц!</p>
+        <button class="menu-btn primary" type="button" data-action="calendar-play" id="btn-cal-play" data-i18n="calendar_play">Пройти вызов дня</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: ПАУЗА ============ -->
+  <div class="modal-overlay" id="modal-pause" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <header class="modal-head center">
+        <h3 class="modal-title" id="pause-title" data-i18n="pause">Пауза</h3>
+      </header>
+      <div class="modal-body buttons-col">
+        <button class="menu-btn primary" type="button" data-action="resume" data-i18n="resume">Продолжить</button>
+        <button class="menu-btn" type="button" data-action="restart" data-i18n="restart">Начать заново</button>
+        <button class="menu-btn" type="button" data-action="open-settings" data-i18n="settings">Настройки</button>
+        <button class="menu-btn ghost" type="button" data-action="to-menu" data-i18n="to_menu">В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: НОВЫЙ УРОВЕНЬ (сундук) ============ -->
+  <div class="modal-overlay" id="modal-level" hidden>
+    <img class="level-rays" src="assets/img/rays.webp" alt="" aria-hidden="true">
+    <div class="modal level-modal" role="dialog" aria-modal="true" aria-labelledby="level-title">
+      <h3 class="modal-title level-title" id="level-title" data-i18n="level_up">Новый уровень!</h3>
+      <p class="level-reached" id="level-reached">Уровень 2</p>
+      <div class="chest-wrap" id="chest-wrap">
+        <svg class="chest" viewBox="0 0 160 140" aria-hidden="true">
+          <defs>
+            <linearGradient id="chestWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5cff"/><stop offset="1" stop-color="#5a2bb8"/></linearGradient>
+            <linearGradient id="chestGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.4" stop-color="#ffcf2e"/><stop offset="1" stop-color="#d96a00"/></linearGradient>
+            <radialGradient id="chestShine" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse class="chest-glow" cx="80" cy="66" rx="70" ry="46" fill="url(#chestShine)"/>
+          <g class="chest-body">
+            <rect x="22" y="66" width="116" height="62" rx="12" fill="url(#chestWood)" stroke="#1a0f2e" stroke-width="5"/>
+            <rect x="22" y="66" width="116" height="14" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
+            <rect x="70" y="74" width="20" height="26" rx="5" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
+            <rect x="36" y="80" width="10" height="46" fill="url(#chestGold)" opacity="0.9"/>
+            <rect x="114" y="80" width="10" height="46" fill="url(#chestGold)" opacity="0.9"/>
+          </g>
+          <g class="chest-lid">
+            <path d="M22 70 V48 Q22 22 80 22 Q138 22 138 48 V70 Z" fill="url(#chestWood)" stroke="#1a0f2e" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M36 66 V48 Q38 32 46 30 M114 30 Q122 32 124 48 V66" fill="none" stroke="#ffcf2e" stroke-width="8" stroke-linecap="round"/>
+            <rect x="68" y="54" width="24" height="18" rx="5" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
+          </g>
+        </svg>
+        <div class="chest-rewards" id="chest-rewards" aria-live="polite">
+          <span class="chest-item"><span class="coin-icon" aria-hidden="true"></span><b id="chest-coins">+30</b></span>
+          <span class="chest-item" id="chest-booster-item" hidden><img id="chest-booster" src="assets/img/booster-bomb.webp" alt=""><b>+1</b></span>
+        </div>
+      </div>
+      <button class="menu-btn primary" type="button" data-action="chest-open" id="btn-chest" data-i18n="chest_open">Открыть сундук</button>
+      <button class="menu-btn ghost chest-later" type="button" data-action="chest-later" id="btn-chest-later" data-i18n="chest_later">Позже</button>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: НРАВИТСЯ ИГРА? (без награды) ============ -->
+  <div class="modal-overlay" id="modal-rate" hidden>
+    <div class="modal chance-modal rate-modal" role="dialog" aria-modal="true" aria-labelledby="rate-title">
+      <img class="chance-bobby" src="assets/img/bobby-happy.webp" alt="" aria-hidden="true">
+      <h3 class="modal-title" id="rate-title" data-i18n="rate_title">Нравится Put Block?</h3>
+      <p class="chance-text" data-i18n="rate_text">Поставь оценку в Google Play — это очень поможет игре</p>
+      <div class="rate-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="buttons-col">
+        <a class="menu-btn primary rate-go" href="https://play.google.com/store/apps/details?id=com.mamatkulov.putblock" target="_blank" rel="noopener" data-action="rate-yes" data-i18n="rate_yes">Оценить</a>
+        <button class="menu-btn ghost" type="button" data-action="rate-later" data-i18n="rate_later">Позже</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: ЕЩЁ ШАНС ============ -->
+  <!-- Один раз за партию, когда ходов нет: центр поля 4×4 освобождается, фигуры новые.
+       Кнопка рекламы скрыта, пока реклама выключена (ADS_ENABLED = false) -->
+  <div class="modal-overlay" id="modal-chance" hidden>
+    <div class="modal chance-modal" role="dialog" aria-modal="true" aria-labelledby="chance-title">
+      <img class="chance-bobby" src="assets/img/bobby-surprised.webp" alt="" aria-hidden="true">
+      <h3 class="modal-title" id="chance-title" data-i18n="chance_title">Ещё шанс?</h3>
+      <p class="chance-text" data-i18n="chance_text">Освободим центр поля и дадим новые фигуры</p>
+      <div class="chance-demo" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i></i><i></i>
+        <i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i></i><i></i>
+        <i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i></i><i></i>
+        <i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="buttons-col">
+        <button class="menu-btn primary chance-buy" type="button" data-action="chance-buy" id="btn-chance-buy">
+          <span data-i18n="chance_buy">Ещё шанс</span>
+          <span class="chance-price"><span class="coin-icon mini" aria-hidden="true"></span><span id="chance-price">100</span></span>
+        </button>
+        <p class="chance-need" id="chance-need" data-i18n="not_enough_coins" hidden>Недостаточно монет</p>
+        <button class="menu-btn ad-btn" type="button" data-action="chance-ad" id="btn-chance-ad" data-i18n="chance_ad" hidden>Продолжить за рекламу</button>
+        <button class="menu-btn ghost" type="button" data-action="chance-no" data-i18n="chance_no">Нет, спасибо</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ЭКРАН РЕЗУЛЬТАТА (на весь экран) ============ -->
+  <!-- Вид задаётся классом: is-record (новый рекорд), is-win (этап или вызов пройден), is-lose (поражение) -->
+  <div class="modal-overlay result-screen is-lose" id="modal-result" hidden>
+    <img class="result-rays" src="assets/img/rays.webp" alt="" aria-hidden="true">
+    <div class="result-sparks" id="result-sparks" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="result-wrap" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="result-hero" aria-hidden="true">
+        <img class="result-bobby" id="result-bobby" src="assets/img/bobby-sad.webp" alt="">
+        <img class="result-crown" id="result-crown" src="assets/img/crown.webp" alt="" hidden>
+      </div>
+      <h3 class="result-title" id="result-title" data-i18n="game_over">Игра окончена</h3>
+      <p class="result-subtitle" id="result-subtitle" hidden></p>
+      <div class="result-score" id="result-score">0</div>
+      <div class="result-percent" id="result-percent" hidden>+0%</div>
+      <div class="result-record" id="result-record" hidden data-i18n="new_record">Новый рекорд!</div>
+      <div class="result-stats">
+        <div class="stat">
+          <span class="stat-label" id="result-best-label" data-i18n="best">Рекорд</span>
+          <span class="stat-value" id="result-best">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label" data-i18n="coins_earned">Монеты</span>
+          <span class="stat-value"><span class="coin-icon mini" aria-hidden="true"></span><span id="result-coins">0</span></span>
+        </div>
+      </div>
+      <p class="result-stars" id="result-stars" hidden></p>
+      <p class="result-tip" id="result-tip"></p>
+      <!-- Уровень игрока: сколько опыта дала партия -->
+      <div class="result-level" id="result-level">
+        <span class="level-num" id="result-level-num">1</span>
+        <span class="level-bar"><i id="result-level-fill"></i></span>
+        <b class="result-xp" id="result-xp">+0</b>
+      </div>
+      <div class="buttons-col result-buttons">
+        <button class="menu-btn ad-btn" type="button" data-action="ad-double-coins" data-i18n="ad_double_coins" hidden>Удвоить монеты (реклама)</button>
+        <button class="menu-btn primary" type="button" data-action="next-stage" id="btn-next-stage" data-i18n="next_stage" hidden>Следующий этап</button>
+        <button class="menu-btn primary easy-btn" type="button" data-action="retry-easy" id="btn-easy-stage" data-i18n="easy_offer" hidden>Упростить этап</button>
+        <button class="menu-btn primary" type="button" data-action="retry" id="btn-retry" data-i18n="play_again">Играть снова</button>
+        <button class="menu-btn ghost" type="button" data-action="to-menu" data-i18n="to_menu">В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ============ -->
+  <div class="modal-overlay" id="modal-confirm" hidden>
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-describedby="confirm-text">
+      <div class="modal-body">
+        <p class="confirm-text" id="confirm-text"></p>
+        <div class="buttons-row">
+          <button class="menu-btn ghost" type="button" data-action="confirm-no" data-i18n="no">Нет</button>
+          <button class="menu-btn primary" type="button" data-action="confirm-yes" data-i18n="yes">Да</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ТОСТЫ (достижения, награды) ============ -->
+  <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+
+  <!-- ============ ПОДСКАЗКА ПРИ АЛЬБОМНОЙ ОРИЕНТАЦИИ ============ -->
+  <div class="rotate-hint" id="rotate-hint" aria-hidden="true">
+    <div class="rotate-icon">⟳</div>
+    <p data-i18n="rotate_device">Поверните устройство вертикально</p>
+  </div>
+
+  <noscript>
+    <div class="noscript">Для игры нужен включённый JavaScript.</div>
+  </noscript>
+
+  <script defer src="storage.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="ads.js"></script>
+  <script defer src="game.js"></script>
+</body>
+</html>
