@@ -9,8 +9,11 @@ import json
 import os
 import urllib.request
 
-TOKEN = os.environ["BOT_TOKEN"]
-GROUP_LINK = os.environ["GROUP_LINK"]
+# убираем случайные пробелы, кавычки и приставку «bot» при вставке
+TOKEN = os.environ["BOT_TOKEN"].strip().strip("'\"").strip()
+if TOKEN.lower().startswith("bot") and ":" in TOKEN[3:]:
+    TOKEN = TOKEN[3:]
+GROUP_LINK = os.environ["GROUP_LINK"].strip().strip("'\"").strip()
 GAME_URL = "https://gamingrustudio.github.io"
 API = "https://api.telegram.org/bot" + TOKEN + "/"
 
@@ -33,6 +36,15 @@ def call(method, payload):
 
 
 def main():
+    if ":" not in TOKEN or " " in TOKEN:
+        raise SystemExit("BOT_TOKEN выглядит неправильно: нужен токен вида 123456789:AAA... от @BotFather")
+    try:
+        me = call("getMe", {})
+    except Exception as e:
+        raise SystemExit("Telegram не принял BOT_TOKEN (" + str(e) + "). Скопируй токен из @BotFather заново: /mybots -> бот -> API Token")
+    print("bot:", me.get("result", {}).get("username"), "| token length", len(TOKEN))
+    if not GROUP_LINK.startswith("https://t.me/"):
+        print("GROUP_LINK должен начинаться с https://t.me/")
     updates = call("getUpdates", {"timeout": 0, "allowed_updates": ["message"]}).get("result", [])
     answered = set()
     last = None
