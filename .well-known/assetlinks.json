@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.gamingrustudio.putblock",
+    "sha256_cert_fingerprints": ["FC:C8:FA:E6:2E:8D:B8:39:DF:D6:2D:17:76:51:5D:D8:73:CB:CB:C1:AB:51:50:96:FD:E4:EB:21:AA:D2:74:C9"]
+  }
+}]
