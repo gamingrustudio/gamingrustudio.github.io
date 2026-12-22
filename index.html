@@ -66,8 +66,9 @@
         <button class="hub-tab" type="button" role="tab" data-hub-index="0" data-i18n="mode_classic">Классика</button>
         <button class="hub-tab" type="button" role="tab" data-hub-index="1" data-i18n="mode_blitz">Блиц</button>
         <button class="hub-tab" type="button" role="tab" data-hub-index="2" data-i18n="mode_tide">Прилив</button>
-        <button class="hub-tab" type="button" role="tab" data-hub-index="3" data-i18n="hub_tab_adventure">Этапы</button>
-        <button class="hub-tab" type="button" role="tab" data-hub-index="4" data-i18n="hub_tab_daily">Вызов</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="3" data-i18n="mode_grow">Рост</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="4" data-i18n="hub_tab_adventure">Этапы</button>
+        <button class="hub-tab" type="button" role="tab" data-hub-index="5" data-i18n="hub_tab_daily">Вызов</button>
       </div>
       <div class="hub-carousel" id="hub-carousel" role="listbox" data-i18n-aria="choose_mode" aria-label="Выбери свой режим">
         <article class="hub-card" data-mode="classic" role="option" data-i18n-aria="mode_classic" aria-label="Классика">
@@ -90,6 +91,13 @@
           <h3 class="hub-name" data-i18n="mode_tide">Прилив</h3>
           <p class="hub-desc" data-i18n="mode_tide_desc">Снизу поднимаются камни — держи верх свободным</p>
           <p class="hub-stat" data-stat="tide"></p>
+        </article>
+        <article class="hub-card" data-mode="grow" role="option" data-i18n-aria="mode_grow" aria-label="Рост">
+          <canvas class="hub-art" data-art="grow" width="200" height="120" aria-hidden="true"></canvas>
+          <span class="hub-card-badge" data-continue="grow" data-i18n="continue" hidden>Продолжить</span>
+          <h3 class="hub-name" data-i18n="mode_grow">Рост</h3>
+          <p class="hub-desc" data-i18n="mode_grow_desc">Поле начинается маленьким и растёт</p>
+          <p class="hub-stat" data-stat="grow"></p>
         </article>
         <article class="hub-card" data-mode="adventure" role="option" data-i18n-aria="mode_adventure" aria-label="Этапы">
           <canvas class="hub-art" data-art="adventure" width="200" height="120" aria-hidden="true"></canvas>
@@ -118,7 +126,7 @@
 
     <nav class="bottom-nav" aria-label="Меню">
       <button class="nav-btn" type="button" data-action="open-shop">
-        <img class="nav-icon" src="assets/img/coin.webp" alt="" aria-hidden="true">
+        <img class="nav-icon" src="assets/img/cart.webp" alt="" aria-hidden="true">
         <span data-i18n="shop">Магазин</span>
       </button>
       <button class="nav-btn" type="button" data-action="open-minigames">
@@ -156,7 +164,7 @@
           </span>
         </button>
         <button class="mode-card" type="button" data-action="start-blitz">
-          <span class="mode-icon" aria-hidden="true">⏱</span>
+          <span class="mode-icon" aria-hidden="true"><img class="emo" src="assets/img/booster-time.webp" alt=""></span>
           <span class="mode-text">
             <span class="mode-name" data-i18n="mode_blitz">Блиц</span>
             <span class="mode-desc" data-i18n="mode_blitz_desc">На время: 60 с, линии добавляют секунды</span>
@@ -190,8 +198,19 @@
     </header>
 
     <main class="scroll-area" id="stage-scroll">
+      <button class="menu-btn ed-enter" type="button" data-action="open-editor" data-i18n="editor_enter">Создать свой этап</button>
       <div class="stage-grid" id="stage-grid"></div>
     </main>
+  </div>
+
+  <!-- ============ СВОИ ЭТАПЫ ============ -->
+  <div id="editor" class="screen editor-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="open-adventure" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="editor_title">Свои этапы</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+    <main class="scroll-area ed-root" id="editor-root"></main>
   </div>
 
   <!-- ============ ИГРОВОЙ ЭКРАН ============ -->
@@ -219,7 +238,7 @@
       <span class="goal-card-extra" id="goal-card-extra" hidden></span>
     </div>
     <header class="game-top">
-      <button class="icon-btn" type="button" data-action="pause" data-i18n-aria="pause" aria-label="Пауза">❚❚</button>
+      <button class="icon-btn" type="button" data-action="pause" data-i18n-aria="pause" aria-label="Пауза"><span class="pause-ico" aria-hidden="true"></span></button>
 
       <div class="hud-score">
         <span class="hud-label" data-i18n="score">Очки</span>
@@ -266,26 +285,31 @@
         <img class="booster-icon" src="assets/img/booster-shuffle.webp" alt="" aria-hidden="true">
         <span class="booster-count" data-booster-count="shuffle">1</span>
         <span class="booster-price" data-booster-price="shuffle"><span class="coin-icon mini" aria-hidden="true"></span>35</span>
+        <span class="booster-label" aria-hidden="true" data-i18n="booster_label_shuffle">Замена</span>
       </button>
       <button class="booster" type="button" data-booster="time" data-i18n-aria="booster_time" aria-label="Бонус времени" hidden>
         <img class="booster-icon" src="assets/img/booster-time.webp" alt="" aria-hidden="true">
         <span class="booster-count" data-booster-count="time">1</span>
         <span class="booster-price" data-booster-price="time"><span class="coin-icon mini" aria-hidden="true"></span>40</span>
+        <span class="booster-label" aria-hidden="true" data-i18n="booster_label_time">Время</span>
       </button>
       <button class="booster" type="button" data-booster="undo" data-i18n-aria="booster_undo" aria-label="Отмена хода">
         <img class="booster-icon" src="assets/img/booster-undo.webp" alt="" aria-hidden="true">
         <span class="booster-count" data-booster-count="undo">1</span>
         <span class="booster-price" data-booster-price="undo"><span class="coin-icon mini" aria-hidden="true"></span>55</span>
+        <span class="booster-label" aria-hidden="true" data-i18n="booster_label_undo">Отмена</span>
       </button>
       <button class="booster" type="button" data-booster="bomb" data-i18n-aria="booster_bomb" aria-label="Бомба">
         <img class="booster-icon" src="assets/img/booster-bomb.webp" alt="" aria-hidden="true">
         <span class="booster-count" data-booster-count="bomb">1</span>
         <span class="booster-price" data-booster-price="bomb"><span class="coin-icon mini" aria-hidden="true"></span>70</span>
+        <span class="booster-label" aria-hidden="true" data-i18n="booster_label_bomb">Бомба</span>
       </button>
       <button class="booster" type="button" data-booster="rotate" data-i18n-aria="booster_rotate" aria-label="Поворот">
         <img class="booster-icon" src="assets/img/booster-rotate.webp" alt="" aria-hidden="true">
         <span class="booster-count" data-booster-count="rotate">1</span>
         <span class="booster-price" data-booster-price="rotate"><span class="coin-icon mini" aria-hidden="true"></span>50</span>
+        <span class="booster-label" aria-hidden="true" data-i18n="booster_label_rotate">Поворот</span>
       </button>
     </div>
 
@@ -453,6 +477,8 @@
         </div>
         <p class="pf-next" id="pf-next"></p>
         <button class="menu-btn primary pf-chest" type="button" data-action="open-chest" id="pf-chest" hidden></button>
+        <button class="menu-btn primary pf-chest" type="button" data-action="prestige" id="pf-prestige" data-i18n="prestige_btn" hidden>Престиж</button>
+        <p class="pf-next" id="pf-prestige-hint"></p>
       </section>
 
       <section class="pf-block">
@@ -509,6 +535,10 @@
             <span class="stat-card-label" data-i18n="mode_tide">Прилив</span>
           </div>
           <div class="stat-card accent">
+            <span class="stat-card-value" id="st-rec-grow">0</span>
+            <span class="stat-card-label" data-i18n="mode_grow">Рост</span>
+          </div>
+          <div class="stat-card accent">
             <span class="stat-card-value" id="st-rec-daily">0</span>
             <span class="stat-card-label" data-i18n="mode_daily_short">Вызов дня</span>
           </div>
@@ -533,6 +563,10 @@
           <div class="stat-card">
             <span class="stat-card-value" id="st-games-tide">0</span>
             <span class="stat-card-label" data-i18n="mode_tide">Прилив</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="st-games-grow">0</span>
+            <span class="stat-card-label" data-i18n="mode_grow">Рост</span>
           </div>
           <div class="stat-card">
             <span class="stat-card-value" id="st-games-adventure">0</span>
@@ -616,23 +650,7 @@
           <span class="switch" aria-hidden="true"></span>
         </label>
 
-        <label class="switch-row">
-          <span data-i18n="setting_voice">Голос похвалы</span>
-          <input class="switch-input" type="checkbox" id="set-voice" data-setting="voice">
-          <span class="switch" aria-hidden="true"></span>
-        </label>
 
-        <label class="switch-row">
-          <span data-i18n="setting_saver">Экономия батареи</span>
-          <input class="switch-input" type="checkbox" id="set-saver" data-setting="saver">
-          <span class="switch" aria-hidden="true"></span>
-        </label>
-
-        <label class="switch-row" id="row-symbols">
-          <span data-i18n="setting_symbols">Значки на блоках</span>
-          <input class="switch-input" type="checkbox" id="set-symbols" data-setting="symbols">
-          <span class="switch" aria-hidden="true"></span>
-        </label>
 
         <label class="switch-row" id="row-vibration">
           <span data-i18n="vibration">Вибрация</span>
@@ -661,16 +679,21 @@
           <span class="setting-arrow" aria-hidden="true">›</span>
         </button>
 
+        <button class="setting-link" type="button" data-action="report-bug">
+          <span data-i18n="report_bug">Сообщить об ошибке</span>
+          <span class="setting-arrow" aria-hidden="true">›</span>
+        </button>
+
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v2.8.3</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v3.0.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p class="about-studio">© Gamingru Studio</p>
             <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифты Nunito и Titan One (OFL) · Бобби нарисован с помощью Google Gemini</p>
             <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy_policy">Политика конфиденциальности</a>
             <!-- Страница появится после публикации в Google Play. Без награды за оценку (это запрещено правилами Google Play) -->
-            <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.mamatkulov.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
+            <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.gamingrustudio.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
           </div>
         </details>
       </div>
@@ -793,7 +816,7 @@
       <p class="chance-text" data-i18n="rate_text">Поставь оценку в Google Play — это очень поможет игре</p>
       <div class="rate-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="buttons-col">
-        <a class="menu-btn primary rate-go" href="https://play.google.com/store/apps/details?id=com.mamatkulov.putblock" target="_blank" rel="noopener" data-action="rate-yes" data-i18n="rate_yes">Оценить</a>
+        <a class="menu-btn primary rate-go" href="https://play.google.com/store/apps/details?id=com.gamingrustudio.putblock" target="_blank" rel="noopener" data-action="rate-yes" data-i18n="rate_yes">Оценить</a>
         <button class="menu-btn ghost" type="button" data-action="rate-later" data-i18n="rate_later">Позже</button>
       </div>
     </div>
@@ -802,6 +825,19 @@
   <!-- ============ МОДАЛЬНОЕ ОКНО: ЕЩЁ ШАНС ============ -->
   <!-- Один раз за партию, когда ходов нет: центр поля 4×4 освобождается, фигуры новые.
        Кнопка рекламы скрыта, пока реклама выключена (ADS_ENABLED = false) -->
+  <!-- 2.9.0: ходов нет, но есть помощник — предложить его до «Ещё шанса» -->
+  <div class="modal-overlay" id="modal-rescue" hidden>
+    <div class="modal chance-modal" role="dialog" aria-modal="true" aria-labelledby="rescue-title">
+      <img class="chance-bobby" src="assets/img/bobby-surprised.webp" alt="" aria-hidden="true">
+      <h3 class="modal-title" id="rescue-title" data-i18n="rescue_title">Ходов нет!</h3>
+      <p class="chance-text" data-i18n="rescue_text">Помощник может спасти партию:</p>
+      <div class="buttons-col" id="rescue-list"></div>
+      <div class="buttons-col">
+        <button class="menu-btn ghost" type="button" data-action="rescue-no" data-i18n="rescue_no">Закончить партию</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="modal-chance" hidden>
     <div class="modal chance-modal" role="dialog" aria-modal="true" aria-labelledby="chance-title">
       <img class="chance-bobby" src="assets/img/bobby-surprised.webp" alt="" aria-hidden="true">

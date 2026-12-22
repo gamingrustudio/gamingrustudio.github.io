@@ -6856,3 +6856,207 @@ body.lite .glow-b {
 @media (prefers-reduced-motion: reduce) {
   .gs-mark { animation: none; }
 }
+
+/* 2.9.0: кнопка паузы — две тонкие полоски вместо жирного символа ❚❚
+   (просьба автора: «пауза слишком жирная»). Рисуется CSS, цвет — как у текста */
+.pause-ico {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 18px;
+}
+
+.pause-ico::before,
+.pause-ico::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.pause-ico::before {
+  left: 0;
+}
+
+.pause-ico::after {
+  right: 0;
+}
+
+/* 2.9.0: подписи под помощниками — внутри кнопки, высота панели не меняется
+   (поле и лоток остаются на месте). Когда показана цена, подпись прячется */
+.booster-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.booster img.booster-icon {
+  height: 26px;
+  transform: translateY(-6px);
+}
+
+.booster.no-stock .booster-label {
+  display: none;
+}
+
+/* 2.9.0: окно «Ходов нет!» с помощниками */
+.rescue-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rescue-icon {
+  width: auto;
+  height: 28px;
+  pointer-events: none;
+}
+
+.rescue-count {
+  font-size: 0.8em;
+  opacity: 0.85;
+}
+
+#modal-rescue #rescue-list + .buttons-col {
+  margin-top: 12px;
+}
+
+/* 2.9.0: значок-картинка в тосте */
+.toast-icon.has-img {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toast-icon.has-img img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* 2.9.0: значок-картинка внутри текста вместо эмодзи */
+img.emo {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  vertical-align: -0.28em;
+}
+
+.mode-icon img.emo {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}
+
+/* 2.9.0: анимация входа в главное меню (1 с).
+   Только transform и opacity — не грузит слабые телефоны */
+@keyframes menu-in-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes menu-in-slide {
+  from { opacity: 0; transform: translateX(46px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes menu-in-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  70% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes menu-in-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+#menu.menu-enter .game-title { animation: menu-in-drop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--menu-fx-delay, 0ms) + 0s) both; }
+#menu.menu-enter .hub-tabs { animation: menu-in-rise 0.5s ease-out calc(var(--menu-fx-delay, 0ms) + 0.15s) both; }
+#menu.menu-enter .hub-carousel { animation: menu-in-slide 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--menu-fx-delay, 0ms) + 0.25s) both; }
+#menu.menu-enter .hub-play { animation: menu-in-pop 0.55s ease-out calc(var(--menu-fx-delay, 0ms) + 0.45s) both; }
+#menu.menu-enter .bottom-nav { animation: menu-in-rise 0.5s ease-out calc(var(--menu-fx-delay, 0ms) + 0.35s) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  #menu.menu-enter * { animation: none !important; }
+}
+
+/* 2.9.0: ссылки «Карта этапов» / «Календарь вызовов» не сдвигают меню,
+   когда карточки листаются: место под них зарезервировано всегда */
+.hub-actions {
+  position: relative;
+  padding-bottom: 34px;
+}
+
+.hub-actions .hub-map {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* =========================================================
+   Обновление 3.0: новые мини-игры и редактор этапов
+   ========================================================= */
+.mg-touch { touch-action: none; }
+
+/* Сапёр */
+.mg-mines { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; width: min(400px, 94vw, 58vh); touch-action: manipulation; }
+.mg-mine { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 7px; font: inherit; font-size: clamp(15px, 4.6vw, 20px); font-weight: 900; line-height: 1; color: #fff; background: linear-gradient(180deg, #8b6be0, #6a48c4); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.22); cursor: pointer; }
+.mg-mine.open { background: rgba(255, 255, 255, 0.09); box-shadow: none; }
+.mg-mine.flag::after { content: ""; display: block; width: 46%; height: 46%; margin: auto; background: #ffcf2e; clip-path: polygon(0 0, 100% 32%, 22% 62%, 22% 100%, 0 100%); }
+.mg-mine.boom { background: #7d2433; box-shadow: none; }
+.mg-mine.boom::after { content: ""; display: block; width: 50%; height: 50%; margin: auto; border-radius: 50%; background: #1a0f2e; box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.35); clip-path: none; }
+.mg-mine.hit { background: #ff5252; }
+.mg-mine[data-n="1"] { color: #6fd0ff; } .mg-mine[data-n="2"] { color: #7ee08f; } .mg-mine[data-n="3"] { color: #ff8f9c; }
+.mg-mine[data-n="4"] { color: #c9a6ff; } .mg-mine[data-n="5"] { color: #ffc261; }
+body.theme-light .mg-mine.open { background: #e6e0f6; }
+body.theme-light .mg-mine[data-n="1"] { color: #0a6fa8; } body.theme-light .mg-mine[data-n="2"] { color: #1c7a30; } body.theme-light .mg-mine[data-n="3"] { color: #b3202f; }
+body.theme-light .mg-mine[data-n="4"] { color: #6a35c0; } body.theme-light .mg-mine[data-n="5"] { color: #8f5200; }
+
+/* Пятнашки */
+.mg-fifteen { position: relative; width: min(340px, 88vw, 54vh); aspect-ratio: 1; border-radius: 18px; background: rgba(0, 0, 0, 0.28); touch-action: none; }
+.mg-fifteen-tile { position: absolute; left: 0; top: 0; width: 25%; height: 25%; padding: 0; border: 4px solid transparent; border-radius: 18px; background: linear-gradient(180deg, #8b6be0, #6a48c4) padding-box; color: #fff; font: inherit; font-size: clamp(22px, 7vw, 30px); font-weight: 900; transition: transform 0.12s ease-out; cursor: pointer; }
+.mg-fifteen-tile.right { background: linear-gradient(180deg, #ffd75a, #f0a500) padding-box; color: #3a1d00; }
+
+/* Заливка */
+.mg-flood { display: grid; width: min(360px, 92vw, 52vh); aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.mg-flood i { transition: background-color 0.16s ease-out; }
+.mg-flood-bar { display: flex; gap: 8px; justify-content: center; }
+.mg-flood-color { width: 48px; height: 48px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.55); border-radius: 14px; font: inherit; font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; cursor: pointer; }
+.mg-flood-color.now { opacity: 0.35; }
+
+/* Редактор этапов */
+.ed-enter { max-width: 480px; margin: 0 auto 14px; }
+.ed-root > * { max-width: 440px; margin-left: auto; margin-right: auto; }
+.ed-tools { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 10px; }
+.ed-tool { min-width: 0; aspect-ratio: 1; padding: 3px; border: 2px solid transparent; border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+.ed-tool canvas { display: block; width: 100%; height: 100%; }
+.ed-tool.on { border-color: #ffcf2e; background: rgba(255, 207, 46, 0.2); }
+.ed-board { display: block; width: min(100%, 52vh); aspect-ratio: 1; border-radius: 16px; touch-action: none; }
+.ed-root .ed-seg { display: flex; margin-top: 12px; }
+.ed-seg .seg-btn { flex: 1; }
+.ed-step { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 10px; font-size: 24px; font-weight: 900; }
+.ed-rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.ed-rules .menu-btn { min-height: 46px; padding: 8px 4px; font-size: 14px; }
+.ed-root > .menu-btn { margin-top: 10px; }
+.ed-open { display: flex; gap: 8px; align-items: center; }
+.ed-open .pf-name { flex: 1; min-width: 0; }
+.ed-item { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+.ed-item-name { flex: 1; min-width: 0; font-weight: 900; }
+.ed-item .small-btn { min-width: 0; }

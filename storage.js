@@ -63,6 +63,10 @@ class SafeStorage {
         return true;
       } catch (e) {
         this.memory[k] = value;
+        /* Память телефона заполнена — сообщаем игре (один раз покажет тост) */
+        if (this.onFail) {
+          this.onFail();
+        }
         return false;
       }
     }
@@ -314,7 +318,13 @@ class Localization {
     const textNodes = scope.querySelectorAll('[data-i18n]');
     for (let i = 0; i < textNodes.length; i++) {
       const el = textNodes[i];
-      el.textContent = this.t(el.getAttribute('data-i18n'));
+      const value = this.t(el.getAttribute('data-i18n'));
+      /* значки-картинки вместо эмодзи (UIController есть в game.js) */
+      if (typeof UIController !== 'undefined' && UIController.ICON_FILES) {
+        UIController.setIconText(el, value);
+      } else {
+        el.textContent = value;
+      }
     }
     const ariaNodes = scope.querySelectorAll('[data-i18n-aria]');
     for (let i = 0; i < ariaNodes.length; i++) {
@@ -344,7 +354,7 @@ const I18N = new Localization({
     mode_blitz: 'Блиц',
     mode_blitz_desc: 'На время: 60 с, линии добавляют секунды',
     mode_adventure: 'Этапы',
-    mode_adventure_desc: '100 уровней с заданиями',
+    mode_adventure_desc: '180 этапов с заданиями',
     mode_daily: 'Вызов дня',
     mode_daily_desc: 'Новое задание каждый день',
 
@@ -527,12 +537,99 @@ const I18N = new Localization({
     goal_card_ice_hint: 'Блок во льду сгорает со второго раза',
     goal_card_paint_hint: 'Клетка закрашивается, когда через неё сгорает линия',
     mode_tide: 'Прилив',
+    mode_grow: 'Рост',
+    mode_grow_desc: 'Поле 5×5 растёт до 8×8, пока ты набираешь очки',
+    grow_in: 'До роста: {n}',
+    grow_full: 'Поле 8×8',
+    grow_done: 'Поле {n}×{n}!',
+    grow_tip: 'На маленьком поле тесно: сжигай линии почаще',
+    chain: 'Цепочка ×{n}',
+    rule_fog: 'Туман: ставь фигуры рядом, чтобы открыть клетки',
+    rule_short_fog: 'Туман',
+    rule_gravity: 'Гравитация: после линии блоки падают вниз',
+    rule_short_gravity: 'Гравитация',
+    editor_enter: 'Создать свой этап',
+    editor_title: 'Свои этапы',
+    editor_level: 'Свой этап',
+    editor_help: 'Выбери кусочек и рисуй пальцем. Нажми на него ещё раз, чтобы стереть.',
+    editor_tool_0: 'Ластик',
+    editor_tool_1: 'Камень',
+    editor_tool_2: 'Красный кристалл',
+    editor_tool_3: 'Зелёный кристалл',
+    editor_tool_4: 'Синий кристалл',
+    editor_tool_5: 'Золотой кристалл',
+    editor_tool_6: 'Бочка',
+    editor_tool_7: 'Лёд',
+    editor_goal_score: 'Очки',
+    editor_goal_crystals: 'Кристаллы',
+    editor_goal_ice: 'Лёд',
+    editor_clear: 'Очистить',
+    editor_play: 'Играть этот этап',
+    editor_share: 'Поделиться кодом',
+    editor_send: 'Код',
+    editor_share_hint: 'Сначала пройди этап сам, тогда код откроется.',
+    editor_open_title: 'Код от друга',
+    editor_mine: 'Мои этапы',
+    editor_level_n: 'Этап {n}',
+    editor_delete: 'Удалить этап?',
+    editor_bad_code: 'Код не подходит. Проверь, что скопировал его целиком',
+    editor_copied: 'Код скопирован',
+    editor_share_text: 'Пройди мой этап в Put Block! Код:',
+    editor_err_full: 'Оставь хотя бы 20 пустых клеток',
+    editor_err_gems: 'Поставь хотя бы один кристалл',
+    editor_err_ice: 'Поставь хотя бы один лёд',
+    editor_err_line: 'Линия уже собрана: убери из неё клетку',
+    editor_passed: 'Этап пройден!',
+    editor_failed: 'Не получилось',
+    editor_passed_text: 'Он сохранён в «Мои этапы», теперь можно отправить код',
+    prestige_btn: 'Начать уровни заново со звездой',
+    prestige_hint: 'Уровень станет первым, зато у имени появится звезда и придёт {c} монет. Скины, рекорды и этапы останутся.',
+    prestige_from: 'С {n} уровня откроется престиж',
+    prestige_ask: 'Начать уровни заново? Ты получишь звезду к имени и {c} монет.',
+    prestige_done: 'Новая звезда!',
+    mg_duel: 'Дуэль',
+    mg_duel_desc: 'Двое на одном телефоне',
+    duel_help: 'Ходите по очереди. Чья рамка жёлтая, тот и ходит',
+    duel_blue: 'Победили синие!',
+    duel_red: 'Победили красные!',
+    duel_draw: 'Ничья!',
+    duel_score: 'Синие {a}, красные {b}',
+    duel_total: 'Синие {a} : {b} красные',
+    mg_bricks: 'Кирпичи',
+    mg_bricks_desc: 'Разбей все кирпичи мячом',
+    bricks_lives: 'Жизни: {n}',
+    bricks_hint: 'Нажми, чтобы начать',
+    mg_mines: 'Сапёр',
+    mg_mines_desc: 'Найди все мины по цифрам',
+    mines_help: 'Цифра показывает, сколько мин рядом. Долгое нажатие ставит флажок.',
+    mines_flag_on: 'Ставлю флажки',
+    mines_flag_off: 'Открываю клетки',
+    mines_left: 'Мин: {n}',
+    mines_win: 'Поле чистое!',
+    mines_lose: 'Это была мина',
+    mines_best: 'Рекорд: {t}',
+    mg_fifteen: 'Пятнашки',
+    mg_fifteen_desc: 'Собери числа по порядку',
+    fifteen_help: 'Нажми на плитку в ряду с пустой клеткой или сдвинь её.',
+    fifteen_win: 'Собрано!',
+    fifteen_best: 'Рекорд: {n}',
+    mg_moves: 'Ходов: {n}',
+    mg_flood: 'Заливка',
+    mg_flood_desc: 'Залей поле одним цветом',
+    flood_help: 'Начинаешь из левого верхнего угла. Выбирай цвет, чтобы захватить соседей.',
+    flood_left: 'Осталось ходов: {n}',
+    flood_lose: 'Ходы кончились',
     mode_tide_desc: 'Камни растут снизу — держи верх пустым',
     tide_in: 'Ходов до подъёма: {n}',
     tide_rose: 'Прилив!',
     tide_warn: 'Сейчас поднимется!',
     tide_over: 'Камни дошли до верха',
     booster_rotate: 'Поворот',
+    booster_label_shuffle: 'Замена',
+    booster_label_time: 'Время',
+    booster_label_undo: 'Отмена',
+    booster_label_bomb: 'Бомба',
+    booster_label_rotate: 'Поворот',
     booster_rotate_desc: 'Поворачивает фигуру в лотке на 90°',
     rotate_hint: 'Нажми на фигуру, чтобы повернуть',
     rotate_fail: 'Эту фигуру не повернуть',
@@ -573,6 +670,10 @@ const I18N = new Localization({
     chance_buy: 'Ещё шанс',
     chance_ad: 'Продолжить за рекламу',
     chance_no: 'Нет, спасибо',
+    rescue_title: 'Ходов нет!',
+    rescue_text: 'Помощник может спасти партию:',
+    rescue_no: 'Закончить партию',
+    rescue_have: 'есть ×{n}',
 
     /* Бустеры */
     booster_shuffle: 'Замена набора',
@@ -599,6 +700,7 @@ const I18N = new Localization({
     skin_crystal: 'Кристалл',
     skin_retro: 'Пузыри',
     skin_gold: 'Королевский',
+    skin_pixel: 'Пиксели',
     chest_later: 'Позже',
     stats_empty_play: 'Сыграть первую партию',
     mg_board_look: 'Посмотреть доску',
@@ -680,7 +782,7 @@ const I18N = new Localization({
     easy_offer: 'Упростить этап',
     easy_hint: 'Этап не даётся? Можно пройти его в лёгком режиме',
     easy_chip: 'Лёгкий',
-    finale_title: 'Все 100 этапов пройдены!',
+    finale_title: 'Все 150 этапов пройдены!',
     finale_text: 'Ты настоящая легенда Put Block! Награда: +{n} монет',
     claimed: 'Получено',
     next_reward_in: 'Следующая награда через',
@@ -745,6 +847,9 @@ const I18N = new Localization({
 
     /* Перенос прогресса */
     transfer: 'Перенос прогресса',
+    report_bug: 'Сообщить об ошибке',
+    report_bug_subject: 'Put Block — ошибка',
+    report_bug_body: 'Что случилось:\n\nЧто ты делал перед этим:\n\nСкриншот (если есть) — прикрепи к письму.\n\n---\nНе удаляй строки ниже, они помогают найти ошибку:',
     transfer_export_title: 'Твой код прогресса',
     transfer_export_hint: 'Сохрани код, например в заметках. С ним прогресс можно перенести на новый телефон.',
     transfer_copy: 'Скопировать код',
@@ -778,6 +883,8 @@ const I18N = new Localization({
     privacy_policy: 'Политика конфиденциальности',
     version: 'Версия {v}',
     rate_game: 'Оценить игру',
+    storage_full_title: 'Мало памяти',
+    storage_full_text: 'Прогресс может не сохраниться — освободи место на телефоне',
 
     /* Прочее */
     rotate_device: 'Поверните устройство вертикально',
@@ -805,7 +912,7 @@ const I18N = new Localization({
     mode_blitz: 'Blitz',
     mode_blitz_desc: '60 seconds, lines add extra time',
     mode_adventure: 'Stages',
-    mode_adventure_desc: '100 stages with goals',
+    mode_adventure_desc: '180 stages with goals',
     mode_daily: 'Daily Challenge',
     mode_daily_desc: 'A new puzzle every day',
 
@@ -988,12 +1095,99 @@ const I18N = new Localization({
     goal_card_ice_hint: 'A frozen block needs to be cleared twice',
     goal_card_paint_hint: 'A cell gets painted when a line clears through it',
     mode_tide: 'Tide',
+    mode_grow: 'Growth',
+    mode_grow_desc: 'The 5×5 board grows to 8×8 as you score',
+    grow_in: 'To growth: {n}',
+    grow_full: 'Board 8×8',
+    grow_done: 'Board {n}×{n}!',
+    grow_tip: 'A small board fills up fast: clear lines often',
+    chain: 'Chain ×{n}',
+    rule_fog: 'Fog: place pieces nearby to reveal cells',
+    rule_short_fog: 'Fog',
+    rule_gravity: 'Gravity: blocks fall after a line clears',
+    rule_short_gravity: 'Gravity',
+    editor_enter: 'Create your own stage',
+    editor_title: 'My stages',
+    editor_level: 'Custom stage',
+    editor_help: 'Pick a tile and draw with your finger. Tap it again to erase.',
+    editor_tool_0: 'Eraser',
+    editor_tool_1: 'Stone',
+    editor_tool_2: 'Red crystal',
+    editor_tool_3: 'Green crystal',
+    editor_tool_4: 'Blue crystal',
+    editor_tool_5: 'Gold crystal',
+    editor_tool_6: 'Barrel',
+    editor_tool_7: 'Ice',
+    editor_goal_score: 'Score',
+    editor_goal_crystals: 'Crystals',
+    editor_goal_ice: 'Ice',
+    editor_clear: 'Clear',
+    editor_play: 'Play this stage',
+    editor_share: 'Share the code',
+    editor_send: 'Code',
+    editor_share_hint: 'Beat the stage yourself first to unlock its code.',
+    editor_open_title: 'Code from a friend',
+    editor_mine: 'My stages',
+    editor_level_n: 'Stage {n}',
+    editor_delete: 'Delete this stage?',
+    editor_bad_code: 'This code does not work. Check that you copied all of it',
+    editor_copied: 'Code copied',
+    editor_share_text: 'Beat my stage in Put Block! Code:',
+    editor_err_full: 'Leave at least 20 empty cells',
+    editor_err_gems: 'Add at least one crystal',
+    editor_err_ice: 'Add at least one ice block',
+    editor_err_line: 'A line is already full: remove one of its cells',
+    editor_passed: 'Stage complete!',
+    editor_failed: 'Not this time',
+    editor_passed_text: 'It is saved in My stages, and you can share its code now',
+    prestige_btn: 'Restart levels with a star',
+    prestige_hint: 'Your level goes back to 1, but you get a star by your name and {c} coins. Skins, records and stages stay.',
+    prestige_from: 'Prestige unlocks at level {n}',
+    prestige_ask: 'Restart your levels? You get a star by your name and {c} coins.',
+    prestige_done: 'A new star!',
+    mg_duel: 'Duel',
+    mg_duel_desc: 'Two players, one phone',
+    duel_help: 'Take turns. The yellow frame shows who plays',
+    duel_blue: 'Blue wins!',
+    duel_red: 'Red wins!',
+    duel_draw: 'Draw!',
+    duel_score: 'Blue {a}, red {b}',
+    duel_total: 'Blue {a} : {b} red',
+    mg_bricks: 'Bricks',
+    mg_bricks_desc: 'Break every brick with the ball',
+    bricks_lives: 'Lives: {n}',
+    bricks_hint: 'Tap to start',
+    mg_mines: 'Mines',
+    mg_mines_desc: 'Use the numbers to find the mines',
+    mines_help: 'A number shows how many mines are nearby. Hold to place a flag.',
+    mines_flag_on: 'Placing flags',
+    mines_flag_off: 'Opening cells',
+    mines_left: 'Mines: {n}',
+    mines_win: 'All clear!',
+    mines_lose: 'That was a mine',
+    mines_best: 'Best: {t}',
+    mg_fifteen: 'Fifteen',
+    mg_fifteen_desc: 'Put the numbers in order',
+    fifteen_help: 'Tap a tile in line with the gap, or swipe it.',
+    fifteen_win: 'Solved!',
+    fifteen_best: 'Best: {n}',
+    mg_moves: 'Moves: {n}',
+    mg_flood: 'Flood',
+    mg_flood_desc: 'Fill the board with one color',
+    flood_help: 'You start in the top left corner. Pick a color to capture its neighbors.',
+    flood_left: 'Moves left: {n}',
+    flood_lose: 'Out of moves',
     mode_tide_desc: 'Stone rows rise from below — keep the top clear',
     tide_in: 'Moves to rise: {n}',
     tide_rose: 'Tide!',
     tide_warn: 'Rising next move!',
     tide_over: 'The stones reached the top',
     booster_rotate: 'Rotate',
+    booster_label_shuffle: 'Swap',
+    booster_label_time: 'Time',
+    booster_label_undo: 'Undo',
+    booster_label_bomb: 'Bomb',
+    booster_label_rotate: 'Rotate',
     booster_rotate_desc: 'Turns a tray piece by 90°',
     rotate_hint: 'Tap a piece to rotate it',
     rotate_fail: 'This piece cannot be rotated',
@@ -1034,6 +1228,10 @@ const I18N = new Localization({
     chance_buy: 'Second chance',
     chance_ad: 'Continue with an ad',
     chance_no: 'No, thanks',
+    rescue_title: 'No moves left!',
+    rescue_text: 'A helper can save this game:',
+    rescue_no: 'End the game',
+    rescue_have: 'you have ×{n}',
 
     /* Boosters */
     booster_shuffle: 'Shuffle',
@@ -1060,6 +1258,7 @@ const I18N = new Localization({
     skin_crystal: 'Crystal',
     skin_retro: 'Bubbles',
     skin_gold: 'Royal',
+    skin_pixel: 'Pixels',
     chest_later: 'Later',
     stats_empty_play: 'Play your first game',
     mg_board_look: 'Look at the board',
@@ -1141,7 +1340,7 @@ const I18N = new Localization({
     easy_offer: 'Make it easier',
     easy_hint: 'Stuck? You can play this stage in easy mode',
     easy_chip: 'Easy',
-    finale_title: 'All 100 stages complete!',
+    finale_title: 'All 150 stages complete!',
     finale_text: 'You are a true Put Block legend! Reward: +{n} coins',
     claimed: 'Claimed',
     next_reward_in: 'Next reward in',
@@ -1206,6 +1405,9 @@ const I18N = new Localization({
 
     /* Progress transfer */
     transfer: 'Transfer progress',
+    report_bug: 'Report a bug',
+    report_bug_subject: 'Put Block — bug report',
+    report_bug_body: 'What happened:\n\nWhat were you doing before:\n\nScreenshot (if any) — attach it to the email.\n\n---\nPlease keep the lines below, they help us find the bug:',
     transfer_export_title: 'Your progress code',
     transfer_export_hint: 'Save the code, for example in your notes. You can use it to move your progress to a new phone.',
     transfer_copy: 'Copy code',
@@ -1239,6 +1441,8 @@ const I18N = new Localization({
     privacy_policy: 'Privacy Policy',
     version: 'Version {v}',
     rate_game: 'Rate the game',
+    storage_full_title: 'Low storage',
+    storage_full_text: 'Progress may not be saved — free up space on your phone',
 
     /* Other */
     rotate_device: 'Please rotate your device to portrait',
@@ -1408,7 +1612,25 @@ const QA_MODE = (function detectQa() {
     return false;
   }
 })();
-const GAME_MODES = ['classic', 'blitz', 'tide', 'adventure', 'daily'];
+/* Режим бота-игрока (инструмент разработчика, не для игроков):
+   ?bot в адресе — отдельный профиль «putblock.bot.» и подключение
+   autoplay.js. В сборку для Google Play файл autoplay.js не входит,
+   поэтому у игроков этот режим ничего не делает и их прогресс не трогает */
+const BOT_MODE = (function detectBot() {
+  try {
+    if (/[?&]bot\b/.test(window.location.search)) {
+      return true;
+    }
+    /* Редакторы на телефоне не всегда передают ?bot — autoplay.html
+       ставит метку только на эту вкладку (sessionStorage) */
+    return window.sessionStorage && window.sessionStorage.getItem('putblock.botmode') === '1';
+  } catch (e) {
+    return false;
+  }
+})();
+/* Число этапов (2.9.0: 150). Профиль и игра берут его отсюда */
+const STAGE_LIMIT = 180;
+const GAME_MODES = ['classic', 'blitz', 'tide', 'grow', 'adventure', 'daily'];
 
 /* Альбом звёзд: рамки аватара открываются за собранные звёзды */
 const ALBUM_FRAMES = [
@@ -1451,23 +1673,24 @@ class Profile {
       boosters: { shuffle: 1, time: 1, undo: 1, bomb: 1, rotate: 1 },
       skins: { owned: [DEFAULT_SKIN], selected: DEFAULT_SKIN },
       settings: { sound: true, music: true, voice: true, vibration: true, symbols: false, saver: null, theme: 'dark', lang: '', lastMode: 'classic' },
-      records: { classic: 0, blitz: 0, tide: 0, daily: 0 },
+      records: { classic: 0, blitz: 0, tide: 0, grow: 0, daily: 0 },
       adventure: { maxPassed: 0, fails: { stage: 0, count: 0 }, finale: false },
       dailyChallenge: { lastClaimedUtc: '', done: [], bestStreak: 0, months: [] },
       clockMax: '',
       dailyReward: { lastClaimedLocal: '', lastClaimTs: 0, nextClaimAt: 0, streak: 0 },
       quests: { date: '', list: [] },
       achievements: { progress: {}, unlocked: {}, claimed: {}, claimV2: false },
-      sessions: { classic: null, blitz: null, tide: null, adventure: null, daily: null },
+      sessions: { classic: null, blitz: null, tide: null, grow: null, adventure: null, daily: null },
       tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false },
-      player: { level: 1, xp: 0, chests: [], name: '', avatar: 0, since: '' },
+      levels: [],
+      player: { level: 1, xp: 0, prestige: 0, chests: [], name: '', avatar: 0, since: '' },
       collection: { stars: 0, frame: 0 },
       skill: { rating: 40, games: 0, dropDay: '', dropTs: 0, dropped: 0, best: 40 },
       ratePrompt: { positives: 0, shown: 0, nextAt: 3, done: false },
-      minigames: { snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
+      minigames: { snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
       stats: {
         gamesPlayed: 0,
-        gamesByMode: { classic: 0, blitz: 0, tide: 0, adventure: 0, daily: 0 },
+        gamesByMode: { classic: 0, blitz: 0, tide: 0, grow: 0, adventure: 0, daily: 0 },
         linesTotal: 0,
         bestCombo: 0,
         bestLinesOneMove: 0,
@@ -1584,6 +1807,7 @@ class Profile {
     data.records.classic = Math.min(MAX_SCORE, Profile.toCount(data.records.classic));
     data.records.blitz = Math.min(MAX_SCORE, Profile.toCount(data.records.blitz));
     data.records.daily = Math.min(MAX_SCORE, Profile.toCount(data.records.daily));
+    data.records.grow = Math.min(MAX_SCORE, Profile.toCount(data.records.grow));
     data.records.tide = Math.min(MAX_SCORE, Profile.toCount(data.records.tide));
     data.skill.rating = Math.max(0, Math.min(100, Math.round(Number(data.skill.rating) || 0)));
     data.skill.games = Profile.toCount(data.skill.games);
@@ -1592,10 +1816,19 @@ class Profile {
     if (ALBUM_FRAMES[data.collection.frame].stars > data.collection.stars) {
       data.collection.frame = 0;
     }
-    data.adventure.maxPassed = Math.min(100, Profile.toCount(data.adventure.maxPassed));
+    data.adventure.maxPassed = Math.min(STAGE_LIMIT, Profile.toCount(data.adventure.maxPassed));
     data.dailyReward.streak = Math.min(DAILY_STREAK_REWARDS.length, Profile.toCount(data.dailyReward.streak));
     data.player.level = Math.max(1, Math.min(999, Profile.toCount(data.player.level)));
     data.player.xp = Profile.toCount(data.player.xp);
+    data.player.prestige = Math.min(99, Profile.toCount(data.player.prestige));
+    const extra = data.minigames;
+    ['mines', 'fifteen', 'bricks'].forEach((k) => {
+      extra[k] = Math.min(MAX_SCORE, Profile.toCount(extra[k]));
+    });
+    extra.flood = Math.max(1, Math.min(999, Profile.toCount(extra.flood)));
+    extra.duel = { a: Profile.toCount(extra.duel && extra.duel.a), b: Profile.toCount(extra.duel && extra.duel.b) };
+    /* Свои этапы: только коды (проверяет LevelCode), не больше 20 */
+    data.levels = (Array.isArray(data.levels) ? data.levels : []).filter((c) => typeof c === 'string' && /^PB1-[A-Za-z0-9_-]{36,60}$/.test(c)).slice(0, 20);
     data.ratePrompt.positives = Profile.toCount(data.ratePrompt.positives);
     data.ratePrompt.shown = Profile.toCount(data.ratePrompt.shown);
     data.ratePrompt.nextAt = Math.max(1, Profile.toCount(data.ratePrompt.nextAt));
@@ -2037,7 +2270,7 @@ class Profile {
   }
 
   isStageUnlocked(stage) {
-    return stage >= 1 && stage <= 100 && stage <= this.data.adventure.maxPassed + 1;
+    return stage >= 1 && stage <= STAGE_LIMIT && stage <= this.data.adventure.maxPassed + 1;
   }
 
   /* Поражения подряд на одном этапе (для «Упростить этап») */
@@ -2068,7 +2301,7 @@ class Profile {
   }
 
   passStage(stage) {
-    const n = Math.min(100, Profile.toCount(stage));
+    const n = Math.min(STAGE_LIMIT, Profile.toCount(stage));
     if (n > this.data.adventure.maxPassed) {
       this.data.adventure.maxPassed = n;
       this.save();
@@ -2684,6 +2917,7 @@ class StatsTracker {
         classic: this.profile.getRecord('classic'),
         blitz: this.profile.getRecord('blitz'),
         tide: this.profile.getRecord('tide'),
+        grow: this.profile.getRecord('grow'),
         daily: this.profile.getRecord('daily')
       }
     };
@@ -2747,6 +2981,34 @@ class PlayerLevel {
     }
     this.profile.save();
     this.bus.emit('xp_changed', this.info());
+  }
+
+  /* Престиж (3.0): с 35 уровня можно начать уровни заново и получить
+     звезду к имени и 300 монет. Скины, рекорды и этапы остаются */
+  static get PRESTIGE_LEVEL() {
+    return 35;
+  }
+
+  static get PRESTIGE_COINS() {
+    return 300;
+  }
+
+  canPrestige() {
+    return this.data().level >= PlayerLevel.PRESTIGE_LEVEL;
+  }
+
+  doPrestige() {
+    if (!this.canPrestige()) {
+      return false;
+    }
+    const p = this.data();
+    p.level = 1;
+    p.xp = 0;
+    p.prestige = Math.min(99, (p.prestige || 0) + 1);
+    this.profile.addCoins(PlayerLevel.PRESTIGE_COINS, 'prestige');
+    this.profile.saveNow();
+    this.bus.emit('xp_changed', this.info());
+    return true;
   }
 
   /* Неоткрытые сундуки */
