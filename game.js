@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '3.1.0',
+  VERSION: '3.2.2',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -112,6 +112,7 @@ const CONFIG = Object.freeze({
   /* Режим «Прилив»: каждые N ходов снизу поднимается ряд камней */
   TIDE_START_EVERY: 7,
   TIDE_MIN_EVERY: 4,
+  TIDE_GRACE_MOVES: 4,
   TIDE_SPEEDUP_SCORE: 2000,
 
   /* Скрытая помощь: если поле заполнено больше чем на 55%,
@@ -970,21 +971,9 @@ class PieceGenerator {
     }));
   }
 
-  generate(board, complexPercent, rng, loose) {
+  generate(board, complexPercent, rng) {
     const occ = board.toOccupancy();
-    /* loose — шанс выдать тройку, где гарантированно влезает хотя бы
-       одна фигура (а не все три): только для сильных игроков */
-    if (loose && rng.next() < loose) {
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const shapes = [];
-        for (let i = 0; i < CONFIG.TRAY_SIZE; i++) {
-          shapes.push(this.library.pick(rng, complexPercent));
-        }
-        if (shapes.some((s) => this.fitsAll(occ, [s]))) {
-          return this.makePieces(shapes, rng);
-        }
-      }
-    }
+    /* Честное правило для всех: тройку всегда можно выложить целиком */
     for (let attempt = 0; attempt < CONFIG.GENERATOR_ATTEMPTS; attempt++) {
       const shapes = [];
       for (let i = 0; i < CONFIG.TRAY_SIZE; i++) {
@@ -2361,6 +2350,7 @@ class GameSession {
     this.starsEarned = 0;
     this.dailyRule = '';
     this.tideLeft = mode === 'tide' ? this.tuning.tideEvery : 0;
+    this.tideSaved = false;
     this.easy = mode === 'adventure' && !!opts.easy;
     this.dryMoves = 0;
     this.linesTotal = 0;
@@ -2471,6 +2461,7 @@ class GameSession {
     this.history = null;
     this.bombArmed = false;
     this.chanceUsed = !!saved.chanceUsed;
+    this.tideSaved = !!saved.tideSaved;
     this.awaitingChance = false;
     this.awaitingRescue = false;
     this.rescueDeclined = false;
@@ -2536,6 +2527,7 @@ class GameSession {
       complex: this.complex,
       dailyKey: this.dailyKey,
       chanceUsed: this.chanceUsed,
+      tideSaved: this.tideSaved,
       utcDate: this.dailyKey || undefined,
       rngState: this.rng instanceof SeededRandom ? this.rng.state : undefined
     };
@@ -2551,14 +2543,15 @@ class GameSession {
     let base = this.complex;
     const t = this.tuning;
     if (this.mode === 'classic' || this.mode === 'tide' || this.mode === 'grow') {
-      base = Math.min(t.complexMax, CONFIG.CLASSIC_COMPLEX_START + Math.floor(this.score / 1000) * (t.tier === 'pro' ? 5 : 3));
+      base = Math.min(t.complexMax, CONFIG.CLASSIC_COMPLEX_START + Math.floor(this.score / 1000) * 3);
     }
-    /* Подстройка под навык игрока (кроме общего для всех вызова дня) */
+    /* 3.2.0, честная игра: рост сложности один для всех и зависит только
+       от очков. t.complex бывает только отрицательным — помощь новичку */
     if (this.mode !== 'daily') {
       base += t.complex;
     }
-    /* Игрок застрял: 4+ хода подряд без линии — ещё проще (кроме сильных) */
-    if (this.dryMoves >= 4 && t.tier !== 'pro') {
+    /* Игрок застрял: 4+ хода подряд без линии — ещё проще, для всех */
+    if (this.dryMoves >= 4) {
       base -= 10;
     }
     if (this.dailyRule === 'hard') {
@@ -2566,7 +2559,7 @@ class GameSession {
     } else if (this.dailyRule === 'easy') {
       base -= 15;
     }
-    /* Скрытая помощь: на забитом поле чуть чаще простые фигуры */
+    /* Помощь (о ней написано в «Об игре»): на забитом поле чуть чаще простые фигуры */
     if (this.board && this.board.fillRatio() > (this.mode === 'daily' ? CONFIG.HELP_FILL : t.helpFill)) {
       base -= CONFIG.HELP_COMPLEX_DROP;
     }
@@ -2616,14 +2609,7 @@ class GameSession {
 
   /* Новая тройка фигур + особые клетки (взрывной блок, звезда) */
   newTray() {
-    /* Сильному игроку после 3000 очков на заполненном поле иногда
-       (15%) даём тройку без гарантии, что влезут все три фигуры —
-       иначе он не проигрывает никогда. Новичкам и вызову дня — нет */
-    let loose = 0;
-    if (this.tuning.tier === 'pro' && this.mode !== 'daily' && this.mode !== 'adventure' && this.score >= 3000 && this.board.fillRatio() > 0.45) {
-      loose = 0.15;
-    }
-    const tray = this.generator.generate(this.board, this.currentComplex(), this.rng, loose);
+    const tray = this.generator.generate(this.board, this.currentComplex(), this.rng);
     let barrel = CONFIG.BARREL_CHANCE;
     let star = CONFIG.STAR_CHANCE;
     if (this.dailyRule === 'barrels') {
@@ -2757,6 +2743,7 @@ class GameSession {
       moves: this.moves,
       starsEarned: this.starsEarned,
       tideLeft: this.tideLeft,
+      tideSaved: this.tideSaved,
       dryMoves: this.dryMoves,
       linesTotal: this.linesTotal,
       goal: this.goal ? JSON.parse(JSON.stringify(this.goal)) : null,
@@ -2964,7 +2951,19 @@ class GameSession {
       return true;
     }
     if (!this.board.riseTide(this.rng)) {
-      return false;
+      /* Первый раз за партию прощаем: поле не поднимается, есть ещё
+         несколько ходов, чтобы освободить верх */
+      if (this.tideSaved) {
+        return false;
+      }
+      this.tideSaved = true;
+      this.tideLeft = CONFIG.TIDE_GRACE_MOVES;
+      this.audio.play('bomb_fail');
+      this.haptics.vibrate('line');
+      if (this.hooks.tideSpared) {
+        this.hooks.tideSpared();
+      }
+      return true;
     }
     this.tideLeft = this.tideEvery();
     this.audio.play('bomb_fail');
@@ -3454,6 +3453,7 @@ class GameSession {
     this.linesTotal = h.linesTotal || 0;
     this.starsEarned = h.starsEarned || 0;
     this.tideLeft = h.tideLeft || 0;
+    this.tideSaved = !!h.tideSaved;
     this.goal = h.goal;
     this.spawn = h.spawn;
     this.fog = h.fog || null;
@@ -3797,7 +3797,8 @@ class Renderer {
     const foot = h < 520 ? 48 : 56;
     const trayRatio = 0.34;
     const gap = 12;
-    const boardSize = Math.floor(Math.min(w, (h - gap - foot) / (1 + trayRatio), 560));
+    /* по 7 px с боков — под рамку поля: раньше холст срезал ей углы */
+    const boardSize = Math.floor(Math.min(w - 14, (h - gap - foot) / (1 + trayRatio), 560));
     const cell = boardSize / CONFIG.BOARD_SIZE;
     let trayH = Math.max(boardSize * trayRatio, cell * 2.6);
     let gap2 = gap;
@@ -3815,7 +3816,7 @@ class Renderer {
       gap2 += Math.min(spare * 0.14, 20);
     }
     const totalH = boardSize + gap2 + trayH + footH;
-    const offsetY = Math.max(0, (h - totalH) / 2);
+    const offsetY = Math.max(7, (h - totalH) / 2);
     const slots = below ? boardSize : boardSize * (1 - CONFIG.POCKET_RATIO);
     const boardX = Math.round((w - boardSize) / 2);
     const trayY = Math.round(offsetY + boardSize + gap2);
@@ -3872,7 +3873,7 @@ class Renderer {
 
   buildBoardLayer() {
     const L = this.layout;
-    const pad = Math.max(4, L.cell * 0.12);
+    const pad = Math.min(7, Math.max(4, L.cell * 0.12));
     const layer = SpriteCache.createCanvas((L.boardSize + pad * 2) * L.dpr, (L.boardSize + pad * 2) * L.dpr);
     const ctx = layer.getContext('2d');
     ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
@@ -12687,6 +12688,10 @@ class App {
       },
       tideWarn: () => {
         this.renderer.addFloat(I18N.t('tide_warn'), 1, CONFIG.BOARD_SIZE / 2, true);
+      },
+      tideSpared: () => {
+        this.ui.shakeBoard();
+        this.ui.toast('⚠️', I18N.t('tide_spared'), I18N.t('tide_spared_text', { n: CONFIG.TIDE_GRACE_MOVES }), 0, 3500);
       },
       tideRose: () => {
         this.ui.thumpBoard();

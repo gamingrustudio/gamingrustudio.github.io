@@ -625,6 +625,8 @@ const I18N = new Localization({
     mode_tide_desc: 'Камни растут снизу — держи верх пустым',
     tide_in: 'Ходов до подъёма: {n}',
     tide_rose: 'Прилив!',
+    tide_spared: 'Освободи верх!',
+    tide_spared_text: 'Прощаем один раз. Ходов до подъёма: {n}',
     tide_warn: 'Сейчас поднимется!',
     tide_over: 'Камни дошли до верха',
     booster_rotate: 'Поворот',
@@ -881,6 +883,8 @@ const I18N = new Localization({
     theme_light: 'Светлая',
     language: 'Язык',
     about: 'Об игре',
+    fair_title: 'Честная игра',
+    fair_text: 'Фигуры случайные, и каждую тройку всегда можно выложить целиком. Чем больше очков, тем чаще сложные фигуры, одинаково для всех. Новичкам и на тесном поле чаще выпадают простые. Против игрока ничего не подкручено.',
     about_text: 'Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.',
     about_credits: 'Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифты Nunito и Titan One (OFL) · Бобби нарисован с помощью Google Gemini',
     privacy_policy: 'Политика конфиденциальности',
@@ -1186,6 +1190,8 @@ const I18N = new Localization({
     mode_tide_desc: 'Stone rows rise from below — keep the top clear',
     tide_in: 'Moves to rise: {n}',
     tide_rose: 'Tide!',
+    tide_spared: 'Clear the top!',
+    tide_spared_text: 'One free pass. Moves until the rise: {n}',
     tide_warn: 'Rising next move!',
     tide_over: 'The stones reached the top',
     booster_rotate: 'Rotate',
@@ -1442,6 +1448,8 @@ const I18N = new Localization({
     theme_light: 'Light',
     language: 'Language',
     about: 'About',
+    fair_title: 'Fair play',
+    fair_text: 'Pieces are random, and every set of three can always be placed in full. The higher the score, the more tricky pieces appear, the same for everyone. Beginners and crowded boards get simple pieces more often. Nothing is rigged against you.',
     about_text: 'A block puzzle on an 8×8 grid. The game works fully offline and does not collect personal data.',
     about_credits: 'UI sounds: Kenney (CC0) · Voice: TTSMaker · Nunito and Titan One fonts (OFL) · Bobby drawn with Google Gemini',
     privacy_policy: 'Privacy Policy',
@@ -3098,12 +3106,14 @@ class PlayerSkill {
     const t = this.tier();
     return {
       tier: t,
-      complex: Math.round(Math.max(-10, Math.min(25, (r - 50) * 0.6))),
-      complexMax: t === 'pro' ? 65 : (t === 'normal' ? 50 : 40),
-      helpFill: t === 'novice' ? 0.45 : (t === 'pro' ? 0.68 : 0.55),
-      blitzPerLine: t === 'novice' ? 3 : (t === 'pro' ? 1 : 2),
-      blitzCap: t === 'novice' ? 120 : (t === 'pro' ? 90 : 100),
-      tideEvery: t === 'novice' ? 9 : (t === 'pro' ? 7 : 8),
+      /* 3.2.0: сильному игроку игра больше не мешает. Новичку помогает,
+         остальным — одинаковые правила */
+      complex: Math.round(Math.max(-10, Math.min(0, (r - 50) * 0.6))),
+      complexMax: t === 'novice' ? 40 : 50,
+      helpFill: t === 'novice' ? 0.45 : 0.55,
+      blitzPerLine: t === 'novice' ? 3 : 2,
+      blitzCap: t === 'novice' ? 120 : 100,
+      tideEvery: t === 'novice' ? 9 : 8,
       tideMin: t === 'novice' ? 5 : 4
     };
   }
