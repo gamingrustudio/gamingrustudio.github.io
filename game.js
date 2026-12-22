@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '3.0.0',
+  VERSION: '3.1.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -3793,21 +3793,33 @@ class Renderer {
     const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
     this.dpr = dpr;
 
-    const trayRatio = 0.36;
-    const gap = 14;
-    const boardSize = Math.floor(Math.min(w, (h - gap) / (1 + trayRatio), 560));
+    /* 3.1.0: внизу холста место под кнопку «Помощники» (foot) */
+    const foot = h < 520 ? 48 : 56;
+    const trayRatio = 0.34;
+    const gap = 12;
+    const boardSize = Math.floor(Math.min(w, (h - gap - foot) / (1 + trayRatio), 560));
     const cell = boardSize / CONFIG.BOARD_SIZE;
     let trayH = Math.max(boardSize * trayRatio, cell * 2.6);
     let gap2 = gap;
     /* Высокий экран (поле упёрлось в ширину): лишнее место — лотку
        (фигуры крупнее, их легче взять) и промежутку, а не пустоте */
-    const spare = h - (boardSize + gap + trayH);
-    if (spare > 40) {
-      trayH += Math.min(spare * 0.45, boardSize * 0.18);
-      gap2 += Math.min(spare * 0.12, 22);
+    const spare = h - foot - (boardSize + gap + trayH);
+    /* Карман уходит вниз, рядом с «Помощниками», — фигурам достаётся
+       вся ширина, они крупнее и дальше друг от друга. На низких
+       экранах карман остаётся справа в лотке */
+    const below = spare >= 24;
+    let footH = foot;
+    if (below) {
+      footH += Math.min(spare * 0.3, 24);
+      trayH += Math.min(spare * 0.3, boardSize * 0.14);
+      gap2 += Math.min(spare * 0.14, 20);
     }
-    const totalH = boardSize + gap2 + trayH;
+    const totalH = boardSize + gap2 + trayH + footH;
     const offsetY = Math.max(0, (h - totalH) / 2);
+    const slots = below ? boardSize : boardSize * (1 - CONFIG.POCKET_RATIO);
+    const boardX = Math.round((w - boardSize) / 2);
+    const trayY = Math.round(offsetY + boardSize + gap2);
+    const pocketW = below ? Math.min(150, boardSize * 0.36) : boardSize * CONFIG.POCKET_RATIO;
 
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
@@ -3827,11 +3839,24 @@ class Renderer {
       trayW: boardSize,
       trayH: trayH,
       /* Справа в лотке — карман для одной фигуры */
-      pocketW: boardSize * CONFIG.POCKET_RATIO,
-      pocketX: Math.round((w - boardSize) / 2) + boardSize * (1 - CONFIG.POCKET_RATIO),
-      slotW: boardSize * (1 - CONFIG.POCKET_RATIO) / CONFIG.TRAY_SIZE,
-      trayCell: Math.min(cell * 0.55, (boardSize * (1 - CONFIG.POCKET_RATIO) / CONFIG.TRAY_SIZE) / 5.0, trayH / 5.4)
+      below: below,
+      pocketW: pocketW,
+      pocketX: boardX + boardSize - pocketW,
+      pocketY: below ? trayY + trayH : trayY,
+      pocketH: below ? footH : trayH,
+      slotW: slots / CONFIG.TRAY_SIZE,
+      trayCell: Math.min(cell * 0.58, (slots / CONFIG.TRAY_SIZE) / 5.0, trayH / 5.4)
     };
+    /* Кнопка «Помощники» стоит ровно в нижнем ряду холста */
+    const helpers = document.getElementById('helpers');
+    if (helpers) {
+      const bottom = parent.offsetTop + parseFloat(style.paddingTop) + trayY + trayH;
+      helpers.style.top = Math.round(bottom) + 'px';
+      helpers.style.height = Math.round(footH) + 'px';
+      helpers.style.left = Math.round(parent.offsetLeft + parseFloat(style.paddingLeft) + boardX) + 'px';
+      helpers.style.width = Math.round(boardSize) + 'px';
+      helpers.classList.toggle('with-pocket', below);
+    }
     this.readThemeColors();
     this.rebuild();
   }
@@ -3854,10 +3879,11 @@ class Renderer {
     SpriteCache.roundRect(ctx, 0, 0, L.boardSize + pad * 2, L.boardSize + pad * 2, L.cell * 0.3);
     ctx.fillStyle = this.colors.boardBg;
     ctx.fill();
-    const inset = L.cell * 0.05;
+    /* 3.1.0: клетки ровные и тёмные, щели тонкие — блоки выделяются сами */
+    const inset = Math.max(0.75, L.cell * 0.022);
     for (let r = 0; r < CONFIG.BOARD_SIZE; r++) {
       for (let c = 0; c < CONFIG.BOARD_SIZE; c++) {
-        SpriteCache.roundRect(ctx, pad + c * L.cell + inset, pad + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.14);
+        SpriteCache.roundRect(ctx, pad + c * L.cell + inset, pad + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.09);
         ctx.fillStyle = this.colors.cellEmpty;
         ctx.fill();
       }
@@ -3882,10 +3908,13 @@ class Renderer {
 
   slotAt(x, y) {
     const L = this.layout;
-    if (!L || y < L.trayY - L.cell * 0.4 || y > L.trayY + L.trayH + L.cell || x < L.trayX || x > L.trayX + L.trayW) {
+    if (!L || y < L.trayY - L.cell * 0.4 || y > L.pocketY + L.pocketH + (L.below ? 0 : L.cell) || x < L.trayX || x > L.trayX + L.trayW) {
       return -1;
     }
-    if (x >= L.pocketX) {
+    if (L.below && y > L.trayY + L.trayH) {
+      return x >= L.pocketX ? CONFIG.TRAY_SIZE : -1;
+    }
+    if (!L.below && x >= L.pocketX) {
       return CONFIG.TRAY_SIZE;
     }
     return Math.min(CONFIG.TRAY_SIZE - 1, Math.floor((x - L.trayX) / L.slotW));
@@ -3894,7 +3923,7 @@ class Renderer {
   slotCenter(index) {
     const L = this.layout;
     if (index === CONFIG.TRAY_SIZE) {
-      return { x: L.pocketX + L.pocketW / 2, y: L.trayY + L.trayH / 2 };
+      return { x: L.pocketX + L.pocketW * (L.below ? 0.7 : 0.5), y: L.pocketY + L.pocketH / 2 };
     }
     return { x: L.trayX + L.slotW * (index + 0.5), y: L.trayY + L.trayH / 2 };
   }
@@ -3902,7 +3931,7 @@ class Renderer {
   /* Палец над карманом (с запасом вниз — палец закрывает фигуру) */
   overPocket(x, y) {
     const L = this.layout;
-    return !!L && x >= L.pocketX - L.cell * 0.25 && x <= L.pocketX + L.pocketW && y >= L.trayY - L.cell * 0.3 && y <= L.trayY + L.trayH + L.cell;
+    return !!L && x >= L.pocketX - L.cell * 0.25 && x <= L.pocketX + L.pocketW && y >= L.pocketY - L.cell * (L.below ? 0.1 : 0.3) && y <= L.pocketY + L.pocketH + L.cell;
   }
 
   /* Размер клетки фигуры в слоте: в кармане фигура вписывается в узкую ячейку */
@@ -3910,6 +3939,9 @@ class Renderer {
     const L = this.layout;
     if (index !== CONFIG.TRAY_SIZE) {
       return L.trayCell;
+    }
+    if (L.below) {
+      return Math.min(L.trayCell, (L.pocketW * 0.5) / shape.w, (L.pocketH * 0.8) / shape.h);
     }
     return Math.max(Math.min(13, L.trayCell), Math.min(L.trayCell, (L.pocketW * 0.92) / shape.w, (L.trayH * 0.5) / shape.h));
   }
@@ -4499,10 +4531,10 @@ class Renderer {
     const locked = session.pocketLock || session.pocketLeft() <= 0;
     const pad = Math.max(3, L.pocketW * 0.06);
     const x = L.pocketX + pad;
-    const y = L.trayY + L.trayH * 0.1;
-    const w = L.pocketW - pad * 2;
-    const h = L.trayH * 0.8;
-    const fontSize = Math.max(9, Math.round(Math.min(w * 0.17, 13)));
+    const y = L.below ? L.pocketY + 2 : L.trayY + L.trayH * 0.1;
+    const w = L.pocketW - pad * (L.below ? 1 : 2);
+    const h = L.below ? L.pocketH - 4 : L.trayH * 0.8;
+    const fontSize = L.below ? 13 : Math.max(9, Math.round(Math.min(w * 0.17, 13)));
     /* Рамка, надпись и точки рисуются один раз в отдельный холст
        и в кадре просто копируются (тест №3: drawPocket съедал ~75%
        времени кадра при перетаскивании) */
@@ -4537,12 +4569,14 @@ class Renderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = locked ? ink + '0.35)' : ink + '0.6)';
-    ctx.fillText((locked ? '🔒 ' : '') + I18N.t('pocket_label'), x + w / 2, y + fontSize * 0.45);
+    const wide = this.layout.below;
+    const mid = wide ? x + w * 0.28 : x + w / 2;
+    ctx.fillText((locked && !wide ? '🔒 ' : '') + I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
     /* Сколько раз ещё можно за партию — точки внизу ячейки */
     const dot = Math.max(2.5, fontSize * 0.28);
     for (let i = 0; i < CONFIG.POCKET_PER_GAME; i++) {
       ctx.beginPath();
-      ctx.arc(x + w / 2 + (i - (CONFIG.POCKET_PER_GAME - 1) / 2) * dot * 3, y + h - dot * 2.4, dot, 0, Math.PI * 2);
+      ctx.arc(mid + (i - (CONFIG.POCKET_PER_GAME - 1) / 2) * dot * 3, wide ? y + h / 2 + fontSize * 0.75 : y + h - dot * 2.4, dot, 0, Math.PI * 2);
       ctx.fillStyle = i < left ? 'rgba(130,220,255,0.9)' : ink + '0.18)';
       ctx.fill();
     }
@@ -4577,7 +4611,7 @@ class Renderer {
     const shape = session.shapeOf(piece);
     const size = this.pieceCell(index, shape);
     const center = this.slotCenter(index);
-    const cy = center.y + fontSize * 0.5;
+    const cy = center.y + (this.layout.below ? 0 : fontSize * 0.5);
     const alpha = session.canPieceFit(index) && !session.over ? 1 : (this.theme === 'light' ? 0.5 : 0.32);
     this.drawShape(shape, piece.color, center.x - (shape.w * size) / 2, cy - (shape.h * size) / 2, size, alpha, piece.sp);
   }
@@ -9947,12 +9981,26 @@ class UIController {
     }
   }
 
+  /* Красная точка на кнопке «Меню», если внутри ждёт подарок */
+  watchDots() {
+    const ids = ['games-dot', 'rewards-dot', 'level-dot'];
+    const sync = () => {
+      this.el('more-dot').hidden = ids.every((id) => this.el(id).hidden);
+    };
+    if (window.MutationObserver) {
+      const watch = new MutationObserver(sync);
+      ids.forEach((id) => watch.observe(this.el(id), { attributes: true, attributeFilter: ['hidden'] }));
+    }
+    sync();
+  }
+
   constructor() {
     this.current = 'splash';
     this.modalStack = [];
     this.confirmHandler = null;
     this.lastScore = 0;
     this.toastLayer = this.el('toast-layer');
+    this.watchDots();
   }
 
   el(id) {
@@ -10331,6 +10379,8 @@ class UIController {
     const bestNode = this.el('hud-best');
     const record = session.mode === 'adventure' || session.mode === 'custom' ? 0 : profile.getRecord(session.mode);
     bestNode.textContent = session.mode === 'adventure' || session.mode === 'custom' ? '—' : UIController.num(Math.max(record, session.score));
+    /* у этапов рекорда нет — корону не показываем */
+    bestNode.parentNode.style.visibility = session.mode === 'adventure' || session.mode === 'custom' ? 'hidden' : '';
     this.updateGhost(session, record);
 
     const stageNode = this.el('hud-stage');
@@ -10464,6 +10514,12 @@ class UIController {
       button.classList.toggle('disabled', !usable && !armed);
       button.classList.toggle('armed', armed);
     }
+    /* Тесно на поле — кнопка мягко светится; прицел включён — предлагает отменить */
+    const aim = session.bombArmed || session.rotateArmed;
+    const box = this.el('helpers');
+    box.classList.toggle('aim', aim);
+    box.classList.toggle('need', !aim && session.board && session.board.fillRatio() > 0.5);
+    this.el('helpers-text').textContent = I18N.t(aim ? 'helpers_cancel' : 'helpers');
   }
 
   shakeBoard() {
@@ -12850,7 +12906,40 @@ class App {
   }
 
   /* ---------- События DOM ---------- */
+  /* Нижние окна закрываются движением пальца вниз */
+  bindSheets() {
+    document.querySelectorAll('.modal.sheet').forEach((sheet) => {
+      const body = sheet.querySelector('.modal-body');
+      let y0 = null;
+      let dy = 0;
+      sheet.addEventListener('touchstart', (e) => {
+        y0 = body.scrollTop <= 0 ? e.touches[0].clientY : null;
+        dy = 0;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+      sheet.addEventListener('touchmove', (e) => {
+        if (y0 === null) {
+          return;
+        }
+        dy = Math.max(0, e.touches[0].clientY - y0);
+        sheet.style.transform = dy > 6 ? 'translateY(' + dy + 'px)' : '';
+      }, { passive: true });
+      const end = () => {
+        sheet.style.transition = 'transform 0.18s ease-out';
+        sheet.style.transform = '';
+        if (dy > 70) {
+          this.ui.closeModal(sheet.parentNode.id);
+        }
+        y0 = null;
+        dy = 0;
+      };
+      sheet.addEventListener('touchend', end, { passive: true });
+      sheet.addEventListener('touchcancel', end, { passive: true });
+    });
+  }
+
   bindEvents() {
+    this.bindSheets();
     document.addEventListener('click', (e) => this.onClick(e));
     /* Нажатие кнопки: звук «щелчка» и лёгкая вибрация в момент касания,
        а сама кнопка в CSS «утапливается» — как настоящая */
@@ -12922,7 +13011,43 @@ class App {
     });
   }
 
+  /* Окно помощников над кнопкой. Если бомба или поворот уже выбраны,
+     та же кнопка их отменяет */
+  setHelpers(open) {
+    const box = this.ui.el('helpers');
+    box.classList.toggle('open', open);
+    this.ui.el('btn-helpers').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  toggleHelpers() {
+    const s = this.session;
+    if (s.bombArmed) {
+      s.toggleBomb();
+      return;
+    }
+    if (s.rotateArmed) {
+      s.toggleRotate();
+      return;
+    }
+    const open = !this.ui.el('helpers').classList.contains('open');
+    if (open) {
+      if (!s.isPlaying()) {
+        return;
+      }
+      this.input.cancelDrag();
+    }
+    this.setHelpers(open);
+  }
+
   onClick(e) {
+    /* Касание мимо закрывает окно помощников и нижние окна меню */
+    if (!e.target.closest('#helpers')) {
+      this.setHelpers(false);
+    }
+    if (e.target.classList && e.target.classList.contains('sheet-overlay')) {
+      this.ui.closeModal(e.target.id);
+      return;
+    }
     const mini = e.target.closest('[data-mini]');
     if (mini) {
       this.audio.play('ui');
@@ -12932,6 +13057,8 @@ class App {
     const hubTab = e.target.closest('[data-hub-index]');
     if (hubTab) {
       this.audio.play('ui');
+      this.hub.stopTour();
+      this.ui.closeModal('modal-modes');
       this.hub.scrollToIndex(Number(hubTab.getAttribute('data-hub-index')), true);
       return;
     }
@@ -12951,6 +13078,7 @@ class App {
     this.clickRect = target.getBoundingClientRect();
 
     if (target.hasAttribute('data-booster')) {
+      this.setHelpers(false);
       this.onBooster(target.getAttribute('data-booster'));
       return;
     }
@@ -13042,7 +13170,21 @@ class App {
   }
 
   onAction(action) {
+    /* Раздел из окна «Меню» открывается вместо него, а не поверх */
+    if (this.ui.topModal() === 'modal-more' && action !== 'close-modal' && action !== 'open-settings') {
+      this.ui.closeModal('modal-more');
+      this.fromMore = true;
+    }
     switch (action) {
+      case 'open-more':
+        this.ui.openModal('modal-more');
+        break;
+      case 'open-mode-sheet':
+        this.ui.openModal('modal-modes');
+        break;
+      case 'helpers':
+        this.toggleHelpers();
+        break;
       case 'open-settings':
         this.ui.syncSettings(this.profile, this.haptics.supported);
         this.ui.openModal('modal-settings');
@@ -13280,8 +13422,8 @@ class App {
     menu.classList.add('menu-enter');
     clearTimeout(this.menuFxTimer);
     this.menuFxTimer = setTimeout(() => menu.classList.remove('menu-enter'), 1300 + wait);
-    this.tourWait = wait;
-    this.hub.startTour(() => this.ui.current === 'menu' && !document.hidden && this.ui.modalStack.length === 0, wait);
+    /* 3.1.0: карточки больше не листаются сами — меню спокойное,
+       все режимы видны в окне кнопки «Режим» */
   }
 
   /* 2.9.0: «Сообщить об ошибке» — письмо на почту студии.
@@ -13302,6 +13444,11 @@ class App {
     this.stopRewardsTimer();
     this.refreshMenu();
     this.ui.showScreen('menu');
+    /* Раздел открывали из окна «Меню» — «Назад» возвращает в него */
+    if (this.fromMore) {
+      this.fromMore = false;
+      this.ui.openModal('modal-more');
+    }
     /* Сундук, который не успели показать в игре */
     if (this.level.pending.length > 0 && !this.ui.isOpen('modal-level') && !this.chestShownInMenu) {
       this.chestShownInMenu = true;
@@ -13397,6 +13544,7 @@ class App {
   }
 
   prepareGameScreen() {
+    this.fromMore = false;
     this.hideGoalCard();
     this.recordWatch = null;
     clearTimeout(this.recordTimer);
@@ -13408,6 +13556,7 @@ class App {
     this.stopRewardsTimer();
     this.ui.closeAllModals();
     this.input.reset();
+    this.setHelpers(false);
     this.renderer.clearEffects();
     this.ui.lastScore = 0;
     this.ui.showScreen('game');
@@ -13420,6 +13569,8 @@ class App {
     this.level.sessionXp = 0;
     this.session.tuning = this.skill.tuning();
     this.session.start(mode, Object.assign({ stage: stage }, extra || {}));
+    /* плашки режима (таймер, цель) могли занять строку — поле подстраивается */
+    this.renderer.resize();
     this.renderer.dirty = true;
     this.gameStartedAt = Date.now();
     this.showGoalCard();
@@ -13454,6 +13605,7 @@ class App {
     this.level.sessionXp = 0;
     this.session.tuning = this.skill.tuning();
     this.session.restore(saved);
+    this.renderer.resize();
     if (!this.session.over) {
       this.session.setPaused(false);
     }
@@ -13592,7 +13744,7 @@ class App {
   /* ---------- Уровень игрока ---------- */
   updateLevelBadge() {
     const info = this.level.info();
-    this.ui.el('level-num').textContent = I18N.t('level_short', { n: info.level });
+    this.ui.el('level-num').textContent = I18N.t('profile') + ' · ' + I18N.t('level_short', { n: info.level });
     const avatar = this.ui.el('menu-avatar');
     avatar.textContent = this.identity.initial();
     avatar.setAttribute('data-avatar', String(this.identity.data().avatar));
@@ -14181,13 +14333,14 @@ class App {
     map.hidden = mode !== 'adventure';
     this.ui.el('btn-hub-calendar').hidden = mode !== 'daily';
     /* На кнопке сразу видно, что запустится */
-    const name = I18N.t(mode === 'daily' ? 'mode_daily_short' : 'mode_' + mode);
+    const name = I18N.t(mode === 'daily' ? 'mode_daily_short' : (mode === 'adventure' ? 'hub_tab_adventure' : 'mode_' + mode));
+    this.ui.el('mode-now').textContent = name;
     if (this.profile.getSession(mode)) {
-      play.textContent = I18N.t('continue_mode', { m: name });
+      play.textContent = I18N.t('continue');
     } else if (mode === 'adventure') {
       play.textContent = I18N.t('play_stage', { n: this.nextStage() });
     } else {
-      play.textContent = I18N.t('play_mode', { m: name });
+      play.textContent = I18N.t('play');
     }
   }
 
