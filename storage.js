@@ -406,8 +406,8 @@ const I18N = new Localization({
     hub_daily_streak: '🔥 Серия: {n}',
     pocket_label: 'Карман',
     pocket_locked: 'Карман уже был в этом наборе — откроется с новыми фигурами',
-    pocket_tip_title: 'Новое: карман',
-    pocket_tip_text: 'Перетащи неудобную фигуру в карман справа — поставишь её потом. 3 раза за партию, раз за набор',
+    pocket_tip_title: 'Это карман',
+    pocket_tip_text: 'Неудобная фигура? Перетащи её сюда и поставь потом. Можно 3 раза за игру',
     share_short: 'Поделиться',
     share_text: 'Я набрал {n} очков в Put Block! Сможешь больше? 🍬',
     share_text_stage: 'Я прошёл этап {n} в Put Block! А ты сможешь? 🍬',
@@ -696,7 +696,56 @@ const I18N = new Localization({
 
     /* Магазин и скины */
     tab_boosters: 'Помощники',
-    tab_skins: 'Стили блоков',
+    /* Обновление 4.0 */
+    skin_neon2: 'Неон',
+    skin_block2: 'Блок 2',
+    tab_acc: 'Аксессуары',
+    acc_bow: 'Бабочка',
+    acc_glasses: 'Очки',
+    acc_cap: 'Кепка',
+    acc_phones: 'Наушники',
+    acc_winter: 'Зимняя шапка',
+    acc_crown: 'Корона',
+    acc_on: 'Надеть',
+    acc_off: 'Снять',
+    acc_confirm: 'Купить «{name}» за {price} монет?',
+    mascot_aria: 'Кубик-питомец: нажми, чтобы порадовать',
+    pocket_put: 'Отложи фигуру|сюда',
+    pocket_wait: 'Откроется с новыми|фигурами',
+    pocket_done: 'Карман на эту игру|закончился',
+    pocket_nudge_title: 'Фигура не влезает?',
+    pocket_nudge_text: 'Перетащи её в карман и поставь позже',
+    rating: 'Рейтинг',
+    rating_place: '{n} место',
+    rating_you: 'Ты',
+    rating_next: 'Лига «{name}»: ещё {n} очков',
+    rating_top: 'Высшая лига! Дальше только место №1',
+    rating_up: 'Новая лига!',
+    rating_note: 'Соперники виртуальные: это не живые люди, их очки не меняются. Твоё место зависит от рекорда в «Классике».',
+    league_bronze: 'Бронза',
+    league_silver: 'Серебро',
+    league_gold: 'Золото',
+    league_platinum: 'Платина',
+    league_diamond: 'Алмаз',
+    mh_ok: 'Понятно',
+    mh_open: 'Как играть',
+    mh_sudoku_say: 'В этой строке не хватает только 4. Значит, на месте «?» стоит 4.',
+    mh_snake: 'Собери как можно больше кристаллов.|Веди пальцем туда, куда должна повернуть змейка|Каждый кристалл делает её длиннее|Не врезайся в стены и в себя',
+    mh_pixel: 'Раскрась картинку по номерам.|Выбери внизу цвет с номером|Закрась все клетки с таким же номером, можно вести пальцем|Когда все номера закрашены, картинка готова',
+    mh_ttt: 'Поставь три своих знака в ряд.|Ходите по очереди: ты и бот или вы вдвоём|Ряд может быть прямым или наискосок|Не забывай мешать сопернику',
+    mh_g2048: 'Соединяй одинаковые числа, чтобы получить самое большое.|Веди пальцем: все плитки сдвинутся в эту сторону|Две одинаковые плитки станут одной: 2 и 2 дают 4|Игра закончится, когда не останется места',
+    mh_memory: 'Найди все пары одинаковых картинок.|Открывай по две карточки|Одинаковые остаются открытыми, разные закрываются|Запоминай, где что лежит, и трать меньше ходов',
+    mh_oneline: 'Пройди одной линией через все клетки.|Начни с кружка и веди пальцем|В каждую клетку можно зайти только один раз|Если застрял, веди назад или возьми подсказку',
+    mh_sudoku: 'Заполни пустые клетки цифрами от 1 до 6 без повторов.|В каждой строке все цифры разные|В каждом столбце и в каждой рамке 2×3 тоже|Выбери цифру внизу и нажми на пустую клетку|Ошибка забирает сердечко, всего их три',
+    mh_match: 'Убери с поля все плитки.|Нажимай на одинаковые картинки, и они исчезнут|Сначала собирай по две, потом по три и по четыре|Если нажать на другую картинку, выбор начнётся заново',
+    mh_duel: 'Играйте вдвоём на одном телефоне.|Синие и красные ставят фигуры по очереди|Ходит тот, у кого рамка жёлтая|Заполняй линии и набирай очки. У кого больше, тот победил',
+    mh_bricks: 'Разбей все кирпичи мячом.|Двигай платформу пальцем|Отбивай мяч, не дай ему упасть вниз|Упал мяч: минус одна жизнь',
+    mh_mines: 'Открой все клетки, где нет мин.|Цифра говорит, сколько мин рядом с клеткой|Думаешь, что там мина? Поставь флажок долгим нажатием|Первое нажатие всегда безопасно',
+    mh_fifteen: 'Собери числа по порядку: от 1 до 15.|Нажми на плитку рядом с пустой клеткой, и она сдвинется|Можно двигать сразу целый ряд|Чем меньше ходов, тем лучше рекорд',
+    mh_flood: 'Залей всё поле одним цветом.|Ты начинаешь из левого верхнего угла|Выбери цвет внизу: соседние клетки этого цвета станут твоими|Успей, пока не кончились ходы',
+    mh_checkers: 'Съешь все шашки соперника или закрой им дорогу.|Ходи вперёд наискосок по тёмным клеткам|Перепрыгни через чужую шашку, чтобы съесть её. Это обязательно|Дойди до последнего ряда: шашка станет дамкой',
+    mh_chess: 'Поставь мат: нападай на короля так, чтобы он не смог уйти.|Нажми на фигуру, и увидишь, куда она ходит|Ходите по очереди|Если твоему королю грозит шах, сначала спаси его',
+    tab_skins: 'Стили',
     skin_classic: 'Классика',
     skin_neon: 'Свечение',
     skin_wood: 'Дерево',
@@ -971,8 +1020,8 @@ const I18N = new Localization({
     hub_daily_streak: '🔥 Streak: {n}',
     pocket_label: 'Pocket',
     pocket_locked: 'Pocket already used for this set — it opens with new pieces',
-    pocket_tip_title: 'New: pocket',
-    pocket_tip_text: 'Drag an awkward piece into the pocket on the right and place it later. 3 times per game, once per set',
+    pocket_tip_title: 'This is the pocket',
+    pocket_tip_text: 'Awkward piece? Drag it here and place it later. 3 times per game',
     share_short: 'Share',
     share_text: 'I scored {n} in Put Block! Can you beat it? 🍬',
     share_text_stage: 'I beat stage {n} in Put Block! Can you? 🍬',
@@ -1261,7 +1310,56 @@ const I18N = new Localization({
 
     /* Shop and skins */
     tab_boosters: 'Boosters',
-    tab_skins: 'Block styles',
+    /* Update 4.0 */
+    skin_neon2: 'Neon',
+    skin_block2: 'Block 2',
+    tab_acc: 'Outfits',
+    acc_bow: 'Bow tie',
+    acc_glasses: 'Glasses',
+    acc_cap: 'Cap',
+    acc_phones: 'Headphones',
+    acc_winter: 'Winter hat',
+    acc_crown: 'Crown',
+    acc_on: 'Wear',
+    acc_off: 'Take off',
+    acc_confirm: 'Buy “{name}” for {price} coins?',
+    mascot_aria: 'Cube pet: tap to cheer it up',
+    pocket_put: 'Save a piece|here',
+    pocket_wait: 'Opens with|new pieces',
+    pocket_done: 'No pockets left|this game',
+    pocket_nudge_title: 'Piece does not fit?',
+    pocket_nudge_text: 'Drag it into the pocket and place it later',
+    rating: 'Ranking',
+    rating_place: 'Place {n}',
+    rating_you: 'You',
+    rating_next: '{name} league: {n} points to go',
+    rating_top: 'Top league! Only place #1 is left',
+    rating_up: 'New league!',
+    rating_note: 'Rivals are virtual: they are not real people and their scores never change. Your place depends on your Classic record.',
+    league_bronze: 'Bronze',
+    league_silver: 'Silver',
+    league_gold: 'Gold',
+    league_platinum: 'Platinum',
+    league_diamond: 'Diamond',
+    mh_ok: 'Got it',
+    mh_open: 'How to play',
+    mh_sudoku_say: 'Only 4 is missing in this row, so “?” is 4.',
+    mh_snake: 'Collect as many crystals as you can.|Swipe where the snake should turn|Each crystal makes it longer|Do not hit the walls or yourself',
+    mh_pixel: 'Color the picture by numbers.|Pick a numbered color below|Fill every cell with the same number, you can drag|When all numbers are filled, the picture is done',
+    mh_ttt: 'Put three of your marks in a row.|Take turns with the bot or a friend|A row can be straight or diagonal|Remember to block your rival',
+    mh_g2048: 'Merge equal numbers to get the biggest one.|Swipe: all tiles slide that way|Two equal tiles become one: 2 and 2 make 4|The game ends when there is no space left',
+    mh_memory: 'Find all pairs of matching pictures.|Open two cards at a time|Matching cards stay open, others close|Remember where things are and use fewer moves',
+    mh_oneline: 'Go through every cell with one line.|Start at the circle and drag|You can enter each cell only once|If you are stuck, drag back or take a hint',
+    mh_sudoku: 'Fill the empty cells with 1 to 6, no repeats.|All digits in a row are different|The same goes for each column and each 2×3 box|Pick a digit below and tap an empty cell|A mistake costs a heart, you have three',
+    mh_match: 'Clear all tiles from the board.|Tap matching pictures and they disappear|First collect two at a time, then three and four|Tapping a different picture starts the group again',
+    mh_duel: 'Play together on one phone.|Blue and red place pieces in turn|The yellow frame shows whose turn it is|Fill lines to score. The higher score wins',
+    mh_bricks: 'Break all the bricks with the ball.|Move the paddle with your finger|Bounce the ball, do not let it fall|A lost ball costs one life',
+    mh_mines: 'Open every cell without a mine.|A number shows how many mines are next to it|Think there is a mine? Long-press to put a flag|The first tap is always safe',
+    mh_fifteen: 'Put the numbers in order from 1 to 15.|Tap a tile next to the gap and it slides|You can move a whole row at once|Fewer moves make a better record',
+    mh_flood: 'Fill the whole board with one color.|You start in the top left corner|Pick a color below: neighbors of that color become yours|Finish before you run out of moves',
+    mh_checkers: 'Take all rival pieces or block them.|Move forward diagonally on dark squares|Jump over a rival piece to take it. You must do it|Reach the last row and your piece becomes a king',
+    mh_chess: 'Give checkmate: attack the king so it cannot escape.|Tap a piece to see where it can move|Take turns|If your king is in check, save it first',
+    tab_skins: 'Styles',
     skin_classic: 'Classic',
     skin_neon: 'Glow',
     skin_wood: 'Wood',
@@ -1658,11 +1756,35 @@ const ALBUM_FRAMES = [
   { stars: 75, id: 'rainbow' },
   { stars: 100, id: 'legend' }
 ];
+/* Рейтинг 4.0: соперники виртуальные, очки постоянные */
+const LEAGUES = [{ id: 'bronze', from: 0 }, { id: 'silver', from: 2000 }, { id: 'gold', from: 5000 }, { id: 'platinum', from: 10000 }, { id: 'diamond', from: 18000 }];
+const RIVALS = [
+  { ru: 'Звёздный Капитан', en: 'Star Captain', score: 25000 },
+  { ru: 'Мудрая Сова', en: 'Wise Owl', score: 22400 },
+  { ru: 'Ледяной Дракон', en: 'Ice Dragon', score: 19800 },
+  { ru: 'Тихий Океан', en: 'Quiet Ocean', score: 17300 },
+  { ru: 'Стальной Рыцарь', en: 'Steel Knight', score: 15000 },
+  { ru: 'Быстрая Комета', en: 'Fast Comet', score: 12900 },
+  { ru: 'Горный Барс', en: 'Snow Leopard', score: 11000 },
+  { ru: 'Хитрая Лиса', en: 'Clever Fox', score: 9400 },
+  { ru: 'Ночной Пилот', en: 'Night Pilot', score: 8000 },
+  { ru: 'Храбрый Ёж', en: 'Brave Hedgehog', score: 6800 },
+  { ru: 'Лунный Кот', en: 'Moon Cat', score: 5800 },
+  { ru: 'Синий Кит', en: 'Blue Whale', score: 4900 },
+  { ru: 'Лесной Шахматист', en: 'Forest Thinker', score: 4100 },
+  { ru: 'Спокойная Панда', en: 'Calm Panda', score: 3400 },
+  { ru: 'Морской Волк', en: 'Sea Wolf', score: 2800 },
+  { ru: 'Весёлый Пингвин', en: 'Jolly Penguin', score: 2250 },
+  { ru: 'Утренняя Птица', en: 'Early Bird', score: 1750 },
+  { ru: 'Добрый Медведь', en: 'Kind Bear', score: 1300 },
+  { ru: 'Сонная Коала', en: 'Sleepy Koala', score: 850 },
+  { ru: 'Юный Садовод', en: 'Young Gardener', score: 500 }
+];
 const DEFAULT_SKIN = 'classic';
 const PROFILE_VERSION = 1;
 
 /* Таблицы наград и правил нельзя подменить в консоли */
-[DAILY_STREAK_REWARDS, QUEST_POOL, ACHIEVEMENTS, BOOSTER_TYPES, GAME_MODES, ALBUM_FRAMES].forEach(deepFreeze);
+[LEAGUES, RIVALS, DAILY_STREAK_REWARDS, QUEST_POOL, ACHIEVEMENTS, BOOSTER_TYPES, GAME_MODES, ALBUM_FRAMES].forEach(deepFreeze);
 
 /* ---------------------------------------------------------
    Profile — всё, что сохраняется между запусками.
@@ -1695,13 +1817,15 @@ class Profile {
       quests: { date: '', list: [] },
       achievements: { progress: {}, unlocked: {}, claimed: {}, claimV2: false },
       sessions: { classic: null, blitz: null, tide: null, grow: null, adventure: null, daily: null },
-      tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false },
+      tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false, pocketNudge: 0 },
       levels: [],
+      mascot: { owned: [], on: { head: '', eyes: '', neck: '' } },
+      rating: { league: 0 },
       player: { level: 1, xp: 0, prestige: 0, chests: [], name: '', avatar: 0, since: '' },
       collection: { stars: 0, frame: 0 },
       skill: { rating: 40, games: 0, dropDay: '', dropTs: 0, dropped: 0, best: 40 },
       ratePrompt: { positives: 0, shown: 0, nextAt: 3, done: false },
-      minigames: { snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
+      minigames: { help: {}, snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
       stats: {
         gamesPlayed: 0,
         gamesByMode: { classic: 0, blitz: 0, tide: 0, grow: 0, adventure: 0, daily: 0 },
@@ -1788,15 +1912,8 @@ class Profile {
     if (owned.indexOf(DEFAULT_SKIN) === -1) {
       owned.unshift(DEFAULT_SKIN);
     }
-    /* «Дерево» заменено на «Леденец»: купившим дерево — леденец */
-    for (let i = 0; i < owned.length; i++) {
-      if (owned[i] === 'wood') {
-        owned[i] = 'candy';
-      }
-    }
-    if (data.skins.selected === 'wood') {
-      data.skins.selected = 'candy';
-    }
+    /* 4.0: старая замена «Дерева» на «Мармелад» убрана: с 2.9.0 «Дерево»
+       снова продаётся, и после перезапуска оно пропадало у купивших */
     data.skins.owned = owned;
     if (owned.indexOf(data.skins.selected) === -1) {
       data.skins.selected = DEFAULT_SKIN;
@@ -1805,6 +1922,18 @@ class Profile {
     if (data.settings.theme !== 'dark' && data.settings.theme !== 'light') {
       data.settings.theme = 'dark';
     }
+    /* Питомец: только известные вещи и только купленные */
+    const wear = { bow: 'neck', glasses: 'eyes', cap: 'head', phones: 'head', winter: 'head', crown: 'head' };
+    data.mascot.owned = data.mascot.owned.filter((id, i, a) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(wear, id) && a.indexOf(id) === i);
+    ['head', 'eyes', 'neck'].forEach((slot) => {
+      const id = data.mascot.on[slot];
+      if (data.mascot.owned.indexOf(id) === -1 || wear[id] !== slot) {
+        data.mascot.on[slot] = '';
+      }
+    });
+    data.mascot.on = { head: data.mascot.on.head, eyes: data.mascot.on.eyes, neck: data.mascot.on.neck };
+    data.rating.league = Math.min(LEAGUES.length - 1, Profile.toCount(data.rating.league));
+
     data.settings.sound = !!data.settings.sound;
     data.settings.music = !!data.settings.music;
     data.settings.voice = data.settings.voice !== false;
@@ -3185,14 +3314,17 @@ const PLAYER_RANKS = [
   { level: 75, key: 'rank_7' },
   { level: 100, key: 'rank_8' }
 ];
+/* 4.0: слова из разных тем. a — признаки [он, она], b — кто: он (m) и она (f).
+   В имени один признак, поэтому двух цветов подряд не бывает */
 const NAME_PARTS = {
   ru: {
-    a: ['Ловкий', 'Быстрый', 'Юркий', 'Смелый', 'Яркий', 'Мудрый', 'Весёлый', 'Звёздный', 'Золотой', 'Неоновый', 'Космический', 'Точный'],
-    b: ['Кубик', 'Блок', 'Пиксель', 'Квадрат', 'Кристалл', 'Строитель', 'Мастер', 'Комбинатор', 'Рекордсмен', 'Тактик']
+    a: [['Ловкий', 'Ловкая'], ['Быстрый', 'Быстрая'], ['Смелый', 'Смелая'], ['Мудрый', 'Мудрая'], ['Весёлый', 'Весёлая'], ['Звёздный', 'Звёздная'], ['Тихий', 'Тихая'], ['Хитрый', 'Хитрая'], ['Лунный', 'Лунная'], ['Северный', 'Северная'], ['Ночной', 'Ночная'], ['Снежный', 'Снежная'], ['Грозовой', 'Грозовая'], ['Лесной', 'Лесная'], ['Морской', 'Морская'], ['Горный', 'Горная'], ['Огненный', 'Огненная'], ['Стальной', 'Стальная'], ['Добрый', 'Добрая'], ['Дерзкий', 'Дерзкая'], ['Юный', 'Юная'], ['Вольный', 'Вольная'], ['Меткий', 'Меткая'], ['Сонный', 'Сонная'], ['Упрямый', 'Упрямая'], ['Славный', 'Славная']],
+    m: ['Тигр', 'Волк', 'Барс', 'Сокол', 'Ёж', 'Кит', 'Енот', 'Дракон', 'Феникс', 'Пингвин', 'Бобёр', 'Филин', 'Пилот', 'Капитан', 'Рыцарь', 'Повар', 'Механик', 'Художник', 'Моряк', 'Мастер', 'Астроном', 'Метеор', 'Спутник', 'Вулкан', 'Гром', 'Ветер', 'Кактус', 'Кедр', 'Пирожок', 'Арбуз', 'Гонщик', 'Самурай'],
+    f: ['Лиса', 'Сова', 'Рысь', 'Панда', 'Акула', 'Пантера', 'Белка', 'Чайка', 'Комета', 'Звезда', 'Галактика', 'Ракета', 'Молния', 'Волна', 'Гора', 'Река', 'Радуга', 'Искра', 'Пчела', 'Черепаха', 'Вишня', 'Груша', 'Королева', 'Легенда']
   },
   en: {
-    a: ['Swift', 'Clever', 'Brave', 'Bright', 'Cosmic', 'Golden', 'Neon', 'Lucky', 'Sharp', 'Witty', 'Starry', 'Wise'],
-    b: ['Cube', 'Block', 'Pixel', 'Square', 'Crystal', 'Builder', 'Master', 'Combo', 'Tactician', 'Champ']
+    a: ['Swift', 'Clever', 'Brave', 'Cosmic', 'Lucky', 'Sharp', 'Witty', 'Starry', 'Wise', 'Quiet', 'Lunar', 'Snowy', 'Stormy', 'Forest', 'Ocean', 'Steel', 'Kind', 'Bold', 'Free', 'Sleepy', 'Fiery', 'Nordic'],
+    b: ['Tiger', 'Wolf', 'Falcon', 'Hedgehog', 'Whale', 'Raccoon', 'Dragon', 'Phoenix', 'Penguin', 'Owl', 'Fox', 'Lynx', 'Panda', 'Comet', 'Rocket', 'Meteor', 'Pilot', 'Captain', 'Knight', 'Chef', 'Painter', 'Sailor', 'Volcano', 'Thunder', 'Wave', 'Cactus', 'Cedar', 'Melon', 'Racer', 'Legend']
   }
 };
 
@@ -3219,18 +3351,29 @@ class PlayerIdentity {
     return this.profile.section('player');
   }
 
-  static randomName() {
-    const parts = NAME_PARTS[I18N.lang === 'en' ? 'en' : 'ru'];
-    /* Подбираем пару слов, чтобы имя с числом влезло целиком */
-    for (let attempt = 0; attempt < 20; attempt++) {
-      const a = parts.a[Math.floor(Math.random() * parts.a.length)];
-      const b = parts.b[Math.floor(Math.random() * parts.b.length)];
-      const name = a + ' ' + b + ' ' + (10 + Math.floor(Math.random() * 90));
-      if (name.length <= PLAYER_NAME_MAX) {
+  static randomName(before) {
+    const ru = I18N.lang !== 'en';
+    const parts = NAME_PARTS[ru ? 'ru' : 'en'];
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const old = String(before || '').toLowerCase();
+    /* новое имя не повторяет ни одного слова прошлого и влезает целиком */
+    for (let attempt = 0; attempt < 40; attempt++) {
+      let a = pick(parts.a);
+      let b = '';
+      if (ru) {
+        const she = Math.random() < parts.f.length / (parts.f.length + parts.m.length);
+        a = a[she ? 1 : 0];
+        b = pick(she ? parts.f : parts.m);
+      } else {
+        b = pick(parts.b);
+      }
+      const name = a + ' ' + b + (Math.random() < 0.4 ? ' ' + (2 + Math.floor(Math.random() * 98)) : '');
+      const repeat = old && (old.indexOf(a.toLowerCase().slice(0, 4)) !== -1 || old.indexOf(b.toLowerCase()) !== -1);
+      if (name.length <= PLAYER_NAME_MAX && !repeat) {
         return name;
       }
     }
-    return parts.b[0] + ' ' + (10 + Math.floor(Math.random() * 90));
+    return ru ? 'Смелый Тигр' : 'Brave Tiger';
   }
 
   /* Убираем служебные символы и лишние пробелы; пустое — не сохраняем */

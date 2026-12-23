@@ -43,6 +43,10 @@
         <span class="coins-value" data-coins>0</span>
       </div>
       <span class="spacer"></span>
+      <button class="rating-chip" type="button" id="btn-rating" data-action="open-rating" data-i18n-aria="rating" aria-label="Рейтинг">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.500 4.500 3.500 4.800M17 6h3c0 3-1.500 4.500-3.500 4.800M12 14v3M8.500 20h7M10 17h4v3h-4z"/></svg>
+        <span><b data-i18n="rating">Рейтинг</b><small id="rating-place"></small></span>
+      </button>
     </header>
 
     <!-- Главное меню-хаб (обновление 18.12.2026): карусель режимов листается
@@ -50,6 +54,7 @@
          внизу — панель «Магазин / Награды / Статистика» -->
     <main class="menu-center hub">
       <h1 class="game-title" id="game-title"><img class="logo" src="assets/img/logo.webp" alt="Put Block"></h1>
+      <button class="mascot" type="button" id="mascot" data-i18n-aria="mascot_aria" aria-label="Кубик-питомец"></button>
       <div class="hub-carousel" id="hub-carousel" role="listbox" data-i18n-aria="choose_mode" aria-label="Выбери свой режим">
         <article class="hub-card" data-mode="classic" role="option" data-i18n-aria="mode_classic" aria-label="Классика">
           <canvas class="hub-art" data-art="classic" width="200" height="120" aria-hidden="true"></canvas>
@@ -308,7 +313,8 @@
 
     <nav class="tabs" role="tablist" data-tabs="shop">
       <button class="tab active" type="button" role="tab" data-tab="shop-boosters" data-i18n="tab_boosters">Помощники</button>
-      <button class="tab" type="button" role="tab" data-tab="shop-skins" data-i18n="tab_skins">Стили блоков</button>
+      <button class="tab" type="button" role="tab" data-tab="shop-skins" data-i18n="tab_skins">Стили</button>
+      <button class="tab" type="button" role="tab" data-tab="shop-acc" data-i18n="tab_acc">Аксессуары</button>
     </nav>
 
     <main class="scroll-area">
@@ -317,6 +323,9 @@
       </section>
       <section class="tab-panel" id="shop-skins" role="tabpanel">
         <div class="skin-grid" id="shop-skin-grid"></div>
+      </section>
+      <section class="tab-panel" id="shop-acc" role="tabpanel">
+        <div id="shop-acc-list"></div>
       </section>
     </main>
   </div>
@@ -393,10 +402,20 @@
     <header class="top-bar">
       <button class="icon-btn" type="button" data-action="back-minigames" data-i18n-aria="back" aria-label="Назад">←</button>
       <h2 class="screen-title" id="mini-title">Мини-игра</h2>
-      <span class="icon-placeholder"></span>
+      <button class="icon-btn" type="button" data-action="mini-help" data-i18n-aria="mh_open" aria-label="Как играть">?</button>
     </header>
     <p class="mini-stat" id="mini-stat" aria-live="polite"></p>
     <main class="mini-root" id="mini-root"></main>
+  </div>
+
+  <!-- ============ РЕЙТИНГ (виртуальные соперники) ============ -->
+  <div id="rating" class="screen rating-screen">
+    <header class="top-bar">
+      <button class="icon-btn" type="button" data-action="back-menu" data-i18n-aria="back" aria-label="Назад">←</button>
+      <h2 class="screen-title" data-i18n="rating">Рейтинг</h2>
+      <span class="icon-placeholder"></span>
+    </header>
+    <main class="scroll-area" id="rating-root"></main>
   </div>
 
   <!-- ============ ПРОФИЛЬ ИГРОКА ============ -->
@@ -749,7 +768,7 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v3.2.3</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.0.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>

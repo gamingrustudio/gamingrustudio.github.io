@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '3.2.3',
+  VERSION: '4.0.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -124,6 +124,9 @@ const CONFIG = Object.freeze({
      и ~за 15 дней при 30 мин/день (средний доход ~150–225 монет в день) */
   SKINS: [
     { id: 'classic', price: 0 },
+    /* 4.0: выбор автора по макету «Магазин стилей» */
+    { id: 'neon2', price: 2000 },
+    { id: 'block2', price: 900 },
     /* Цены 18.12.2026: пересчитаны по замеру ботом (средний игрок
        ~450 монет за 30 мин в 1-й день, ~5000 за 12 дней со всеми
        наградами и сундуками, ~20% уходит на бустеры) — всё
@@ -140,6 +143,12 @@ const CONFIG = Object.freeze({
     { id: 'wood', price: 2200 },
     { id: 'pixel', price: 3000 }
   ],
+
+  /* У некоторых стилей своё поле: одинаковое в обеих темах */
+  SKIN_BOARDS: {
+    neon2: { bg: '#080613', cell: '#120e25' },
+    block2: { bg: '#07282b', cell: '#0f3b3f' }
+  },
 
   /* «Ремикс»: каждый цвет блока в своём стиле (по порядку COLORS:
      красный, оранжевый, жёлтый, зелёный, бирюзовый, фиолетовый, розовый) */
@@ -1301,6 +1310,8 @@ class SpriteCache {
       case 'gold': SpriteCache.drawRoyal(ctx, color, px); break;
       case 'wood': SpriteCache.drawWood(ctx, color, px, theme); break;
       case 'pixel': SpriteCache.drawPixel(ctx, color, px, theme); break;
+      case 'neon2': SpriteCache.drawNeonLine(ctx, color, px); break;
+      case 'block2': SpriteCache.drawFacet(ctx, color, px); break;
       default: SpriteCache.drawClassic(ctx, color, px); break;
     }
     /* Настройка «Значки на блоках»: узор на каждом цвете во всех стилях */
@@ -1308,7 +1319,7 @@ class SpriteCache {
       SpriteCache.drawPattern(ctx, CONFIG.COLORS.indexOf(color), px);
     }
     /* Светлая тема: тонкая тёмная обводка, чтобы блок не сливался с полем */
-    if (theme === 'light' && skin !== 'neon' && skin !== 'wood' && skin !== 'pixel') {
+    if (theme === 'light' && !CONFIG.SKIN_BOARDS[skin] && skin !== 'neon' && skin !== 'wood' && skin !== 'pixel') {
       const pad = px * 0.05;
       SpriteCache.roundRect(ctx, pad, pad, px - pad * 2, px - pad * 2, px * 0.16);
       ctx.lineWidth = Math.max(1.5, px * 0.05);
@@ -1386,6 +1397,74 @@ class SpriteCache {
     return index === -1 ? 'classic' : CONFIG.REMIX_STYLES[index % CONFIG.REMIX_STYLES.length];
   }
 
+  /* «Неон»: светящийся контур на тёмной клетке. Свечение рисуется
+     один раз в спрайт, в кадре — обычный drawImage */
+  static drawNeonLine(ctx, color, px) {
+    const pad = px * 0.13;
+    const s = px - pad * 2;
+    const r = px * 0.17;
+    const glow = ColorUtil.shade(color, 0.12);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.fillStyle = ColorUtil.shade(color, -0.76);
+    ctx.fill();
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = px * 0.17;
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = Math.max(2, px * 0.1);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.stroke();
+    ctx.shadowBlur = px * 0.08;
+    ctx.stroke();
+    ctx.restore();
+    /* середина остаётся тёмной: свечение только у самого контура */
+    const hole = Math.max(1, px * 0.05);
+    const dark = ctx.createRadialGradient(px / 2, px / 2, s * 0.08, px / 2, px / 2, s * 0.6);
+    dark.addColorStop(0, ColorUtil.shade(color, -0.86));
+    dark.addColorStop(1, ColorUtil.shade(color, -0.66));
+    SpriteCache.roundRect(ctx, pad + hole, pad + hole, s - hole * 2, s - hole * 2, r - hole);
+    ctx.fillStyle = dark;
+    ctx.fill();
+    ctx.strokeStyle = ColorUtil.shade(color, 0.5);
+    ctx.lineWidth = Math.max(1, px * 0.034);
+    SpriteCache.roundRect(ctx, pad, pad, s, s, r);
+    ctx.stroke();
+  }
+
+  /* «Блок 2»: гранёный объёмный блок — четыре скоса и ровная середина */
+  static drawFacet(ctx, color, px) {
+    const pad = px * 0.025;
+    const s = px - pad * 2;
+    const b = s * 0.17;
+    const a = pad;
+    const z = pad + s;
+    ctx.save();
+    SpriteCache.roundRect(ctx, a, a, s, s, px * 0.08);
+    ctx.clip();
+    const side = (pts, k) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) {
+        ctx.lineTo(pts[i], pts[i + 1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = ColorUtil.shade(color, k);
+      ctx.fill();
+    };
+    ctx.fillStyle = color;
+    ctx.fillRect(a, a, s, s);
+    side([a, a, z, a, z - b, a + b, a + b, a + b], 0.42);
+    side([a, a, a + b, a + b, a + b, z - b, a, z], 0.16);
+    side([z, a, z, z, z - b, z - b, z - b, a + b], -0.2);
+    side([a, z, a + b, z - b, z - b, z - b, z, z], -0.38);
+    const face = ctx.createLinearGradient(0, a + b, 0, z - b);
+    face.addColorStop(0, ColorUtil.shade(color, 0.1));
+    face.addColorStop(1, ColorUtil.shade(color, -0.06));
+    ctx.fillStyle = face;
+    ctx.fillRect(a + b, a + b, s - b * 2, s - b * 2);
+    ctx.restore();
+  }
+
   /* Классика в стиле иконки и логотипа: мягкий глянцевый блок
      с тёмной обводкой, «объёмом вниз» и бликом. Рисуется один раз
      в спрайт-кэш, в игровом цикле — только drawImage. */
@@ -1411,9 +1490,10 @@ class SpriteCache {
     ctx.fillStyle = face;
     ctx.fill();
     const glossGrad = ctx.createLinearGradient(0, top + s * 0.06, 0, top + s * 0.4);
-    glossGrad.addColorStop(0, 'rgba(255,255,255,0.62)');
-    glossGrad.addColorStop(1, 'rgba(255,255,255,0.04)');
-    SpriteCache.roundRect(ctx, pad + s * 0.14, top + s * 0.06, s * 0.72, s * 0.32, s * 0.14);
+    /* 4.0: блик спокойнее, блок не похож на леденец */
+    glossGrad.addColorStop(0, 'rgba(255,255,255,0.34)');
+    glossGrad.addColorStop(1, 'rgba(255,255,255,0.02)');
+    SpriteCache.roundRect(ctx, pad + s * 0.12, top + s * 0.05, s * 0.76, s * 0.26, s * 0.1);
     ctx.fillStyle = glossGrad;
     ctx.fill();
     ctx.beginPath();
@@ -3770,6 +3850,13 @@ class Renderer {
       danger: read('--danger', '#ef5350'),
       lineHint: read('--line-hint', 'rgba(255,255,255,0.14)')
     };
+    const own = CONFIG.SKIN_BOARDS[this.skin];
+    if (own) {
+      this.colors.boardBg = own.bg;
+      this.colors.cellEmpty = own.cell;
+      this.colors.ghost = 'rgba(255,255,255,0.28)';
+      this.colors.lineHint = 'rgba(255,255,255,0.16)';
+    }
   }
 
   setStyle(skin, theme) {
@@ -4539,7 +4626,8 @@ class Renderer {
     /* Рамка, надпись и точки рисуются один раз в отдельный холст
        и в кадре просто копируются (тест №3: drawPocket съедал ~75%
        времени кадра при перетаскивании) */
-    const key = [hover, locked, session.pocketLeft(), I18N.lang, this.theme, Math.round(w), Math.round(h), this.dpr].join('|');
+    const empty = !session.pocket;
+    const key = [hover, locked, empty, session.pocketLeft(), I18N.lang, this.theme, Math.round(w), Math.round(h), this.dpr].join('|');
     if (!this.pocketCache || this.pocketCache.key !== key) {
       const dpr = this.dpr || 1;
       const off = document.createElement('canvas');
@@ -4547,14 +4635,14 @@ class Renderer {
       off.height = Math.ceil((h + 8) * dpr);
       const octx = off.getContext('2d');
       octx.scale(dpr, dpr);
-      this.paintPocketFrame(octx, 4, 4, w, h, hover, locked, session.pocketLeft(), fontSize);
+      this.paintPocketFrame(octx, 4, 4, w, h, hover, locked, session.pocketLeft(), fontSize, empty);
       this.pocketCache = { key: key, canvas: off };
     }
     this.ctx.drawImage(this.pocketCache.canvas, x - 4, y - 4, w + 8, h + 8);
     this.drawPocketContent(session, input, now, x, y, w, h, fontSize);
   }
 
-  paintPocketFrame(ctx, x, y, w, h, hover, locked, left, fontSize) {
+  paintPocketFrame(ctx, x, y, w, h, hover, locked, left, fontSize, empty) {
     /* светлая тема: тёмные чернила, иначе «Карман» не виден (тест стилей №6) */
     const ink = this.theme === 'light' ? 'rgba(60,40,120,' : 'rgba(255,255,255,';
     ctx.save();
@@ -4571,13 +4659,37 @@ class Renderer {
     ctx.textBaseline = 'top';
     ctx.fillStyle = locked ? ink + '0.35)' : ink + '0.6)';
     const wide = this.layout.below;
-    const mid = wide ? x + w * 0.28 : x + w / 2;
-    ctx.fillText((locked && !wide ? '🔒 ' : '') + I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
+    const mid = wide ? x + w * (empty ? 0.5 : 0.28) : x + w / 2;
+    /* 4.0: пустой карман сам говорит, зачем он нужен */
+    const lines = I18N.t(locked ? (left <= 0 ? 'pocket_done' : 'pocket_wait') : 'pocket_put').split('|');
+    if (wide && empty) {
+      let size = fontSize - 1;
+      const fits = () => {
+        ctx.font = '800 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+        return lines.every((t) => ctx.measureText(t).width <= w - 10);
+      };
+      while (!fits() && size > 9) {
+        size -= 0.5;
+      }
+      ctx.fillStyle = locked ? ink + '0.4)' : ink + '0.85)';
+      lines.forEach((t, i) => ctx.fillText(t, mid, y + h / 2 - size * (1.7 - i * 1.12)));
+    } else if (!wide && empty && !locked) {
+      let size = fontSize;
+      ctx.fillText(I18N.t('pocket_label'), mid, y + fontSize * 0.45);
+      const small = I18N.t('pocket_put').split('|').join(' ').split(' ');
+      do {
+        size -= 0.5;
+        ctx.font = '800 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+      } while (size > 8 && small.some((t) => ctx.measureText(t).width > w - 6));
+      small.forEach((t, i) => ctx.fillText(t, mid, y + h * 0.5 + (i - small.length / 2) * size * 1.12));
+    } else {
+      ctx.fillText((locked && !wide ? '🔒 ' : '') + I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
+    }
     /* Сколько раз ещё можно за партию — точки внизу ячейки */
     const dot = Math.max(2.5, fontSize * 0.28);
     for (let i = 0; i < CONFIG.POCKET_PER_GAME; i++) {
       ctx.beginPath();
-      ctx.arc(mid + (i - (CONFIG.POCKET_PER_GAME - 1) / 2) * dot * 3, wide ? y + h / 2 + fontSize * 0.75 : y + h - dot * 2.4, dot, 0, Math.PI * 2);
+      ctx.arc(mid + (i - (CONFIG.POCKET_PER_GAME - 1) / 2) * dot * 3, wide ? y + h / 2 + fontSize * (empty ? 1.15 : 0.75) : y + h - dot * 2.4, dot, 0, Math.PI * 2);
       ctx.fillStyle = i < left ? 'rgba(130,220,255,0.9)' : ink + '0.18)';
       ctx.fill();
     }
@@ -4599,6 +4711,39 @@ class Renderer {
       ctx.stroke();
       ctx.restore();
       this.dirty = true;
+    }
+
+    /* 4.0: показ — прозрачная фигура летит из лотка в карман, два раза */
+    const demo = this.pocketDemo;
+    if (demo) {
+      const p = session.tray[demo.index];
+      const t = now - demo.t0;
+      if (t > 4400 || drag || !p || p.used || session.pocket || !session.canStash(demo.index)) {
+        this.pocketDemo = null;
+      } else {
+        const k = Math.max(0, Math.min(1, ((t % 2200) - 300) / 1200));
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const s = session.shapeOf(p);
+        const a = this.slotCenter(demo.index);
+        const z = this.slotCenter(index);
+        const from = this.layout.trayCell;
+        const size = from + (this.pieceCell(index, s) - from) * e;
+        const cx = a.x + (z.x - a.x) * e;
+        const cy = a.y + (z.y - a.y) * e - Math.sin(Math.PI * e) * 16;
+        const fade = (t % 2200) > 1900 ? Math.max(0, 1 - ((t % 2200) - 1900) / 300) : 1;
+        this.drawShape(s, p.color, cx - (s.w * size) / 2, cy - (s.h * size) / 2, size, 0.85 * fade, p.sp);
+        ctx.save();
+        ctx.globalAlpha = 0.9 * fade;
+        ctx.beginPath();
+        ctx.arc(cx + size * 0.6, cy + size * 0.9, 11, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(23,18,46,0.75)';
+        ctx.stroke();
+        ctx.restore();
+        this.dirty = true;
+      }
     }
 
     const piece = session.pocket;
@@ -5203,7 +5348,7 @@ const PIXEL_PICTURES = [
     ]
   }
 ];
-deepFreeze(PIXEL_PICTURES);
+
 
 /* Свайп и стрелки клавиатуры: up / down / left / right */
 class MiniSwipe {
@@ -8563,8 +8708,18 @@ class MiniGames {
       if (this.currentId !== id) {
         return;
       }
-      this.current = new g.cls(this);
-      this.current.start();
+      const go = () => {
+        if (this.currentId === id && !this.current) {
+          this.current = new g.cls(this);
+          this.current.start();
+        }
+      };
+      /* первый заход: сначала объясняем, потом начинается игра */
+      if (this.store().help[id]) {
+        go();
+      } else {
+        MiniHelp.show(this, id, go);
+      }
     });
   }
 
@@ -8578,6 +8733,7 @@ class MiniGames {
       this.current = null;
     }
     this.currentId = '';
+    MiniHelp.hide();
     UIController.clear(this.root);
   }
 }
@@ -9921,6 +10077,406 @@ class LevelEditor {
 }
 
 /* =========================================================
+   Put Block — game.js — ЧАСТЬ 2г (обновление 4.0)
+   Новые картинки раскраски, питомец-кубик с гардеробом,
+   рейтинг с лигами, объяснения к мини-играм.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   Новые картинки раскраски. Все симметричны: записана левая
+   половина, правая получается зеркально.
+   --------------------------------------------------------- */
+const PIXEL_HALVES = [
+  { id: 'cat', ru: 'Кот', en: 'Cat', palette: ['#cfe8ff', '#f59331', '#3b2415', '#ff8fa3', '#fff4e0'], rows: ['0110000', '0131000', '0133111', '0111111', '1111111', '1122111', '1122111', '1111113', '1114444', '0114442', '0011444', '0000111'] },
+  { id: 'dog', ru: 'Пёс', en: 'Dog', palette: ['#d8f3dc', '#c98b4b', '#6b3f1d', '#1f1510', '#fff4e0', '#ff7a8a'], rows: ['0000111', '0221111', '2221111', '2221331', '2221331', '2221111', '2221144', '0221433', '0001443', '0001444', '0000145', '0000045', '0000005'] },
+  { id: 'panda', ru: 'Панда', en: 'Panda', palette: ['#bfe8c5', '#fbfbfb', '#22242b', '#ff9db0'], rows: ['0220000', '2222111', '2221111', '0111111', '0112211', '1122111', '1122111', '1311112', '0111111', '0111122', '0011111', '0000111'] },
+  { id: 'frog', ru: 'Лягушка', en: 'Frog', palette: ['#ffeeb8', '#4cb75a', '#ffffff', '#1c2b1f', '#ff8a9a'], rows: ['0011100', '0122210', '0123211', '0122211', '1111111', '1111111', '1411111', '1133333', '0111111', '0011111', '0110011', '1110000'] },
+  { id: 'owl', ru: 'Сова', en: 'Owl', palette: ['#28325c', '#9a6a3f', '#fff2d0', '#1a1a22', '#ffb32c', '#6f4624'], rows: ['0500000', '0555000', '0111555', '0122211', '0123321', '0123324', '0112214', '5111111', '5512121', '5511212', '0511121', '0051111', '0000440'] },
+  { id: 'penguin', ru: 'Пингвин', en: 'Penguin', palette: ['#9fd8f5', '#20263a', '#ffffff', '#ff9d2e'], rows: ['0000111', '0001111', '0011122', '0011212', '0011222', '0011223', '0111222', '1112222', '1112222', '1012222', '0012222', '0011222', '0033310'] },
+  { id: 'butterfly', ru: 'Бабочка', en: 'Butterfly', palette: ['#d9f2ff', '#7a4de0', '#ff7ac0', '#ffd84d', '#2a1c3f'], rows: ['0000040', '1110004', '1221004', '1232104', '1222214', '0122214', '0011114', '0012214', '0123214', '0122104', '0011004', '0000004'] },
+  { id: 'bee', ru: 'Пчела', en: 'Bee', palette: ['#c9f0d0', '#ffc928', '#2b2118', '#eaf8ff'], rows: ['0000200', '0000020', '0000111', '0330121', '3333111', '3333222', '0333111', '0033222', '0000111', '0000222', '0000011', '0000002'] },
+  { id: 'ladybug', ru: 'Божья коровка', en: 'Ladybug', palette: ['#c4ecb0', '#e53b3b', '#20202a', '#ffffff'], rows: ['0002000', '0000222', '0002322', '0011222', '0111112', '1122112', '1122112', '1111112', '1112212', '0112212', '0111112', '0001112'] },
+  { id: 'crab', ru: 'Краб', en: 'Crab', palette: ['#bfe9f5', '#e8542f', '#ffffff', '#231c1c', '#ffb08a'], rows: ['1100000', '1010020', '1110030', '0110010', '0011111', '0111111', '0111111', '1011441', '0011114', '1111111', '0100111', '1001000'] },
+  { id: 'octopus', ru: 'Осьминог', en: 'Octopus', palette: ['#123f63', '#b061e0', '#ffffff', '#1d1430', '#dba6ff'], rows: ['0000111', '0001111', '0011411', '0011111', '0012211', '0012311', '0011111', '0011113', '0111111', '1111111', '1011011', '1010010', '0110110'] },
+  { id: 'robot', ru: 'Робот', en: 'Robot', palette: ['#2a2f55', '#9fb2c8', '#3fd0e8', '#ff5d6c', '#5f7288'], rows: ['0000003', '0000004', '0111111', '0111111', '4112211', '4112211', '0111111', '0114141', '0011111', '0000044', '0111111', '4111313', '4111111', '0011011'] },
+  { id: 'crown', ru: 'Корона', en: 'Crown', palette: ['#3c1f5c', '#ffc02e', '#e23b5a', '#3aa7ff', '#fff0b0'], rows: ['0000002', '2000001', '1000011', '1100111', '1110111', '1111111', '1411111', '1413112', '1411112', '1111111', '4444444', '1111111'] },
+  { id: 'gem', ru: 'Алмаз', en: 'Diamond', palette: ['#1d1a40', '#4fc9ff', '#a8ecff', '#2487d8', '#ffffff'], rows: ['0000000', '0012222', '0142221', '1422211', '3333333', '1123111', '0112311', '0011231', '0001123', '0000112', '0000011', '0000001'] },
+  { id: 'cup', ru: 'Кубок', en: 'Trophy', palette: ['#17324f', '#ffc02e', '#fff0a8', '#c98414', '#7a4a22'], rows: ['0111111', '1112111', '1012111', '1012111', '1012111', '0112111', '0011111', '0001111', '0000311', '0000031', '0000031', '0000333', '0004444', '0044444'] },
+  { id: 'cake', ru: 'Торт', en: 'Cake', palette: ['#d6f0ff', '#ff8fb8', '#fff6e6', '#8a4b2a', '#ffb62e', '#e23b4f'], rows: ['0000004', '0000004', '0000005', '0000555', '0222222', '0212221', '0311131', '0333333', '2222222', '2122212', '1311131', '3333333', '3333333'] },
+  { id: 'icecream', ru: 'Мороженое', en: 'Ice cream', palette: ['#fff0c4', '#ff9ec4', '#ffffff', '#c98647', '#8a5527', '#e23b4f'], rows: ['0000005', '0000055', '0000111', '0001111', '0012111', '0012111', '0011111', '0122222', '0334343', '0043434', '0003343', '0000434', '0000034', '0000003'] },
+  { id: 'pumpkin', ru: 'Тыква', en: 'Pumpkin', palette: ['#251a3a', '#ff8a1f', '#ffd23e', '#3f8f3f', '#d8640c'], rows: ['0000003', '0000033', '0011411', '0111411', '1114111', '1124111', '1222111', '1114112', '1214111', '1222222', '0112212', '0111411', '0011411'] },
+  { id: 'snowman', ru: 'Снеговик', en: 'Snowman', palette: ['#4a8fd0', '#ffffff', '#1f2430', '#ff8a2a', '#e23b4f'], rows: ['0000222', '0000222', '0002222', '0000111', '0001121', '0001113', '0000111', '0004444', '0011111', '0111112', '0111111', '0111112', '0011111'] },
+  { id: 'fir', ru: 'Ёлка', en: 'Fir tree', palette: ['#1b2a55', '#2fa05a', '#ffd23e', '#e23b4f', '#7a4a22', '#ffffff'], rows: ['0000002', '0000022', '0000011', '0000111', '0001131', '0000111', '0001111', '0011211', '0000111', '0011113', '0113111', '1111111', '0000004', '5555544'] },
+  { id: 'gift', ru: 'Подарок', en: 'Gift', palette: ['#fff0d0', '#d6335a', '#ffd23e', '#a81f42'], rows: ['0002200', '0020020', '0020002', '0002222', '2222222', '1111122', '1111122', '3333322', '1111122', '1111122', '1111122', '1111122'] },
+  { id: 'balloon', ru: 'Воздушный шар', en: 'Hot-air balloon', palette: ['#8fd3ff', '#e5484d', '#ffd23e', '#8a5527', '#ffffff'], rows: ['0000112', '0011122', '0111122', '1111222', '1111222', '1111222', '0111122', '0011122', '0001112', '0000112', '0000300', '0000333', '4400333', '4440033'] },
+  { id: 'sun', ru: 'Солнце', en: 'Sun', palette: ['#6fc3ff', '#ffc62e', '#fff0a0', '#c26a0a', '#ff8fa3'], rows: ['0000001', '0100000', '0010111', '0001111', '0011222', '0112322', '1012322', '0114222', '0112232', '0011223', '0001122', '0010111', '0100000', '0000001'] },
+  { id: 'flower', ru: 'Цветок', en: 'Flower', palette: ['#dff5d0', '#ff6fa8', '#ffcf3a', '#3f9a4a', '#ffb3d1'], rows: ['0000111', '0001411', '0111411', '1144112', '1411122', '1111122', '0111112', '0001111', '0001100', '0000003', '0330003', '0333003', '0033333', '0000003'] },
+  { id: 'cactus', ru: 'Кактус', en: 'Cactus', palette: ['#ffe2a8', '#3fa35c', '#2a7a42', '#ff6fa8', '#c8683a'], rows: ['0000033', '0000111', '0000121', '0100121', '1210111', '1210121', '1211121', '0111111', '0000121', '0000111', '0044444', '0044444', '0004444', '0004444'] },
+  { id: 'castle', ru: 'Замок', en: 'Castle', palette: ['#8cc9f0', '#a7adc0', '#5a6078', '#e23b4f', '#3a2a22', '#ffd23e'], rows: ['0300000', '0330000', '0200003', '1010003', '1110002', '1511010', '1111111', '1111111', '1211515', '1111111', '1121114', '1111144', '1211144', '1111144'] },
+  { id: 'ufo', ru: 'Тарелка', en: 'UFO', palette: ['#171a3d', '#a9e8ff', '#8f9bb8', '#ffd23e', '#6fe08a', '#5b6688'], rows: ['0000000', '0000111', '0001144', '0001143', '0011144', '0222222', '2232232', '5555555', '0055555', '0000033', '0000333', '0003333', '0033333', '0333333'] },
+  { id: 'anchor', ru: 'Якорь', en: 'Anchor', palette: ['#bfe6f5', '#2b3f63', '#e0a030', '#5f7aa8'], rows: ['0000011', '0000110', '0000110', '0000011', '0002222', '0000013', '0000013', '1000013', '1100013', '1110013', '0111013', '0011111', '0000111', '0000001'] }
+];
+PIXEL_HALVES.forEach((p) => {
+  PIXEL_PICTURES.push({ id: p.id, ru: p.ru, en: p.en, palette: p.palette, rows: p.rows.map((r) => r + r.split('').reverse().join('')) });
+});
+deepFreeze(PIXEL_PICTURES);
+
+/* ---------------------------------------------------------
+   Mascot — питомец-кубик в меню. Только SVG и CSS: ни одной
+   картинки. Моргает и дышит через CSS, поэтому скрипт в меню
+   не работает и телефон не греется.
+   --------------------------------------------------------- */
+class Mascot {
+  constructor(app) {
+    this.app = app;
+    this.timer = 0;
+    this.root = document.getElementById('mascot');
+    if (this.root) {
+      this.root.addEventListener('click', () => this.cheer(true));
+    }
+    /* радуется монетам и наградам, но только когда его видно */
+    app.bus.on('coins_changed', (d) => {
+      if (d && d.delta > 0 && app.ui.current === 'menu') {
+        this.cheer(false);
+      }
+    });
+  }
+
+  static get ITEMS() {
+    return [
+      { id: 'bow', slot: 'neck', price: 150 },
+      { id: 'glasses', slot: 'eyes', price: 300 },
+      { id: 'cap', slot: 'head', price: 450 },
+      { id: 'phones', slot: 'head', price: 700 },
+      { id: 'winter', slot: 'head', price: 900 },
+      { id: 'crown', slot: 'head', price: 1500 }
+    ];
+  }
+
+  static part(id) {
+    const line = 'stroke="#17122e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+    switch (id) {
+      case 'bow': return '<g ' + line + ' fill="#ff5470"><path d="M46 99 25 88v22z"/><path d="M46 99l21-11v22z"/><circle cx="46" cy="99" r="5.500" fill="#ffc23d"/></g>';
+      case 'glasses': return '<g ' + line + ' fill="rgba(20,28,70,.82)"><rect x="17" y="54" width="26" height="19" rx="7"/><rect x="50" y="54" width="26" height="19" rx="7"/><path d="M43 61q3.500-3 7 0" fill="none"/><path d="M23 67l8-9M56 67l8-9" stroke="#fff" stroke-width="2.500" opacity=".6"/></g>';
+      case 'cap': return '<g ' + line + '><path d="M18 34q2-24 30-24t32 21l-2 5z" fill="#ff7a2f"/><path d="M10 36q34-9 60-1l-2 6q-28-6-55 1-6-1-3-6z" fill="#d9531a"/><circle cx="49" cy="10" r="3.500" fill="#ffd05c"/></g>';
+      case 'phones': return '<g ' + line + ' fill="none"><path d="M12 60V46Q14 14 49 13t37 31v12" stroke-width="9"/><path d="M12 60V46Q14 14 49 13t37 31v12" stroke="#32d3c4" stroke-width="4"/><rect x="3" y="54" width="14" height="24" rx="6" fill="#32d3c4"/><rect x="80" y="48" width="13" height="24" rx="6" fill="#23a89c"/></g>';
+      case 'winter': return '<g ' + line + '><path d="M17 33q4-25 32-25t31 22z" fill="#3f7be0"/><path d="M30 14l5 9M47 9v11M64 12l-5 10" stroke="#fff" fill="none"/><rect x="11" y="28" width="74" height="12" rx="6" fill="#f3f7ff"/><circle cx="50" cy="6" r="6" fill="#f3f7ff"/></g>';
+      case 'crown': return '<g ' + line + '><path d="M19 34l-4-25 17 11L48 3l16 16 17-12-4 25z" fill="#ffc23d"/><path d="M19 34q29 6 58-2" fill="none"/><circle cx="48" cy="24" r="4" fill="#ff5470"/><circle cx="31" cy="26" r="2.800" fill="#43c9ff"/><circle cx="65" cy="25" r="2.800" fill="#43c9ff"/></g>';
+      default: return '';
+    }
+  }
+
+  /* Кубик: лицо, верх и бок. on — что надето */
+  static svg(on) {
+    const wear = on || {};
+    const line = 'stroke="#17122e" stroke-width="3.500" stroke-linejoin="round"';
+    return '<svg viewBox="-2 -4 104 122" aria-hidden="true"><ellipse class="mc-shadow" cx="50" cy="113" rx="36" ry="4.500" fill="#000" opacity=".28"/><g class="mc-body">' +
+      '<g ' + line + '><path d="M12 40 26 26q3-3 7-3h48q7 0 9 2L77 40z" fill="#8f9bff"/><path d="M77 40 91 26q2 3 2 7v52q0 4-3 7L77 105z" fill="#3a45b8"/><rect x="10" y="38" width="70" height="70" rx="15" fill="#5c6bf2"/></g>' +
+      '<path d="M22 46h30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".32"/>' +
+      '<g class="mc-face"><g class="mc-eyes"><ellipse cx="31" cy="66" rx="8" ry="10" fill="#fff"/><ellipse cx="62" cy="66" rx="8" ry="10" fill="#fff"/><g class="mc-pupils"><circle cx="33" cy="68" r="5" fill="#17122e"/><circle cx="60" cy="68" r="5" fill="#17122e"/><circle cx="35" cy="65.500" r="1.700" fill="#fff"/><circle cx="62" cy="65.500" r="1.700" fill="#fff"/></g></g>' +
+      '<g class="mc-joy" fill="none" stroke="#17122e" stroke-width="4" stroke-linecap="round"><path d="M23 68q8-10 16 0M54 68q8-10 16 0"/></g>' +
+      '<path class="mc-smile" d="M39 82q7.500 6 15 0" fill="none" stroke="#17122e" stroke-width="3.500" stroke-linecap="round"/><path class="mc-laugh" d="M35 80h23q-1 13-11.500 13T35 80z" fill="#17122e"/>' +
+      '<g fill="#ff9ec0" opacity=".55"><circle cx="20" cy="81" r="4"/><circle cx="71" cy="81" r="4"/></g></g>' +
+      Mascot.part(wear.neck) + Mascot.part(wear.eyes) + Mascot.part(wear.head) + '</g></svg>';
+  }
+
+  data() {
+    return this.app.profile.section('mascot');
+  }
+
+  render() {
+    if (this.root) {
+      this.root.innerHTML = Mascot.svg(this.data().on);
+    }
+  }
+
+  cheer(tap) {
+    if (!this.root) {
+      return;
+    }
+    clearTimeout(this.timer);
+    this.root.classList.remove('joy');
+    void this.root.offsetWidth;
+    this.root.classList.add('joy');
+    if (tap) {
+      this.app.audio.play('press');
+      this.app.haptics.vibrate('tap');
+    }
+    this.timer = setTimeout(() => this.root.classList.remove('joy'), 1100);
+  }
+
+  owned(id) {
+    return this.data().owned.indexOf(id) !== -1;
+  }
+
+  /* Нажали на вещь: куплена — надеть или снять, нет — купить */
+  use(id) {
+    const item = Mascot.ITEMS.find((x) => x.id === id);
+    if (!item) {
+      return;
+    }
+    const d = this.data();
+    if (this.owned(id)) {
+      d.on[item.slot] = d.on[item.slot] === id ? '' : id;
+      this.app.profile.save();
+      this.app.audio.play('ui');
+      this.changed();
+      return;
+    }
+    if (!this.app.profile.canAfford(item.price)) {
+      this.app.audio.play('invalid');
+      return;
+    }
+    this.app.ui.confirm(I18N.t('acc_confirm', { name: I18N.t('acc_' + id), price: item.price }), () => {
+      if (this.owned(id) || !this.app.profile.spendCoins(item.price)) {
+        return;
+      }
+      d.owned.push(id);
+      d.on[item.slot] = id;
+      this.app.profile.saveNow();
+      this.app.audio.play('coin');
+      this.app.haptics.vibrate('reward');
+      this.changed();
+      const stage = document.getElementById('acc-stage');
+      if (stage) {
+        this.app.ui.confetti(stage.getBoundingClientRect());
+        stage.classList.add('joy');
+        setTimeout(() => stage.classList.remove('joy'), 1100);
+      }
+    });
+  }
+
+  changed() {
+    this.render();
+    this.renderShop();
+  }
+
+  renderShop() {
+    const box = document.getElementById('shop-acc-list');
+    if (!box) {
+      return;
+    }
+    const d = this.data();
+    UIController.clear(box);
+    const stage = UIController.make('div', 'acc-stage mascot');
+    stage.id = 'acc-stage';
+    stage.innerHTML = Mascot.svg(d.on);
+    box.appendChild(stage);
+    const grid = UIController.make('div', 'skin-grid acc-grid');
+    Mascot.ITEMS.forEach((item) => {
+      const own = this.owned(item.id);
+      const on = d.on[item.slot] === item.id;
+      const card = UIController.make('div', 'skin-card acc-card' + (on ? ' selected' : ''));
+      const pic = UIController.make('div', 'acc-pic mascot');
+      const wear = {};
+      wear[item.slot] = item.id;
+      pic.innerHTML = Mascot.svg(wear);
+      card.appendChild(pic);
+      card.appendChild(UIController.make('div', 'skin-name', I18N.t('acc_' + item.id)));
+      const button = UIController.make('button', 'small-btn');
+      button.type = 'button';
+      button.setAttribute('data-acc', item.id);
+      if (on) {
+        button.textContent = I18N.t('acc_off');
+        button.classList.add('done');
+      } else if (own) {
+        button.textContent = I18N.t('acc_on');
+        button.classList.add('secondary');
+      } else {
+        button.appendChild(UIController.coinIcon('mini'));
+        button.appendChild(document.createTextNode(String(item.price)));
+        button.disabled = !this.app.profile.canAfford(item.price);
+      }
+      card.appendChild(button);
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+  }
+}
+
+/* ---------------------------------------------------------
+   Leaderboard — рейтинг без сервера. Соперники виртуальные,
+   их очки постоянны, и окно прямо об этом говорит.
+   --------------------------------------------------------- */
+class Leaderboard {
+  constructor(app) {
+    this.app = app;
+  }
+
+  best() {
+    return this.app.profile.data.records.classic || 0;
+  }
+
+  /* Место игрока: 1 — первый, 21 — ниже всех соперников */
+  static placeOf(score) {
+    return RIVALS.filter((r) => r.score > score).length + 1;
+  }
+
+  static leagueOf(score) {
+    let n = 0;
+    LEAGUES.forEach((l, i) => {
+      if (score >= l.from) {
+        n = i;
+      }
+    });
+    return n;
+  }
+
+  updateBadge() {
+    const node = document.getElementById('rating-place');
+    if (node) {
+      node.textContent = I18N.t('rating_place', { n: Leaderboard.placeOf(this.best()) });
+    }
+    const button = document.getElementById('btn-rating');
+    if (button) {
+      button.setAttribute('data-league', String(Leaderboard.leagueOf(this.best())));
+    }
+  }
+
+  /* После партии: новая лига — поздравляем один раз */
+  check() {
+    const d = this.app.profile.section('rating');
+    const now = Leaderboard.leagueOf(this.best());
+    this.updateBadge();
+    if (now > d.league) {
+      d.league = now;
+      this.app.profile.save();
+      this.app.ui.toast('🏆', I18N.t('rating_up'), I18N.t('league_' + LEAGUES[now].id), 0, 4500);
+    }
+  }
+
+  render() {
+    const box = document.getElementById('rating-root');
+    if (!box) {
+      return;
+    }
+    UIController.clear(box);
+    const score = this.best();
+    const lang = I18N.lang === 'en' ? 'en' : 'ru';
+    const league = Leaderboard.leagueOf(score);
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const head = UIController.make('section', 'rt-head');
+    head.setAttribute('data-league', String(league));
+    head.appendChild(UIController.make('span', 'rt-shield', String(Leaderboard.placeOf(score))));
+    const text = UIController.make('div', 'rt-text');
+    text.appendChild(UIController.make('b', 'rt-league', I18N.t('league_' + LEAGUES[league].id)));
+    const next = LEAGUES[league + 1];
+    text.appendChild(UIController.make('span', 'rt-next', next ? I18N.t('rating_next', { name: I18N.t('league_' + next.id), n: fmt(next.from - score) }) : I18N.t('rating_top')));
+    const from = LEAGUES[league].from;
+    const bar = UIController.make('span', 'rt-bar');
+    const fill = UIController.make('i');
+    fill.style.transform = 'scaleX(' + (next ? Math.min(1, (score - from) / (next.from - from)) : 1).toFixed(3) + ')';
+    bar.appendChild(fill);
+    text.appendChild(bar);
+    head.appendChild(text);
+    box.appendChild(head);
+    const rows = RIVALS.map((r) => ({ name: r[lang], score: r.score }));
+    rows.push({ name: this.app.identity ? this.app.identity.data().name : I18N.t('rating_you'), score: score, me: true });
+    /* при равных очках игрок выше соперника */
+    rows.sort((a, b) => b.score - a.score || (a.me ? -1 : 1));
+    const list = UIController.make('ol', 'rt-list');
+    let mine = null;
+    let last = -1;
+    rows.forEach((r, i) => {
+      const l = Leaderboard.leagueOf(r.score);
+      if (l !== last) {
+        last = l;
+        const mark = UIController.make('li', 'rt-mark', I18N.t('league_' + LEAGUES[l].id));
+        mark.setAttribute('data-league', String(l));
+        list.appendChild(mark);
+      }
+      const li = UIController.make('li', 'rt-row' + (r.me ? ' me' : ''));
+      li.appendChild(UIController.make('span', 'rt-num' + (i < 3 ? ' top' : ''), String(i + 1)));
+      li.appendChild(UIController.make('span', 'rt-name', r.name));
+      if (r.me) {
+        li.appendChild(UIController.make('span', 'rt-you', I18N.t('rating_you')));
+        mine = li;
+      }
+      li.appendChild(UIController.make('b', 'rt-score', fmt(r.score)));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    box.appendChild(UIController.make('p', 'rt-note', I18N.t('rating_note')));
+    if (mine) {
+      const area = box.closest('.scroll-area') || box;
+      requestAnimationFrame(() => {
+        area.scrollTop = Math.max(0, mine.offsetTop - area.clientHeight / 2);
+      });
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniHelp — «как играть» в каждой мини-игре. Само
+   открывается при первом заходе, потом — кнопкой «?».
+   --------------------------------------------------------- */
+class MiniHelp {
+  /* Пример для судоку: одна строка с пропуском и ответом */
+  static sudokuExample() {
+    const box = UIController.make('div', 'mh-sudoku');
+    ['3', '5', '?', '1', '6', '2'].forEach((v) => box.appendChild(UIController.make('span', v === '?' ? 'ask' : '', v)));
+    const wrap = UIController.make('div', 'mh-example');
+    wrap.appendChild(box);
+    wrap.appendChild(UIController.make('p', 'mh-say', I18N.t('mh_sudoku_say')));
+    return wrap;
+  }
+
+  static show(games, id, done) {
+    MiniHelp.hide();
+    const parts = I18N.t('mh_' + id).split('|');
+    const app = games.app;
+    const box = UIController.make('div', 'mini-help');
+    box.id = 'mini-help';
+    const card = UIController.make('div', 'mh-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    if (id === 'sudoku') {
+      card.appendChild(UIController.make('h3', 'mh-title', I18N.t('mg_' + id)));
+    } else {
+      const head = UIController.make('div', 'mh-head');
+      const art = UIController.make('canvas', 'mh-art');
+      MiniGames.drawIcon(art, id, app.profile.getSelectedSkin(), app.profile.getSetting('theme'));
+      head.appendChild(art);
+      head.appendChild(UIController.make('h3', 'mh-title', I18N.t('mg_' + id)));
+      card.appendChild(head);
+    }
+    card.appendChild(UIController.make('p', 'mh-goal', parts[0]));
+    if (id === 'sudoku') {
+      card.appendChild(MiniHelp.sudokuExample());
+    }
+    const list = UIController.make('ul', 'mh-rules');
+    parts.slice(1).forEach((t) => list.appendChild(UIController.make('li', '', t)));
+    card.appendChild(list);
+    const ok = UIController.make('button', 'menu-btn primary', I18N.t('mh_ok'));
+    ok.type = 'button';
+    ok.addEventListener('click', () => {
+      app.audio.play('ui');
+      MiniHelp.hide();
+      const h = games.store().help;
+      if (!h[id]) {
+        h[id] = 1;
+        app.profile.save();
+      }
+      if (done) {
+        done();
+      }
+    });
+    card.appendChild(ok);
+    box.appendChild(card);
+    document.getElementById('mini').appendChild(box);
+  }
+
+  static hide() {
+    const old = document.getElementById('mini-help');
+    if (old) {
+      old.remove();
+      return true;
+    }
+    return false;
+  }
+}
+
+/* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3
    ========================================================= */
 
@@ -10851,13 +11407,14 @@ class UIController {
     const cell = S / 8;
     /* x — бочка, t — звезда: перед покупкой видно и особые блоки */
     const pat = ['00000000', '0000000t', '00110077', '01122370', '00422350', '66455350', '64445333', 'g0x44s77'];
-    ctx.fillStyle = theme === 'light' ? '#c4b8ee' : 'rgba(20, 16, 60, 0.9)';
+    const own = CONFIG.SKIN_BOARDS[id];
+    ctx.fillStyle = own ? own.bg : theme === 'light' ? '#c4b8ee' : 'rgba(20, 16, 60, 0.9)';
     SpriteCache.roundRect(ctx, 0, 0, S, S, 14);
     ctx.fill();
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const ch = pat[r][c];
-        ctx.fillStyle = theme === 'light' ? '#e6e0f6' : 'rgba(44, 38, 112, 0.62)';
+        ctx.fillStyle = own ? own.cell : theme === 'light' ? '#e6e0f6' : 'rgba(44, 38, 112, 0.62)';
         SpriteCache.roundRect(ctx, c * cell + 2, r * cell + 2, cell - 4, cell - 4, 6);
         ctx.fill();
         if (ch === '0') {
@@ -12621,6 +13178,8 @@ class App {
     this.swipeTabs = new SwipeTabs(['shop', 'rewards'], (tab, dir) => this.switchTabBySwipe(tab, dir));
     this.hub = new HubMenu(this.profile, (mode) => this.updateHubPlay(mode));
     this.minigames = new MiniGames(this);
+    this.mascot = new Mascot(this);
+    this.rating = new Leaderboard(this);
     this.editor = new LevelEditor(this);
     this.calendar = new DailyCalendar(this.profile);
 
@@ -12989,6 +13548,10 @@ class App {
         this.ui.updateBoosters(this.session, this.profile);
       }
     });
+    this.bus.on('piece_placed', () => this.pocketHelp());
+    this.bus.on('pocket_used', () => {
+      this.profile.markTutorialDone('pocket');
+    });
     this.bus.on('boosters_changed', () => {
       if (this.session.active) {
         this.ui.updateBoosters(this.session, this.profile);
@@ -13075,7 +13638,7 @@ class App {
       }
       return;
     }
-    const target = e.target.closest('[data-action],[data-booster],[data-tab],[data-theme-choice],[data-lang-choice],[data-buy-booster],[data-skin],[data-claim-quest],[data-claim-ach],[data-pick-avatar],[data-pick-frame],[data-preview-skin],[data-stage]');
+    const target = e.target.closest('[data-action],[data-booster],[data-tab],[data-theme-choice],[data-lang-choice],[data-buy-booster],[data-skin],[data-claim-quest],[data-claim-ach],[data-pick-avatar],[data-pick-frame],[data-preview-skin],[data-acc],[data-stage]');
     if (!target || target.disabled) {
       return;
     }
@@ -13100,6 +13663,8 @@ class App {
       this.setTheme(target.getAttribute('data-theme-choice'));
     } else if (target.hasAttribute('data-lang-choice')) {
       this.setLanguage(target.getAttribute('data-lang-choice'));
+    } else if (target.hasAttribute('data-acc')) {
+      this.mascot.use(target.getAttribute('data-acc'));
     } else if (target.hasAttribute('data-buy-booster')) {
       this.buyBooster(target.getAttribute('data-buy-booster'));
     } else if (target.hasAttribute('data-skin')) {
@@ -13232,6 +13797,18 @@ class App {
       case 'open-adventure':
         this.ui.showScreen('adventure');
         this.ui.renderStageGrid(this.profile.getMaxPassedStage());
+        break;
+      case 'open-rating':
+        this.ui.showScreen('rating');
+        this.rating.render();
+        break;
+      case 'mini-help':
+        if (this.minigames.current) {
+          this.minigames.current.pause();
+        }
+        if (this.minigames.currentId) {
+          MiniHelp.show(this.minigames, this.minigames.currentId, null);
+        }
         break;
       case 'open-shop':
         this.ui.showScreen('shop');
@@ -13366,7 +13943,7 @@ class App {
         this.openProfileScreen();
         break;
       case 'pf-random':
-        this.identity.setName(PlayerIdentity.randomName());
+        this.identity.setName(PlayerIdentity.randomName(this.identity.data().name));
         this.renderProfile();
         this.updateLevelBadge();
         break;
@@ -13477,6 +14054,8 @@ class App {
   }
 
   refreshMenu() {
+    this.mascot.render();
+    this.rating.updateBadge();
     this.updateLevelBadge();
     this.hub.render(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
     this.ui.setContinueVisible(this.profile.hasAnySession());
@@ -13517,7 +14096,9 @@ class App {
   /* Перерисовка открытых списков магазина и наград */
   refreshOpenLists() {
     if (this.ui.current === 'shop') {
-      if (this.ui.activeTab('shop') === 'shop-skins') {
+      if (this.ui.activeTab('shop') === 'shop-acc') {
+        this.mascot.renderShop();
+      } else if (this.ui.activeTab('shop') === 'shop-skins') {
         this.ui.renderShopSkins(this.profile, this.profile.getSetting('theme'));
       } else {
         this.ui.renderShopBoosters(this.profile);
@@ -13587,27 +14168,64 @@ class App {
     this.showPocketTip();
   }
 
-  /* Один раз рассказываем про карман — опытным игрокам (новичку
-     сначала нужна подсказка «перетащи фигуру») */
+  /* 4.0: игроки не понимали, что такое карман. В первой же партии, после
+     третьей фигуры, показываем: фигура сама летит в карман, рядом слова */
   showPocketTip() {
-    /* Не в первых партиях (там свои подсказки: бочка, звезда) —
-       с 3-й партии, когда игрок освоился */
-    const played = (this.profile.data.stats && this.profile.data.stats.gamesPlayed) || 0;
-    if (this.profile.isTutorialDone('pocket') || !this.profile.isTutorialDone('drag') || played < 2) {
+    /* вызывается при старте партии: сам показ ждёт хода игрока */
+    this.pocketNudged = false;
+  }
+
+  /* Свободная фигура для показа: та, что ближе к карману */
+  pocketPiece(unfitOnly) {
+    const s = this.session;
+    for (let i = s.tray.length - 1; i >= 0; i--) {
+      if (s.canStash(i) && (!unfitOnly || !s.canPieceFit(i))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  pocketDemo(index, title, text) {
+    this.ui.toast('👝', I18N.t(title), I18N.t(text), 0, 5200, () => {
+      const now = performance.now();
+      this.renderer.pocketHintUntil = now + 5000;
+      this.renderer.pocketDemo = { index: index, t0: now + 200 };
+      this.renderer.dirty = true;
+    });
+  }
+
+  /* После каждой поставленной фигуры: первый показ и помощь на тесном поле */
+  pocketHelp() {
+    const s = this.session;
+    if (!s.active || s.over || s.pocket || this.ui.current !== 'game') {
       return;
     }
-    /* Подсказка 6 с, ячейка кармана в это время пульсирует. Отмечаем
-       «показано» только когда она реально на экране */
-    setTimeout(() => {
-      if (this.ui.current === 'game' && !this.ui.hasModal() && !this.profile.isTutorialDone('pocket')) {
-        this.profile.markTutorialDone('pocket');
-        /* Ячейка пульсирует ровно пока подсказка на экране */
-        this.ui.toast('👝', I18N.t('pocket_tip_title'), I18N.t('pocket_tip_text'), 0, 6000, () => {
-          this.renderer.pocketHintUntil = performance.now() + 6000;
-          this.renderer.dirty = true;
-        });
+    const tut = this.profile.data.tutorial;
+    const run = (first) => setTimeout(() => {
+      const index = this.pocketPiece(!first);
+      if (index === -1 || this.ui.current !== 'game' || this.ui.hasModal() || s !== this.session || s.over || s.pocket || this.input.drag) {
+        return;
       }
-    }, 1600);
+      if (first) {
+        if (!this.profile.isTutorialDone('pocket')) {
+          this.profile.markTutorialDone('pocket');
+          this.pocketDemo(index, 'pocket_tip_title', 'pocket_tip_text');
+        }
+      } else {
+        this.pocketNudged = true;
+        tut.pocketNudge = (tut.pocketNudge || 0) + 1;
+        this.profile.save();
+        this.pocketDemo(index, 'pocket_nudge_title', 'pocket_nudge_text');
+      }
+    }, 900);
+    if (!this.profile.isTutorialDone('pocket')) {
+      if (s.moves >= 3) {
+        run(true);
+      }
+    } else if (!this.pocketNudged && (tut.pocketNudge || 0) < 4 && this.pocketPiece(true) !== -1) {
+      run(false);
+    }
   }
 
   resumeSession(saved) {
@@ -13709,6 +14327,9 @@ class App {
       this.profile.save();
       /* совет — в карточке итога, а не тостом поверх логотипа меню */
       this.ui.forcedTip = '◆ ' + I18N.t('symbols_tip_title') + ' ' + I18N.t('symbols_tip');
+    }
+    if (result.mode === 'classic') {
+      setTimeout(() => this.rating.check(), 2600);
     }
     /* Анализ игры: партия влияет на рейтинг навыка */
     this.skill.record(result, result.moves || 0, result.lines || 0);
@@ -14574,6 +15195,10 @@ class App {
       this.ui.closeSkinPreview();
       return true;
     }
+    /* …и объяснение мини-игры, если она уже идёт */
+    if (this.minigames.current && MiniHelp.hide()) {
+      return true;
+    }
     const top = this.ui.topModal();
     if (top === 'modal-result') {
       /* «Назад» с итога — без межстраничной рекламы (неожиданно) */
@@ -14625,6 +15250,7 @@ class App {
         this.goMenu();
         return true;
       case 'modes':
+      case 'rating':
       case 'shop':
       case 'rewards':
       case 'profile':
