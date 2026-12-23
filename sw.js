@@ -8,7 +8,7 @@
    CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
    останутся старые файлы.
    ========================================================= */
-const CACHE_VERSION = 'putblock-3.2.3';
+const CACHE_VERSION = 'putblock-3.2.4';
 
 const PRECACHE = [
   './',
@@ -99,6 +99,10 @@ self.addEventListener('fetch', (event) => {
   }
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+  /* соседняя игра Era of Provinces живёт в папке era и сама хранит свои файлы */
+  if (url.pathname.indexOf('/era/') === 0 || url.pathname === '/era') {
     return;
   }
 
