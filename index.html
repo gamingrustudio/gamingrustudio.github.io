@@ -768,11 +768,11 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.2.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.3.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>
-            <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифт Rubik (OFL)</p>
+            <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифт Rubik (OFL) · Значки: Google Gemini</p>
             <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy_policy">Политика конфиденциальности</a>
             <!-- Страница появится после публикации в Google Play. Без награды за оценку (это запрещено правилами Google Play) -->
             <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.gamingrustudio.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
@@ -861,26 +861,9 @@
       <h3 class="modal-title level-title" id="level-title" data-i18n="level_up">Новый уровень!</h3>
       <p class="level-reached" id="level-reached">Уровень 2</p>
       <div class="chest-wrap" id="chest-wrap">
-        <svg class="chest" viewBox="0 0 160 140" aria-hidden="true">
-          <defs>
-            <linearGradient id="chestWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5cff"/><stop offset="1" stop-color="#5a2bb8"/></linearGradient>
-            <linearGradient id="chestGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.4" stop-color="#ffcf2e"/><stop offset="1" stop-color="#d96a00"/></linearGradient>
-            <radialGradient id="chestShine" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient>
-          </defs>
-          <ellipse class="chest-glow" cx="80" cy="66" rx="70" ry="46" fill="url(#chestShine)"/>
-          <g class="chest-body">
-            <rect x="22" y="66" width="116" height="62" rx="12" fill="url(#chestWood)" stroke="#1a0f2e" stroke-width="5"/>
-            <rect x="22" y="66" width="116" height="14" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
-            <rect x="70" y="74" width="20" height="26" rx="5" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
-            <rect x="36" y="80" width="10" height="46" fill="url(#chestGold)" opacity="0.9"/>
-            <rect x="114" y="80" width="10" height="46" fill="url(#chestGold)" opacity="0.9"/>
-          </g>
-          <g class="chest-lid">
-            <path d="M22 70 V48 Q22 22 80 22 Q138 22 138 48 V70 Z" fill="url(#chestWood)" stroke="#1a0f2e" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M36 66 V48 Q38 32 46 30 M114 30 Q122 32 124 48 V66" fill="none" stroke="#ffcf2e" stroke-width="8" stroke-linecap="round"/>
-            <rect x="68" y="54" width="24" height="18" rx="5" fill="url(#chestGold)" stroke="#1a0f2e" stroke-width="4"/>
-          </g>
-        </svg>
+        <span class="chest-glow" aria-hidden="true"></span>
+        <img class="chest chest-shut" src="assets/img/chest.webp" alt="" aria-hidden="true">
+        <img class="chest chest-full" src="assets/img/chest-open.webp" alt="" aria-hidden="true">
         <div class="chest-rewards" id="chest-rewards" aria-live="polite">
           <span class="chest-item"><span class="coin-icon" aria-hidden="true"></span><b id="chest-coins">+30</b></span>
           <span class="chest-item" id="chest-booster-item" hidden><img id="chest-booster" src="assets/img/booster-bomb.webp" alt=""><b>+1</b></span>

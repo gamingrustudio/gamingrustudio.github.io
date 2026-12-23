@@ -7406,3 +7406,17 @@ body.theme-light .tile[data-action="open-shop"] .tile-ico, body.theme-light .til
 .tut-cube, .tut-pointer { width: calc(var(--tut-size, 56px) * 0.8); }
 /* 4.2: в окнах с кубиком и «Новый уровень» кнопки прилипали к краям */
 .chance-modal, #modal-level .modal { padding-left: 20px; padding-right: 20px; padding-bottom: 20px; }
+
+/* 4.3: новые значки; сундук — две картинки: закрытый и открытый */
+.chest { width: 150px; height: 150px; margin-left: -75px; top: 30px; transition: opacity 0.2s ease; }
+.chest-full, .opened .chest-shut { opacity: 0; }
+.opened .chest-full { opacity: 1; animation: result-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.chest-glow { position: absolute; left: 50%; top: 0; width: 230px; height: 190px; margin-left: -115px; background: radial-gradient(closest-side, rgba(255, 214, 110, 0.75), rgba(255, 214, 110, 0)); }
+/* 4.3: календарь в светлой теме — был белый текст на белом */
+body.theme-light .cal-month { color: #1e1a4d; }
+body.theme-light .cal-day.today { color: #1e1a4d; border-color: #2a7fd0; }
+body.theme-light .cal-day.today.done { color: #3a1d00; }
+body.theme-light .cal-day.future { color: #8f8bb0; }
+body.theme-light .cal-chip { background: #ece8fb; color: #2b2560; }
+body.theme-light .cal-progress { color: #a35c00; }
+body.theme-light .cal-hint, body.theme-light .cal-wd { color: #6a6592; }
