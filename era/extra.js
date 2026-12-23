@@ -129,12 +129,13 @@ moscow|1957|1968|sage|Сергей Королёв|Под его началом �
 }
 
 /* ---------- Вызов недели: одна страна и цель для всех, без сервера ---------- */
+/* цель считаем от старта страны: и малой, и большой одинаково трудно */
 const WEEK_AIM = {
-  land: { t: (v) => `Прибавьте к стране ${provs(v)}`, now: (g, w) => [g.owned(g.s.me).length - w.base, w.v], v: (r) => 4 + r(3) },
-  gold: { t: (v) => `Доведите доход до ${v} золота за ход`, now: (g, w) => [g.income(g.s.me)[3], w.v], v: (r) => 50 + 10 * r(3) },
+  land: { t: (v) => `Прибавьте к стране ${provs(v)}`, now: (g, w) => [g.owned(g.s.me).length - w.base, w.v], v: (r) => 3 + r(3) },
+  gold: { t: () => 'Увеличьте доход золота в 2,5 раза', now: (g, w) => [g.income(g.s.me)[3], Math.max(45, Math.round(w.inc * 2.5))], v: (r) => 2 + r(1) },
   trade: { t: (v) => `Торгуйте сразу с ${v} странами`, now: (g, w) => [g.mates(g.s.me).length, w.v], v: (r) => 7 + r(2) },
   build: { t: (v) => `Постройте ${v} новых ступеней зданий`, now: (g, w) => [g.owned(g.s.me).reduce((n, p) => n + g.levels(p), 0) - w.lv, w.v], v: (r) => 14 + 2 * r(4) },
-  calm: { t: (v) => `Поднимите порядок до ${v}%`, now: (g, w) => [Math.round(g.s.c[g.s.me].st), w.v], v: (r) => 74 + 2 * r(3) }
+  calm: { t: (v) => `Поднимите порядок до ${v}%`, now: (g, w) => [Math.round(g.s.c[g.s.me].st), w.v], v: (r) => 80 + 2 * r(3) }
 };
 /* номер недели: меняется в понедельник по всемирному времени */
 const weekNow = () => Math.floor((Date.now() / 864e5 + 3) / 7);
@@ -144,7 +145,7 @@ const weekOf = (n) => {
   return { no: n, era, me: d[0], n: d[1], aim, v, base: d[3].split(' ').length };
 };
 const WEEK_WORD = { land: 'Новые земли', gold: 'Доход золота', trade: 'Торговля', build: 'Новые стройки', calm: 'Порядок' };
-const weekState = (g, w) => g.s.week || (g.s.week = { base: w.base, lv: 0, v: w.v });
+const weekState = (g, w) => { const x = g.s.week || (g.s.week = { base: w.base, lv: 0, v: w.v }); if (x.inc === undefined) x.inc = g.s.turn < 2 ? g.income(g.s.me)[3] : 20; return x; };
 /* «3 из 14»: видно всё время игры */
 const weekGoal = (g) => { const w = TASKS.week.w, x = weekState(g, w), [a, b] = WEEK_AIM[w.aim].now(g, { ...w, ...x }); return a >= b ? `есть! Удержите ещё ${turns(Math.max(0, Math.max(12, (x.from === undefined ? g.s.turn : x.from) + 4) - g.s.turn))}` : `${Math.max(0, a)} из ${b}`; };
 /* живёт в TASKS невидимкой: в общем списке коротких игр её нет */

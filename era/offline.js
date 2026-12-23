@@ -36,7 +36,7 @@ class Offline {
   part() { return this.all ? this.done / this.all : 0; }
   text() { return this.state === 'ok' ? 'работает без интернета' : this.state ? `скачано для игры без интернета: ${Math.floor(this.part() * 100)}%` : ''; }
   show() {
-    const t = this.text(); $('ver').textContent = `Версия ${VERSION}${t ? `, ${t}` : ''}`; if (!this.first) return;
+    const t = this.text(); $('ver').textContent = `Версия ${VERSION}${t ? `, ${t}` : ''}`; $('ver').classList.toggle('busy', this.state === 'load' || this.state === 'wait'); if (!this.first) return;
     $('load-b').style.transform = `scaleX(${this.part()})`; if (this.state === 'load') $('load-t').textContent = this.all ? `Скачиваем игру: ${(this.done / 1e6).toFixed(1).replace('.', ',')} из ${(this.all / 1e6).toFixed(0)} МБ` : 'Скачиваем игру';
   }
 }

@@ -238,13 +238,14 @@ class MapView {
     if (x < -60 || y < -40 || x > this.w + 60 || y > this.h + 40) return;
     if (this.z < 0.24 && !(G.s.prov[it.p.id].o === G.s.me)) return;
     const s = G.s.prov[it.p.id], a = G.sum(s.a), n = a + G.sum(s.t), size = Math.sqrt((it.box[2] - it.box[0]) * (it.box[3] - it.box[1])) * this.z, k = Math.max(0.56, Math.min(1.2, this.z * 0.95 + 0.2, size / 48)), mine = s.o === G.s.me, C = s.o && G.s.c[s.o], cap = C && C.cap === it.p.id;
-    if (!cap && !mine && (this.z < 0.5 || size < 25)) return;
+    if (!cap && !mine && (this.z < 0.5 || size < (s.o ? 26 : 34))) return;
     c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = 'round';
     /* город */
     c.fillStyle = '#e4e0d2'; c.strokeStyle = '#22292b'; c.lineWidth = 1.4;
     if (cap) { c.beginPath(); c.moveTo(-17, 9); c.lineTo(-17, 0); c.lineTo(-14, 0); c.lineTo(-14, 3); c.lineTo(-12, 3); c.lineTo(-12, -4); c.lineTo(-8, -7); c.lineTo(-4, -4); c.lineTo(-4, 3); c.lineTo(-2, 3); c.lineTo(-2, 0); c.lineTo(1, 0); c.lineTo(1, 9); c.closePath(); c.fillStyle = '#efc56c'; } else { c.beginPath(); c.ellipse(-8, 7, 4.6, 2.8, 0, 0, 7); }
     c.fill(); c.stroke();
-    if (n && size < 34 && !cap && !mine) {
+    /* фигурки только там, где для них просторно; иначе одно число, чтобы карта читалась */
+    if (n && size < (s.o ? 50 : 84) && !cap && !mine) {
       c.font = 'italic 700 15px "Golos Text",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 3.4; c.strokeStyle = '#1b2123'; c.fillStyle = '#efe9d6'; c.strokeText(n, 0, 3); c.fillText(n, 0, 3);
     } else if (n) {
       /* солдат с флагом державы */

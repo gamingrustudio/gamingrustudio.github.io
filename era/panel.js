@@ -16,7 +16,7 @@ class Panel {
     const x = g.s.prov[id], y = this.el.scrollTop, mine = g.hero(x.o);
     if (!g.seenP(id)) { this.el.innerHTML = `<div class="top"><h2>Неизвестные земли</h2><button class="x" data-shut aria-label="Закрыть">${ico('x')}</button></div><p>О них пока никто не слышал. Отправьте экспедицию: «Хроника», вкладка «Цели».</p>`; this.el.hidden = false; return; }
     this.el.innerHTML = art((this.app.undo ? `<div class="go undo">${btn('data-undo', '↩️ Вернуть войска назад')}</div>` : '') + this.head(g, id, x) + (this.app.march ? this.marching(g, x) : mine ? this.own(g, id, x) : this.foreign(g, id, x) + this.facts(g, id, x)));
-    this.el.hidden = false; this.el.scrollTop = y;
+    this.el.hidden = false; this.el.scrollTop = y; if (this.app.quests) this.app.quests.glow();
   }
   head(g, id, x) {
     const p = g.P[id], names = g.unitNames();

@@ -281,7 +281,7 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:
 .fx-r{border-radius:50%;border:3px solid #ffe2a0}.fx-r.good{border-color:var(--good)}.fx-r.bad{border-color:var(--bad)}
 .fx-s{width:62px;height:62px;margin:-31px}.fx-s pic-i{width:62px;height:62px;margin:0}
 .fx-n{font-weight:700;font-size:24px;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000}.fx-n.mine{color:#ffb3a1}.fx-n.foe{color:#fff}
-.slim #setup .flagrow{padding-inline-end:4px}#setup .tale .row{gap:8px}#setup .tale .row h3{min-width:0;overflow-wrap:anywhere}#setup .tale .row button{flex:none}
+.slim #setup .flagrow{padding-inline-end:4px}#setup .tale .row{gap:8px}#setup .tale .row h3{min-width:min-content;flex:1 1 auto}#setup .tale .row{flex-wrap:wrap}#setup .tale .row button{flex:none}
 /* одна строка, листается пальцем */
 .pick.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.pick.one>*{flex:none}
 #quest{max-width:min(420px,60vw)}
@@ -292,3 +292,37 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:
 #load .bar{width:min(420px,80vw);height:14px;border-radius:7px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}#load .bar i{display:block;height:100%;width:100%;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s}
 #load button{min-width:200px;min-height:52px;font-size:18px}#load button[hidden]{display:none}
 @media (max-height:430px) and (orientation:landscape){#load img{width:64px;height:64px;border-radius:14px}#load h1{font-size:24px}}
+
+/* ---------- Кнопки: мягкие, со скруглением и бликом сверху ---------- */
+:root{--r1:14px;--r2:18px;--glow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 3px rgba(0,0,0,.28)}
+button,a.btn,.mail{border-radius:var(--r1);transition:transform .16s cubic-bezier(.3,1.5,.5,1),filter .16s}
+button:active,a.btn:active{transform:scale(.965);filter:brightness(1.12)}
+button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shadow:none}
+.act,#bar #b-end{background:linear-gradient(#ad6420,#94520f);box-shadow:var(--glow);text-shadow:0 1px 1px rgba(60,28,0,.5)}
+.seg,.hint,.man,.info,.ties>div{border-radius:var(--r1)}.seg button{border-radius:11px}.seg [aria-pressed=true]{box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#hud>*{border-radius:var(--r1)}#bar,#layers{border-radius:var(--r2)}#bar button{border-radius:13px}#bar #b-skip{border-radius:var(--r1)}
+#dlg{border-radius:22px}#toast p{border-radius:12px}.field{border-radius:12px;border-width:1.5px}.roomy #sheet{border-radius:22px}#talk{border-radius:18px}#quest{border-radius:var(--r1)}
+.top .x{border-radius:50%}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+/* ---------- Чистое главное меню ---------- */
+#ver{display:none}#ver.busy{display:block}
+#b-gear{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:2;width:50px;height:50px;padding:0;border-radius:50%;background:rgba(63,79,83,.72);box-shadow:var(--glow)!important;display:grid;place-items:center}#b-gear svg{width:26px;height:26px}
+.side{gap:12px}.side h1{margin-bottom:8px;text-shadow:0 2px 12px rgba(0,0,0,.55);letter-spacing:-.01em}
+.big{gap:10px}.big button{border-radius:20px;min-height:64px;font-size:19px}.mid3{gap:10px}.mid3 button{border-radius:18px;min-height:54px;padding-inline:6px}
+.big button:not(.act),.mid3 button{background:rgba(63,79,83,.72);box-shadow:var(--glow)!important}.mid3 .hot{box-shadow:inset 0 0 0 2px var(--gold)!important}
+.slim .side{gap:9px}.slim .mid3 button{font-size:14px}.roomy .side{gap:16px}
+/* ---------- Шестерёнка: строки как в настройках телефона ---------- */
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;align-items:start}.group{background:var(--deep);border-radius:18px;overflow:hidden}.group+.group{margin-top:12px}
+.group button,.group a{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 14px;background:none;border-radius:0;color:var(--ink);font:700 16px/1.2 "Golos Text",system-ui,sans-serif;text-align:start;text-decoration:none}.group>*+*{border-top:1px solid var(--line)}
+.group button:active,.group a:active{transform:none;background:var(--panel2);filter:none}.group span{flex:1}.group small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px}.group svg{width:16px;height:16px;color:var(--soft);flex:none}
+.group.two{display:grid;grid-template-columns:1fr 1fr}.group.two>*+*{border-top:0;border-inline-start:1px solid var(--line)}
+/* ---------- Сообщение студии ---------- */
+.form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.form .field{margin:0}.form textarea{grid-column:1/-1;resize:none}.form button{min-width:140px}#l-note button{min-height:40px;margin:4px 4px 0 0}
+#l-note{margin-top:12px}
+
+/* подсказка задания */
+.glow{animation:glow 1.5s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(239,197,108,.55)}}
+@media (prefers-reduced-motion:reduce){.glow{animation:none;box-shadow:0 0 0 3px var(--gold)!important}}
+/* низкий экран: шапка земли в одну строку, чтобы сразу были видны кнопки */
+@media (max-height:430px),(orientation:portrait) and (max-width:430px){#sheet>.top{padding-bottom:2px}#sheet>.top>div{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}#sheet>.top h2{font-size:20px}#sheet .own{margin:0;font-size:14px}#sheet .army{margin-top:2px;font-size:14px}#sheet .army pic-i{width:24px;height:24px;margin:-4px 2px -4px 0}#sheet .go{margin-top:6px}#sheet .seg{margin:6px 0}#sheet .seg button{min-height:38px}#sheet .seg+.seg{margin-top:0}}
+.about a{color:var(--gold)}

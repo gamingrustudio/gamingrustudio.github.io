@@ -38,6 +38,8 @@
 <symbol id="i-loud" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.500 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round"/></symbol>
 <symbol id="i-buzz" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2" stroke="currentColor" stroke-width="2.200" fill="none"/><path d="M4.500 8v8M1.500 10v4M19.500 8v8M22.500 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M10.300 3h3.400l.6 2.600 1.900 1.100 2.500-.8 1.700 3-1.900 1.800v2.600l1.900 1.800-1.700 3-2.500-.8-1.900 1.100-.6 2.600h-3.400l-.6-2.600-1.900-1.100-2.500.8-1.700-3 1.900-1.800v-2.600L3.600 8.900l1.700-3 2.500.8 1.900-1.100z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <!-- первый заход: игра скачивается целиком, потом открывается (offline.js) -->
@@ -87,12 +89,11 @@
   <section id="pg-main">
     <div class="back"><i class="shadow"></i><img class="face" src="assets/splash/hero.webp" alt="" width="720" height="699"></div>
     <small id="ver"></small>
+    <button id="b-gear" aria-label="Настройки и другое"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
     <div class="side">
       <h1 lang="en">Era of Provinces</h1>
       <div class="big"><button id="b-continue" class="act" hidden></button><button id="b-new" data-page="lands">Новая игра</button></div>
-      <div class="mid3"><button id="b-learn">Обучение</button><button data-page="tasks">Короткие игры</button><button id="b-editor">Редактор</button></div>
-      <div class="low3"><button id="b-load" hidden>Сохранения</button><button id="b-set">Настройки</button><button id="b-help">Как играть</button><button id="b-museum">Музей</button></div>
-      <p class="social"><button id="b-rate"><svg aria-hidden="true"><use href="#i-star"/></svg>Оценить</button><button id="b-about">Об игре</button><button id="b-bug"><svg aria-hidden="true"><use href="#i-bug"/></svg>Нашли баг?</button><a href="https://www.youtube.com/@gamingru_studio" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-film"/></svg>YouTube</a><a href="https://www.tiktok.com/@gamingrustudio" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-note"/></svg>TikTok</a></p>
+      <div class="mid3"><button id="b-learn">Обучение</button><button data-page="tasks">Короткие игры</button><button id="b-museum">Музей</button></div>
     </div>
   </section>
   <section id="pg-lands" class="page" hidden>

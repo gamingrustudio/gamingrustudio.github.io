@@ -94,10 +94,8 @@ Voice.data = {};
   wrap(Windows.prototype, 'event', function (old, a) { old.apply(this, a); const e = EVENTS[this.g.s.event]; if (e && this.app.voice.say(`${e.t}. ${e.d}`)) this.dlg.quiet = () => this.app.voice.stop(); });
   wrap(Windows.prototype, 'finish', function (old, a) { old.apply(this, a); if (a[0].why !== 'watch') this.app.voice.call(a[0].win ? 'end' : 'fall'); });
   wrap(App.prototype, 'attack', function (old, a) {
-    const g = this.g, to = a[1], was = g.s.prov[to].o, T = this.toast, show = T.show; let end = '';
-    T.show = function (t, ms) { if (t.startsWith('Победа!')) end = 'won'; else if (t.startsWith('Поражение')) end = 'fail'; return show.call(this, t, ms); };
-    try { old.apply(this, a); } finally { delete T.show; }
-    if (end && !(this.coach && this.coach.lesson) && was !== g.s.me) setTimeout(() => { if (this.g === g && !this.dialog.isOpen) this.voice.call(end, 0.6); }, 1300);
+    const g = this.g; this.fought = ''; old.apply(this, a); const end = this.fought;
+    if (end && !(this.coach && this.coach.lesson)) setTimeout(() => { if (this.g === g && !this.dialog.isOpen) this.voice.call(end, 0.6); }, 1400);
   });
   wrap(App.prototype, 'endTurn', function (old, a) {
     const g = this.g, me = g.s.me, n = g.owned(me).length, foes = g.foes().length; const r = old.apply(this, a);

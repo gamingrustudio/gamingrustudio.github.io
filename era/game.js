@@ -6,7 +6,7 @@ class App {
     this.store = new Store(); this.saves = new Saves(this.store);
     this.cfg = { ...SETTINGS, ...this.store.get('settings', {}), fine: true }; /* графику игра упрощает сама, если телефон не справляется */
     this.records = this.store.get('rec', {});
-    this.core = new AudioCore(); this.sound = new Sound(this.core, this.cfg.sound); this.music = new Music(this.core, this.cfg.music); this.voice = new Voice(this);
+    this.core = new AudioCore(); this.sound = new Sound(this.core, this.cfg.sound); this.music = new Music(this.core, this.cfg.music); this.voice = new Voice(this); this.post = new Post(this);
     this.toast = new Toast($('toast')); this.dialog = new Dialog($('dlg'), $('veil'));
     this.view = new MapView($('map')); this.view.onTap = (id) => this.tapMap(id);
     this.view.onSlow = () => { this.cfg.fine = false; this.applySettings(); };
@@ -136,7 +136,7 @@ class App {
     this.music.scene(me.st < 30 ? 'crisis' : war ? 'war' : 'peace', me.reg, g.year(), g.far(g.s.me));
     document.querySelector('[data-open=tech]').classList.toggle('shut', !g.s.watch && !g.open('tech')); document.querySelector('[data-open=tech]').classList.toggle('ready', !g.s.watch && g.open('tech') && g.canStudy(g.s.me));
     document.querySelector('[data-open=power]').classList.toggle('ready', !g.s.watch && g.open('arch') && g.archReady(g.s.me));
-    this.panel.draw(); this.layers.draw(); this.fitHud(); this.view.draw();
+    this.panel.draw(); this.layers.draw(); this.fitHud(); this.view.draw(); this.quests.glow();
   }
   /* узкий экран или открытая панель: лишнее прячем, главное остаётся на виду */
   fitHud() {
@@ -191,7 +191,10 @@ class App {
     if (r.moved) { this.sound.play(sea ? 'creak' : 'march'); this.toast.show(`Войска пришли: ${name}.${r.rail ? ' По рельсам: можно идти дальше.' : ''}`); }
     else {
       const y = g.year(); this.sound.play(y < 1480 ? 'sword' : y < 1916 ? 'gun' : 'boom'); setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), 1250); this.buzz(r.win ? 30 : [40, 60, 40]);
-      this.toast.show(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Поражение: ${name}. Вы потеряли ${units(r.lostA)}, враг ${units(r.lostD)}. ${help ? `Врагу помогли жители с оружием (${help})${wall ? ' и стены' : ''}. ` : ''}Приведите больше войск.`, 6500);
+      this.fought = r.win ? 'won' : 'fail';
+      /* итог показываем, когда бой на карте закончился */
+      const say = (t, ms) => { if (this.view.fxHold) setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
+      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Поражение: ${name}. Вы потеряли ${units(r.lostA)}, враг ${units(r.lostD)}. ${help ? `Врагу помогли жители с оружием (${help})${wall ? ' и стены' : ''}. ` : ''}Приведите больше войск.`, 6500);
       if (r.win) { this.did('take'); g.note(`Вы заняли провинцию ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();

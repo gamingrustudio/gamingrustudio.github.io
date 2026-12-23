@@ -88,7 +88,7 @@ Object.assign(Windows.prototype, {
     $('tasks').insertAdjacentHTML('afterbegin', `<button data-task="week" class="week"><span class="shot"><img src="assets/lands/world.webp" alt="" loading="lazy"></span><b>${done ? pic('goblet') : pic('target')} Вызов недели</b><small>${w.n}, ${ad(STARTS[w.era].y)}. ${WEEK_AIM[w.aim].t(w.v)}.</small><em>${done ? `Пройден: ${years(B.t / 2)}` : 'Один для всех'}</em></button>`);
   };
   M.task = function (k) { return k === 'week' ? this.app.windows.week() : old.task.call(this, k); };
-  M.home = function () { old.home.call(this); const n = this.app.museum.count(); $('b-museum').innerHTML = `Музей${n ? ` <small>${n}</small>` : ''}`; };
+  M.home = function () { old.home.call(this); const n = this.app.museum.count(); $('b-museum').textContent = 'Музей'; };
   A.load = function (slot) { const s = this.saves.read(slot); if (s && s.wk) setWeek(s.wk); return old.load.call(this, slot); };
   A.endTurn = function (n) { const g = this.g; old.endTurn.call(this, n); if (g && this.g === g) this.museum.look(g); };
   const play0 = A.play; A.play = function (g, fresh) { if (g.s.task === 'week') { if (!g.s.wk) g.s.wk = weekNow(); const w = setWeek(g.s.wk).w; g.s.week = g.s.week || { base: g.owned(g.s.me).length, lv: g.owned(g.s.me).reduce((n, p) => n + g.levels(p), 0), v: w.v }; } return play0.call(this, g, fresh); };

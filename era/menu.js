@@ -11,17 +11,11 @@ class Menu {
     $('lands').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { app.sound.play('tap'); this.openSetup(b.dataset.map); } });
     $('setup').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.click(b.dataset); });
     $('b-continue').addEventListener('click', () => app.load('auto'));
-    $('b-load').addEventListener('click', () => app.windows.saves());
     $('home').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) { app.sound.play('tap'); this.page(b.dataset.page); } });
     $('ver').textContent = `Версия ${VERSION}`;
-    $('b-rate').addEventListener('click', () => { app.sound.play('tap'); app.windows.rate(); });
-    $('b-about').addEventListener('click', () => { app.sound.play('page'); app.windows.about(); });
-    $('b-bug').addEventListener('click', () => { app.sound.play('tap'); app.windows.bug(); });
+    $('b-gear').addEventListener('click', () => { app.sound.play('tap'); app.windows.more(); });
     $('b-learn').addEventListener('click', () => { app.sound.play('tap'); app.coach.start(); });
-    $('b-editor').addEventListener('click', () => { app.sound.play('tap'); app.editor.open(); });
-    $('b-set').addEventListener('click', () => app.windows.settings());
     $('b-museum').addEventListener('click', () => { app.sound.play('page'); app.windows.museum(); });
-    $('b-help').addEventListener('click', () => app.windows.help());
     $('tasks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; app.sound.play('tap'); this.task(b.dataset.task); });
   }
 
@@ -35,7 +29,7 @@ class Menu {
   home() {
     this.pick = null; $('setup').hidden = true; $('home').hidden = false; this.page('main');
     const last = this.app.saves.info('auto'), b = $('b-continue');
-    b.hidden = !last; $('b-load').hidden = !this.app.saves.any();
+    b.hidden = !last;
     $('b-new').classList.toggle('act', !last); $('b-learn').classList.toggle('hot', !this.app.store.get('learned', 0));
     if (last) b.innerHTML = `Продолжить<small>${last.name}, ${ad(last.year)}</small>`;
     this.tasks();

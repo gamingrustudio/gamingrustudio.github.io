@@ -23,6 +23,8 @@ const pips = (n, max) => `<span class="pips" role="img" aria-label="${n} из ${
 const costs = (cost, have) => `<span class="cost">${cost.map((v, i) => (v ? `<span class="${have && have[i] < v ? 'no' : ''}">${ico(RULES.RES[i])} ${v}</span>` : '')).join('')}</span>`;
 /* ряд «название — цена — кнопка» */
 const row = (title, note, cost, button) => `<div class="row"><div><b>${title}</b>${note ? `<span class="small">${note}</span>` : ''}${cost || ''}</div>${button}</div>`;
+/* чужой текст в разметку: только через неё */
+const safeText = (t) => String(t || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const btn = (attr, text, off, cls) => `<button ${attr} class="${cls || ''}" ${off ? 'disabled' : ''}>${text}</button>`;
 /* переключатель из нескольких кнопок */
 const seg = (attr, names, now) => `<div class="seg" role="group">${names.map((t, i) => `<button data-${attr}="${i}" aria-pressed="${i === now}">${t}</button>`).join('')}</div>`;

@@ -24,7 +24,7 @@ Object.assign(MapView.prototype, {
       this.fxPut('fx-p', x + ox, y + oy, F, ms + i * 40, i * 50, this.fxPic(name, i ? 36 : 46));
     }
     if (end) return this.fxBoom(bx, by, end === 'nuke' ? 230 : 84, ms, end === 'nuke' ? 1500 : 620);
-    if (fight) this.fxFight(bx, by, fight, ms - 60);
+    if (fight) { this.fxHold = performance.now() + ms + 620; this.fxFight(bx, by, fight, ms - 60); }
   },
   fxBoom(x, y, w, delay, ms) {
     const size = (e) => { e.style.width = e.style.height = w + 'px'; e.style.margin = `${-w / 2}px`; };
@@ -41,4 +41,9 @@ Object.assign(MapView.prototype, {
     this.fxPut('fx-r ' + (f.win ? 'good' : 'bad'), x, y, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.6)' }], 800, d + 640, (e) => { e.style.width = e.style.height = '84px'; e.style.margin = '-42px'; });
   }
 });
-{ const old = MapView.prototype.paint; MapView.prototype.paint = function (...a) { this.fxCheck(); return old.apply(this, a); }; }
+{ const old = MapView.prototype.paint; MapView.prototype.paint = function (...a) {
+  this.fxCheck();
+  /* пока идёт бой, карта прежняя: новый флаг появится вместе с итогом */
+  const left = this.fxAt ? (this.fxHold || 0) - performance.now() : 0; if (left > 0) { if (!this.holdT) this.holdT = setTimeout(() => { this.holdT = 0; this.fxHold = 0; this.draw(); }, left); return undefined; }
+  this.fxHold = 0; return old.apply(this, a);
+}; }
