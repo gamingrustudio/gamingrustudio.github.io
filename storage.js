@@ -852,8 +852,8 @@ const I18N = new Localization({
 
     /* Перенос прогресса */
     transfer: 'Перенос прогресса',
-    report_bug: 'Сообщить об ошибке',
-    report_bug_subject: 'Put Block — ошибка',
+    report_bug: 'Сообщить о баге',
+    report_bug_subject: 'Put Block — баг',
     report_bug_body: 'Что случилось:\n\nЧто ты делал перед этим:\n\nСкриншот (если есть) — прикрепи к письму.\n\n---\nНе удаляй строки ниже, они помогают найти ошибку:',
     transfer_export_title: 'Твой код прогресса',
     transfer_export_hint: 'Сохрани код, например в заметках. С ним прогресс можно перенести на новый телефон.',

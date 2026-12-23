@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '3.2.2',
+  VERSION: '3.2.3',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -13176,7 +13176,7 @@ class App {
 
   onAction(action) {
     /* Раздел из окна «Меню» открывается вместо него, а не поверх */
-    if (this.ui.topModal() === 'modal-more' && action !== 'close-modal' && action !== 'open-settings') {
+    if (this.ui.topModal() === 'modal-more' && action !== 'close-modal' && action !== 'open-settings' && action !== 'report-bug') {
       this.ui.closeModal('modal-more');
       this.fromMore = true;
     }
@@ -13431,7 +13431,7 @@ class App {
        все режимы видны в окне кнопки «Режим» */
   }
 
-  /* 2.9.0: «Сообщить об ошибке» — письмо на почту студии.
+  /* 2.9.0: «Сообщить о баге» — письмо на почту студии.
      В письмо сами подставляются версия игры и телефон (без личных данных) */
   reportBug() {
     const info = [
@@ -13442,6 +13442,11 @@ class App {
     const body = I18N.t('report_bug_body') + '\n' + info;
     const url = 'mailto:gamingrustudio@gmail.com?subject=' + encodeURIComponent(I18N.t('report_bug_subject') + ' v' + CONFIG.VERSION) + '&body=' + encodeURIComponent(body);
     window.location.href = url;
+    /* Почты на телефоне может не быть: тогда игрок увидит адрес */
+    const labels = document.querySelectorAll('[data-action="report-bug"] [data-i18n="report_bug"], .menu-btn[data-action="report-bug"]');
+    labels.forEach((el) => { el.textContent = 'gamingrustudio@gmail.com'; });
+    clearTimeout(this.bugTimer);
+    this.bugTimer = setTimeout(() => labels.forEach((el) => { el.textContent = I18N.t('report_bug'); }), 6000);
   }
 
   /* ---------- Навигация ---------- */

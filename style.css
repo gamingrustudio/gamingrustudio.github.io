@@ -7243,3 +7243,8 @@ body.theme-light .game-screen > .helpers.open .booster-bar { background: #fff; b
 .game-bg .drift { display: none; }
 #game .board-wrap { padding-left: 1px; padding-right: 1px; }
 #game .board-glow { border-radius: 16px; }
+
+/* 3.2.3: «Сообщить о баге» — узкая строка под карточками меню */
+.tile.tile-bug { grid-column: 1 / -1; min-height: 44px; padding: 6px 12px; justify-content: center; align-items: center; gap: 9px; color: inherit; }
+.tile.tile-bug svg { flex: none; }
+.tile.tile-bug b { font-size: 15px; overflow-wrap: anywhere; }
