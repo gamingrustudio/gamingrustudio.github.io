@@ -23,6 +23,7 @@ Object.assign(Windows.prototype, {
       if (d.who) { A.sound.play('tap'); this.dlg.el.scrollTop = 0; return this.country(d.who); }
       if (d.see) { this.dlg.close(); return A.select(d.see); }
       if (d.all) { const n = g.buildAll(d.all); A.toast.show(n ? `${RULES.BUILD[d.all].n}: начато строек ${n}.` : 'Сейчас строить негде или не хватает запасов.'); if (n) A.did('build', 'build'); }
+      if ('hurry' in d) { const n = g.rushAll(); A.toast.show(n ? `Ускорено строек: ${n}. Они закончатся в конце хода.` : 'Не хватает золота.'); if (n) A.sound.play('build'); }
       if (d.tax) { k.tax = +d.tax; A.sound.play('tap'); }
       if (d.pa || d.ps) { k.put = { a: g.putOf(id, 'a'), s: g.putOf(id, 's') }; if (d.pa) k.put.a = +d.pa; else k.put.s = +d.ps; A.did('put', 'tap'); }
       if ('feast' in d && g.feast(id)) A.did('feast', 'build');

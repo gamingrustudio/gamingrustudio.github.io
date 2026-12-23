@@ -177,12 +177,13 @@ class Coach {
     if (S.march && !A.march && !S.do(A)) { A.sel = A.view.sel = S.march; A.startMarch(S.march); }
     const W = $('app').clientWidth, H = $('app').clientHeight, b = this.spot(S), p = 5;
     const s = b ? { x: Math.max(0, b.x - p), y: Math.max(0, b.y - p), x2: Math.min(W, b.x + b.w + p), y2: Math.min(H, b.y + b.h + p) } : null;
-    const key = s ? [s.x, s.y, s.x2, s.y2, W, H].map(Math.round).join() : `-${W},${H}`; if (key === this.pos) return; this.pos = key;
+    if (this.light && A.dialog.isOpen) return this.stop();
+    const key = s ? [s.x, s.y, s.x2, s.y2, W, H].map(Math.round).join() : `-${W},${H},${this.light ? A.panel.width : 0}`; if (key === this.pos) return; this.pos = key;
     const R = s || { x: 0, y: 0, x2: 0, y2: 0 }, put = (n, x, y, w, h) => { const e = this.shade.children[n]; e.style.cssText = `left:${x}px;top:${y}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`; };
     put(0, 0, 0, W, R.y); put(1, 0, R.y2, W, H - R.y2); put(2, 0, R.y, R.x, R.y2 - R.y); put(3, R.x2, R.y, W - R.x2, R.y2 - R.y); put(4, R.x, R.y, R.x2 - R.x, R.y2 - R.y);
     this.shade.classList.toggle('free', !!S.do); this.shade.children[4].hidden = !s;
     /* речь встаёт туда, где меньше всего закроет нужное место */
-    const w = Math.min(470, W - 16), e = this.el; e.style.width = w + 'px'; const h = e.offsetHeight, m = 8;
+    const w = Math.min(470, (this.light ? W - A.panel.width : W) - 16), e = this.el; e.style.width = w + 'px'; const h = e.offsetHeight, m = 8;
     const C = [[m, H - h - m], [W - w - m, H - h - m], [m, m], [W - w - m, m], [(W - w) / 2, H - h - m], [(W - w) / 2, m], [m, (H - h) / 2], [W - w - m, (H - h) / 2]];
     if (this.light) { e.style.left = m + 'px'; e.style.top = '64px'; return; }
     const over = ([x, y]) => (s ? Math.max(0, Math.min(x + w, s.x2 + 6) - Math.max(x, s.x - 6)) * Math.max(0, Math.min(y + h, s.y2 + 6) - Math.max(y, s.y - 6)) : 0);

@@ -24,6 +24,12 @@ Object.assign(MapView.prototype, {
       this.fxPut('fx-p', x + ox, y + oy, F, ms + i * 40, i * 50, this.fxPic(name, i ? 36 : 46));
     }
     if (end) return this.fxBoom(bx, by, end === 'nuke' ? 230 : 84, ms, end === 'nuke' ? 1500 : 620);
+    /* исход: победители входят в землю, проигравшие бегут назад */
+    if (fight) for (const [i, ox, oy] of [[0, 0, 0], [1, -15, 9], [2, 13, 11]]) {
+      const win = fight.win, back = dx < 0 ? '' : ' scaleX(-1)', on = `${at(0.86)}${flip}`;
+      const F = [{ opacity: 0, transform: on }, { opacity: 1, transform: on, offset: 0.02 }, { opacity: 1, transform: `${at(0.8, 3)}${flip}`, offset: 0.2 }, { opacity: 1, transform: `${at(0.88)}${flip}`, offset: 0.38 }, { opacity: 1, transform: `${at(0.84)}${win ? flip : back}`, offset: 0.5 }, { opacity: win ? 1 : 0.9, transform: win ? `${at(1)}${flip}` : `${at(0.5, 4)}${back}`, offset: 0.82 }, { opacity: 0, transform: win ? `${at(1, 8)}${flip}` : `${at(0.25)}${back}` }];
+      this.fxPut('fx-p', x + ox, y + oy, F, 1500, ms, this.fxPic(name, i ? 36 : 46));
+    }
     if (fight) { this.fxHold = performance.now() + ms + 620; this.fxFight(bx, by, fight, ms - 60); }
   },
   fxBoom(x, y, w, delay, ms) {
@@ -38,6 +44,7 @@ Object.assign(MapView.prototype, {
     for (let i = 0; i < n; i++) this.fxBoom(x + [-20, 19, -4, 12][i], y + [6, -9, 15, 10][i], old ? 46 : 66, d + 110 + i * 130, 340);
     const num = (v, ox, cls, wait) => { if (v > 0) this.fxPut('fx-n ' + cls, x + ox, y - 26, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(-4px)', offset: 0.2 }, { opacity: 1, transform: 'translateY(-16px)', offset: 0.75 }, { opacity: 0, transform: 'translateY(-26px)' }], 1300, d + wait, (e) => { e.textContent = '−' + Math.round(v); }); };
     num(f.lostA, -34, 'mine', 420); num(f.lostD, 22, 'foe', 520);
+    this.fxPut('fx-n ' + (f.win ? 'yes' : 'no'), Math.max(80, x), y < 190 && x < 340 ? Math.max(y + 34, 176) : y - 52, [{ opacity: 0, transform: 'translate(-50%,6px) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.08)', offset: 0.18 }, { opacity: 1, transform: 'translate(-50%,0)', offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-10px)' }], 1500, d + 700, (e) => { e.textContent = f.win ? 'Победа!' : 'Атака отбита'; });
     this.fxPut('fx-r ' + (f.win ? 'good' : 'bad'), x, y, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.6)' }], 800, d + 640, (e) => { e.style.width = e.style.height = '84px'; e.style.margin = '-42px'; });
   }
 });

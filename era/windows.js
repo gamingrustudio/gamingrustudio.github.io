@@ -42,12 +42,24 @@ class Windows {
   /* ---------- События ---------- */
   event() {
     const g = this.g, e = EVENTS[g.s.event];
-    const say = (r) => Object.keys(r).map((k) => Windows.effect(k, r[k])).filter(Boolean).join(', ') || 'ничего не изменится';
-    this.dlg.open(`${e.e} ${e.t}`, `${scene(g.s.event)}<p>${e.d}</p><div class="vote">${[e.a, e.b].map((o, i) => `<button data-v="${i}" class="${i ? '' : 'act'}" ${g.canAnswer(i) ? '' : 'disabled'}><b>${o[0]}</b><small>${say(o[1])}</small></button>`).join('')}</div>`, (d) => {
+    const st = this.me.study, fast = st && st.left > 1;
+    /* обещаем только то, что случится на самом деле */
+    const word = (k, v) => (k === 'know' && !fast ? `золото +${15 * v}` : k === 'ally' && g.allies(g.s.me).includes(g.s.evC) ? 'вы уже союзники: дружба крепче' : k === 'ally' && !g.sagaBond(g.s.evC) ? 'мир на 10 лет, место для союза занято' : k === 'trade' ? (g.tradeFull() ? 'торговые пути заняты' : 'торговля') : Windows.effect(k, v));
+    const say = (r, i) => (i && g.poorAnswer() ? 'платить нечем: порядок −3%' : Object.keys(r).map((k) => word(k, r[k])).filter(Boolean).join(', ') || 'ничего не изменится');
+    this.dlg.open(`${e.e} ${e.t}`, `${scene(g.s.event)}<p>${this.memo(1)}${e.d}${this.memo(0)}</p><div class="vote">${[e.a, e.b].map((o, i) => `<button data-v="${i}" class="${i ? '' : 'act'}" ${g.canAnswer(i) ? '' : 'disabled'}><b>${o[0]}</b><small>${say(o[1], i)}</small></button>`).join('')}</div>`, (d) => {
       if (d.v && g.answer(+d.v)) { this.dlg.close(); this.app.changed(); this.app.queue(); }
     }, true);
   }
+  /* о ком история и что игрок решил много лет назад */
+  memo(top) {
+    const g = this.g, s = g.s, c = s.evC && s.c[s.evC], w = s.evWas;
+    if (top) return c ? `<span class="saga">${flagOf(g, s.evC)}<b>${c.n}</b></span>` : '';
+    return w ? `<span class="saga was">Ваше решение, ${ad(w[0], 'год')}: «${w[1]}»</span>` : '';
+  }
   static effect(k, v) {
+    if (k === 'fork') return 'это вспомнят через годы';
+    if (k === 'like') return v > 0 ? 'дружба с этой страной' : 'обида этой страны';
+    if (k === 'ally') return 'союз двух стран'; if (k === 'war') return 'начнётся война';
     const names = { f: 'еда', w: 'дерево', s: 'камень', g: 'золото', st: 'порядок', army: 'отряды в столице' };
     return k === 'know' ? 'знания быстрее' : k === 'next' ? 'позже будет продолжение' : !names[k] ? '' : `${names[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}${k === 'st' ? '%' : ''}`;
   }

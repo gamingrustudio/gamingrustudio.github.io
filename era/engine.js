@@ -32,6 +32,7 @@ class Game {
     this.s = state;
     state.did = state.did || {}; state.quest = state.quest || 0; state.calm = state.calm || 0; state.seen = state.seen || []; state.due = state.due || [];
     for (const k of ['ally', 'lord', 'gain']) state[k] = state[k] || {}; state.dues = state.dues || []; state.grudge = state.grudge || {}; state.ban = state.ban || {}; state.wond = state.wond || {}; state.duel = state.duel || {}; state.thanks = state.thanks || {};
+    if (state.event !== null && !EVENTS[state.event]) state.event = null; state.due = state.due.filter((d) => EVENTS[d[1]]);
     this.map = MAPS[state.map];
     this.P = {};
     for (const p of this.map.provinces) this.P[p.id] = { ...p, adj: p.adj.slice() };
@@ -469,16 +470,21 @@ class Game {
   }
   /* первый вариант может быть не по карману, второй доступен всегда */
   canAnswer(k) {
-    const r = EVENTS[this.s.event].a[1], have = this.s.c[this.s.me].res;
+    const e = EVENTS[this.s.event], r = (k ? e.b : e.a)[1], have = this.s.c[this.s.me].res, gain = r.st > 0 || r.army > 0 || r.know || r.like > 0 || RULES.RES.some((x) => r[x] > 0);
+    /* второй ответ за деньги доступен бесплатно, только если не по карману оба: тогда без награды */
+    if (k && gain && this.canAnswer(0)) return RULES.RES.every((x, i) => !(r[x] < 0) || have[i] >= -r[x]);
     return !!k || RULES.RES.every((x, i) => !(r[x] < 0) || have[i] >= -r[x]);
   }
+  /* платить нечем: ответ есть, а награды нет */
+  poorAnswer() { const r = EVENTS[this.s.event].b[1], have = this.s.c[this.s.me].res; return (r.st > 0 || r.army > 0 || r.know || r.like > 0 || RULES.RES.some((x) => r[x] > 0)) && RULES.RES.some((x, i) => r[x] < 0 && have[i] < -r[x]); }
   answer(k) {
-    const e = EVENTS[this.s.event], r = k ? e.b[1] : e.a[1], me = this.s.me;
+    const e = EVENTS[this.s.event], me = this.s.me;
     if (!this.canAnswer(k)) return false;
+    const r = k && this.poorAnswer() ? { st: -3 } : k ? e.b[1] : e.a[1];
     RULES.RES.forEach((x, i) => { if (r[x]) this.give(me, i, r[x]); });
     if (r.army) { const a = this.s.prov[this.s.c[me].cap].a; a[0] = Math.max(0, a[0] + r.army); }
     if (r.st) this.addSt(me, r.st);
-    if (r.know) { const st = this.s.c[me].study; if (st) st.left = Math.max(1, st.left - 2); else this.give(me, 3, 15); }
+    if (r.know) { const st = this.s.c[me].study; if (st && st.left > 1) st.left = Math.max(1, st.left - 2 * r.know); else this.give(me, 3, 15 * r.know); }
     if (r.next) this.s.due.push([this.s.turn + r.next[1], r.next[0]]);
     this.s.event = null;
     return true;

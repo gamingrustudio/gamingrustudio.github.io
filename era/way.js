@@ -27,9 +27,9 @@ Object.assign(Game.prototype, {
     if (o && o !== me && !this.atWar(me, o)) return `${this.s.c[o].n}: с этой страной у вас мир. Сначала объявите войну.`;
     return this.wayFind(from, to) ? null : 'Дороги туда нет: мешают чужие страны или море.';
   },
-  waySend(from, to, army) {
+  waySend(from, to, army, quiet) {
     if (this.wayNo(from, to) || !this.sum(army)) return null;
-    const w = { at: from, to, a: army.slice() }; (this.s.way = this.ways()).push(w);
+    const w = { at: from, to, a: army.slice() }; if (quiet) w.quiet = 1; (this.s.way = this.ways()).push(w);
     return this.wayStep(w);
   },
   wayStop(w, why) { this.s.way = this.ways().filter((x) => x !== w); if (why) this.note(why, true, w.at); return null; },
@@ -45,7 +45,7 @@ Object.assign(Game.prototype, {
     if (foe && !r.win) return this.wayStop(w, `Поход остановлен: у провинции ${this.P[next].name} отряд разбит.`);
     if (foe) { this.s.did.take = (this.s.did.take || 0) + 1; this.note(`Отряд в пути занял провинцию ${this.P[next].name}.`, true, next); }
     w.at = next; w.a = foe ? this.s.prov[next].t.slice() : army;
-    if (next === w.to) { this.wayStop(w); if (!foe) this.note(`Отряд дошёл: ${goal}.`, true, next); }
+    if (next === w.to) { this.wayStop(w); if (!foe) this.note(`Отряд дошёл: ${goal}.`, !w.quiet, next); }
     return r;
   },
   wayTurn() { if (this.s.watch) return; for (const w of this.ways().slice()) { if (this.s.over) return; this.wayStep(w); } }

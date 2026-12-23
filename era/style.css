@@ -340,3 +340,8 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 #load #load-skip{background:none;box-shadow:none!important;min-height:44px;font-size:16px;color:var(--soft)}#load #load-skip[hidden]{display:none}
 .dl{display:flex;align-items:center;gap:12px;background:var(--deep);border-radius:18px;padding:10px 14px;margin-bottom:10px}.dl>div:first-child{flex:1;min-width:0}.dl b{display:flex;align-items:center;gap:7px}.dl b svg{width:20px;height:20px;color:var(--good)}.dl small{display:block;color:var(--soft);font-size:13px;margin-top:2px}.dl .btn,.dl button{min-width:130px;padding-inline:16px;color:#fff}
 .dl .bar{flex:0 1 220px;height:12px;border-radius:6px;background:var(--panel2);overflow:hidden}.dl .bar i{display:block;height:100%;background:var(--gold);transform-origin:left;transition:transform .3s}
+/* истории с последствиями */
+.saga{display:flex;align-items:center;gap:6px;margin:0 0 4px}.saga.was{display:block;margin:5px 0 0;padding-left:9px;border-left:3px solid var(--gold);color:var(--gold);font-size:14px;line-height:1.3}
+.fx-n.yes,.fx-n.no{white-space:nowrap;font-size:20px;padding:3px 10px;border-radius:9px;background:rgba(24,31,33,.82)}.fx-n.yes{color:#f4d17c}.fx-n.no{color:#ffb3a1}
+/* совсем низкий экран: оба ответа видны без прокрутки */
+@media (max-height:320px),(orientation:portrait) and (max-width:320px){#talk.light>img{width:64px;height:64px}#talk.light p{font-size:14px;margin-bottom:3px}#talk.light>div{padding:5px 0}#dlg:has(.scene){padding:10px 12px;grid-template-columns:30% 1fr}#dlg:has(.scene) .top{padding:8px 0 4px;margin-top:-10px;top:-10px}#dlg:has(.scene) .vote button{padding-block:5px}#dlg:has(.scene) p{font-size:15px;line-height:1.3;margin-bottom:4px}}

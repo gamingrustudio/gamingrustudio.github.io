@@ -26,12 +26,14 @@ const ADVISER = '<img src="assets/adviser.webp" alt="">';
 /* где лежит нужная кнопка: [кнопка, вкладка панели или окно] */
 const QUEST_AT = { 0: ['#sheet [data-rec]', 0], 1: ['#sheet [data-build]', 1], 2: ['#sheet [data-move]', 0], 3: ['[data-open=tech]', 'tech'], 4: ['[data-open=power]', 'power'], 5: ['#b-end'] };
 class Quests {
-  constructor(app) { this.app = app; this.el = $('quest'); this.el.addEventListener('click', () => { const q = this.now(); const T = app.g.s.task && TASKS[app.g.s.task]; if (this.full && app.g.s.turn > 3 && !app.g.s.task) { const g = app.g, L = g.owned(g.s.me), cap = g.s.c[g.s.me].cap, p = L.find((x) => x === cap && !g.s.prov[x].q) || L.find((x) => !g.s.prov[x].q) || cap; app.panel.tab = 1; app.view.go(p); app.select(p); return; } if (T && T.land) return app.coach.tip(`Осталось занять: ${this.rest(T).join(', ')}.`); if (app.g.s.task === 'week') return app.coach.tip(T.t); const A = app.g.s.task ? null : QUEST_AT[app.g.s.quest]; if (A && typeof A[1] === 'number') { app.panel.tab = A[1]; const c = app.g.s.c[app.g.s.me].cap; if (!app.sel || app.g.s.prov[app.sel].o !== app.g.s.me) { app.view.go(c); app.select(c); } else app.panel.draw(); } if (q) app.coach.tip(`${q.t}. ${q.how}.`); }); }
+  constructor(app) { this.app = app; this.el = $('quest'); this.el.addEventListener('click', () => { const q = this.now(); const T = app.g.s.task && TASKS[app.g.s.task]; if (this.hungry && !app.g.s.task) { const g = app.g, S = g.s.prov, L = g.owned(g.s.me).filter((x) => !S[x].q && (S[x].b.farm || 0) < RULES.MAX_LVL).sort((a, b) => (S[a].b.farm || 0) - (S[b].b.farm || 0)); if (L[0]) { app.panel.tab = 1; app.view.go(L[0]); app.select(L[0]); } return app.coach.tip('Еда кончается. Постройте ферму или обменяйте лишнее в казне: нажмите на запасы вверху экрана.'); } if (this.full && app.g.s.turn > 3 && !app.g.s.task) { const g = app.g, L = g.owned(g.s.me), cap = g.s.c[g.s.me].cap, p = L.find((x) => x === cap && !g.s.prov[x].q) || L.find((x) => !g.s.prov[x].q) || cap; app.panel.tab = 1; app.view.go(p); app.select(p); return; } if (T && T.land) return app.coach.tip(`Осталось занять: ${this.rest(T).join(', ')}.`); if (app.g.s.task === 'week') return app.coach.tip(T.t); const A = app.g.s.task ? null : QUEST_AT[app.g.s.quest]; if (A && typeof A[1] === 'number') { app.panel.tab = A[1]; const c = app.g.s.quest === 2 ? this.edge() : app.g.s.c[app.g.s.me].cap; if (app.g.s.quest === 2 && app.sel !== c) { app.view.go(c); app.select(c); } else if (!app.sel || app.g.s.prov[app.sel].o !== app.g.s.me) { app.view.go(c); app.select(c); } else app.panel.draw(); } if (q) app.coach.tip(`${q.t}. ${q.how}.`); }); }
   /* нужная для задания кнопка мягко светится */
   glow() {
     for (const e of document.querySelectorAll('.glow')) e.classList.remove('glow'); const g = this.app.g; if (!g || this.el.hidden || g.s.task || g.s.watch || !this.now()) return;
     const A = QUEST_AT[g.s.quest], e = A && document.querySelector(A[0]); if (e && !e.disabled) e.classList.add('glow'); else if (A) this.el.classList.add('glow');
   }
+  /* своя земля с войсками, рядом с которой есть свободная */
+  edge() { const g = this.app.g, S = g.s.prov, free = (p) => g.P[p].adj.some((q) => !S[q].o); return g.owned(g.s.me).filter(free).sort((a, b) => g.sum(S[b].a) - g.sum(S[a].a))[0] || g.s.c[g.s.me].cap; }
   now() { return QUESTS[this.app.g.s.quest]; }
   /* в короткой игре советник показывает её цель */
   rest(T) { const g = this.app.g; return T.land.split(' ').filter((p) => g.s.prov[p].o !== g.s.me).map((p) => g.P[p].name); }
@@ -49,6 +51,9 @@ class Quests {
     /* полный склад: запасы пропадают, советник напоминает о стройке */
     this.full = this.app.cfg.quests && !g.s.over ? [1, 2, 3].find((i) => g.s.c[g.s.me].res[i] >= g.cap(g.s.me)) || 0 : 0;
     if (this.full && g.s.turn > 3) { this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Совет</b> Склад полон, пора строить</span>`; }
+    /* голод важнее всего остального */
+    const need = g.income(g.s.me)[0], food = g.s.c[g.s.me].res[0]; this.hungry = this.app.cfg.quests && !g.s.over && g.s.turn > 1 && need < 0 && food < -need * 5;
+    if (this.hungry) { this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Совет</b> Еда кончается, нужны фермы</span>`; }
     const T = g.s.task && TASKS[g.s.task];
     if (g.s.task === 'week') { this.el.hidden = false; const w = T.w; this.el.innerHTML = `${ADVISER}<span><b>Цель</b> ${WEEK_WORD[w.aim]}: ${weekGoal(g)}</span>`; }
     if (T && T.land) { const L = this.rest(T); this.el.hidden = !L.length; this.el.innerHTML = `${ADVISER}<span><b>Цель</b> Осталось занять: ${L.slice(0, 2).join(', ')}${L.length > 2 ? ` и ещё ${L.length - 2}` : ''}</span>`; }

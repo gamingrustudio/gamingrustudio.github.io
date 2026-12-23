@@ -12,7 +12,7 @@ Object.assign(Panel.prototype, {
       return `<div class="row bld">${pic(b.pic)}<div><b>${b.n}</b> ${pips(l, m)}<span class="small">${max ? b.t : `${b.t}, ${turns(left)}`}</span>${max ? '' : costs(cost, c.res)}</div>${btn(`data-build="${k}"`, max ? 'Готово' : 'Строить', max || x.q || no || !g.can(g.s.me, cost))}</div>`;
     }).join('');
     const soon = next.map((k) => `${RULES.BUILD[k].n.toLowerCase()} — ${ad(RULES.BUILD[k].from)}`).join(', ');
-    const now = x.q ? `<div class="hint">Строится: ${RULES.BUILD[x.q.k].n}. Осталось: ${turns(x.q.left)}.</div>` : '';
+    const now = x.q ? `<div class="hint">Строится: ${RULES.BUILD[x.q.k].n}. Осталось: ${turns(x.q.left)}.</div>${!g.s.lesson && g.rushCost(id) ? `<div class="go">${btn('data-rush', `:purse: Достроить за ход: ${g.rushCost(id)} золота`, !g.can(g.s.me, [0, 0, 0, g.rushCost(id)]))}</div>` : ''}` : '';
     return `<p class="cost">За ход: ${g.yieldOf(id).map((v, i) => `<span>${ico(RULES.RES[i])} ${v}</span>`).join('')}</p>${now}${seg('kind', ['Хозяйство', 'Военное'], war)}${rows}${soon ? `<p class="small">:lock: Скоро появятся: ${soon}.</p>` : ''}<h3>Сразу везде</h3><p class="small">Во всех свободных провинциях, на сколько хватит запасов.</p><div class="go six">${all.filter((k) => !RULES.BUILD[k].need).map((k) => btn(`data-all="${k}"`, `${pic(RULES.BUILD[k].pic)}${RULES.BUILD[k].n}`)).join('')}</div>${c.cap === id && g.open('wond') && !war ? this.wonder(g, c) : ''}`;
   },
   /* сведения о своей земле: столица и постройки */

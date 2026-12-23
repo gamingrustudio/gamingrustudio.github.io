@@ -46,7 +46,9 @@ Object.assign(Game.prototype, {
   /* чем чаще платишь, тем больше просят: цена растёт и медленно остывает */
   price(v) { return [0, 0, 0, Math.round(v * (1 + [0.35, 0.8, 1.1][this.s.diff] * (this.s.heat || 0)) / 5) * 5]; },
   heat(v) { this.s.heat = (this.s.heat || 0) + v; },
-  giftCost() { return this.price(80 + 12 * this.size(this.s.me)); },
+  /* большой державе друзья и мир обходятся дороже, но не дороже полной казны */
+  dear(v) { const me = this.s.me; return Math.min(v * (1 + [0, 0.6, 1.4][this.s.diff] * this.fear()), Math.max(v, this.cap(me) * 0.6)); },
+  giftCost() { return this.price(this.dear(80 + 12 * this.size(this.s.me))); },
   gift(b) {
     const me = this.s.me;
     if (this.sinful(me) || this.atWar(me, b) || this.hasPact(me, b) || !this.can(me, this.giftCost())) return false;
@@ -61,7 +63,7 @@ Object.assign(Game.prototype, {
     if (!this.can(me, this.hireCost())) return false;
     this.pay(me, this.hireCost()); this.heat(0.35); a[0] += 3; a[1] += 3; a[2] += HIRED - 6; return true;
   },
-  ransom(b) { return this.price(100 + 14 * this.size(this.s.me) + Math.min(120, this.power(b))); },
+  ransom(b) { return this.price(this.dear(100 + 14 * this.size(this.s.me) + Math.min(120, this.power(b)))); },
   payPeace(b) {
     const me = this.s.me, cost = this.ransom(b);
     if (!this.atWar(me, b) || !this.can(me, cost)) return false;
@@ -129,30 +131,36 @@ Object.assign(Game.prototype, {
   threat() {
     const s = this.s, me = s.me, d = s.diff;
     if (s.heat) s.heat = Math.max(0, s.heat - 0.025);
-    if (this.foes().length) { if (s.calm > 0) s.calm = 0; if ((s.warLoss || 0) >= this.lossLimit()) this.enough(); else this.plunder(); return; }
+    /* далёкий слабый враг не отменяет угрозу от соседей */
+    const near = this.neighbours(me), foes = this.foes(), mine = this.power(me), real = foes.filter((o) => this.power(o) > mine * (near.includes(o) ? 0.2 : 0.4));
+    /* соседи огромной державы вооружаются каждые три года */
+    const arm = Math.round(this.fear() * [0, 5, 9][d]);
+    if (arm && s.turn % 6 === 0) for (const o of near) if (!this.bound(me, o)) for (const p of this.owned(o).filter((q) => this.P[q].adj.some((z) => s.prov[z].o === me)).slice(0, 4)) { const a = s.prov[p].a; a[0] += Math.ceil(arm / 2); a[1] += Math.floor(arm / 4); a[2] += Math.floor(arm / 4); }
+    if (foes.length && ((s.warLoss || 0) >= this.lossLimit() || real.length)) { if (s.calm > 0) s.calm = 0; if ((s.warLoss || 0) >= this.lossLimit()) this.enough(); else this.plunder(); return; }
     /* вассала защищает сюзерен */
     if (this.lordOf(me)) { s.calm = 0; return; }
     s.calm++; s.peak = this.owned(me).length; s.warLoss = 0;
     /* игрок держит почти всю карту: последние соседи объединяются снова и снова */
-    const last = s.hold > 0, pause = last ? 8 : [70, 46, 28][d];
+    const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [70, 46, 28][d] * (1 - 0.45 * big);
+    if (big > 0 && !s.feared) { s.feared = 1; this.note('Ваша держава пугает соседей. Чем больше земель, тем крупнее союзы против вас. Помогают торговля, дары и сильные границы.', true); }
     if (last && s.calm < 0) s.calm = 0;
     /* разведка узнала о нападении заранее: два года, чтобы договориться или собрать войска */
     if (s.plan) { if (s.turn >= s.plan.at) { const T = s.plan.team; s.plan = null; this.strikeTeam(T); } return; }
     if (s.turn < (this.owned(me).length === 1 ? [70, 36, 30] : [60, 26, 20])[d] || s.calm < pause * 0.5 || this.rnd() > (s.unfair > s.turn ? 3 : 1.6) / pause) return;
-    const near = this.neighbours(me).filter((o) => !this.hasPact(me, o) && !this.lordOf(o) && (!s.trade[this.key(me, o)] || this.rnd() < 0.4)).sort((a, b) => this.isNem(b) - this.isNem(a) || this.power(b) - this.power(a));
-    if (!near.length) return;
-    const goal = this.power(me) * [0.6, 1.0, 1.15][d], team = [near.shift()];
+    const next = near.filter((o) => !this.atWar(me, o) && !this.hasPact(me, o) && !this.lordOf(o) && (!s.trade[this.key(me, o)] || this.rnd() < 0.4)).sort((a, b) => this.isNem(b) - this.isNem(a) || this.power(b) - this.power(a));
+    if (!next.length) return;
+    const goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.55, 0.9][d] * big), team = [next.shift()];
     let sum = this.power(team[0]);
-    while (sum < goal && near.length && team.length < (last ? 5 : [2, 3, 4][d])) { const o = near.shift(); team.push(o); sum += this.power(o); }
+    while (sum < goal && next.length && team.length < (last ? 5 : [2, 3, 4][d] + Math.round(2 * big))) { const o = next.shift(); team.push(o); sum += this.power(o); }
     if (!last && this.adviser(me, 'spy') && this.auto('spy')) { s.plan = { at: s.turn + 4, team }; this.note(`Разведка: войну против вас готовят ${team.map((o) => s.c[o].n).join(', ')}. У вас 2 года: дары, договор или войска.`, true, s.c[team[0]].cap); return; }
     this.strikeTeam(team);
   },
   strikeTeam(list) {
     const s = this.s, me = s.me, d = s.diff, team = list.filter((o) => this.owned(o).length && !this.hasPact(me, o) && !this.lordOf(o) && !this.atWar(me, o));
     if (!team.length) { s.calm = 0; return; }
-    const goal = this.power(me) * [0.6, 1.0, 1.15][d], sum = team.reduce((n, o) => n + this.power(o), 0);
+    const big = this.fear(), goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.55, 0.9][d] * big), sum = team.reduce((n, o) => n + this.power(o), 0);
     /* зачинщик собирает ополчение, но не больше половины своих сил */
-    const a = team[0], spot = this.owned(a).find((p) => this.P[p].adj.some((q) => s.prov[q].o === me)), extra = Math.round(Math.min(Math.max(0, goal - sum), 4 + this.power(a) * 0.5));
+    const a = team[0], spot = this.owned(a).find((p) => this.P[p].adj.some((q) => s.prov[q].o === me)), extra = Math.round(Math.min(Math.max(0, goal - sum), 4 + this.power(a) * (0.5 + [0.2, 0.8, 1.5][d] * big)));
     if (spot) { const x = s.prov[spot].a; x[0] += Math.ceil(extra * 0.5); x[1] += Math.floor(extra * 0.3); x[2] += Math.floor(extra * 0.2); }
     /* союзники между собой не воюют */
     for (const o of team) for (const q of team) if (o !== q && this.atWar(o, q)) { delete s.war[this.key(o, q)]; s.pact[this.key(o, q)] = s.turn + 12; }
