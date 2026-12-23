@@ -218,8 +218,10 @@ class App {
     this.march = null; this.undo = null; this.view.targets.clear();
     if (this.coach.light) this.coach.stop();
     const last = g.s.log[0], t0 = g.s.turn;
+    /* в уроке чужие страны стоят на месте: иначе сосед мог занять нужную ученику землю */
+    const still = g.s.lesson ? JSON.stringify([Object.entries(g.s.prov).filter((x) => x[1].o !== g.s.me), g.s.war]) : '';
     for (let i = 0; i < n; i++) { g.endTurn(); this.saves.ring(g.s); if (g.stop || g.s.over) break; }
-    if (g.s.lesson) { g.s.event = null; g.s.q = []; g.s.offer = null; } /* в уроке без случайностей */
+    if (g.s.lesson) { g.s.event = null; g.s.q = []; g.s.offer = null; const [P, war] = JSON.parse(still); for (const [id, x] of P) g.s.prov[id] = x; g.s.war = war; g.own = null; } /* в уроке без случайностей */
     if (!g.s.watch) this.sound.play('turn');
     const fresh = g.s.log.slice(0, Math.max(0, g.s.log.indexOf(last) === -1 ? 3 : g.s.log.indexOf(last))).filter((l) => l.b);
     if (fresh.some((l) => l.t.startsWith('Захвачена ваша'))) { this.sound.play('lose'); this.buzz([60, 60, 60]); }

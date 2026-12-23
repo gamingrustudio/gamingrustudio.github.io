@@ -50,10 +50,11 @@
   <div class="bar"><i id="load-b"></i></div>
   <p class="small" id="load-n">Это нужно один раз. Потом можно играть без интернета.</p>
   <button class="act" id="load-go" hidden>Играть</button>
+  <button id="load-skip">Пропустить</button>
 </div>
 <script>
   /* экран нужен только на своём сайте и только в первый раз */
-  { let old = 1; try { old = localStorage.getItem('epoha.offline'); } catch (e) { /* память закрыта */ }
+  { let old = 1; try { old = localStorage.getItem('epoha.offline') || localStorage.getItem('epoha.later'); } catch (e) { /* память закрыта */ }
     if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && !old && !/claude/.test(location.hostname) && !(window.claude && window.claude.hot)) document.documentElement.classList.add('first'); }
 </script>
 
@@ -168,6 +169,7 @@
 <script src="battle.js"></script>
 <script src="film.js"></script>
 <script src="coach.js"></script>
+<script src="intro.js"></script>
 <script src="splash.js"></script>
 <script src="game.js"></script>
 <script src="extraui.js"></script>

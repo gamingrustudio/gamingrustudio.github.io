@@ -109,3 +109,10 @@ const sceneAgain = (e) => { const n = +(e.dataset.n || 0) + 1; e.dataset.n = n; 
 const scene = (i) => (SCENES[i] ? `<img class="scene" src="assets/events/${SCENES[i]}.webp" alt="" onerror="sceneAgain(this)">` : '');
 /* Дальний Восток: столица восточнее Бирмы */
 Game.prototype.far = function (c) { const k = this.s.c[c], p = this.P[k.cap], b = this.P.burma || this.P.mm_n; return k.reg === 'as' && !!p && !!b && p.x >= b.x && p.la < 52; };
+
+/* ---------- Кнопка «Назад» в окнах, открытых из меню; крестик закрывает всё ---------- */
+{
+  const D = Dialog.prototype, open = D.open, close = D.close;
+  D.open = function (title, html, onPick, must, back) { const W = window.epoha && epoha.windows, r = W && W.root; return open.call(this, title, html, onPick, must, back || (r && !must ? () => { epoha.sound.play('tap'); r(); } : undefined)); };
+  D.close = function () { if (window.epoha) epoha.windows.root = null; return close.call(this); };
+}

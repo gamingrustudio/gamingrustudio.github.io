@@ -84,7 +84,7 @@ class Music {
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.file) this.file.pause(); });
   }
   start() {
-    if (this.timer || !this.level) return;
+    if (this.timer || !this.level || this.hold) return;
     const c = this.core.wake(); if (!c) return;
     this.next = c.currentTime + 0.15; this.step = 0; this.compose();
     this.timer = setInterval(() => this.pump(), 120);

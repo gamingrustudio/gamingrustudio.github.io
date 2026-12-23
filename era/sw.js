@@ -1,8 +1,9 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = '10c370a8';
+const NAME = 'epoha-files', BUILD = 'c6a478df';
 const CORE = [
+  ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
   ['arms.js', 'b2c33a1316', 24456],
   ['armsui.js', '586ce6581f', 22861],
@@ -45,10 +46,10 @@ const CORE = [
   ['assets/splash/map-3.webp', '95c711c3e1', 34146],
   ['assets/splash/map-4.webp', '01fa08d365', 11118],
   ['assets/splash/menu.webp', '9aa03d83bd', 34566],
-  ['audio.js', '4989a9ac3a', 9691],
+  ['audio.js', '7d71a2f73f', 9704],
   ['battle.js', 'bb2fee03be', 5479],
   ['bloc.js', 'a2a19d76b8', 14308],
-  ['boot.js', '9469c6d1b3', 1811],
+  ['boot.js', 'fba4fd0316', 1814],
   ['chapters.js', '4a29720596', 42586],
   ['coach.js', 'db31d2efaa', 22278],
   ['court.js', 'ba8c94b582', 13669],
@@ -58,18 +59,19 @@ const CORE = [
   ['engine.js', 'def24dfc1c', 39101],
   ['events.js', 'd515920068', 10252],
   ['extra.js', 'c497c1e422', 28213],
-  ['extraui.js', '3f85ad78d7', 15047],
+  ['extraui.js', 'fffa17a529', 15601],
   ['faith.js', '43db161d70', 8805],
   ['fate.js', 'daddfe1739', 21864],
   ['fateui.js', '58468bbea2', 6459],
   ['film.js', '783ed0a195', 3428],
   ['flags.js', '2a4f02544a', 31536],
-  ['game.js', 'adf8af2be2', 21759],
+  ['game.js', '8fc5ddb682', 22146],
   ['grow.js', '2c3bd8d81d', 6053],
   ['history.js', '7a9aa2e663', 51104],
-  ['index.html', 'b6a09256a1', 13369],
+  ['index.html', 'c4cdc3fd4d', 13496],
+  ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', 'af5262516b', 11245],
+  ['letters.js', '0a3896f6da', 11298],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', 'ed8dd0bcb6', 854],
   ['maps/af.js', '616700c839', 47715],
@@ -82,7 +84,7 @@ const CORE = [
   ['maps/world.js', 'e8d92f42ba', 402843],
   ['menu.js', '431eec1118', 13701],
   ['modern.js', '2e6e1bd786', 39257],
-  ['offline.js', 'eae32b661b', 4458],
+  ['offline.js', '1c26f9086f', 7384],
   ['panel.js', '2ec86cbd9d', 13199],
   ['power.js', '19f5ed50c2', 35848],
   ['privacy.html', '4bcf71ca15', 3178],
@@ -92,12 +94,12 @@ const CORE = [
   ['richesui.js', '399820b483', 7035],
   ['samples.js', '180861de05', 161854],
   ['send.html', 'fc6f6f184b', 3072],
-  ['splash.js', 'b6e270b41f', 2418],
+  ['splash.js', '93507a8f10', 4647],
   ['starts.js', '0074fada01', 73820],
   ['state.js', '3175b6756c', 8767],
   ['stateui.js', '8879e2ad60', 15087],
   ['storage.js', '61a6f546b6', 3361],
-  ['style.css', '00235ab68f', 46111],
+  ['style.css', 'dc52725a01', 47974],
   ['talks.js', '398bf84b3d', 17599],
   ['treeui.js', '6de1848665', 6859],
   ['ui.js', '90721856cf', 5375],
@@ -105,7 +107,7 @@ const CORE = [
   ['view.js', '61b399e39b', 25730],
   ['voice.js', 'a5bb42f517', 8609],
   ['way.js', '91dbf0290a', 4080],
-  ['windows.js', '70a34a61e2', 25679],
+  ['windows.js', '83a6387603', 25949],
   ['world.js', '6550c2f2c5', 1925]
 ];
 const REST = [
@@ -192,14 +194,14 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-let busy = null;
+let busy = null, stopped = false;
 const fill = async () => {
   const c = await caches.open(NAME), have = new Set((await c.keys()).map((q) => q.url)), left = ALL.filter((r) => !have.has(key(r))); let done = size(ALL) - size(left), fail = 0; const all = size(ALL);
   await tell({ k: 'fill', done, all });
-  for (let i = 0; i < left.length; i += 2) { await Promise.all(left.slice(i, i + 2).map((r) => get(c, r).then(() => { done += r[2]; }, () => { fail++; }))); await tell({ k: 'fill', done, all }); if (fail > 3) break; }
+  for (let i = 0; i < left.length && !stopped; i += 2) { await Promise.all(left.slice(i, i + 2).map((r) => get(c, r).then(() => { done += r[2]; }, () => { fail++; }))); await tell({ k: 'fill', done, all }); if (fail > 3) break; }
   if (fail) await tell({ k: 'fill', done, all, fail });
 };
-self.addEventListener('message', (e) => { if (e.data !== 'fill') return; busy = busy || fill().finally(() => { busy = null; }); e.waitUntil(busy); });
+self.addEventListener('message', (e) => { if (e.data === 'stop') { stopped = true; return; } if (e.data !== 'fill') return; stopped = false; busy = busy || fill().finally(() => { busy = null; }); e.waitUntil(busy); });
 
 /* музыке браузер просит кусок файла: отрезаем его сами */
 const part = async (a, range) => {

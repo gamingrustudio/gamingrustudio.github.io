@@ -6,7 +6,7 @@
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
   if (document.fonts) document.fonts.ready.then(() => app.view.draw());
   /* заставка нужна при запуске, а не после обновления страницы посреди партии */
-  app.splash = document.documentElement.classList.contains('first') ? { end() {} } : new Splash(); if (app.g) app.splash.end(true);
+  app.splash = document.documentElement.classList.contains('first') ? { end() {} } : new Splash(app); if (app.g) app.splash.end(true);
   window.epoha = app;
   /* кнопка «Назад» на телефоне: сначала закрывает окно, потом спрашивает о выходе */
   const step = () => {

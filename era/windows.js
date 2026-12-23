@@ -73,7 +73,10 @@ class Windows {
 
   /* ---------- Меню, сохранения, настройки ---------- */
   menu() {
+    this.root = null;
     this.dlg.open('Меню', `<div class="grid2">${[['saves', '💾 Сохранения'], ['settings', '⚙️ Настройки'], ['help', '❓ Как играть'], ['mine', '🏠 К моей стране'], ['fit', '🗺️ Вся карта'], ['layers', '🎨 Слои карты'], ['stats', '📊 Все страны'], ['film', '🎬 Повтор партии'], ['poster', ':horn: Итог картинкой'], ['museum', ':temple: Музей'], ['bug', '📜 Сообщить о баге'], ['home', '🚪 Выход']].map((x) => btn(`data-m="${x[0]}"`, x[1])).join('')}</div><p class="small">Игра сохраняется сама после каждого действия.</p>`, (d) => {
+      /* из этих окон можно вернуться сюда кнопкой «Назад» */
+      this.root = () => this.menu();
       if (d.m === 'film') { this.dlg.close(); return this.app.film.open(); }
       if (d.m === 'mine') { this.dlg.close(); return this.app.goHome(); }
       if (d.m === 'layers') { this.dlg.close(); return this.app.layers.toggle(); }
@@ -105,9 +108,10 @@ class Windows {
   static when(t) { return new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
   settings() {
     const A = this.app, C = A.cfg, vol = ['Нет', 'Тихо', 'Средне', 'Громко'], yes = ['Нет', 'Да'];
-    this.dlg.open('Настройки', `${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Простой режим: открыть всё сразу')}</div>` : ''}<div class="two-col"><div>
+    this.dlg.open('Настройки', `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Простой режим: открыть всё сразу')}</div>` : ''}<div class="two-col"><div>
       <p class="part">🎵 Музыка</p>${seg('music', vol, C.music)}<p class="part">🔊 Звуки</p>${seg('sound', vol, C.sound)}<p class="part">:mask: Голос</p>${seg('voice', yes, +(C.voice !== false))}<p class="part">📳 Вибрация</p>${seg('buzz', yes, +C.buzz)}</div><div>
       <p class="part">⏩ Кнопка «Пропустить»</p>${seg('skip', SKIPS.map((n) => years(n)), SKIPS.indexOf(C.skip))}<p class="part">📜 Задания советника</p>${seg('quests', yes, +C.quests)}<p class="part">🛡️ Подсказки воина</p>${seg('guide', yes, +C.guide)}</div></div>`, (d) => {
+      if ('dl' in d) { A.sound.play('tap'); return A.offline.begin(); }
       if ('all' in d) { this.g.openAll(); A.changed(); }
       if (d.music) C.music = +d.music; if (d.sound) C.sound = +d.sound; if (d.voice) { C.voice = d.voice === '1'; if (!C.voice) A.voice.stop(); } if (d.buzz) C.buzz = d.buzz === '1';
       if (d.skip) C.skip = SKIPS[+d.skip]; if (d.quests) C.quests = d.quests === '1'; if (d.guide) { C.guide = d.guide === '1'; if (C.guide) A.store.set('tours', {}); }
