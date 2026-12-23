@@ -1856,16 +1856,16 @@ body.theme-light .small-btn.disabled {
    Анимируются только transform/opacity готовых картинок.
    ========================================================= */
 
-/* Шрифт Nunito (лицензия OFL, файлы в assets/fonts).
+/* Шрифт Rubik (лицензия OFL, файлы в assets/fonts).
    При запуске двойным кликом Chrome может не загрузить шрифт
    с диска — тогда будет системный; на HTTPS-хостинге работает. */
-@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url('assets/fonts/nunito-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
-@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url('assets/fonts/nunito-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
-@font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url('assets/fonts/nunito-cyrillic-900-normal.woff2') format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
-@font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url('assets/fonts/nunito-latin-900-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Rubik'; font-weight: 800; font-display: swap; src: url('assets/fonts/rubik-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Rubik'; font-weight: 800; font-display: swap; src: url('assets/fonts/rubik-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Rubik'; font-weight: 900; font-display: swap; src: url('assets/fonts/rubik-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Rubik'; font-weight: 900; font-display: swap; src: url('assets/fonts/rubik-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
 
 :root {
-  --font: 'Nunito', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: 'Rubik', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body.theme-dark {
@@ -7384,3 +7384,17 @@ body.theme-light .tab.active { background: #f9b233; color: #2b1600; text-shadow:
 @media (max-height: 790px) { #menu .hub .hub-art { max-height: 122px; } }
 @media (max-height: 700px) { #menu .hub .hub-art { max-height: 104px; } }
 @media (max-height: 610px) { #menu .hub .hub-art { max-height: 76px; } }
+
+/* =========================================================
+   4.1 — строже: тонкие значки, шрифт Rubik, логотип без пёстрых
+   букв, кубик в неоновом контуре.
+   ========================================================= */
+.tile-ico { flex: none; width: 34px; height: 34px; fill: none; stroke: #8fb4ff; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.sheet.compact .tile .tile-ico { width: 36px; height: 36px; }
+body.theme-light .tile-ico { stroke: #3a55b5; }
+.tile[data-action="open-shop"] .tile-ico, .tile[data-action="open-minigames"] .tile-ico { stroke: #ffbd3c; }
+body.theme-light .tile[data-action="open-shop"] .tile-ico, body.theme-light .tile[data-action="open-minigames"] .tile-ico { stroke: #b86e00; }
+/* Rubik чуть шире прежнего шрифта: на узких экранах вкладки не режем */
+@media (max-width: 359px) {
+  .tabs[data-tabs="shop"] .tab { font-size: 12px; padding-left: 1px; padding-right: 1px; letter-spacing: -0.03em; flex: 1 1 auto; min-width: 0; }
+}

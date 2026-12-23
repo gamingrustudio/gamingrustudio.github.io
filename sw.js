@@ -8,7 +8,7 @@
    CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
    останутся старые файлы.
    ========================================================= */
-const CACHE_VERSION = 'putblock-4.0.0';
+const CACHE_VERSION = 'putblock-4.1.0';
 
 const PRECACHE = [
   './',
@@ -19,10 +19,10 @@ const PRECACHE = [
   './ads.js',
   './game.js',
   './manifest.json',
-  './assets/fonts/nunito-cyrillic-800-normal.woff2',
-  './assets/fonts/nunito-cyrillic-900-normal.woff2',
-  './assets/fonts/nunito-latin-800-normal.woff2',
-  './assets/fonts/nunito-latin-900-normal.woff2',
+  './assets/fonts/rubik-cyrillic-600-normal.woff2',
+  './assets/fonts/rubik-cyrillic-700-normal.woff2',
+  './assets/fonts/rubik-latin-600-normal.woff2',
+  './assets/fonts/rubik-latin-700-normal.woff2',
   './assets/img/logo.webp',
   './assets/img/studio-logo.webp',
   './assets/img/rays.webp',

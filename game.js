@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.0.0',
+  VERSION: '4.1.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -1469,36 +1469,34 @@ class SpriteCache {
      с тёмной обводкой, «объёмом вниз» и бликом. Рисуется один раз
      в спрайт-кэш, в игровом цикле — только drawImage. */
   static drawClassic(ctx, color, px) {
-    const pad = px * 0.04;
+    /* 4.1: матовый блок. Цвет глубже, углы строже, вместо глянцевого
+       пятна — тонкая светлая кромка сверху и тень снизу */
+    const pad = px * 0.035;
     const s = px - pad * 2;
-    const r = px * 0.2;
-    const edge = Math.max(1, px * 0.035);
-    const lip = s * 0.12;
+    const r = px * 0.13;
+    const lip = s * 0.1;
     SpriteCache.roundRect(ctx, pad, pad, s, s, r);
-    ctx.fillStyle = '#1a0f2e';
+    ctx.fillStyle = ColorUtil.shade(color, -0.46);
     ctx.fill();
-    SpriteCache.roundRect(ctx, pad + edge, pad + edge, s - edge * 2, s - edge * 2, r - edge);
-    ctx.fillStyle = ColorUtil.shade(color, -0.38);
-    ctx.fill();
-    const top = pad + edge;
-    const faceH = s - edge * 2 - lip;
-    const face = ctx.createLinearGradient(0, top, 0, top + faceH);
-    face.addColorStop(0, ColorUtil.shade(color, 0.32));
-    face.addColorStop(0.55, color);
-    face.addColorStop(1, ColorUtil.shade(color, -0.12));
-    SpriteCache.roundRect(ctx, pad + edge, top, s - edge * 2, faceH, r - edge);
+    const faceH = s - lip;
+    const face = ctx.createLinearGradient(0, pad, 0, pad + faceH);
+    face.addColorStop(0, ColorUtil.shade(color, 0.1));
+    face.addColorStop(1, ColorUtil.shade(color, -0.13));
+    SpriteCache.roundRect(ctx, pad, pad, s, faceH, r);
     ctx.fillStyle = face;
     ctx.fill();
-    const glossGrad = ctx.createLinearGradient(0, top + s * 0.06, 0, top + s * 0.4);
-    /* 4.0: блик спокойнее, блок не похож на леденец */
-    glossGrad.addColorStop(0, 'rgba(255,255,255,0.34)');
-    glossGrad.addColorStop(1, 'rgba(255,255,255,0.02)');
-    SpriteCache.roundRect(ctx, pad + s * 0.12, top + s * 0.05, s * 0.76, s * 0.26, s * 0.1);
-    ctx.fillStyle = glossGrad;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(pad + s * 0.27, top + s * 0.17, s * 0.06, s * 0.04, -0.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.save();
+    SpriteCache.roundRect(ctx, pad, pad, s, faceH, r);
+    ctx.clip();
+    ctx.lineWidth = Math.max(1.5, px * 0.07);
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    SpriteCache.roundRect(ctx, pad, pad, s, faceH + px, r);
+    ctx.stroke();
+    ctx.restore();
+    /* едва заметная середина: блок не кажется плоским */
+    const inset = s * 0.24;
+    SpriteCache.roundRect(ctx, pad + inset, pad + inset * 0.9, s - inset * 2, faceH - inset * 1.8, r * 0.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.09)';
     ctx.fill();
   }
 
@@ -4654,7 +4652,7 @@ class Renderer {
     ctx.strokeStyle = hover ? (locked ? 'rgba(255,110,110,0.9)' : 'rgba(130,220,255,0.95)') : (locked ? ink + '0.14)' : ink + '0.3)');
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '800 ' + fontSize + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+    ctx.font = '800 ' + fontSize + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = locked ? ink + '0.35)' : ink + '0.6)';
@@ -4665,7 +4663,7 @@ class Renderer {
     if (wide && empty) {
       let size = fontSize - 1;
       const fits = () => {
-        ctx.font = '800 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+        ctx.font = '800 ' + size + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
         return lines.every((t) => ctx.measureText(t).width <= w - 10);
       };
       while (!fits() && size > 9) {
@@ -4679,7 +4677,7 @@ class Renderer {
       const small = I18N.t('pocket_put').split('|').join(' ').split(' ');
       do {
         size -= 0.5;
-        ctx.font = '800 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+        ctx.font = '800 ' + size + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
       } while (size > 8 && small.some((t) => ctx.measureText(t).width > w - 6));
       small.forEach((t, i) => ctx.fillText(t, mid, y + h * 0.5 + (i - small.length / 2) * size * 1.12));
     } else {
@@ -4865,13 +4863,13 @@ class Renderer {
       const base = f.praise ? 0.95 : (f.accent ? 0.5 : 0.6);
       const fontSize = Math.max(10, Math.round(L.cell * base * pop));
       ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-      ctx.font = '900 ' + fontSize + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+      ctx.font = '900 ' + fontSize + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
       /* Надпись целиком внутри поля (не обрезается у края):
          слишком широкая — уменьшаем шрифт до 92% ширины поля */
       let width = ctx.measureText(f.text).width;
       if (width > L.boardSize * 0.92) {
         const fitted = Math.max(10, Math.floor(fontSize * L.boardSize * 0.92 / width));
-        ctx.font = '900 ' + fitted + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+        ctx.font = '900 ' + fitted + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
         width = ctx.measureText(f.text).width;
       }
       const half = width / 2 + 4;
@@ -6022,7 +6020,7 @@ class MiniPixel extends MiniGameBase {
     ctx.fillStyle = active ? '#c9c2ea' : ((x + y) % 2 ? '#f4f2fb' : '#ebe8f6');
     ctx.fillRect(x * c, y * c, c, c);
     ctx.fillStyle = active ? '#241b4d' : '#9a94bf';
-    ctx.font = '900 ' + Math.max(8, Math.round(c * 0.5)) + 'px Nunito, system-ui, sans-serif';
+    ctx.font = '900 ' + Math.max(8, Math.round(c * 0.5)) + 'px Rubik, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(n + 1), (x + 0.5) * c, (y + 0.54) * c);
@@ -8339,7 +8337,7 @@ class MiniGames {
       return cell;
     };
     const text = (str, x, y, size, color) => {
-      ctx.font = '900 ' + size + 'px Nunito, system-ui, sans-serif';
+      ctx.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
@@ -8514,7 +8512,7 @@ class MiniGames {
             ctx.fillStyle = (x + y) % 2 ? '#f4f2fb' : '#e6e2f5';
             ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
             ctx.fillStyle = '#6e67a0';
-            ctx.font = '900 ' + Math.round(cell * 0.62) + 'px Nunito, system-ui, sans-serif';
+            ctx.font = '900 ' + Math.round(cell * 0.62) + 'px Rubik, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(String(n), px + cell / 2, py + cell * 0.55);
@@ -9409,7 +9407,7 @@ class MiniBricks extends MiniGameBase {
     ctx.fill();
     if (!this.running && !this.ball.vx && !this.ball.vy && !this.overlayNode) {
       ctx.fillStyle = light ? '#4a2fa8' : '#ffffff';
-      ctx.font = '900 5px Nunito, system-ui, sans-serif';
+      ctx.font = '900 5px Rubik, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(I18N.t('bricks_hint'), this.W / 2, this.H * 0.68);
     }
@@ -9662,7 +9660,7 @@ class MiniDuel extends MiniGameBase {
       SpriteCache.roundRect(ctx, -c * 0.8, -c * 0.27, c * 1.6, c * 0.54, c * 0.27);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 ' + Math.round(c * 0.42) + 'px Nunito, system-ui, sans-serif';
+      ctx.font = '900 ' + Math.round(c * 0.42) + 'px Rubik, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(this.score[p]), 0, 1);
@@ -10154,10 +10152,10 @@ class Mascot {
   }
 
   static part(id) {
-    const line = 'stroke="#17122e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+    const line = 'stroke="#0b1024" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
     switch (id) {
       case 'bow': return '<g ' + line + ' fill="#ff5470"><path d="M46 99 25 88v22z"/><path d="M46 99l21-11v22z"/><circle cx="46" cy="99" r="5.500" fill="#ffc23d"/></g>';
-      case 'glasses': return '<g ' + line + ' fill="rgba(20,28,70,.82)"><rect x="17" y="54" width="26" height="19" rx="7"/><rect x="50" y="54" width="26" height="19" rx="7"/><path d="M43 61q3.500-3 7 0" fill="none"/><path d="M23 67l8-9M56 67l8-9" stroke="#fff" stroke-width="2.500" opacity=".6"/></g>';
+      case 'glasses': return '<g ' + line + ' fill="#0b1024"><rect x="17" y="58" width="26" height="19" rx="7"/><rect x="50" y="58" width="26" height="19" rx="7"/><path d="M43 65q3.500-3 7 0" fill="none"/><path d="M23 71l8-9M56 71l8-9" stroke="#fff" stroke-width="2.500" opacity=".6"/></g>';
       case 'cap': return '<g ' + line + '><path d="M18 34q2-24 30-24t32 21l-2 5z" fill="#ff7a2f"/><path d="M10 36q34-9 60-1l-2 6q-28-6-55 1-6-1-3-6z" fill="#d9531a"/><circle cx="49" cy="10" r="3.500" fill="#ffd05c"/></g>';
       case 'phones': return '<g ' + line + ' fill="none"><path d="M12 60V46Q14 14 49 13t37 31v12" stroke-width="9"/><path d="M12 60V46Q14 14 49 13t37 31v12" stroke="#32d3c4" stroke-width="4"/><rect x="3" y="54" width="14" height="24" rx="6" fill="#32d3c4"/><rect x="80" y="48" width="13" height="24" rx="6" fill="#23a89c"/></g>';
       case 'winter': return '<g ' + line + '><path d="M17 33q4-25 32-25t31 22z" fill="#3f7be0"/><path d="M30 14l5 9M47 9v11M64 12l-5 10" stroke="#fff" fill="none"/><rect x="11" y="28" width="74" height="12" rx="6" fill="#f3f7ff"/><circle cx="50" cy="6" r="6" fill="#f3f7ff"/></g>';
@@ -10171,12 +10169,12 @@ class Mascot {
     const wear = on || {};
     const line = 'stroke="#17122e" stroke-width="3.500" stroke-linejoin="round"';
     return '<svg viewBox="-2 -4 104 122" aria-hidden="true"><ellipse class="mc-shadow" cx="50" cy="113" rx="36" ry="4.500" fill="#000" opacity=".28"/><g class="mc-body">' +
-      '<g ' + line + '><path d="M12 40 26 26q3-3 7-3h48q7 0 9 2L77 40z" fill="#8f9bff"/><path d="M77 40 91 26q2 3 2 7v52q0 4-3 7L77 105z" fill="#3a45b8"/><rect x="10" y="38" width="70" height="70" rx="15" fill="#5c6bf2"/></g>' +
-      '<path d="M22 46h30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".32"/>' +
-      '<g class="mc-face"><g class="mc-eyes"><ellipse cx="31" cy="66" rx="8" ry="10" fill="#fff"/><ellipse cx="62" cy="66" rx="8" ry="10" fill="#fff"/><g class="mc-pupils"><circle cx="33" cy="68" r="5" fill="#17122e"/><circle cx="60" cy="68" r="5" fill="#17122e"/><circle cx="35" cy="65.500" r="1.700" fill="#fff"/><circle cx="62" cy="65.500" r="1.700" fill="#fff"/></g></g>' +
-      '<g class="mc-joy" fill="none" stroke="#17122e" stroke-width="4" stroke-linecap="round"><path d="M23 68q8-10 16 0M54 68q8-10 16 0"/></g>' +
-      '<path class="mc-smile" d="M39 82q7.500 6 15 0" fill="none" stroke="#17122e" stroke-width="3.500" stroke-linecap="round"/><path class="mc-laugh" d="M35 80h23q-1 13-11.500 13T35 80z" fill="#17122e"/>' +
-      '<g fill="#ff9ec0" opacity=".55"><circle cx="20" cy="81" r="4"/><circle cx="71" cy="81" r="4"/></g></g>' +
+      '<g ' + line + '><path d="M12 40 26 26q3-3 7-3h48q7 0 9 2L77 40z" fill="#3a4790"/><path d="M77 40 91 26q2 3 2 7v52q0 4-3 7L77 105z" fill="#141b40"/><rect x="10" y="38" width="70" height="70" rx="12" fill="#222c62"/></g>' +
+      /* неоновый контур: широкая бледная линия и тонкая яркая — без тяжёлых фильтров */
+      '<g fill="none"><rect x="16" y="44" width="58" height="58" rx="8" stroke="#46d9ff" stroke-width="7" opacity=".2"/><rect x="16" y="44" width="58" height="58" rx="8" stroke="#46d9ff" stroke-width="2.600"/><path d="M24 33l7-5h46" stroke="#a98bff" stroke-width="2.400" stroke-linecap="round" opacity=".9"/><path d="M86 42v40l-4 6" stroke="#a98bff" stroke-width="2.400" stroke-linecap="round" opacity=".6"/></g>' +
+      '<g class="mc-face"><g class="mc-eyes"><g class="mc-pupils"><rect x="26" y="60" width="11" height="17" rx="5" fill="#eafaff"/><rect x="54" y="60" width="11" height="17" rx="5" fill="#eafaff"/></g></g>' +
+      '<g class="mc-joy" fill="none" stroke="#eafaff" stroke-width="4.500" stroke-linecap="round"><path d="M24 71q7.500-10 15 0M52 71q7.500-10 15 0"/></g>' +
+      '<path class="mc-smile" d="M39 86q6.500 4.500 13 0" fill="none" stroke="#eafaff" stroke-width="3.400" stroke-linecap="round"/><path class="mc-laugh" d="M36 83h19q-1 10-9.500 10T36 83z" fill="#eafaff"/></g>' +
       Mascot.part(wear.neck) + Mascot.part(wear.eyes) + Mascot.part(wear.head) + '</g></svg>';
   }
 
@@ -12926,7 +12924,7 @@ class ResultShare {
       ctx.fill();
       ctx.restore();
     }
-    const font = (size) => '900 ' + size + 'px Nunito, system-ui, -apple-system, Roboto, sans-serif';
+    const font = (size) => '900 ' + size + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
     const text = (str, y, size, fill) => {
       ctx.font = font(size);
       ctx.textAlign = 'center';
