@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Сообщение студии</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;font:18px/1.5 system-ui,sans-serif;background:#1f2628;color:#f1eee4}h1{font-size:28px;line-height:1.2;margin:0}p{margin:0;max-width:30em;color:#bcc3bf}button,a{font:700 17px system-ui,sans-serif;color:#fff;background:#9a5718;border:0;border-radius:16px;padding:14px 26px;text-decoration:none;cursor:pointer}[hidden]{display:none}img{border-radius:20px}</style></head><body>
+<img src="assets/icon-192.png" width="88" height="88" alt=""><h1 id="t" role="status">Отправляем…</h1><p id="p">Сообщение уходит студии Gamingru Studio.</p><button id="b" hidden>Отправить ещё раз</button><a id="g" href="./" hidden>Открыть игру</a>
+<script>
+{
+  const $ = (i) => document.getElementById(i), show = (t, p, again) => { $('t').textContent = t; $('p').textContent = p; $('b').hidden = !again; $('g').hidden = again; };
+  let m = null; try { const d = JSON.parse(decodeURIComponent(location.hash.slice(1))), s = (v, n) => String(v || '').slice(0, n); if (d && d.message) { m = { _subject: 'Era of Provinces: ' + s(d._subject, 80).replace('Era of Provinces: ', ''), _template: 'box', _captcha: 'false', message: s(d.message, 1500) }; if (d.email) m.email = s(d.email, 80); } } catch (e) { /* пустой адрес */ }
+  const go = async () => {
+    show('Отправляем…', 'Сообщение уходит студии Gamingru Studio.', false); $('g').hidden = true;
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/gamingrustudio@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(m) }), d = await r.json().catch(() => ({}));
+      if (String(d.success) === 'true') { history.replaceState(null, '', location.pathname); show('Отправлено. Спасибо!', 'Можно закрыть эту страницу и вернуться в игру.', false); }
+      else if (/activat/i.test(d.message || '')) show('Почта студии ещё не подтверждена', 'Студии: откройте письмо от FormSubmit и нажмите в нём кнопку подтверждения, потом отправьте ещё раз.', true);
+      else show('Не получилось', 'Попробуйте ещё раз через минуту.', true);
+    } catch (e) { show('Не получилось', 'Проверьте интернет и попробуйте ещё раз.', true); }
+  };
+  $('b').addEventListener('click', go);
+  if (m) go(); else show('Здесь пусто', 'Напишите сообщение в игре: шестерёнка, «Сообщить о баге».', false);
+}
+</script></body></html>

@@ -326,3 +326,7 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 /* низкий экран: шапка земли в одну строку, чтобы сразу были видны кнопки */
 @media (max-height:430px),(orientation:portrait) and (max-width:430px){#sheet>.top{padding-bottom:2px}#sheet>.top>div{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}#sheet>.top h2{font-size:20px}#sheet .own{margin:0;font-size:14px}#sheet .army{margin-top:2px;font-size:14px}#sheet .army pic-i{width:24px;height:24px;margin:-4px 2px -4px 0}#sheet .go{margin-top:6px}#sheet .seg{margin:6px 0}#sheet .seg button{min-height:38px}#sheet .seg+.seg{margin-top:0}}
 .about a{color:var(--gold)}
+
+/* сообщение: почта, текст, отправить */
+.form{grid-template-columns:minmax(0,1fr)}.form label{display:grid;gap:5px;font-weight:700;font-size:14px;color:var(--soft)}.form .btn.act,.form button{min-height:50px;font-size:17px;color:#fff;background:linear-gradient(#ad6420,#94520f)}
+@media (max-height:430px),(orientation:portrait) and (max-width:430px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}.form>:last-child{grid-column:1/-1}.form textarea{height:92px}.stars{margin:2px 0}.stars button{min-height:44px;height:44px}}
