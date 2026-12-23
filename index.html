@@ -768,11 +768,11 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.1.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.2.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>
-            <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифт Rubik (OFL) · Бобби нарисован с помощью Google Gemini</p>
+            <p class="about-credits" data-i18n="about_credits">Звуки интерфейса: Kenney (CC0) · Голос: TTSMaker · Шрифт Rubik (OFL)</p>
             <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy_policy">Политика конфиденциальности</a>
             <!-- Страница появится после публикации в Google Play. Без награды за оценку (это запрещено правилами Google Play) -->
             <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.gamingrustudio.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
@@ -894,7 +894,7 @@
   <!-- ============ МОДАЛЬНОЕ ОКНО: НРАВИТСЯ ИГРА? (без награды) ============ -->
   <div class="modal-overlay" id="modal-rate" hidden>
     <div class="modal chance-modal rate-modal" role="dialog" aria-modal="true" aria-labelledby="rate-title">
-      <img class="chance-bobby" src="assets/img/bobby-happy.webp" alt="" aria-hidden="true">
+      <img class="chance-cube" data-cube="happy" alt="" aria-hidden="true">
       <h3 class="modal-title" id="rate-title" data-i18n="rate_title">Нравится Put Block?</h3>
       <p class="chance-text" data-i18n="rate_text">Поставь оценку в Google Play — это очень поможет игре</p>
       <div class="rate-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -911,7 +911,7 @@
   <!-- 2.9.0: ходов нет, но есть помощник — предложить его до «Ещё шанса» -->
   <div class="modal-overlay" id="modal-rescue" hidden>
     <div class="modal chance-modal" role="dialog" aria-modal="true" aria-labelledby="rescue-title">
-      <img class="chance-bobby" src="assets/img/bobby-surprised.webp" alt="" aria-hidden="true">
+      <img class="chance-cube" data-cube="surprised" alt="" aria-hidden="true">
       <h3 class="modal-title" id="rescue-title" data-i18n="rescue_title">Ходов нет!</h3>
       <p class="chance-text" data-i18n="rescue_text">Помощник может спасти партию:</p>
       <div class="buttons-col" id="rescue-list"></div>
@@ -923,7 +923,7 @@
 
   <div class="modal-overlay" id="modal-chance" hidden>
     <div class="modal chance-modal" role="dialog" aria-modal="true" aria-labelledby="chance-title">
-      <img class="chance-bobby" src="assets/img/bobby-surprised.webp" alt="" aria-hidden="true">
+      <img class="chance-cube" data-cube="surprised" alt="" aria-hidden="true">
       <h3 class="modal-title" id="chance-title" data-i18n="chance_title">Ещё шанс?</h3>
       <p class="chance-text" data-i18n="chance_text">Освободим центр поля и дадим новые фигуры</p>
       <div class="chance-demo" aria-hidden="true">
@@ -957,7 +957,7 @@
     </div>
     <div class="result-wrap" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div class="result-hero" aria-hidden="true">
-        <img class="result-bobby" id="result-bobby" src="assets/img/bobby-sad.webp" alt="">
+        <img class="result-cube" id="result-cube" data-cube="sad" alt="">
         <img class="result-crown" id="result-crown" src="assets/img/crown.webp" alt="" hidden>
       </div>
       <h3 class="result-title" id="result-title" data-i18n="game_over">Игра окончена</h3>

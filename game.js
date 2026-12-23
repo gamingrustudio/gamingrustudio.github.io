@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.1.0',
+  VERSION: '4.2.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -1807,7 +1807,7 @@ class SpriteCache {
 
   /* «Леденец» (вместо «Дерева», 18.12.2026): блок цвета конфеты
      с белыми косыми полосками, глянцем и тёмной обводкой —
-     в духе нашего маскота Бобби-конфетки */
+     в духе нашего кубика */
   static drawCandy(ctx, color, px) {
     const pad = px * 0.05;
     const s = px - pad * 2;
@@ -4681,7 +4681,19 @@ class Renderer {
       } while (size > 8 && small.some((t) => ctx.measureText(t).width > w - 6));
       small.forEach((t, i) => ctx.fillText(t, mid, y + h * 0.5 + (i - small.length / 2) * size * 1.12));
     } else {
-      ctx.fillText((locked && !wide ? '🔒 ' : '') + I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
+      ctx.fillText(I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
+      if (locked && !wide && empty) {
+        /* замок рисуем сами: смайлик на каждом телефоне выглядит по-своему */
+        const k = fontSize * 0.62;
+        const cy = y + h * 0.52;
+        SpriteCache.roundRect(ctx, mid - k, cy - k * 0.1, k * 2, k * 1.5, k * 0.3);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mid, cy - k * 0.1, k * 0.62, Math.PI, 0);
+        ctx.lineWidth = k * 0.34;
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.stroke();
+      }
     }
     /* Сколько раз ещё можно за партию — точки внизу ячейки */
     const dot = Math.max(2.5, fontSize * 0.28);
@@ -10164,17 +10176,42 @@ class Mascot {
     }
   }
 
-  /* Кубик: лицо, верх и бок. on — что надето */
-  static svg(on) {
+  /* Живое лицо для меню: глаза моргают, радость включается классом joy */
+  static liveFace() {
+    return '<g class="mc-face"><g class="mc-eyes"><g class="mc-pupils"><rect x="26" y="60" width="11" height="17" rx="5" fill="#eafaff"/><rect x="54" y="60" width="11" height="17" rx="5" fill="#eafaff"/></g></g>' +
+      '<g class="mc-joy" fill="none" stroke="#eafaff" stroke-width="4.500" stroke-linecap="round"><path d="M24 71q7.500-10 15 0M52 71q7.500-10 15 0"/></g>' +
+      '<path class="mc-smile" d="M39 86q6.500 4.500 13 0" fill="none" stroke="#eafaff" stroke-width="3.400" stroke-linecap="round"/><path class="mc-laugh" d="M36 83h19q-1 10-9.500 10T36 83z" fill="#eafaff"/></g>';
+  }
+
+  /* Застывшее лицо для картинок: happy, star, sad, surprised */
+  static face(mood) {
+    const ink = 'fill="none" stroke="#eafaff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"';
+    const eyes = (h, y) => '<rect x="26" y="' + y + '" width="11" height="' + h + '" rx="5" fill="#eafaff"/><rect x="54" y="' + y + '" width="11" height="' + h + '" rx="5" fill="#eafaff"/>';
+    const laugh = '<path d="M35 82h21q-1 12-10.500 12T35 82z" fill="#eafaff"/>';
+    const star = (x) => '<path transform="translate(' + x + ' 67)" d="M0-11 3.200-3.800 11-3 5 2.200 6.800 10 0 5.900-6.800 10-5 2.200-11-3-3.200-3.800z" fill="#ffc93c"/>';
+    switch (mood) {
+      case 'star': return star(31.5) + star(59.5) + laugh;
+      case 'sad': return eyes(12, 68) + '<path d="M23 63l14-5M68 63l-14-5" ' + ink + '/><path d="M37 92q8.500-7 17 0" ' + ink + '/>';
+      case 'surprised': return eyes(21, 55) + '<circle cx="45.500" cy="89" r="5.500" fill="#eafaff"/>';
+      default: return '<path d="M24 71q7.500-10 15 0M52 71q7.500-10 15 0" ' + ink + '/>' + laugh;
+    }
+  }
+
+  /* Кубик как картинка (для <img>, фона в CSS и карточки «Поделиться»):
+     рисуется кодом, файлов и загрузки нет */
+  static picture(mood, on) {
+    return 'data:image/svg+xml,' + encodeURIComponent(Mascot.svg(on, mood).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="416" height="488" '));
+  }
+
+  /* Кубик: лицо, верх и бок. on — что надето, mood — застывшее лицо */
+  static svg(on, mood) {
     const wear = on || {};
     const line = 'stroke="#17122e" stroke-width="3.500" stroke-linejoin="round"';
     return '<svg viewBox="-2 -4 104 122" aria-hidden="true"><ellipse class="mc-shadow" cx="50" cy="113" rx="36" ry="4.500" fill="#000" opacity=".28"/><g class="mc-body">' +
       '<g ' + line + '><path d="M12 40 26 26q3-3 7-3h48q7 0 9 2L77 40z" fill="#3a4790"/><path d="M77 40 91 26q2 3 2 7v52q0 4-3 7L77 105z" fill="#141b40"/><rect x="10" y="38" width="70" height="70" rx="12" fill="#222c62"/></g>' +
       /* неоновый контур: широкая бледная линия и тонкая яркая — без тяжёлых фильтров */
       '<g fill="none"><rect x="16" y="44" width="58" height="58" rx="8" stroke="#46d9ff" stroke-width="7" opacity=".2"/><rect x="16" y="44" width="58" height="58" rx="8" stroke="#46d9ff" stroke-width="2.600"/><path d="M24 33l7-5h46" stroke="#a98bff" stroke-width="2.400" stroke-linecap="round" opacity=".9"/><path d="M86 42v40l-4 6" stroke="#a98bff" stroke-width="2.400" stroke-linecap="round" opacity=".6"/></g>' +
-      '<g class="mc-face"><g class="mc-eyes"><g class="mc-pupils"><rect x="26" y="60" width="11" height="17" rx="5" fill="#eafaff"/><rect x="54" y="60" width="11" height="17" rx="5" fill="#eafaff"/></g></g>' +
-      '<g class="mc-joy" fill="none" stroke="#eafaff" stroke-width="4.500" stroke-linecap="round"><path d="M24 71q7.500-10 15 0M52 71q7.500-10 15 0"/></g>' +
-      '<path class="mc-smile" d="M39 86q6.500 4.500 13 0" fill="none" stroke="#eafaff" stroke-width="3.400" stroke-linecap="round"/><path class="mc-laugh" d="M36 83h19q-1 10-9.500 10T36 83z" fill="#eafaff"/></g>' +
+      (mood ? Mascot.face(mood) : Mascot.liveFace()) +
       Mascot.part(wear.neck) + Mascot.part(wear.eyes) + Mascot.part(wear.head) + '</g></svg>';
   }
 
@@ -10183,9 +10220,15 @@ class Mascot {
   }
 
   render() {
+    const on = this.data().on;
     if (this.root) {
-      this.root.innerHTML = Mascot.svg(this.data().on);
+      this.root.innerHTML = Mascot.svg(on);
     }
+    /* тот же кубик в тех же вещах — в окнах и на пустых экранах */
+    document.querySelectorAll('img[data-cube]').forEach((img) => {
+      img.src = Mascot.picture(img.getAttribute('data-cube'), on);
+    });
+    document.documentElement.style.setProperty('--cube-happy', 'url("' + Mascot.picture('happy', on) + '")');
   }
 
   cheer(tap) {
@@ -11093,10 +11136,10 @@ class UIController {
   }
 
   /* ---------- Экран результата (на весь экран) ----------
-     Три вида: is-record — новый рекорд (Бобби со звёздами, корона,
+     Три вида: is-record — новый рекорд (кубик со звёздами, корона,
      лучи, счёт набегает от прошлого рекорда, плашка +N%);
-     is-win — этап или вызов пройден (радостный Бобби, лучи);
-     is-lose — поражение (грустный Бобби, спокойный фон). */
+     is-win — этап или вызов пройден (радостный кубик, лучи);
+     is-lose — поражение (грустный кубик, спокойный фон). */
   showResult(result, adsAvailable) {
     let title = I18N.t('game_over');
     let subtitle = '';
@@ -11152,7 +11195,7 @@ class UIController {
     } else if (result.win) {
       kind = 'is-win';
     }
-    /* Финал «Приключений» — как рекорд: корона, лучи, Бобби со звёздами */
+    /* Финал «Приключений» — как рекорд: корона, лучи, кубик со звёздами */
     if (result.finale) {
       kind = 'is-record';
       title = I18N.t('finale_title');
@@ -11162,9 +11205,12 @@ class UIController {
     const screen = this.el('modal-result');
     screen.classList.remove('is-record', 'is-win', 'is-lose');
     screen.classList.add(kind);
-    const bobby = this.el('result-bobby');
-    const bobbyFile = kind === 'is-record' ? 'star' : (kind === 'is-win' ? 'happy' : 'sad');
-    bobby.src = 'assets/img/bobby-' + bobbyFile + '.webp';
+    const wear = this.app ? Object.assign({}, this.app.profile.section('mascot').on) : {};
+    if (kind === 'is-record') {
+      /* сверху падает корона рекорда — шапку на это время снимаем */
+      wear.head = '';
+    }
+    this.el('result-cube').src = Mascot.picture(kind === 'is-record' ? 'star' : (kind === 'is-win' ? 'happy' : 'sad'), wear);
     this.el('result-crown').hidden = kind !== 'is-record';
 
     this.el('result-title').textContent = title;
@@ -11746,7 +11792,7 @@ class UIController {
      Касание сообщения закрывает его сразу. */
   toast(icon, title, text, reward, ms, onShow) {
     /* Пока открыт экран итога, сообщения ждут: иначе плашка закрывает
-       Бобби и «Новый рекорд!» (тест №8). Покажем после закрытия итога */
+       кубик и «Новый рекорд!» (тест №8). Покажем после закрытия итога */
     if (this.hasModal()) {
       this.heldToasts = this.heldToasts || [];
       this.heldToasts.push([icon, title, text, reward, ms, onShow]);
@@ -12383,14 +12429,14 @@ class GameAtmosphere {
 }
 
 /* ---------------------------------------------------------
-   TutorialHints — подсказки без текста с Бобби
+   TutorialHints — подсказки без текста с кубик
    1) Перетаскивание: пока игрок ни разу не поставил фигуру,
-      маленький Бобби «показывает жест» — летит из лотка на
+      маленький кубик «показывает жест» — летит из лотка на
       поле туда, куда фигура точно помещается. Исчезает, когда
       палец касается экрана; после первой поставленной фигуры
       больше не появляется.
    2) Бомба: при первом прицеливании поле подсвечивается
-      пульсирующей рамкой, Бобби показывает на поле; после
+      пульсирующей рамкой, кубик показывает на поле; после
       первого взрыва подсказка больше не появляется.
    Проверка в кадре — несколько сравнений; DOM меняется только
    при смене состояния. Анимация — CSS transform/opacity.
@@ -12403,12 +12449,12 @@ class TutorialHints {
     this.wrap = canvas.parentElement;
     this.layer = UIController.make('div', 'tut-layer');
     this.layer.setAttribute('aria-hidden', 'true');
-    this.guide = UIController.make('img', 'tut-bobby');
+    this.guide = UIController.make('img', 'tut-cube');
     this.guide.alt = '';
-    this.guide.src = 'assets/img/bobby-happy.webp';
+    this.guide.src = Mascot.picture('happy');
     this.pointer = UIController.make('img', 'tut-pointer');
     this.pointer.alt = '';
-    this.pointer.src = 'assets/img/bobby-surprised.webp';
+    this.pointer.src = Mascot.picture('surprised');
     this.ring = UIController.make('div', 'tut-ring');
     this.layer.appendChild(this.ring);
     /* Контур места на поле, куда «летит» фигура (до 9 клеток) */
@@ -12950,12 +12996,12 @@ class ResultShare {
       text(I18N.t('mode_' + result.mode), 720, 60, '#e8e1ff');
     }
     if (result.newRecord) {
-      text('👑 ' + I18N.t('new_record'), 820, 64, '#ffffff');
+      text(I18N.t('new_record'), 820, 64, '#ffffff');
     }
-    if (images && images.bobby) {
-      const bw = 400;
-      const bh = bw * images.bobby.height / images.bobby.width;
-      ctx.drawImage(images.bobby, (W - bw) / 2, 880, bw, bh);
+    if (images && images.cube) {
+      const bw = 270;
+      const bh = bw * images.cube.height / images.cube.width;
+      ctx.drawImage(images.cube, (W - bw) / 2, 872, bw, bh);
     }
     text(I18N.t('share_card_cta'), 1270, 76, '#ffffff');
     return canvas;
@@ -12980,7 +13026,7 @@ class ResultShare {
       : I18N.t('share_text', { n: UIController.num(result.score) });
     const images = {
       logo: await ResultShare.loadImage('assets/img/logo.webp'),
-      bobby: await ResultShare.loadImage('assets/img/bobby-star.webp')
+      cube: await ResultShare.loadImage(Mascot.picture(result.newRecord ? 'star' : 'happy', { head: 'crown' }))
     };
     let blob = await ResultShare.toBlob(ResultShare.drawCard(result, images));
     if (!blob) {

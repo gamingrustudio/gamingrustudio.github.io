@@ -2487,7 +2487,7 @@ body.theme-dark .toast {
   margin-top: min(30px, 4vh);
 }
 
-.result-bobby {
+.result-cube {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -2503,7 +2503,7 @@ body.theme-dark .toast {
   animation: result-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.75s both;
 }
 
-.result-screen.is-lose .result-bobby {
+.result-screen.is-lose .result-cube {
   animation: result-rise 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) 0.1s both, result-sway 3s ease-in-out 1s infinite;
 }
 
@@ -3120,7 +3120,7 @@ body.theme-light .streak-day.today:not(.done) .streak-amount {
 }
 
 /* =========================================================
-   ПОДСКАЗКИ БЕЗ ТЕКСТА (мини-обучение с Бобби)
+   ПОДСКАЗКИ БЕЗ ТЕКСТА (мини-обучение с кубик)
    Слой поверх поля, касания проходят сквозь него.
    ========================================================= */
 .tut-layer {
@@ -3130,7 +3130,7 @@ body.theme-light .streak-day.today:not(.done) .streak-amount {
   z-index: 2;
 }
 
-.tut-bobby,
+.tut-cube,
 .tut-pointer {
   position: absolute;
   width: var(--tut-size, 56px);
@@ -3140,9 +3140,9 @@ body.theme-light .streak-day.today:not(.done) .streak-amount {
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
 }
 
-/* Жест «перетащи»: Бобби появляется над фигурой в лотке,
+/* Жест «перетащи»: кубик появляется над фигурой в лотке,
    «берёт» её (сжимается), летит на поле и исчезает */
-.tut-layer.drag .tut-bobby {
+.tut-layer.drag .tut-cube {
   animation: tut-drag 2.6s ease-in-out 0.1s infinite;
 }
 
@@ -3176,14 +3176,14 @@ body.theme-light .tut-cell {
   background: rgba(255, 176, 32, 0.2);
 }
 
-/* Место загорается, когда Бобби долетает */
+/* Место загорается, когда кубик долетает */
 @keyframes tut-spot {
   0%, 40% { opacity: 0.35; }
   62%, 78% { opacity: 1; }
   100% { opacity: 0.35; }
 }
 
-/* Бомба: Бобби у угла поля подпрыгивает, поле пульсирует рамкой */
+/* Бомба: кубик у угла поля подпрыгивает, поле пульсирует рамкой */
 .tut-layer.bomb .tut-pointer {
   opacity: 1;
   animation: tut-hop 0.9s ease-in-out infinite;
@@ -3214,7 +3214,7 @@ body.theme-light .tut-cell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tut-layer.drag .tut-bobby {
+  .tut-layer.drag .tut-cube {
     animation: none;
     opacity: 1;
     transform: translate(calc(var(--tut-dx) / 2), calc(var(--tut-dy) / 2));
@@ -3310,7 +3310,7 @@ body.theme-light .result-screen .menu-btn.primary {
   overflow: visible;
 }
 
-.chance-bobby {
+.chance-cube {
   position: absolute;
   left: 50%;
   top: -58px;
@@ -3395,7 +3395,7 @@ body.theme-light .chance-modal .modal-title {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chance-bobby,
+  .chance-cube,
   .chance-demo i.free {
     animation: none;
   }
@@ -5996,9 +5996,9 @@ body.theme-light .goal-card-extra {
 .seg-btn { min-height: 44px; }
 .icon-btn.small { width: 44px; height: 44px; }
 #level-badge { min-height: 44px; }
-/* Подсказка-Бобби полупрозрачная и не перехватывает касания —
+/* Подсказка-кубик полупрозрачная и не перехватывает касания —
    фигура в лотке под ней видна и берётся */
-.tut-bobby, .tut-pointer { pointer-events: none; }
+.tut-cube, .tut-pointer { pointer-events: none; }
 /* Контраст мелкого текста */
 .booster.disabled .booster-count { background: #5d5a78; color: #fff; }
 body.theme-light #combo-x,
@@ -6141,7 +6141,7 @@ body.theme-dark .small-btn.disabled { color: #bdb7e8; }
   color: #3a1d00 !important;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) !important;
 }
-/* Новый игрок: в статистике только рекорды и приветствие с Бобби */
+/* Новый игрок: в статистике только рекорды и приветствие с кубик */
 #stats.stats-empty .stats-block ~ .stats-block { display: none; }
 #stats.stats-empty .stats-empty-note::before {
   content: '';
@@ -6149,7 +6149,7 @@ body.theme-dark .small-btn.disabled { color: #bdb7e8; }
   width: 96px;
   height: 96px;
   margin: 0 auto 8px;
-  background: url('assets/img/bobby-happy.webp') center / contain no-repeat;
+  background: var(--cube-happy) center / contain no-repeat;
 }
 /* Награды: внизу пустого места — талисман вместо пустоты */
 #rewards .scroll-area::after {
@@ -6158,7 +6158,7 @@ body.theme-dark .small-btn.disabled { color: #bdb7e8; }
   width: 120px;
   height: 120px;
   margin: 18px auto 8px;
-  background: url('assets/img/bobby-happy.webp') center / contain no-repeat;
+  background: var(--cube-happy) center / contain no-repeat;
   opacity: 0.55;
 }
 
@@ -6253,7 +6253,7 @@ body.theme-light .pf-frame-need { color: #4a4270; }
 }
 
 /* ---------- Правки по тесту №9 (19.12.2026) ---------- */
-/* Подпись обучения: поверх Бобби; в светлой теме — тёмный текст без обводки */
+/* Подпись обучения: поверх кубик; в светлой теме — тёмный текст без обводки */
 .tut-caption { z-index: 3; }
 body.theme-light .tut-caption { color: #2b1b5a; text-shadow: none; }
 /* Неактивная шкала комбо читается (было 0.35 — текст 3,4:1) */
@@ -6430,7 +6430,7 @@ body.theme-light .mg-overlay-title { color: #8a4300; }
 }
 /* Светлая тема: пунктир клеток-подсказок заметнее */
 body.theme-light .tut-cell { border-color: #6a3fd0; border-width: 3px; background: rgba(106, 63, 208, 0.16); }
-/* Бобби в наградах — чёткий */
+/* кубик в наградах — чёткий */
 #rewards .scroll-area::after { opacity: 1; width: 96px; height: 96px; }
 .mg-overlay.board-end.top { align-items: flex-start; padding-top: 24px; padding-bottom: 20px; }
 @media (max-height: 700px) {
@@ -6454,7 +6454,7 @@ body.theme-light .tut-cell { border-color: #6a3fd0; border-width: 3px; backgroun
   #mini-root:has(.mg-board) .mg-board { margin: 2px auto; width: min(334px, 93vw, calc(100vh - 292px)); }
   #mini-root:has(.mg-board) .mg-again { margin-top: 4px; min-height: 48px; }
 }
-@media (max-height: 680px) { #result-bobby { max-height: 104px; width: auto; } #modal-result .result-crown, #result-crown { transform: scale(0.8); } }
+@media (max-height: 680px) { #result-cube { max-height: 104px; width: auto; } #modal-result .result-crown, #result-crown { transform: scale(0.8); } }
 
 /* ===================== Анимации (19.12.2026) =====================
    Только transform и opacity — дёшево для слабых Android (GPU),
@@ -7398,3 +7398,11 @@ body.theme-light .tile[data-action="open-shop"] .tile-ico, body.theme-light .til
 @media (max-width: 359px) {
   .tabs[data-tabs="shop"] .tab { font-size: 12px; padding-left: 1px; padding-right: 1px; letter-spacing: -0.03em; flex: 1 1 auto; min-width: 0; }
 }
+
+/* 4.2: кубик вместо Бобби. Он выше и уже прежней картинки */
+.result-cube { height: 100%; object-fit: contain; object-position: 50% 100%; }
+.result-crown { left: 30%; top: -5%; width: 34%; }
+.chance-cube { width: 92px; margin-left: -46px; top: -66px; }
+.tut-cube, .tut-pointer { width: calc(var(--tut-size, 56px) * 0.8); }
+/* 4.2: в окнах с кубиком и «Новый уровень» кнопки прилипали к краям */
+.chance-modal, #modal-level .modal { padding-left: 20px; padding-right: 20px; padding-bottom: 20px; }
