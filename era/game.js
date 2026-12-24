@@ -6,7 +6,7 @@ class App {
     this.store = new Store(); this.saves = new Saves(this.store);
     this.cfg = { ...SETTINGS, ...this.store.get('settings', {}), fine: true }; /* графику игра упрощает сама, если телефон не справляется */
     this.records = this.store.get('rec', {});
-    this.core = new AudioCore(); this.sound = new Sound(this.core, this.cfg.sound); this.music = new Music(this.core, this.cfg.music); this.voice = new Voice(this); this.post = new Post(this);
+    this.core = new AudioCore(); this.sound = new Sound(this.core, this.cfg.sound); this.music = new Music(this.core, this.cfg.music); this.voice = new Voice(this);
     this.toast = new Toast($('toast')); this.dialog = new Dialog($('dlg'), $('veil'));
     this.view = new MapView($('map')); this.view.onTap = (id) => this.tapMap(id);
     this.view.onSlow = () => { this.cfg.fine = false; this.applySettings(); };
@@ -122,7 +122,9 @@ class App {
   }
   feat() {
     const g = this.g; if (g.s.watch || g.s.lesson || g.s.sand) return;
-    for (const k in FEATS) if (!this.feats[k] && FEATS[k][2](g)) { this.feats[k] = Date.now(); this.store.set('feats', this.feats); this.toast.show(`🏅 Достижение: ${FEATS[k][0]}`, 4200); this.sound.play('win'); }
+    /* то, что было у страны с самого начала, достижением не считается */
+    if (!g.s.had) g.s.had = g.s.turn === 0 && !g.s.did.take ? Object.keys(FEATS).filter((k) => FEATS[k][2](g)) : [];
+    for (const k in FEATS) if (!this.feats[k] && !g.s.had.includes(k) && FEATS[k][2](g)) { this.feats[k] = Date.now(); this.store.set('feats', this.feats); this.toast.show(`🏅 Достижение: ${FEATS[k][0]}`, 4200); this.sound.play('win'); }
   }
   changed() { this.feat(); this.quests.check(); this.save(); this.refresh(); }
   refresh() {

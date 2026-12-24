@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = 'a7882cca';
+const NAME = 'epoha-files', BUILD = '70b1b217';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -68,13 +68,13 @@ const CORE = [
   ['film.js', '783ed0a195', 3428],
   ['finale.js', '2272749de8', 10688],
   ['flags.js', '2a4f02544a', 31536],
-  ['game.js', '78170038cc', 23796],
+  ['game.js', '4c33c369ce', 24034],
   ['grow.js', '2c3bd8d81d', 6053],
   ['history.js', '7a9aa2e663', 51104],
   ['index.html', '85446d6043', 14259],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', '2f030fccdd', 7112],
+  ['letters.js', 'c1913c22cf', 4900],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', 'ed8dd0bcb6', 854],
   ['maps/af.js', '616700c839', 47715],
@@ -89,7 +89,7 @@ const CORE = [
   ['modern.js', '2e6e1bd786', 39257],
   ['offline.js', '1c26f9086f', 7384],
   ['panel.js', 'c409b55a57', 15810],
-  ['polish.js', '7861a638df', 8712],
+  ['polish.js', '6c91edc236', 11204],
   ['power.js', '9388438c3c', 35887],
   ['privacy.html', '7cf934098a', 2973],
   ['quests.js', 'a3138ee696', 8818],
@@ -106,7 +106,7 @@ const CORE = [
   ['state.js', '3175b6756c', 8767],
   ['stateui.js', '2670d2519e', 15398],
   ['storage.js', '61a6f546b6', 3361],
-  ['style.css', '1e5878276b', 51118],
+  ['style.css', 'b231f09e84', 51213],
   ['talks.js', '398bf84b3d', 17599],
   ['treeui.js', 'ee982cb5c4', 7333],
   ['ui.js', '8010f9caf5', 5658],

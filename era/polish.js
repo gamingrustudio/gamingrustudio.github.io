@@ -77,5 +77,27 @@
       return n;
     }
   });
+  /* задание «займите провинцию»: если серых земель рядом нет, советник показывает самого слабого соседа */
+  const Q = Quests.prototype, now = Q.now, edge = Q.edge;
+  Q.easyFoe = function () {
+    const g = this.app.g, me = g.s.me, S = g.s.prov; if (g.owned(me).some((p) => g.P[p].adj.some((q) => !S[q].o))) return null;
+    const L = g.neighbours(me).filter((o) => !g.hasPact(me, o) && !g.bound(me, o)), war = L.filter((o) => g.atWar(me, o)), o = (war.length ? war : L).sort((a, b) => g.power(a) - g.power(b))[0]; if (!o) return null;
+    const p = g.owned(o).filter((q) => g.P[q].adj.some((r) => S[r].o === me)).sort((a, b) => g.sum(g.troops(a)) - g.sum(g.troops(b)))[0]; return p ? { o, p, war: war.length > 0 } : null;
+  };
+  Q.now = function () {
+    const q = now.call(this); if (this.app.g.s.quest !== 2 || !q) return q; const f = this.easyFoe(); if (!f) return q;
+    const n = this.app.g.s.c[f.o].n; return { ...q, t: 'Отвоюйте провинцию у соседа', how: `Серых земель рядом нет. Самый слабый сосед: ${n}. ${f.war ? 'Вы воюете, нападайте' : 'Наймите побольше войск, потом объявите войну'}` };
+  };
+  Q.edge = function () { const f = this.easyFoe(); return f ? f.p : edge.call(this); };
+  /* задание «наймите»: в только что занятой земле нанять нельзя, поэтому показываем ту, где можно */
+  $('quest').addEventListener('click', () => {
+    const A = window.epoha, g = A && A.g; if (!g || g.s.quest !== 0 || g.s.task || g.s.watch || A.quests.hungry) return; const can = (p) => p && g.s.prov[p].o === g.s.me && g.recruitMax(p) > 0;
+    if (!can(A.sel)) { const c = g.s.c[g.s.me].cap, p = can(c) ? c : g.owned(g.s.me).find(can); if (p) { A.panel.tab = 0; A.select(p); } }
+  }, true);
+  /* нужная кнопка в панели сама выезжает на экран */
+  $('quest').addEventListener('click', () => setTimeout(() => {
+    const A = window.epoha, at = A && A.g && !A.g.s.task && QUEST_AT[A.g.s.quest], e = at && at[0].startsWith('#sheet') && document.querySelector(at[0]), S = $('sheet'); if (!e || S.hidden) return;
+    let y = 0; for (let x = e; x && x !== S; x = x.offsetParent) y += x.offsetTop; S.scrollTo({ top: Math.max(0, y - S.clientHeight / 2), behavior: 'smooth' });
+  }, 320));
   setInterval(() => { const A = window.epoha; if (A && A.g && !A.dialog.isOpen && !A.coach.on && !A.march && !A.g.s.over && $('home').hidden) A.view.stroll(); }, 6000);
 }
