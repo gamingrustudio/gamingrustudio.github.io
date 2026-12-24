@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.4.0',
+  VERSION: '4.5.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -2687,9 +2687,12 @@ class GameSession {
 
   /* Новая тройка фигур + особые клетки (взрывной блок, звезда) */
   newTray() {
-    const tray = this.generator.generate(this.board, this.currentComplex(), this.rng);
-    let barrel = CONFIG.BARREL_CHANCE;
-    let star = CONFIG.STAR_CHANCE;
+    /* 4.5: самая первая партия игрока — первые три тройки простые, без
+       взрывных блоков и звёзд: сначала учимся двигать фигуры */
+    const calm = this.mode === 'classic' && !!this.tuning.first && this.moves < 9;
+    const tray = this.generator.generate(this.board, calm ? 0 : this.currentComplex(), this.rng);
+    let barrel = calm ? 0 : CONFIG.BARREL_CHANCE;
+    let star = calm ? 0 : CONFIG.STAR_CHANCE;
     if (this.dailyRule === 'barrels') {
       barrel = 0.35;
     } else if (this.dailyRule === 'stars') {
@@ -4032,6 +4035,23 @@ class Renderer {
     return Math.max(Math.min(13, L.trayCell), Math.min(L.trayCell, (L.pocketW * 0.92) / shape.w, (L.trayH * 0.5) / shape.h));
   }
 
+  /* 4.5: размер клетки в лотке — по самой большой фигуре тройки. Если
+     длинных фигур нет, вся тройка крупнее и её легче взять пальцем.
+     Считаем и поставленные фигуры: размер не прыгает посреди тройки */
+  fitTray(session) {
+    const L = this.layout;
+    let w = 1;
+    let h = 1;
+    for (let i = 0; i < session.tray.length; i++) {
+      const shape = SHAPES.get(session.tray[i].shapeId);
+      if (shape) {
+        w = Math.max(w, shape.w);
+        h = Math.max(h, shape.h);
+      }
+    }
+    L.trayCell = Math.min(L.cell * 0.7, L.slotW / Math.max(3.4, w >= 5 ? 5 : w + 0.4), L.trayH / (h + 0.4));
+  }
+
   /* Верхний левый угол фигуры на поле для позиции пальца */
   /* Насколько фигура выше пальца: нижний край всегда на 1 клетку
      над пальцем — высокие фигуры не прячутся под ним (тест №3) */
@@ -4572,6 +4592,7 @@ class Renderer {
       this.trayRef = session.tray;
       this.trayT0 = Renderer.reducedMotion ? 0 : now;
     }
+    this.fitTray(session);
     for (let i = 0; i < session.tray.length; i++) {
       const piece = session.tray[i];
       if (!piece || piece.used) {
@@ -8142,6 +8163,8 @@ class MiniGames {
     this.stat = document.getElementById('mini-stat');
     this.current = null;
     this.currentId = '';
+    /* решаем один раз при запуске: новичок или уже играл */
+    this.lockedUntil('chess');
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.current) {
         this.current.pause();
@@ -8171,6 +8194,32 @@ class MiniGames {
 
   store() {
     return this.app.profile.section('minigames');
+  }
+
+  /* ---------- 4.5: мини-игры открываются постепенно ----------
+     Первые пять (они же бывают целью дня) — сразу, дальше по две за
+     уровень. gate: 1 — всё открыто (играл до 4.5), 2 — по уровням */
+  static get UNLOCK() {
+    return { oneline: 2, sudoku: 2, match: 3, duel: 3, bricks: 4, mines: 4, fifteen: 5, flood: 5, checkers: 6, chess: 6 };
+  }
+
+  /* 0 — открыта, иначе уровень, на котором откроется */
+  lockedUntil(id) {
+    const s = this.store();
+    const p = this.app.profile.section('player');
+    if (s.gate !== 1 && s.gate !== 2) {
+      s.gate = this.app.profile.playedBefore() ? 1 : 2;
+      this.app.profile.save();
+    }
+    const need = MiniGames.UNLOCK[id] || 0;
+    return s.gate === 1 || p.prestige > 0 || p.level >= need ? 0 : need;
+  }
+
+  openedAt(level) {
+    if (this.store().gate !== 2 || this.app.profile.section('player').prestige > 0) {
+      return [];
+    }
+    return Object.keys(MiniGames.UNLOCK).filter((id) => MiniGames.UNLOCK[id] === level);
   }
 
   /* ---------- Цель дня в мини-играх ----------
@@ -8295,7 +8344,9 @@ class MiniGames {
       card.appendChild(art);
       card.appendChild(UIController.make('span', 'mg-game-name', I18N.t('mg_' + g.id)));
       card.appendChild(UIController.make('span', 'mg-game-desc', I18N.t('mg_' + g.id + '_desc')));
-      card.appendChild(UIController.make('span', 'mg-game-best', MiniGames.bestText(g.id, s)));
+      const need = this.lockedUntil(g.id);
+      card.classList.toggle('locked', need > 0);
+      card.appendChild(UIController.make('span', 'mg-game-best', need ? I18N.t('mg_locked', { n: need }) : MiniGames.bestText(g.id, s)));
       grid.appendChild(card);
     }
   }
@@ -11202,6 +11253,17 @@ class UIController {
       subtitle = I18N.t('finale_text', { n: CONFIG.FINALE_REWARD });
     }
 
+    /* 4.5: проигрыш зовёт сыграть ещё — пишем, сколько не хватило */
+    const gap = (result.best || 0) - result.score;
+    const close = kind === 'is-lose' && ['classic', 'blitz', 'tide', 'grow'].indexOf(result.mode) !== -1 && gap > 0 && result.score > 0;
+    const almost = close && result.score >= result.best * 0.75;
+    if (almost) {
+      title = I18N.t('almost_record');
+    }
+    const gapNode = this.el('result-gap');
+    gapNode.hidden = !close;
+    gapNode.textContent = close ? I18N.t('to_record', { n: UIController.num(gap) }) : '';
+
     const screen = this.el('modal-result');
     screen.classList.remove('is-record', 'is-win', 'is-lose');
     screen.classList.add(kind);
@@ -11210,7 +11272,7 @@ class UIController {
       /* сверху падает корона рекорда — шапку на это время снимаем */
       wear.head = '';
     }
-    this.el('result-cube').src = Mascot.picture(kind === 'is-record' ? 'star' : (kind === 'is-win' ? 'happy' : 'sad'), wear);
+    this.el('result-cube').src = Mascot.picture(kind === 'is-record' ? 'star' : (kind === 'is-win' ? 'happy' : (almost ? 'surprised' : 'sad')), wear);
     this.el('result-crown').hidden = kind !== 'is-record';
 
     this.el('result-title').textContent = title;
@@ -11245,7 +11307,10 @@ class UIController {
     this.el('result-coins').textContent = String(result.coins);
     /* Совет на пустом месте экрана итога — заодно объясняет слова игры */
     const tips = I18N.t('result_tips').split('|');
-    this.el('result-tip').textContent = this.forcedTip || tips[Math.floor(Math.random() * tips.length)];
+    /* 4.5: совет только про то, во что сейчас играли.
+       0 линии, 1 «Прилив», 2 «Блиц», 3 звезда, 4 взрыв, 5 помощники, 6 комбо */
+    const own = { tide: [0, 1, 4, 6], blitz: [0, 2, 5, 6], adventure: [0, 4, 5, 6], daily: [0, 4, 6], custom: [0, 4, 6] }[result.mode] || [0, 3, 4, 5, 6];
+    this.el('result-tip').textContent = this.forcedTip || tips[own[Math.floor(Math.random() * own.length)]];
     this.forcedTip = '';
     const starsNode = this.el('result-stars');
     starsNode.hidden = !(result.stars > 0);
@@ -13663,6 +13728,11 @@ class App {
     const mini = e.target.closest('[data-mini]');
     if (mini) {
       this.audio.play('ui');
+      const need = this.minigames.lockedUntil(mini.getAttribute('data-mini'));
+      if (need) {
+        this.ui.toast('🔒', I18N.t('mg_locked', { n: need }), I18N.t('mg_locked_how'), 0);
+        return;
+      }
       this.minigames.open(mini.getAttribute('data-mini'));
       return;
     }
@@ -14202,7 +14272,7 @@ class App {
     this.gameStartedAt = Date.now();
     this.prepareGameScreen();
     this.level.sessionXp = 0;
-    this.session.tuning = this.skill.tuning();
+    this.session.tuning = Object.assign({}, this.skill.tuning(), { first: this.profile.section('stats').gamesPlayed === 0 });
     this.session.start(mode, Object.assign({ stage: stage }, extra || {}));
     /* плашки режима (таймер, цель) могли занять строку — поле подстраивается */
     this.renderer.resize();
@@ -14275,7 +14345,7 @@ class App {
   resumeSession(saved) {
     this.prepareGameScreen();
     this.level.sessionXp = 0;
-    this.session.tuning = this.skill.tuning();
+    this.session.tuning = Object.assign({}, this.skill.tuning(), { first: this.profile.section('stats').gamesPlayed === 0 });
     this.session.restore(saved);
     this.renderer.resize();
     if (!this.session.over) {
@@ -14560,6 +14630,10 @@ class App {
     const modal = this.ui.el('modal-level');
     modal.classList.remove('opened');
     this.ui.el('level-reached').textContent = I18N.t('level_reached', { n: reward.level });
+    const opened = this.minigames.openedAt(reward.level);
+    const games = this.ui.el('level-games');
+    games.hidden = opened.length === 0;
+    games.textContent = opened.length ? I18N.t('mg_opened', { a: opened.map((id) => I18N.t('mg_' + id)).join(', ') }) : '';
     this.ui.el('chest-coins').textContent = '+' + reward.coins;
     const boosterItem = this.ui.el('chest-booster-item');
     boosterItem.hidden = !reward.booster;

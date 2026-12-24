@@ -7431,3 +7431,19 @@ body.theme-light .cal-hint, body.theme-light .cal-wd { color: #6a6592; }
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.22);
 }
 .avatar-big { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.28), inset 0 -7px 0 rgba(0, 0, 0, 0.22); }
+
+/* 4.5: значки режимов, «не хватило до рекорда», закрытые мини-игры */
+.mode-icon img.emo { width: 38px; height: 38px; }
+.result-gap { margin: 6px auto 0; padding: 5px 14px; width: fit-content; border-radius: 10px; font-size: 16px; font-weight: 900; color: #ffd15c; background: rgba(255, 189, 60, 0.14); }
+body.theme-light .result-gap { color: #8a4b00; background: #ffe9bf; }
+.result-gap[hidden], .level-games[hidden] { display: none; }
+.level-games { margin: 4px 0 0; font-size: 14px; font-weight: 800; text-align: center; color: #ffd15c; }
+body.theme-light .level-games { color: #8a4b00; }
+.mg-game.locked .mg-game-art { opacity: 0.35; filter: grayscale(1); }
+.mg-game.locked .mg-game-name, .mg-game.locked .mg-game-desc { opacity: 0.6; }
+.result-cube { left: 0; right: 0; margin-left: auto; margin-right: auto; }
+@media (max-height: 640px) {
+  .result-subtitle:not([hidden]):has(+ .result-gap:not([hidden])) { display: none; }
+  .result-gap { margin-top: 2px; font-size: 14px; padding: 3px 12px; }
+}
+@media (max-height: 600px) { #modal-result .result-tip { display: none; } }

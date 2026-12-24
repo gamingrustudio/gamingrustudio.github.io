@@ -461,6 +461,11 @@ const I18N = new Localization({
     stage_map: 'Карта этапов',
     minigames: 'Мини-игры',
     nav_games: 'Игры',
+    to_record: 'До рекорда не хватило {n}',
+    almost_record: 'Почти рекорд!',
+    mg_locked: 'С уровня {n}',
+    mg_locked_how: 'Сыграй ещё партию с блоками, уровень вырастет',
+    mg_opened: 'Открылись мини-игры: {a}',
     mg_new: 'Ещё не играл',
     mg_start: 'Начать',
     mg_new_game: 'Новая игра',
@@ -812,7 +817,7 @@ const I18N = new Localization({
     mg_restart: 'Заново',
     symbols_tip_title: 'Путаешь цвета?',
     symbols_tip: 'Включи «Значки на блоках» в Настройках',
-    result_tips: 'Совет: собирай несколько линий одним ходом — очков намного больше|Совет: «Прилив» — снизу поднимаются камни, держи верхний ряд пустым|Совет: «Блиц» — игра на время, каждая линия даёт секунды|Совет: золотой блок со звездой попадает в «Альбом звёзд» в профиле|Совет: взрывной блок сносит всё вокруг, когда его линия сгорает|Совет: «Этапы» — 100 уровней с целями, «Вызов дня» — новый каждый день|Совет: цифра на кнопке помощника — сколько их у тебя осталось|Совет: «Комбо» растёт, если сжигать линии ход за ходом',
+    result_tips: 'Совет: собирай несколько линий одним ходом — очков намного больше|Совет: «Прилив» — снизу поднимаются камни, держи верхний ряд пустым|Совет: «Блиц» — игра на время, каждая линия даёт секунды|Совет: золотой блок со звездой попадает в «Альбом звёзд» в профиле|Совет: взрывной блок сносит всё вокруг, когда его линия сгорает|Совет: цифра на кнопке помощника — сколько их у тебя осталось|Совет: «Комбо» растёт, если сжигать линии ход за ходом',
     mg_left: 'ещё {n}',
     mg_oneline_hint: 'Проведи пальцем от кружка через все клетки — по каждой один раз',
     stats_empty: 'Сыграй первую партию — здесь появятся твои рекорды и достижения',
@@ -1075,6 +1080,11 @@ const I18N = new Localization({
     stage_map: 'Stage map',
     minigames: 'Mini-games',
     nav_games: 'Games',
+    to_record: '{n} short of your record',
+    almost_record: 'So close!',
+    mg_locked: 'From level {n}',
+    mg_locked_how: 'Play another block game to level up',
+    mg_opened: 'New mini-games: {a}',
     mg_new: 'Not played yet',
     mg_start: 'Start',
     mg_new_game: 'New game',
@@ -1426,7 +1436,7 @@ const I18N = new Localization({
     mg_restart: 'Restart',
     symbols_tip_title: 'Mixing up colours?',
     symbols_tip: 'Turn on «Symbols on blocks» in Settings',
-    result_tips: 'Tip: clear several lines in one move for many more points|Tip: in Tide stone rows rise from below — keep the top row empty|Tip: Blitz is a timed game, every line adds seconds|Tip: a golden star block goes to your Star album when cleared|Tip: a blast block wipes everything around when its line clears|Tip: Stages are 100 levels with goals, the Daily challenge is new every day|Tip: the number on a helper button is how many you have left|Tip: your Combo grows when you clear lines move after move',
+    result_tips: 'Tip: clear several lines in one move for many more points|Tip: in Tide stone rows rise from below — keep the top row empty|Tip: Blitz is a timed game, every line adds seconds|Tip: a golden star block goes to your Star album when cleared|Tip: a blast block wipes everything around when its line clears|Tip: the number on a helper button is how many you have left|Tip: your Combo grows when you clear lines move after move',
     mg_left: '{n} left',
     mg_oneline_hint: 'Drag from the circle through every cell, each only once',
     stats_empty: 'Play your first game — your records and stats will appear here',
@@ -1825,7 +1835,7 @@ class Profile {
       collection: { stars: 0, frame: 0 },
       skill: { rating: 40, games: 0, dropDay: '', dropTs: 0, dropped: 0, best: 40 },
       ratePrompt: { positives: 0, shown: 0, nextAt: 3, done: false },
-      minigames: { help: {}, snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
+      minigames: { gate: 0, help: {}, snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
       stats: {
         gamesPlayed: 0,
         gamesByMode: { classic: 0, blitz: 0, tide: 0, grow: 0, adventure: 0, daily: 0 },
@@ -1977,6 +1987,9 @@ class Profile {
     data.ratePrompt.nextAt = Math.max(1, Profile.toCount(data.ratePrompt.nextAt));
     data.ratePrompt.done = !!data.ratePrompt.done;
     const mg = data.minigames;
+    if (mg.gate !== 1 && mg.gate !== 2) {
+      mg.gate = Profile.hasHistory(data) ? 1 : 0;
+    }
     mg.snake = Profile.toCount(mg.snake);
     mg.oneline = Math.max(1, Profile.toCount(mg.oneline));
     mg.sudoku = Math.max(1, Profile.toCount(mg.sudoku));
@@ -2317,6 +2330,17 @@ class Profile {
 
   /* ---------- Настройки ---------- */
   /* Подсказки без текста: показаны ли уже (drag — перетаскивание, bomb — бомба) */
+  /* Играл ли человек раньше — тогда мини-игры у него открыты все */
+  static hasHistory(d) {
+    const mg = d.minigames;
+    return d.stats.gamesPlayed > 0 || d.player.level > 1 || d.player.xp > 0 || d.player.prestige > 0 ||
+      Profile.toCount(mg.snake) > 0 || Profile.toCount(mg.g2048) > 0 || Object.keys(mg.help || {}).length > 0 || Object.keys(mg.pixel || {}).length > 0;
+  }
+
+  playedBefore() {
+    return Profile.hasHistory(this.data);
+  }
+
   isTutorialDone(key) {
     return this.data.tutorial[key] === true;
   }

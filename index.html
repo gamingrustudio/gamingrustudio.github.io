@@ -130,7 +130,7 @@
     <main class="scroll-area">
       <div class="modes-list">
         <button class="mode-card" type="button" data-action="start-classic">
-          <span class="mode-icon" aria-hidden="true">▦</span>
+          <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 44 44" width="38" height="38"><rect x="1" y="1" width="42" height="42" rx="4" fill="#0b1024"/><path d="M3 3h18l-4 4h-10z" fill="#ff9a8f"/><path d="M3 3l4 4v10l-4 4z" fill="#f2574d"/><path d="M21 3v18l-4-4v-10z" fill="#b52f2b"/><path d="M3 21l4-4h10l4 4z" fill="#8f2220"/><path d="M7 7h10v10h-10z" fill="#e8443c"/><path d="M23 3h18l-4 4h-10z" fill="#ffe59a"/><path d="M23 3l4 4v10l-4 4z" fill="#ffc93c"/><path d="M41 3v18l-4-4v-10z" fill="#c98d12"/><path d="M23 21l4-4h10l4 4z" fill="#a06c07"/><path d="M27 7h10v10h-10z" fill="#ffbd2e"/><path d="M3 23h18l-4 4h-10z" fill="#9cc7ff"/><path d="M3 23l4 4v10l-4 4z" fill="#5390f5"/><path d="M21 23v18l-4-4v-10z" fill="#2656b8"/><path d="M3 41l4-4h10l4 4z" fill="#1a4090"/><path d="M7 27h10v10h-10z" fill="#3f7ff0"/><path d="M23 23h18l-4 4h-10z" fill="#97efb6"/><path d="M23 23l4 4v10l-4 4z" fill="#4fce7d"/><path d="M41 23v18l-4-4v-10z" fill="#238a4c"/><path d="M23 41l4-4h10l4 4z" fill="#176b39"/><path d="M27 27h10v10h-10z" fill="#3cc26c"/></svg></span>
           <span class="mode-text">
             <span class="mode-name" data-i18n="mode_classic">Классика</span>
             <span class="mode-desc" data-i18n="mode_classic_desc">Бесконечная игра без таймера</span>
@@ -144,14 +144,14 @@
           </span>
         </button>
         <button class="mode-card" type="button" data-action="open-adventure">
-          <span class="mode-icon" aria-hidden="true">◆</span>
+          <span class="mode-icon" aria-hidden="true"><img class="emo" src="assets/img/icon-target.webp" alt=""></span>
           <span class="mode-text">
             <span class="mode-name" data-i18n="mode_adventure">Этапы</span>
             <span class="mode-desc" data-i18n="mode_adventure_desc">180 этапов с заданиями</span>
           </span>
         </button>
         <button class="mode-card" type="button" data-action="start-daily">
-          <span class="mode-icon" aria-hidden="true">★</span>
+          <span class="mode-icon" aria-hidden="true"><img class="emo" src="assets/img/icon-calendar.webp" alt=""></span>
           <span class="mode-text">
             <span class="mode-name" data-i18n="mode_daily">Вызов дня</span>
             <span class="mode-desc" data-i18n="mode_daily_desc">Новая головоломка каждый день</span>
@@ -768,7 +768,7 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.4.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.5.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>
@@ -860,6 +860,7 @@
     <div class="modal level-modal" role="dialog" aria-modal="true" aria-labelledby="level-title">
       <h3 class="modal-title level-title" id="level-title" data-i18n="level_up">Новый уровень!</h3>
       <p class="level-reached" id="level-reached">Уровень 2</p>
+      <p class="level-games" id="level-games" hidden></p>
       <div class="chest-wrap" id="chest-wrap">
         <span class="chest-glow" aria-hidden="true"></span>
         <img class="chest chest-shut" src="assets/img/chest.webp" alt="" aria-hidden="true">
@@ -945,6 +946,7 @@
       </div>
       <h3 class="result-title" id="result-title" data-i18n="game_over">Игра окончена</h3>
       <p class="result-subtitle" id="result-subtitle" hidden></p>
+      <p class="result-gap" id="result-gap" hidden></p>
       <div class="result-score" id="result-score">0</div>
       <div class="result-percent" id="result-percent" hidden>+0%</div>
       <div class="result-record" id="result-record" hidden data-i18n="new_record">Новый рекорд!</div>
