@@ -68,7 +68,7 @@ Object.assign(Game.prototype, {
     if (k.gov !== 'mon') L.push(['Люди выбрали власть сами', 0.35]);
     L.push(...this.lawMood(c), ...this.stateMood(c));
     if (this.lordOf(c)) L.push(['Чужая власть', -0.3]);
-    if (this.work(c, 'palace')) L.push(['Дворец', 0.25 * this.work(c, 'palace')]);
+    if (this.work(c, 'palace')) L.push(['Дворец', 0.25 * this.workEff(c, 'palace')]);
     if (this.greedy(c)) L.push(['Частые захваты', -[0.25, 0.4, 0.6][c === this.s.me ? this.s.diff : 1] * this.greedy(c)]);
     if (this.ecoMul(c) !== 1) L.push(this.ecoMul(c) > 1 ? ['Хозяйство на подъёме', 0.25] : ['Кризис в хозяйстве', -0.35]);
     if (this.trait(c, 'loved')) L.push(['Народ любит правителя', 0.4]);

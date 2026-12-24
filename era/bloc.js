@@ -109,7 +109,7 @@ const REAL_BLOCS = {
     /* ---------- «Песочница»: без рекордов и достижений ---------- */
     sand(what, p) {
       const s = this.s, me = s.me; if (!s.sand) return; const x = p && s.prov[p];
-      if (what === 'res') s.c[me].res = s.c[me].res.map(() => this.cap(me));
+      if (what === 'res') s.c[me].res = s.c[me].res.map((v) => Math.max(v, this.cap(me)) + 500);
       if (what === 'men') { x.a = x.a.map((v) => v + 10); }
       if (what === 'take' && x.o !== me) { const o = x.o; if (o && s.c[o].cap === p) { const L = this.owned(o).filter((q) => q !== p); if (L.length) s.c[o].cap = L[0]; else { this.own = null; x.o = me; this.wipe(o); } } this.own = null; x.o = me; x.u = 0; x.f = 0; x.q = null; }
       if (what === 'free' && x.o && s.c[x.o].cap !== p) { this.own = null; x.o = null; x.q = null; x.u = 0; delete x.g; }

@@ -1,11 +1,13 @@
 /* Хозяйство и угрозы: содержание войск, обмен, стройки державы, дары соседям и союзы против игрока. */
 const WORKS = {
   roads: { n: 'Дороги', t: 'весь доход +5%', c: [0, 150, 150, 60] },
-  stores: { n: 'Большие амбары', t: 'склады вмещают на 100 больше', c: [0, 180, 120, 40] },
+  stores: { n: 'Большие амбары', t: 'еда, дерево и камень +4%', c: [0, 180, 120, 40] },
   school: { n: 'Университет', t: 'знания на ход быстрее', c: [0, 100, 140, 140] },
-  palace: { n: 'Дворец', t: 'порядок растёт быстрее', c: [0, 120, 200, 120] }
+  palace: { n: 'Дворец', t: 'порядок растёт быстрее', c: [0, 120, 200, 120] },
+  post: { n: 'Почтовые тракты', t: 'наместники на окраинах послушнее', c: [0, 140, 100, 100] }
 };
-const MAX_WORK = 5;
+/* первые пять ступеней обычные, дальше великие стройки: каждая вдвое дороже, а польза меньше. Туда уходит накопленное золото */
+const MAX_WORK = 10, WORK_BIG = 5;
 const HIRED = 8;
 /* меняем 40 одного на 20 другого; с рынками курс лучше */
 const SWAP = 40;
@@ -29,13 +31,15 @@ Object.assign(Game.prototype, {
   },
   swap(c, from, to) {
     const r = this.s.c[c].res;
-    if (from === to || r[from] < SWAP || r[to] >= this.cap(c)) return false;
+    if (from === to || r[from] < SWAP || (!this.hero(c) && r[to] >= this.cap(c))) return false;
     r[from] -= SWAP; this.give(c, to, this.swapGain(c)); return true;
   },
 
   /* ---------- Стройки державы ---------- */
   work(c, k) { const w = this.s.c[c].work; return (w && w[k]) || 0; },
-  workCost(c, k) { const l = this.work(c, k) + 1; return WORKS[k].c.map((v) => v * l); },
+  workCost(c, k) { const l = this.work(c, k) + 1, m = l <= WORK_BIG ? l : WORK_BIG * Math.pow(2, l - WORK_BIG); return WORKS[k].c.map((v) => v * m); },
+  /* сила стройки: после пятой ступени каждая даёт 40% обычной */
+  workEff(c, k) { const l = this.work(c, k); return l <= WORK_BIG ? l : WORK_BIG + (l - WORK_BIG) * 0.4; },
   doWork(c, k) {
     const cost = this.workCost(c, k);
     if (this.work(c, k) >= MAX_WORK || !this.can(c, cost)) return false;
@@ -47,7 +51,9 @@ Object.assign(Game.prototype, {
   price(v) { return [0, 0, 0, Math.round(v * (1 + [0.35, 0.8, 1.1][this.s.diff] * (this.s.heat || 0)) / 5) * 5]; },
   heat(v) { this.s.heat = (this.s.heat || 0) + v; },
   /* большой державе друзья и мир обходятся дороже, но не дороже полной казны */
-  dear(v) { const me = this.s.me; return Math.min(v * (1 + [0, 0.6, 1.4][this.s.diff] * this.fear()), Math.max(v, this.cap(me) * 0.6)); },
+  dear(v) { const me = this.s.me; return Math.min(v * (1 + [0, 0.6, 1.4][this.s.diff] * this.fear()), Math.max(v, this.cap(me) * 0.6)) + this.lavish(0.06); },
+  /* у богатого просят больше: доля от золота сверх обычной полной казны. Иначе за накопленное скупили бы мир навсегда */
+  lavish(k) { const me = this.s.me; return Math.max(0, this.s.c[me].res[3] - this.cap(me)) * k; },
   giftCost() { return this.price(this.dear(80 + 12 * this.size(this.s.me))); },
   gift(b) {
     const me = this.s.me;
@@ -57,7 +63,7 @@ Object.assign(Game.prototype, {
   },
 
   /* ---------- Наёмники и откуп ---------- */
-  hireCost() { return this.price(110 + 30 * this.eraNow()); },
+  hireCost() { return this.price(110 + 30 * this.eraNow() + this.lavish(0.03)); },
   hireBand() {
     const me = this.s.me, a = this.s.prov[this.s.c[me].cap].t;
     if (!this.can(me, this.hireCost())) return false;
@@ -134,7 +140,7 @@ Object.assign(Game.prototype, {
     /* далёкий слабый враг не отменяет угрозу от соседей */
     const near = this.neighbours(me), foes = this.foes(), mine = this.power(me), real = foes.filter((o) => this.power(o) > mine * (near.includes(o) ? 0.2 : 0.4));
     /* соседи огромной державы вооружаются каждые три года */
-    const arm = Math.round(this.fear() * [0, 5, 9][d]);
+    const arm = Math.round(this.fear() * [0, 8, 12][d]);
     if (arm && s.turn % 6 === 0) for (const o of near) if (!this.bound(me, o)) for (const p of this.owned(o).filter((q) => this.P[q].adj.some((z) => s.prov[z].o === me)).slice(0, 4)) { const a = s.prov[p].a; a[0] += Math.ceil(arm / 2); a[1] += Math.floor(arm / 4); a[2] += Math.floor(arm / 4); }
     if (foes.length && ((s.warLoss || 0) >= this.lossLimit() || real.length)) { if (s.calm > 0) s.calm = 0; if ((s.warLoss || 0) >= this.lossLimit()) this.enough(); else this.plunder(); return; }
     /* вассала защищает сюзерен */

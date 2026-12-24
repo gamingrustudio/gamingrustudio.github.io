@@ -95,8 +95,15 @@ Object.assign(Windows.prototype, {
   /* время года: словом в панели земли и снегом на карте */
   P.guard = function (g, id, x) { const s = g.season(id); return old.guard.call(this, g, id, x) + (s ? `<p class="small">${s === 'snow' ? ':snow: Зима: защищаться здесь легче на 10%, лучше подождать полгода' : ':wave: Сезон дождей: защищаться здесь легче на 6%'}.</p>` : ''); };
   V.navy = function (c, G) { old.names.call(this, c, G); };
-  V.snow = function (c, vis, G) { if (!G.season || !G.s.log) return; c.fillStyle = 'rgba(236,243,247,.3)'; for (const it of vis) if (!this.hidden(it.p.id) && G.season(it.p.id) === 'snow') c.fill(it.path); };
+  V.snow = function (c, vis, G) { if (!G.season || !G.s.log) return; if (!this.flakes) this.flakes = snowGrain(c); c.fillStyle = this.flakes; for (const it of vis) if (!this.hidden(it.p.id) && G.season(it.p.id) === 'snow') c.fill(it.path); };
 }
+
+/* зима: редкие снежинки поверх цвета страны. Сплошная белая краска меняла цвет карты каждые полгода */
+const snowGrain = (c) => {
+  const e = document.createElement('canvas'), S = 96; e.width = e.height = S; const x = e.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(255,255,255,${(0.55 + rnd() * 0.35).toFixed(2)})`; x.beginPath(); x.arc(3 + rnd() * (S - 6), 3 + rnd() * (S - 6), 0.8 + rnd() * 1.1, 0, 7); x.fill(); }
+  return c.createPattern(e, 'repeat');
+};
 
 /* ---------- Картинки к событиям ---------- */
 /* номер события: номер картинки в assets/events. Грузится, только когда событие случилось */

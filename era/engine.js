@@ -160,7 +160,7 @@ class Game {
     if (!shut) sum[3] += each * Math.min(this.tradeMax(c), this.tied(this.s.trade, c).length);
     /* чем больше страна, тем больше уходит на дороги, чиновников и воровство */
     const eff = this.order(c) * this.ecoMul(c);
-    for (let i = 0; i < 4; i++) sum[i] *= eff * (1 + 0.05 * this.work(c, 'roads') + 0.02 * this.arch(c, 'homes'));
+    for (let i = 0; i < 4; i++) sum[i] *= eff * (1 + 0.05 * this.workEff(c, 'roads') + (i < 3 ? 0.04 * this.workEff(c, 'stores') : 0) + 0.02 * this.arch(c, 'homes'));
     /* сложность: доход соперников */
     if (!this.hero(c)) for (let i = 0; i < 4; i++) sum[i] *= [0.75, 1, 1.4][this.s.diff];
     sum[0] -= this.power(c) * 0.6 * (1 - 0.12 * this.tech(c, 'supply'));
@@ -179,8 +179,10 @@ class Game {
   order(c) { return 1 / (1 + Math.max(0.02, 0.05 - this.boon(c, 'size')) * Math.max(0, this.size(c) - 3)); }
   can(c, cost) { return cost.every((v, i) => this.s.c[c].res[i] >= v); }
   pay(c, cost) { cost.forEach((v, i) => { this.s.c[c].res[i] -= v; }); }
-  cap(c) { return RULES.CAP + 20 * this.owned(c).length + 100 * this.work(c, 'stores'); }
-  give(c, i, v) { const r = this.s.c[c].res; r[i] = Math.max(0, Math.min(this.cap(c), r[i] + v)); }
+  /* «полная казна»: от неё считаются цены дружбы и подъёмы хозяйства */
+  cap(c) { return RULES.CAP + 20 * this.owned(c).length; }
+  /* у игрока запасы копятся без предела; соперники держат не больше cap, чтобы за столицу не доставались горы золота */
+  give(c, i, v) { const r = this.s.c[c].res; r[i] = Math.max(0, Math.min(this.hero(c) ? 9999999 : this.cap(c), r[i] + v)); }
 
   /* ---------- Постройки, войска, знания ---------- */
   buildCost(p, k) {
@@ -208,7 +210,7 @@ class Game {
     return n;
   }
   techCost(c, k) { const l = this.tech(c, k) + 1; return [20 * l, 0, 0, 40 * l]; }
-  studyTime(c, k) { return Math.max(2, 3 + 2 * this.tech(c, k) - (this.ruler(c, 'wise') ? 2 : 0) - this.great(c, 'sage') - this.boon(c, 'study') - this.work(c, 'school') + [2, 0, -2][this.law(c, 'school')]); }
+  studyTime(c, k) { return Math.max(2, 3 + 2 * this.tech(c, k) - (this.ruler(c, 'wise') ? 2 : 0) - this.great(c, 'sage') - this.boon(c, 'study') - Math.floor(this.workEff(c, 'school')) + [2, 0, -2][this.law(c, 'school')]); }
   study(c, k) {
     const x = this.s.c[c];
     if (x.study || this.tech(c, k) >= RULES.MAX_TECH || !this.can(c, this.techCost(c, k))) return false;

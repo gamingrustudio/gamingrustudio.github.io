@@ -48,9 +48,9 @@ class Quests {
     }
     const q = this.now(); this.el.hidden = !q || !this.app.cfg.quests || !!(q.f && !g.open(q.f));
     if (q) this.el.innerHTML = `${ADVISER}<span><b>Задание</b> ${q.t}</span>`;
-    /* полный склад: запасы пропадают, советник напоминает о стройке */
-    this.full = this.app.cfg.quests && !g.s.over ? [1, 2, 3].find((i) => g.s.c[g.s.me].res[i] >= g.cap(g.s.me)) || 0 : 0;
-    if (this.full && g.s.turn > 3) { this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Совет</b> Склад полон, пора строить</span>`; }
+    /* золото лежит без дела: советник напоминает о стройке, но не закрывает задание */
+    this.full = this.app.cfg.quests && !g.s.over ? (g.s.c[g.s.me].res[3] >= g.cap(g.s.me) ? 3 : 0) : 0;
+    if (this.full && !q && g.s.turn > 3) { this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Совет</b> Казна полна, можно строить</span>`; }
     /* голод важнее всего остального */
     const need = g.income(g.s.me)[0], food = g.s.c[g.s.me].res[0]; this.hungry = this.app.cfg.quests && !g.s.over && g.s.turn > 1 && need < 0 && food < -need * 5;
     if (this.hungry) { this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Совет</b> Еда кончается, нужны фермы</span>`; }

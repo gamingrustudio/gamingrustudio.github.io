@@ -127,7 +127,7 @@ class App {
   changed() { this.feat(); this.quests.check(); this.save(); this.refresh(); }
   refresh() {
     const g = this.g, me = g.s.c[g.s.me], inc = g.income(g.s.me);
-    $('res').innerHTML = RULES.RES.map((r, i) => `<div title="${RULES.RES_NAME[r]}" class="${me.res[i] >= g.cap(g.s.me) ? 'full' : ''}">${ico(r)}<span>${me.res[i]}<small class="${inc[i] < 0 ? 'neg' : ''}">${inc[i] < 0 ? '−' : '+'}${Math.abs(inc[i])}</small></span></div>`).join('');
+    $('res').innerHTML = RULES.RES.map((r, i) => `<div title="${RULES.RES_NAME[r]}: ${me.res[i]}">${ico(r)}<span>${much(me.res[i])}<small class="${inc[i] < 0 ? 'neg' : ''}">${inc[i] < 0 ? '−' : '+'}${Math.abs(inc[i])}</small></span></div>`).join('');
     { const e = g.ecoMul(g.s.me); $('res').classList.toggle('boom', e > 1); $('res').classList.toggle('slump', e < 1); }
     $('year').innerHTML = `${g.s.watch ? '' : flagOf(g, g.s.me)}${ad(g.year())}<i>, ${g.half()}</i>`;
     $('who').textContent = g.s.watch ? `Стран на карте: ${g.alive().length}` : `${g.who(g.s.me)}, ${years(Math.floor(me.r.age))}. ${g.s.task ? `Осталось: ${years(Math.max(0, Math.ceil((TASKS[g.s.task].turns - g.s.turn) / 2)))}` : `Вы правите: ${years(this.lived())}`}`;

@@ -10,6 +10,8 @@ function plural(n, one, few, many) {
   if (a > 10 && a < 20) return `${n} ${many}`;
   return `${n} ${b === 1 ? one : b > 1 && b < 5 ? few : many}`;
 }
+/* большие запасы коротко: 12,3к и 1,5 млн, чтобы число влезало в строку */
+const much = (n) => (n < 10000 ? n : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace('.', ',') + 'к' : (n / 1e6).toFixed(1).replace('.', ',') + 'м');
 const provs = (n) => plural(n, 'провинция', 'провинции', 'провинций');
 const units = (n) => plural(n, 'отряд', 'отряда', 'отрядов');
 const turns = (n) => plural(n, 'ход', 'хода', 'ходов');
