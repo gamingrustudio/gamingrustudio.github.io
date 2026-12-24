@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.6.0',
+  VERSION: '4.7.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -123,23 +123,18 @@ const CONFIG = Object.freeze({
   /* Цены утверждены 17.12.2026: все скины ~за 10 дней при 60 мин/день
      и ~за 15 дней при 30 мин/день (средний доход ~150–225 монет в день) */
   SKINS: [
+    /* 4.7: порядок в магазине — от дешёвых к дорогим.
+       Цены 18.12.2026 — по замеру ботом (средний игрок ~450 монет за
+       30 мин в 1-й день, ~5000 за 12 дней); дорогие стили — долгие цели */
     { id: 'classic', price: 0 },
-    /* 4.0: выбор автора по макету «Магазин стилей» */
-    { id: 'neon2', price: 2000 },
-    { id: 'block2', price: 900 },
-    /* Цены 18.12.2026: пересчитаны по замеру ботом (средний игрок
-       ~450 монет за 30 мин в 1-й день, ~5000 за 12 дней со всеми
-       наградами и сундуками, ~20% уходит на бустеры) — всё
-       покупается за 10–15 дней. Всего 4150 */
     { id: 'neon', price: 250 },
     { id: 'candy', price: 400 },
     { id: 'crystal', price: 550 },
-    /* 18.12.2026 (тест №6): «Узоры» дешевле и раньше «Пузырей» */
     { id: 'remix', price: 650 },
     { id: 'retro', price: 800 },
+    { id: 'block2', price: 900 },
     { id: 'gold', price: 1600 },
-    /* 2.9.0: долгие цели (бот: все прежние стили сильный игрок
-       покупал за 2–3 дня). Всего теперь 9350 */
+    { id: 'neon2', price: 2000 },
     { id: 'wood', price: 2200 },
     { id: 'pixel', price: 3000 }
   ],
@@ -10568,6 +10563,267 @@ class MiniHelp {
   }
 }
 
+/* ---------------------------------------------------------
+   SkinTry — проба стиля в магазине (4.7)
+   Маленькое поле и три фигуры: переставь их, сожги ряды и посмотри,
+   как стиль выглядит в игре. Это витрина, а не режим: очков, монет и
+   опыта нет, каждый стиль — одна проба в день, всего не больше трёх
+   проб в день. Проба считается с первой поставленной фигуры.
+   --------------------------------------------------------- */
+class SkinTry {
+  static get PER_DAY() {
+    return 3;
+  }
+
+  /* Сколько проб осталось сегодня; часы назад новый день не дают */
+  static left(profile) {
+    const t = SkinTry.data(profile);
+    return Math.max(0, SkinTry.PER_DAY - t.ids.length);
+  }
+
+  static data(profile) {
+    const skins = profile.section('skins');
+    const today = DateUtil.localKey();
+    if (!skins.trial || typeof skins.trial.day !== 'string' || !Array.isArray(skins.trial.ids)) {
+      skins.trial = { day: today, ids: [] };
+    }
+    if (skins.trial.day < today) {
+      skins.trial = { day: today, ids: [] };
+    }
+    return skins.trial;
+  }
+
+  static can(profile, id) {
+    return !profile.isSkinOwned(id) && SkinTry.left(profile) > 0 && SkinTry.data(profile).ids.indexOf(id) === -1;
+  }
+
+  constructor(app, id, theme, onEnd) {
+    this.app = app;
+    this.id = id;
+    this.theme = theme;
+    this.onEnd = onEnd;
+    this.counted = false;
+    this.anim = 0;
+    this.fading = [];
+    this.drag = null;
+    this.sprites = {};
+    /* У каждого второго стиля поле зеркальное — не одно и то же */
+    const flip = CONFIG.SKINS.findIndex((s) => s.id === id) % 2 === 1;
+    const rows = ['........', '........', '........', '4.......', '22.33355', '11...335', '1144..55', '6644..77'];
+    this.cells = rows.map((r) => (flip ? r.split('').reverse().join('') : r)).join('').split('').map((ch) => (ch === '.' ? -1 : Number(ch) - 1));
+    this.pieces = [
+      { cells: [[0, 0], [0, 1], [0, 2]], w: 3, h: 1, c: 4 },
+      { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], w: 2, h: 2, c: 2 },
+      { cells: [[0, 0], [1, 0]], w: 1, h: 2, c: 0 }
+    ];
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'skin-try-board no-fx';
+    this.W = 320;
+    this.H = 408;
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = this.W * this.dpr;
+    this.canvas.height = this.H * this.dpr;
+    this.ctx = this.canvas.getContext('2d');
+    this.canvas.addEventListener('click', (e) => e.stopPropagation());
+    this.canvas.addEventListener('pointerdown', (e) => this.down(e));
+    this.canvas.addEventListener('pointermove', (e) => this.move(e));
+    this.canvas.addEventListener('pointerup', (e) => this.up(e));
+    this.canvas.addEventListener('pointercancel', () => {
+      this.drag = null;
+      this.draw();
+    });
+    this.draw();
+  }
+
+  point(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * this.W / r.width, y: (e.clientY - r.top) * this.H / r.height };
+  }
+
+  down(e) {
+    if (this.drag) {
+      return;
+    }
+    const p = this.point(e);
+    const i = Math.floor(p.x / (this.W / 3));
+    if (p.y < this.W || !this.pieces[i] || this.pieces[i].used) {
+      return;
+    }
+    e.preventDefault();
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* старый WebView — фигура всё равно тянется, пока палец на поле */
+    }
+    this.drag = { i: i, id: e.pointerId, x: p.x, y: p.y };
+    this.app.audio.play('pick');
+    this.draw();
+  }
+
+  move(e) {
+    if (!this.drag || e.pointerId !== this.drag.id) {
+      return;
+    }
+    const p = this.point(e);
+    this.drag.x = p.x;
+    this.drag.y = p.y;
+    this.draw();
+  }
+
+  /* Верхний левый угол фигуры: она выше пальца, как в игре */
+  corner() {
+    const p = this.pieces[this.drag.i];
+    const s = this.W / 8;
+    return { x: this.drag.x - p.w * s / 2, y: this.drag.y - (p.h + 0.8) * s };
+  }
+
+  target() {
+    const s = this.W / 8;
+    const at = this.corner();
+    const p = this.pieces[this.drag.i];
+    const col = Math.round(at.x / s);
+    const row = Math.round(at.y / s);
+    const ok = p.cells.every((q) => {
+      const r = row + q[0];
+      const c = col + q[1];
+      return r >= 0 && c >= 0 && r < 8 && c < 8 && this.cells[r * 8 + c] === -1;
+    });
+    return ok ? { row: row, col: col } : null;
+  }
+
+  up(e) {
+    if (!this.drag || e.pointerId !== this.drag.id) {
+      return;
+    }
+    const p = this.pieces[this.drag.i];
+    const t = this.target();
+    this.drag = null;
+    if (!t) {
+      this.app.audio.play('return');
+      this.draw();
+      return;
+    }
+    if (!this.counted) {
+      this.counted = true;
+      const d = SkinTry.data(this.app.profile);
+      if (d.ids.indexOf(this.id) === -1) {
+        d.ids.push(this.id);
+      }
+      this.app.profile.saveNow();
+    }
+    p.cells.forEach((q) => {
+      this.cells[(t.row + q[0]) * 8 + t.col + q[1]] = p.c;
+    });
+    p.used = true;
+    this.app.audio.play('place');
+    this.app.haptics.vibrate('tap');
+    this.clearLines();
+    this.draw();
+    if (this.pieces.every((x) => x.used)) {
+      setTimeout(() => this.onEnd(), 450);
+    }
+  }
+
+  clearLines() {
+    const gone = new Set();
+    let lines = 0;
+    for (let i = 0; i < 8; i++) {
+      const row = [];
+      const col = [];
+      for (let j = 0; j < 8; j++) {
+        row.push(i * 8 + j);
+        col.push(j * 8 + i);
+      }
+      [row, col].forEach((line) => {
+        if (line.every((k) => this.cells[k] !== -1)) {
+          lines += 1;
+          line.forEach((k) => gone.add(k));
+        }
+      });
+    }
+    if (!lines) {
+      return;
+    }
+    this.app.audio.play('clear', lines);
+    this.fading = Array.from(gone).map((k) => ({ k: k, c: this.cells[k] }));
+    gone.forEach((k) => {
+      this.cells[k] = -1;
+    });
+    this.fadeT0 = performance.now();
+    const step = () => {
+      this.draw();
+      if (performance.now() - this.fadeT0 < 320 && this.canvas.isConnected) {
+        requestAnimationFrame(step);
+      } else {
+        this.fading = [];
+        this.draw();
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  sprite(c) {
+    if (!this.sprites[c]) {
+      this.sprites[c] = SpriteCache.renderCell({ k: 'b', c: c }, this.id, 80, this.theme);
+    }
+    return this.sprites[c];
+  }
+
+  shape(p, x, y, s, alpha) {
+    this.ctx.globalAlpha = alpha;
+    p.cells.forEach((q) => this.ctx.drawImage(this.sprite(p.c), x + q[1] * s, y + q[0] * s, s, s));
+    this.ctx.globalAlpha = 1;
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const s = this.W / 8;
+    const own = CONFIG.SKIN_BOARDS[this.id];
+    const light = this.theme === 'light';
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.W, this.H);
+    ctx.fillStyle = own ? own.bg : light ? '#c4b8ee' : 'rgba(20, 16, 60, 0.9)';
+    SpriteCache.roundRect(ctx, 0, 0, this.W, this.W, 14);
+    ctx.fill();
+    ctx.fillStyle = own ? own.cell : light ? '#e6e0f6' : 'rgba(44, 38, 112, 0.62)';
+    for (let k = 0; k < 64; k++) {
+      SpriteCache.roundRect(ctx, (k % 8) * s + 2, Math.floor(k / 8) * s + 2, s - 4, s - 4, 6);
+      ctx.fill();
+    }
+    for (let k = 0; k < 64; k++) {
+      if (this.cells[k] !== -1) {
+        ctx.drawImage(this.sprite(this.cells[k]), (k % 8) * s, Math.floor(k / 8) * s, s, s);
+      }
+    }
+    if (this.fading.length) {
+      const t = Math.min(1, (performance.now() - this.fadeT0) / 300);
+      ctx.globalAlpha = 1 - t;
+      this.fading.forEach((f) => {
+        const z = s * (1 - t * 0.5);
+        ctx.drawImage(this.sprite(f.c), (f.k % 8) * s + (s - z) / 2, Math.floor(f.k / 8) * s + (s - z) / 2, z, z);
+      });
+      ctx.globalAlpha = 1;
+    }
+    for (let i = 0; i < 3; i++) {
+      const p = this.pieces[i];
+      if (p.used || (this.drag && this.drag.i === i)) {
+        continue;
+      }
+      const z = 30;
+      this.shape(p, this.W / 6 * (i * 2 + 1) - p.w * z / 2, this.W + 46 - p.h * z / 2, z, 1);
+    }
+    if (this.drag) {
+      const p = this.pieces[this.drag.i];
+      const t = this.target();
+      if (t) {
+        this.shape(p, t.col * s, t.row * s, s, 0.4);
+      }
+      const at = this.corner();
+      this.shape(p, at.x, at.y, s, 0.95);
+    }
+  }
+}
+
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3
    ========================================================= */
@@ -11484,7 +11740,7 @@ class UIController {
       card.appendChild(preview);
       card.appendChild(UIController.make('div', 'skin-name', I18N.t('skin_' + skin.id)));
       /* «Посмотреть» — бесплатная примерка стиля на целом поле */
-      const peek = UIController.make('button', 'skin-peek-btn', I18N.t('skin_peek'));
+      const peek = UIController.make('button', 'skin-peek-btn', I18N.t(SkinTry.can(profile, skin.id) ? 'skin_try' : 'skin_peek'));
       peek.type = 'button';
       peek.setAttribute('data-preview-skin', skin.id);
       card.appendChild(peek);
@@ -11552,9 +11808,30 @@ class UIController {
         ctx.drawImage(SpriteCache.renderCell(data, id, 64, theme), c * cell, r * cell, cell, cell);
       }
     }
-    card.appendChild(canvas);
-    /* Купить или выбрать прямо из примерки */
     const app = this.app;
+    /* 4.7: некупленный стиль можно попробовать — три фигуры на поле */
+    const hint = UIController.make('p', 'skin-try-hint');
+    if (app && SkinTry.can(app.profile, id)) {
+      hint.textContent = I18N.t('skin_try_hint');
+      const game = new SkinTry(app, id, theme, () => {
+        hint.textContent = I18N.t('skin_try_end', { n: SkinTry.left(app.profile) });
+        hint.classList.add('end');
+        card.classList.add('try-end');
+        /* в конце — полное поле в этом стиле, а не пустое */
+        game.canvas.replaceWith(canvas);
+        app.audio.play('win');
+        app.refreshOpenLists();
+      });
+      card.appendChild(hint);
+      card.appendChild(game.canvas);
+    } else {
+      if (app && !app.profile.isSkinOwned(id)) {
+        hint.textContent = I18N.t(SkinTry.left(app.profile) > 0 ? 'skin_try_used' : 'skin_try_none');
+        card.appendChild(hint);
+      }
+      card.appendChild(canvas);
+    }
+    /* Купить или выбрать прямо из примерки */
     if (app && app.profile.getSelectedSkin() !== id) {
       const skin = CONFIG.SKINS.filter((x) => x.id === id)[0];
       const owned = app.profile.isSkinOwned(id);
@@ -11571,6 +11848,10 @@ class UIController {
         buy.appendChild(document.createTextNode(I18N.t('buy') + ' '));
         buy.appendChild(UIController.coinIcon('mini'));
         buy.appendChild(document.createTextNode(' ' + skin.price));
+        const need = skin.price - app.profile.getCoins();
+        if (need > 0) {
+          card.appendChild(UIController.make('p', 'skin-try-need', I18N.t('skin_try_need', { n: UIController.num(need) })));
+        }
       }
       card.appendChild(buy);
     }

@@ -756,6 +756,12 @@ const I18N = new Localization({
     skin_wood: 'Дерево',
     skin_candy: 'Мармелад',
     skin_peek: 'Посмотреть',
+    skin_try: 'Попробовать',
+    skin_try_hint: 'Поставь 3 фигуры и посмотри стиль в деле',
+    skin_try_end: 'Ну как, нравится? Проб на сегодня осталось: {n}',
+    skin_try_used: 'Этот стиль ты сегодня уже пробовал. Завтра можно снова',
+    skin_try_none: 'Пробы на сегодня закончились. Завтра будут новые',
+    skin_try_need: 'Накопи ещё {n} монет',
     skin_crystal: 'Кристалл',
     skin_retro: 'Пузыри',
     skin_gold: 'Королевский',
@@ -1375,6 +1381,12 @@ const I18N = new Localization({
     skin_wood: 'Wood',
     skin_candy: 'Gummy',
     skin_peek: 'Preview',
+    skin_try: 'Try it',
+    skin_try_hint: 'Place 3 pieces to see the style in action',
+    skin_try_end: 'Like it? Tries left today: {n}',
+    skin_try_used: 'You already tried this style today. Come back tomorrow',
+    skin_try_none: 'No tries left today. New ones tomorrow',
+    skin_try_need: '{n} more coins to go',
     skin_crystal: 'Crystal',
     skin_retro: 'Bubbles',
     skin_gold: 'Royal',
@@ -1817,7 +1829,7 @@ class Profile {
       version: PROFILE_VERSION,
       coins: 0,
       boosters: { shuffle: 1, time: 1, undo: 1, bomb: 1, rotate: 1 },
-      skins: { owned: [DEFAULT_SKIN], selected: DEFAULT_SKIN },
+      skins: { owned: [DEFAULT_SKIN], selected: DEFAULT_SKIN, trial: { day: '', ids: [] } },
       settings: { sound: true, music: true, voice: true, vibration: true, symbols: false, saver: null, theme: 'dark', lang: '', lastMode: 'classic' },
       records: { classic: 0, blitz: 0, tide: 0, grow: 0, daily: 0 },
       adventure: { maxPassed: 0, fails: { stage: 0, count: 0 }, finale: false },
@@ -1925,6 +1937,8 @@ class Profile {
     /* 4.0: старая замена «Дерева» на «Мармелад» убрана: с 2.9.0 «Дерево»
        снова продаётся, и после перезапуска оно пропадало у купивших */
     data.skins.owned = owned;
+    const trial = Profile.isPlainObject(data.skins.trial) ? data.skins.trial : {};
+    data.skins.trial = { day: typeof trial.day === 'string' ? trial.day.slice(0, 10) : '', ids: (Array.isArray(trial.ids) ? trial.ids : []).filter((x) => typeof x === 'string').slice(0, 20) };
     if (owned.indexOf(data.skins.selected) === -1) {
       data.skins.selected = DEFAULT_SKIN;
     }
