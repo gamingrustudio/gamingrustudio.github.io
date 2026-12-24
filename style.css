@@ -7699,3 +7699,26 @@ body.theme-light .stage-btn[data-stage].locked { opacity: 0.5; color: #fff; }
 #modal-result.is-friend .result-stats, #modal-result.is-friend .result-level, #modal-result.is-friend .result-tip { display: none; }
 @media (max-height: 640px) { #modal-result .result-level { display: none; } }
 @media (max-height: 640px) { .best-btn { min-height: 44px; padding-top: 6px; padding-bottom: 6px; } }
+
+/* =========================================================
+   5.1 — свечение на весь экран и заставка после касания
+   ========================================================= */
+.screen-glow { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(96, 92, 232, 0.5), rgba(88, 76, 226, 0.6) 50%, rgba(104, 70, 220, 0.52)); animation: screen-breathe 5s ease-in-out infinite; }
+@keyframes screen-breathe { 50% { opacity: 0.68; } }
+body.lite .screen-glow { animation: none; }
+body.theme-light .screen-glow { opacity: 0.3; animation: none; }
+.game-screen[data-fever="1"] .screen-glow,
+.game-screen[data-fever="2"] .screen-glow,
+.game-screen[data-fever="3"] .screen-glow { background: linear-gradient(180deg, rgba(214, 120, 70, 0.42), rgba(214, 70, 150, 0.46) 50%, rgba(150, 70, 220, 0.5)); }
+body.theme-dark .screen:not(.game-screen):not(.splash-screen):not(.menu-screen) { background-image: radial-gradient(130% 60% at 50% 45%, rgba(92, 84, 226, 0.42), transparent 78%), linear-gradient(180deg, rgba(88, 80, 220, 0.3), rgba(98, 66, 210, 0.34)); }
+body.theme-dark .menu-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(88, 80, 226, 0.4), rgba(92, 76, 230, 0.58) 50%, rgba(98, 66, 214, 0.45)); }
+body.theme-dark .mini-root .mg-center:not(.one-wrap) .mg-canvas,
+body.theme-dark .mg-board, body.theme-dark .mg-2048, body.theme-dark .mg-fifteen, body.theme-dark .mg-flood, body.theme-dark .mg-sudoku { box-shadow: 0 0 34px 6px rgba(130, 100, 255, 0.4); }
+body.theme-dark .modal:not(.sheet), body.theme-dark .skin-peek-card, body.theme-dark .mg-overlay-card { box-shadow: 0 0 40px 8px rgba(130, 100, 255, 0.45); }
+
+#splash:not(.go) .sp-letters, #splash:not(.go) .sp-block, #splash:not(.go) .sp-ring, #splash:not(.go) .sp-glow { animation: none; opacity: 0; }
+#splash .sp-studio { animation: sp-fade 0.5s ease-out both; transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.4, 1); }
+#splash:not(.go) .sp-studio { transform: translateY(-34vh) scale(1.75); }
+#splash .ts-tap { bottom: calc(22vh + var(--safe-bottom, 0px)); padding: 16px 28px; font-size: 18px; color: #fff; background: rgba(120, 130, 255, 0.24); animation: ts-tap-in 0.4s ease-out 0.25s both, ts-tap-breathe 2.2s ease-in-out 0.8s infinite; }
+#splash.go .ts-tap { animation: none; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #splash .sp-studio { animation: none; transition: none; } #splash:not(.go) .ts-tap { animation: none; opacity: 1; } }

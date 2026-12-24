@@ -637,12 +637,34 @@ class SoundManager {
       case 'chance': this.sfxChance(); break;
       case 'preview': this.sfxPreview(Number(param) || 1); break;
       case 'almost': this.sfxAlmost(); break;
+      case 'intro': this.sfxIntro(Number(param) || 0); break;
       default: break;
     }
     /* Важные моменты: музыка уступает место */
-    if (name === 'reward' || name === 'win' || name === 'gameover' || name === 'bomb') {
+    if (name === 'reward' || name === 'win' || name === 'gameover' || name === 'bomb' || name === 'intro') {
       this.duck(0.55, name === 'bomb' ? 0.35 : 0.8);
     }
+  }
+
+  /* Заставка: 0 — появились буквы, 1–4 — упал блок (каждый выше
+     прошлого), 5 — логотип собран, светлый аккорд */
+  sfxIntro(step) {
+    if (step === 0) {
+      this.noise({ dur: 0.5, vol: 0.1, from: 500, to: 3600, filter: 'bandpass' });
+      this.tone({ freq: 196, freqEnd: 392, type: 'sine', dur: 0.5, vol: 0.12, attack: 0.12 });
+      return;
+    }
+    if (step < 5) {
+      const f = [523.25, 659.25, 783.99, 1046.5][step - 1];
+      this.tone({ freq: 170, freqEnd: 70, type: 'triangle', dur: 0.16, vol: 0.42 });
+      this.noise({ dur: 0.06, vol: 0.12, from: 2600, to: 500 });
+      this.tone({ freq: f, type: 'triangle', dur: 0.32, vol: 0.2 });
+      return;
+    }
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      this.tone({ freq: f, type: i < 3 ? 'triangle' : 'sine', dur: 1.1, vol: 0.13, attack: 0.01, delay: i * 0.05 });
+    });
+    this.tone({ freq: 130.8, type: 'sine', dur: 0.9, vol: 0.26 });
   }
 
   /* ---------- Программные звуки ---------- */

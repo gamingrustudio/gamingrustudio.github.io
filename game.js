@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.0.0',
+  VERSION: '5.1.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -35,8 +35,6 @@ const CONFIG = Object.freeze({
   MAX_DPR: 2,
   SPLASH_MS: 2500,
   SPLASH_FADE_MS: 900,
-  /* с какого момента касание пропускает заставку (до этого — только смотрим) */
-  SPLASH_TAP_READY_MS: 1400,
 
   SCORE_PER_CELL: 10,
   LINE_SCORES: [0, 100, 300, 600, 1000],
@@ -14385,8 +14383,8 @@ class App {
     }
   }
 
-  /* Заставка ждёт касания «Нажми, чтобы продолжить»: это касание
-     разрешает браузеру включить музыку (без него звук молчит) */
+  /* 5.1: сначала «Нажми, чтобы продолжить», потом анимация со звуком:
+     без касания браузер не даёт играть звук. Второе касание пропускает */
   runSplash() {
     const splash = document.getElementById('splash');
     const shortcut = App.shortcutTarget();
@@ -14396,7 +14394,8 @@ class App {
         return;
       }
       left = true;
-      splash.removeEventListener('pointerdown', onTap);
+      timers.forEach((id) => clearTimeout(id));
+      splash.removeEventListener('click', onTap);
       document.removeEventListener('keydown', onKey);
       this.audio.onGesture();
       this.ui.showScreen('menu');
@@ -14414,11 +14413,24 @@ class App {
         this.splashDone = true;
       }, CONFIG.SPLASH_FADE_MS);
     };
-    const readyAt = Date.now() + CONFIG.SPLASH_TAP_READY_MS;
+    const timers = [];
+    let startedAt = 0;
     const onTap = () => {
-      if (Date.now() >= readyAt) {
-        leave();
+      if (startedAt) {
+        /* случайное двойное касание не съедает анимацию */
+        if (Date.now() - startedAt > 450) {
+          leave();
+        }
+        return;
       }
+      startedAt = Date.now();
+      this.audio.onGesture();
+      splash.classList.add('go');
+      /* время совпадает с анимацией .sp-* в style.css */
+      [120, 1050, 1200, 1450, 1600, 1720].forEach((ms, step) => {
+        timers.push(setTimeout(() => this.audio.play('intro', step), ms));
+      });
+      timers.push(setTimeout(leave, Renderer.reducedMotion ? 1200 : 2900));
     };
     const onKey = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -14427,10 +14439,11 @@ class App {
     };
     /* автотесты (file:// + ?qa) идут дальше сами, как раньше */
     if (QA_MODE) {
+      splash.classList.add('go');
       setTimeout(leave, CONFIG.SPLASH_MS);
       return;
     }
-    splash.addEventListener('pointerdown', onTap);
+    splash.addEventListener('click', onTap);
     document.addEventListener('keydown', onKey);
   }
 
