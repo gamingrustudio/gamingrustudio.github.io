@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.1.0',
+  VERSION: '5.2.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -14271,6 +14271,7 @@ class App {
 
   /* ---------- Запуск ---------- */
   init() {
+    this.readDevice();
     this.friend = null;
     this.bestMove = null;
     this.seasons = new Seasons(this);
@@ -15030,22 +15031,32 @@ class App {
        все режимы видны в окне кнопки «Режим» */
   }
 
-  /* 2.9.0: «Сообщить о баге» — письмо на почту студии.
-     В письмо сами подставляются версия игры и телефон (без личных данных) */
+  /* 5.2: «Отзыв или баг» — общая форма студии, открывается в браузере.
+     С ответом уходят только версия игры и модель телефона */
   reportBug() {
-    const info = [
-      'Put Block v' + CONFIG.VERSION,
-      I18N.lang + ' · ' + (this.profile.getSetting('theme') || 'dark') + ' · ' + window.innerWidth + '×' + window.innerHeight,
-      navigator.userAgent
-    ].join('\n');
-    const body = I18N.t('report_bug_body') + '\n' + info;
-    const url = 'mailto:gamingrustudio@gmail.com?subject=' + encodeURIComponent(I18N.t('report_bug_subject') + ' v' + CONFIG.VERSION) + '&body=' + encodeURIComponent(body);
-    window.location.href = url;
-    /* Почты на телефоне может не быть: тогда игрок увидит адрес */
-    const labels = document.querySelectorAll('[data-action="report-bug"] [data-i18n="report_bug"], .menu-btn[data-action="report-bug"]');
-    labels.forEach((el) => { el.textContent = 'gamingrustudio@gmail.com'; });
-    clearTimeout(this.bugTimer);
-    this.bugTimer = setTimeout(() => labels.forEach((el) => { el.textContent = I18N.t('report_bug'); }), 6000);
+    if (navigator.onLine === false) {
+      this.ui.toast('⚠️', I18N.t('report_bug'), I18N.t('report_bug_offline'), 0, 4000);
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = 'https://tally.so/r/0VPAqQ?game=' + encodeURIComponent('Put Block') + '&version=' + CONFIG.VERSION + '&device=' + encodeURIComponent(this.deviceName || '');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  /* Модель телефона: новый Chrome отдаёт её только по запросу */
+  readDevice() {
+    const m = /Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent);
+    this.deviceName = m && m[1] !== 'K' ? m[1].slice(0, 60) : '';
+    const ua = navigator.userAgentData;
+    if (ua && ua.getHighEntropyValues) {
+      ua.getHighEntropyValues(['model', 'platformVersion']).then((v) => {
+        this.deviceName = ((v.model || '') + ' ' + v.platform + ' ' + v.platformVersion).trim().slice(0, 60);
+      }).catch(() => {});
+    }
   }
 
   /* ---------- Навигация ---------- */

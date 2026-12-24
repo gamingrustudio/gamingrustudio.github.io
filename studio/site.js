@@ -149,25 +149,21 @@ function reel() {
   }));
 }
 
-/* ---------- Окна, баг, поделиться ---------- */
+/* ---------- Окна, форма, поделиться ---------- */
 function dialogs() {
-  const GAMES = { put: ['Put Block', ''], era: ['Era of Provinces', 'era/'], word: ['Word Hail', 'slova/'] }, bug = $('#bug'), text = $('#bug-text');
+  const GAMES = { put: ['Put Block', ''], era: ['Era of Provinces', 'era/'], word: ['Word Hail', 'slova/'] };
   const show = (d) => (d.showModal ? d.showModal() : d.setAttribute('open', ''));
-  let device = navigator.userAgent;
-  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => { if (v.model) { device = `${v.model}, ${v.platform} ${v.platformVersion}`; $('#bug-dev').textContent = line(); } }).catch(() => {});
-  const line = () => `${device}, экран ${innerWidth}×${innerHeight}`;
-  const letter = () => `${text.value.trim()}\n\n${line()}`;
-  const ready = () => { const ok = text.value.trim().length > 2; $('#bug-err').hidden = ok; if (!ok) text.focus(); return ok; };
+  /* модель телефона помогает чинить ошибки, форма об этом предупреждает */
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => {
+    document.querySelectorAll('[data-form]').forEach((a) => { a.href += `&device=${encodeURIComponent(`${v.model || ''} ${v.platform} ${v.platformVersion}`.trim().slice(0, 60))}`; });
+  }).catch(() => {});
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-install],[data-bug],[data-close]');
+    const t = e.target.closest('[data-install],[data-close]');
     if (e.target.nodeName === 'DIALOG') { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); }
     if (!t) return;
     if (t.dataset.install) { const [n, path] = GAMES[t.dataset.install]; $('#in-title').textContent = `Установить ${n}`; $('#in-go').href = `https://gamingrustudio.github.io/${path}`; show($('#install')); }
-    else if ('bug' in t.dataset) { $('#bug-dev').textContent = line(); show(bug); } else t.closest('dialog').close();
+    else t.closest('dialog').close();
   });
-  $('#bug-form').addEventListener('submit', (e) => { e.preventDefault(); if (ready()) location.href = `mailto:gamingrustudio@gmail.com?subject=${encodeURIComponent(`Баг: ${$('#bug-game').value}`)}&body=${encodeURIComponent(letter())}`; });
-  $('#bug-copy').addEventListener('click', async (e) => { if (!ready()) return; const b = e.currentTarget; b.textContent = (await copy(`Баг: ${$('#bug-game').value}\n${letter()}`)) ? 'Скопировано' : 'Не получилось скопировать'; setTimeout(() => { b.textContent = 'Скопировать текст'; }, 2200); });
-  text.addEventListener('input', () => { $('#bug-err').hidden = true; });
   $('#share').addEventListener('click', async (e) => {
     const s = e.currentTarget.querySelector('span');
     if (navigator.share) { try { await navigator.share({ title: 'Gamingru Studio', text: 'Бесплатные игры для телефона', url: SITE }); return; } catch (err) { if (err.name === 'AbortError') return; } }

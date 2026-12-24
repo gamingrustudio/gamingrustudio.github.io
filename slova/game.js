@@ -184,12 +184,21 @@ class App {
     const d = this.d; this.dlg.open('Цвета букв', '<p>Меняют только вид. Монеты дают за уровни и бонусные слова.</p>' + SKINS.map((s) => { const own = !s.c || d.skins[s.id], on = d.skin === s.id; return `<div class="sk" data-skin="${s.id}" style="--ac:${SKIN_COLOR[s.id] || ACCENT[this.place.id]}"><div class="sk-t">${[...'Град'].map((c) => `<span>${c}</span>`).join('')}</div><b>${s.n}</b>${on ? `<em>${pic('check')}</em>` : `<button class="mini ${own || d.coins >= s.c ? '' : 'poor'}" data-do="${s.id}">${own ? 'Взять' : s.c}</button>`}</div>`; }).join(''),
       (id, b) => { const s = SKINS.find((x) => x.id === id); if (!s) return; if (s.c && !d.skins[id]) { if (d.coins < s.c) { this.sound.play('no'); b.textContent = `Ещё ${s.c - d.coins}`; return; } d.coins -= s.c; d.skins[id] = 1; this.sound.play('coin'); } else this.sound.play('tap'); d.skin = id; this.store.save(); if (this.screen === 'menu') this.menu(); this.skins(); });
   }
+  /* общая форма студии: с ответом уходят версия игры и модель телефона */
+  feedback(b) {
+    if (navigator.onLine === false) { b.firstChild.textContent = 'Нужен интернет'; setTimeout(() => { b.firstChild.textContent = 'Отзыв или баг'; }, 2500); return; }
+    const m = /Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent), a = document.createElement('a');
+    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.0.1&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
+    a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
+  }
   settings() {
     const d = this.d, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${d[k]}" data-do="${k}"><span>${t}</span><i></i></button>`;
-    this.dlg.open('Настройки', `${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}<h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Это бонус, за него дают монеты.</p><p>Лампочка открывает одну букву, град сразу пять, звёздочка заменяет любую букву.</p><p>Редкие буквы дороже, длинные слова тоже. Три слова подряд запускают серию.</p><h3>Об игре</h3><p>Word Hail 1.0, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен, данные не собираются.</p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
-      (k, b) => { d[k] = !d[k]; b.setAttribute('aria-checked', d[k]); if (k === 'music') { this.sound.ctx(); this.sound.music(d[k]); } this.store.save(); this.sound.play('tap'); this.haptic.buzz(20); });
+    this.dlg.open('Настройки', `${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}<button class="sw" data-do="feedback"><span>Отзыв или баг</span><b aria-hidden="true">›</b></button><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Это бонус, за него дают монеты.</p><p>Лампочка открывает одну букву, град сразу пять, звёздочка заменяет любую букву.</p><p>Редкие буквы дороже, длинные слова тоже. Три слова подряд запускают серию.</p><h3>Об игре</h3><p>Word Hail 1.0.1, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
+      (k, b) => { if (k === 'feedback') return this.feedback(b); d[k] = !d[k]; b.setAttribute('aria-checked', d[k]); if (k === 'music') { this.sound.ctx(); this.sound.music(d[k]); } this.store.save(); this.sound.play('tap'); this.haptic.buzz(20); });
   }
 }
 const app = new App(document.getElementById('app'));
+/* модель телефона новый Chrome отдаёт только по запросу */
+if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => { app.device = `${v.model || ''} ${v.platform} ${v.platformVersion}`.trim().slice(0, 60); }).catch(() => {});
 /* с диска и в просмотре артефакта сохранение игры на телефон не работает, на сайте работает */
 if (location.protocol === 'https:' || location.hostname === 'localhost') try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* не поддерживается */ }

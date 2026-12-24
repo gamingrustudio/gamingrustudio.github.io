@@ -912,9 +912,8 @@ const I18N = new Localization({
 
     /* Перенос прогресса */
     transfer: 'Перенос прогресса',
-    report_bug: 'Сообщить о баге',
-    report_bug_subject: 'Put Block — баг',
-    report_bug_body: 'Что случилось:\n\nЧто ты делал перед этим:\n\nСкриншот (если есть) — прикрепи к письму.\n\n---\nНе удаляй строки ниже, они помогают найти ошибку:',
+    report_bug: 'Отзыв или баг',
+    report_bug_offline: 'Нужен интернет: форма откроется в браузере',
     transfer_export_title: 'Твой код прогресса',
     transfer_export_hint: 'Сохрани код, например в заметках. С ним прогресс можно перенести на новый телефон.',
     transfer_copy: 'Скопировать код',
@@ -1537,9 +1536,8 @@ const I18N = new Localization({
 
     /* Progress transfer */
     transfer: 'Transfer progress',
-    report_bug: 'Report a bug',
-    report_bug_subject: 'Put Block — bug report',
-    report_bug_body: 'What happened:\n\nWhat were you doing before:\n\nScreenshot (if any) — attach it to the email.\n\n---\nPlease keep the lines below, they help us find the bug:',
+    report_bug: 'Feedback or bug',
+    report_bug_offline: 'You need the internet: the form opens in the browser',
     transfer_export_title: 'Your progress code',
     transfer_export_hint: 'Save the code, for example in your notes. You can use it to move your progress to a new phone.',
     transfer_copy: 'Copy code',
