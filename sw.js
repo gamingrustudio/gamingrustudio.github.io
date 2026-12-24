@@ -8,7 +8,7 @@
    CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
    останутся старые файлы.
    ========================================================= */
-const CACHE_VERSION = 'putblock-4.5.0';
+const CACHE_VERSION = 'putblock-4.6.0';
 
 const PRECACHE = [
   './',

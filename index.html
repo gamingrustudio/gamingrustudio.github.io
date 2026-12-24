@@ -43,6 +43,7 @@
         <span class="coins-value" data-coins>0</span>
       </div>
       <span class="spacer"></span>
+      <button class="gear-chip" type="button" data-action="open-settings" data-i18n-aria="settings" aria-label="Настройки"><img src="assets/img/menu-settings.webp" width="28" height="28" alt="" aria-hidden="true"></button>
       <button class="rating-chip" type="button" id="btn-rating" data-action="open-rating" data-i18n-aria="rating" aria-label="Рейтинг">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.500 4.500 3.500 4.800M17 6h3c0 3-1.500 4.500-3.500 4.800M12 14v3M8.500 20h7M10 17h4v3h-4z"/></svg>
         <span><b data-i18n="rating">Рейтинг</b><small id="rating-place"></small></span>
@@ -103,12 +104,9 @@
       <div class="hub-actions">
         <button class="menu-btn primary hub-play" type="button" id="btn-hub-play" data-action="hub-play" data-i18n="play">Играть</button>
         <div class="hub-row">
+          <button class="mode-step" type="button" data-action="hub-prev" data-i18n-aria="mode_prev" aria-label="Предыдущий режим"><i class="chev left" aria-hidden="true"></i></button>
           <button class="mode-pick" type="button" id="btn-mode" data-action="open-mode-sheet"><span class="mode-pick-label" data-i18n="mode_label">Режим</span><b id="mode-now">Классика</b><i class="chev" aria-hidden="true"></i></button>
-          <button class="mode-pick more-btn" type="button" data-action="open-more">
-            <span class="more-lines" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span data-i18n="more_title">Меню</span>
-            <span class="dot-badge" id="more-dot" hidden></span>
-          </button>
+          <button class="mode-step" type="button" data-action="hub-next" data-i18n-aria="mode_next" aria-label="Следующий режим"><i class="chev right" aria-hidden="true"></i></button>
         </div>
         <button class="hub-map" type="button" id="btn-hub-map" data-action="open-adventure" data-i18n="stage_map" hidden>Карта этапов</button>
         <button class="hub-map" type="button" id="btn-hub-calendar" data-action="open-calendar" data-i18n="calendar_open" hidden>📅 Календарь вызовов</button>
@@ -623,6 +621,15 @@
     </main>
   </div>
 
+  <!-- ============ НИЖНЯЯ ПАНЕЛЬ (4.6): разделы в одно касание ============ -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab-item" type="button" data-action="open-shop" data-tab-screen="shop"><img src="assets/img/menu-shop.webp" width="30" height="30" alt="" aria-hidden="true"><span data-i18n="shop">Магазин</span></button>
+    <button class="tab-item" type="button" data-action="open-rewards" data-tab-screen="rewards"><img src="assets/img/menu-gift.webp" width="30" height="30" alt="" aria-hidden="true"><span data-i18n="rewards">Награды</span><i class="dot-badge" id="rewards-dot" hidden></i></button>
+    <button class="tab-item" type="button" data-action="nav-home" data-tab-screen="menu"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect width="40" height="40" rx="5" fill="#0b1024"/><rect x="2" y="2" width="17" height="17" rx="2.500" fill="#a52a26"/><rect x="2" y="2" width="17" height="14" rx="2.500" fill="#e8443c"/><rect x="21" y="2" width="17" height="17" rx="2.500" fill="#c07f0a"/><rect x="21" y="2" width="17" height="14" rx="2.500" fill="#ffbd2e"/><rect x="2" y="21" width="17" height="17" rx="2.500" fill="#2050a8"/><rect x="2" y="21" width="17" height="14" rx="2.500" fill="#3f7ff0"/><rect x="21" y="21" width="17" height="17" rx="2.500" fill="#1f7d43"/><rect x="21" y="21" width="17" height="14" rx="2.500" fill="#3cc26c"/></svg><span data-i18n="nav_home">Главная</span></button>
+    <button class="tab-item" type="button" data-action="open-minigames" data-tab-screen="minigames"><img src="assets/img/menu-games.webp" width="30" height="30" alt="" aria-hidden="true"><span data-i18n="more_games">Мини-игры</span><i class="dot-badge" id="games-dot" hidden></i></button>
+    <button class="tab-item" type="button" data-action="open-more" data-tab-screen=""><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><g stroke="#0b1024" stroke-width="2.500"><rect x="4" y="6" width="32" height="8" rx="3" fill="#a9c4ee"/><rect x="4" y="16.500" width="32" height="8" rx="3" fill="#a9c4ee"/><rect x="4" y="27" width="32" height="8" rx="3" fill="#a9c4ee"/></g></svg><span data-i18n="more_title">Ещё</span><i class="dot-badge" id="more-dot" hidden></i></button>
+  </nav>
+
   <!-- ============ МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ ============ -->
   <!-- 3.1.0: режимы и разделы убраны внутрь двух кнопок меню -->
   <div class="modal-overlay sheet-overlay" id="modal-modes" hidden>
@@ -665,7 +672,7 @@
   <div class="modal-overlay sheet-overlay" id="modal-more" hidden>
     <div class="modal sheet compact" role="dialog" aria-modal="true" aria-labelledby="modal-more-title">
       <header class="modal-head">
-        <h3 class="modal-title" id="modal-more-title" data-i18n="more_title">Меню</h3>
+        <h3 class="modal-title" id="modal-more-title" data-i18n="more_title">Ещё</h3>
         <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
       </header>
       <div class="modal-body">
@@ -678,18 +685,6 @@
         <span class="dot-badge" id="level-dot" hidden></span>
       </button>
         <div class="tiles">
-        <button class="tile" type="button" data-action="open-shop">
-          <img class="tile-pic" src="assets/img/menu-shop.webp" width="40" height="40" alt="" aria-hidden="true">
-          <span class="tile-text"><b data-i18n="shop">Магазин</b><small data-i18n="ms_shop">Стили и помощники</small></span>
-        </button>
-        <button class="tile" type="button" data-action="open-rewards">
-          <img class="tile-pic" src="assets/img/menu-gift.webp" width="40" height="40" alt="" aria-hidden="true">
-          <span class="tile-text"><b data-i18n="rewards">Награды</b><small data-i18n="ms_rewards">Подарки и задания</small></span><span class="dot-badge" id="rewards-dot" hidden></span>
-        </button>
-        <button class="tile" type="button" data-action="open-minigames">
-          <img class="tile-pic" src="assets/img/menu-games.webp" width="40" height="40" alt="" aria-hidden="true">
-          <span class="tile-text"><b data-i18n="more_games">Мини-игры</b><small data-i18n="ms_games">Отдохнуть от блоков</small></span><span class="dot-badge" id="games-dot" hidden></span>
-        </button>
         <button class="tile" type="button" data-action="open-stats">
           <img class="tile-pic" src="assets/img/menu-stats.webp" width="40" height="40" alt="" aria-hidden="true">
           <span class="tile-text"><b data-i18n="stats">Статистика</b><small data-i18n="ms_stats">Рекорды и числа</small></span>
@@ -768,7 +763,7 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.5.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.6.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>

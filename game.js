@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.5.0',
+  VERSION: '4.6.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -10630,9 +10630,9 @@ class UIController {
     }
   }
 
-  /* Красная точка на кнопке «Меню», если внутри ждёт подарок */
+  /* Красная точка на кнопке «Ещё», если внутри ждёт подарок */
   watchDots() {
-    const ids = ['games-dot', 'rewards-dot', 'level-dot'];
+    const ids = ['level-dot'];
     const sync = () => {
       this.el('more-dot').hidden = ids.every((id) => this.el(id).hidden);
     };
@@ -10708,6 +10708,16 @@ class UIController {
     }
     const before = this.current;
     this.current = id;
+    /* 4.6: нижняя панель видна на главном экране и в трёх разделах */
+    const tabs = document.querySelectorAll('.tab-item[data-tab-screen]');
+    let onTab = false;
+    for (let i = 0; i < tabs.length; i++) {
+      const on = tabs[i].getAttribute('data-tab-screen') === id;
+      onTab = onTab || on;
+      tabs[i].classList.toggle('on', on);
+      tabs[i].setAttribute('aria-current', on ? 'page' : 'false');
+    }
+    document.body.classList.toggle('has-tabbar', onTab);
     /* 2.9.0: вход в меню с любого экрана — анимация и показ режимов */
     if (id === 'menu' && before !== 'menu' && this.app && this.app.splashDone) {
       this.app.menuEnterFx(0);
@@ -13862,6 +13872,16 @@ class App {
     switch (action) {
       case 'open-more':
         this.ui.openModal('modal-more');
+        break;
+      case 'nav-home':
+        this.fromMore = false;
+        if (this.ui.current !== 'menu') {
+          this.goMenu();
+        }
+        break;
+      case 'hub-prev':
+      case 'hub-next':
+        this.hub.scrollToRaw(this.hub.index + 1 + (action === 'hub-next' ? 1 : -1), true);
         break;
       case 'open-mode-sheet':
         this.ui.openModal('modal-modes');

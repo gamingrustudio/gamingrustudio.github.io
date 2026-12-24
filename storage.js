@@ -349,7 +349,7 @@ const I18N = new Localization({
 
     /* Режимы */
     choose_mode: 'Выбери режим',
-    mode_label: 'Режим', more_title: 'Меню', more_games: 'Мини-игры', helpers: 'Помощники', helpers_cancel: 'Отменить',
+    mode_label: 'Режим', more_title: 'Ещё', nav_home: 'Главная', mode_prev: 'Предыдущий режим', mode_next: 'Следующий режим', more_games: 'Мини-игры', helpers: 'Помощники', helpers_cancel: 'Отменить',
     ms_classic: 'Без таймера', ms_blitz: '60 секунд', ms_tide: 'Поле поднимается', ms_grow: 'Поле растёт', ms_adventure: 'Задания по порядку', ms_daily: 'Новый каждый день',
     ms_shop: 'Стили и помощники', ms_rewards: 'Подарки и задания', ms_games: 'Отдохнуть от блоков', ms_stats: 'Рекорды и числа', ms_editor: 'Придумай сам', ms_settings: 'Звук, тема, язык',
     mode_classic: 'Классика',
@@ -968,7 +968,7 @@ const I18N = new Localization({
 
     /* Modes */
     choose_mode: 'Choose a mode',
-    mode_label: 'Mode', more_title: 'Menu', more_games: 'Mini-games', helpers: 'Helpers', helpers_cancel: 'Cancel',
+    mode_label: 'Mode', more_title: 'More', nav_home: 'Home', mode_prev: 'Previous mode', mode_next: 'Next mode', more_games: 'Mini-games', helpers: 'Helpers', helpers_cancel: 'Cancel',
     ms_classic: 'No timer', ms_blitz: '60 seconds', ms_tide: 'The board rises', ms_grow: 'The board grows', ms_adventure: 'Goals in order', ms_daily: 'New every day',
     ms_shop: 'Styles and helpers', ms_rewards: 'Gifts and quests', ms_games: 'Take a break', ms_stats: 'Records and numbers', ms_editor: 'Make your own', ms_settings: 'Sound, theme, language',
     mode_classic: 'Classic',
