@@ -7420,3 +7420,14 @@ body.theme-light .cal-day.future { color: #8f8bb0; }
 body.theme-light .cal-chip { background: #ece8fb; color: #2b2560; }
 body.theme-light .cal-progress { color: #a35c00; }
 body.theme-light .cal-hint, body.theme-light .cal-wd { color: #6a6592; }
+
+/* 4.4: картинки в меню и матовый аватар */
+.tile-pic, .sheet.compact .tile .tile-pic, .tile.tile-bug .tile-pic { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.avatar {
+  border-radius: 16%;
+  text-shadow: 0 1px 2px rgba(11, 16, 36, 0.55);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--av) 92%, #000), color-mix(in srgb, var(--av) 74%, #000));
+  border-color: #0b1024;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+}
+.avatar-big { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.28), inset 0 -7px 0 rgba(0, 0, 0, 0.22); }
