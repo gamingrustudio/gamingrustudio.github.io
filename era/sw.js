@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = 'ea123371';
+const NAME = 'epoha-files', BUILD = 'cacee65d';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -60,7 +60,7 @@ const CORE = [
   ['engine.js', 'b9db3bb183', 40464],
   ['events.js', '290abf4dfb', 10342],
   ['extra.js', '7ada4748ff', 28219],
-  ['extraui.js', '7aea4dde15', 16775],
+  ['extraui.js', 'e1442f6458', 16857],
   ['faith.js', '43db161d70', 8805],
   ['fate.js', 'daddfe1739', 21864],
   ['fateui.js', '58468bbea2', 6459],
@@ -72,7 +72,7 @@ const CORE = [
   ['index.html', '066ede7352', 13628],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', '80b746684a', 11296],
+  ['letters.js', 'c859ec08bf', 11296],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', 'ed8dd0bcb6', 854],
   ['maps/af.js', '616700c839', 47715],
@@ -91,8 +91,8 @@ const CORE = [
   ['privacy.html', '4bcf71ca15', 3178],
   ['quests.js', 'a3138ee696', 8818],
   ['quick.js', '74e0cb32fb', 2379],
-  ['realm.js', '518805d47b', 15061],
-  ['regent.js', '73fe29cf4d', 7324],
+  ['realm.js', '3ea834d428', 16177],
+  ['regent.js', '2defcf7d0c', 7324],
   ['riches.js', 'b85ecf07bb', 19783],
   ['richesui.js', '399820b483', 7035],
   ['saga.js', 'e894d26181', 34623],
@@ -109,9 +109,9 @@ const CORE = [
   ['ui.js', '8010f9caf5', 5658],
   ['union.js', '36be574648', 17034],
   ['view.js', '61b399e39b', 25730],
-  ['voice.js', 'c9a29c0be4', 8980],
+  ['voice.js', '6149bf06e7', 9257],
   ['way.js', '9aa34c99d5', 4115],
-  ['windows.js', 'eeb9f18e36', 27301],
+  ['windows.js', 'dacc9ca1be', 27580],
   ['world.js', '6550c2f2c5', 1925]
 ];
 const REST = [
@@ -145,7 +145,13 @@ const REST = [
   ['assets/events/34.webp', '8871e1e7c7', 28062],
   ['assets/events/35.webp', '7725f74900', 29376],
   ['assets/events/36.webp', '60caadd1ce', 28516],
+  ['assets/events/37.webp', 'dd8b9e1284', 23852],
+  ['assets/events/38.webp', 'ba434a9728', 23402],
+  ['assets/events/39.webp', 'fdf38e641b', 9540],
   ['assets/events/4.webp', '0a12f3e8df', 7232],
+  ['assets/events/40.webp', 'eadcb8cbec', 22138],
+  ['assets/events/41.webp', 'c12959e3c8', 23328],
+  ['assets/events/42.webp', '74462de416', 26502],
   ['assets/events/5.webp', '64c3f9c8d3', 17372],
   ['assets/events/6.webp', '585e581ab8', 16442],
   ['assets/events/7.webp', '07fec84e46', 21080],
@@ -180,12 +186,17 @@ const REST = [
   ['assets/voice/guide8.js', '3c8e759cd9', 389002],
   ['assets/voice/guide9.js', '72fa845750', 360107],
   ['assets/voice/saga1.js', '82e1f607cb', 384245],
+  ['assets/voice/saga10.js', 'c67b9b19c8', 331085],
+  ['assets/voice/saga11.js', '0206212e65', 348222],
+  ['assets/voice/saga12.js', '73d744b480', 304804],
   ['assets/voice/saga2.js', '961ed90906', 355279],
   ['assets/voice/saga3.js', '7356316d91', 375509],
   ['assets/voice/saga4.js', '6b0f7f2e3b', 361998],
   ['assets/voice/saga5.js', '9eff409935', 374841],
   ['assets/voice/saga6.js', '20019ba4d1', 104659],
-  ['assets/voice/saga7.js', '5b2c6fb822', 280274]
+  ['assets/voice/saga7.js', '5b2c6fb822', 280274],
+  ['assets/voice/saga8.js', '49e8a485f4', 388203],
+  ['assets/voice/saga9.js', '6f9f6100f5', 379206]
 ];
 const ALL = CORE.concat(REST), key = (r) => new URL(r[0] + '?v=' + r[1], self.registration.scope).href, KEYS = new Map(ALL.map((r) => [new URL(r[0], self.registration.scope).href, key(r)]));
 

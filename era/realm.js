@@ -21,7 +21,15 @@ Object.assign(Game.prototype, {
     let lv = 0;
     for (const p of this.owned(c)) { const b = this.s.prov[p].b; for (const k in b) lv += b[k]; }
     /* с каждой эпохой оружие и чиновники дороже */
-    return (this.power(c) * 0.13 + lv * 0.27) * (1 + 0.3 * this.eraNow()) * (this.law(c, 'army') === 0 ? 0.75 : 1) * (this.trait(c, 'thrift') ? 0.94 : 1) + this.court(c).ship * 0.8 + 2 * Object.keys(this.court(c).adv).length + this.generals(c).length;
+    return (this.power(c) * 0.13 + lv * 0.27) * (1 + 0.3 * this.eraNow()) * (this.law(c, 'army') === 0 ? 0.75 : 1) * (this.trait(c, 'thrift') ? 0.94 : 1) + this.court(c).ship * 0.8 + 2 * Object.keys(this.court(c).adv).length + this.generals(c).length + this.hostCost(c);
+  },
+  /* сколько отрядов страна содержит по обычной цене; лишние стоят намного дороже, иначе большая держава копит войска без счёта */
+  hostMax(c) { return Math.round((60 + 14 * Math.pow(this.owned(c).length, 0.85)) / 5) * 5; },
+  hostCost(c) {
+    const s = this.s; if (!this.hero(c) || s.watch || s.sand) return 0;
+    /* старые сохранения привыкают к правилу десять лет */
+    const over = this.power(c) - this.hostMax(c), used = s.hostT === undefined ? 0 : Math.min(1, (s.turn - s.hostT) / 20);
+    return over > 0 ? over * [0.25, 0.65, 0.6][s.diff] * (1 + 0.3 * this.eraNow()) * used : 0;
   },
 
   /* ---------- Обмен ---------- */
@@ -85,7 +93,7 @@ Object.assign(Game.prototype, {
   /* местное ополчение помогает войскам в каждой занятой провинции */
   garrison(p) { const o = this.s.prov[p].o; return o ? 2 + 0.35 * Math.min(10, this.size(o)) + (this.law(o, 'army') === 0 ? 1 : 0) : 0; },
   /* огромной державы боятся: последние свободные народы сопротивляются изо всех сил */
-  dread(p) { return this.s.prov[p].o ? Math.round([4, 14, 24][this.s.diff] * this.fear() * (1 + 0.35 * this.eraNow())) : 0; },
+  dread(p) { return this.s.prov[p].o ? Math.round([5, 24, 34][this.s.diff] * this.fear() * (1 + 0.35 * this.eraNow())) : 0; },
   /* всё ополчение против игрока: столько же видно в подсказке перед боем */
   militia(p) { return this.garrison(p) + this.dread(p); },
   /* потерянная земля десять лет помнит прежнего хозяина: ополчение не мешает, бунт идёт в его пользу */
@@ -141,6 +149,8 @@ Object.assign(Game.prototype, {
   threat() {
     const s = this.s, me = s.me, d = s.diff;
     if (s.heat) s.heat = Math.max(0, s.heat - 0.025);
+    if (s.hostT === undefined) s.hostT = s.turn;
+    if (!s.hostSaid && this.power(me) > this.hostMax(me)) { s.hostSaid = 1; this.note(`Войско больше, чем страна может прокормить без труда (${this.hostMax(me)}). Лишние отряды стоят дороже. Подробности в «Казне».`, 2); }
     /* далёкий слабый враг не отменяет угрозу от соседей */
     const near = this.neighbours(me), foes = this.foes(), mine = this.power(me), real = foes.filter((o) => this.power(o) > mine * (near.includes(o) ? 0.2 : 0.4));
     /* соседи огромной державы вооружаются каждые три года */
@@ -151,7 +161,7 @@ Object.assign(Game.prototype, {
     if (this.lordOf(me)) { s.calm = 0; return; }
     s.calm++; s.peak = this.owned(me).length; s.warLoss = 0;
     /* игрок держит почти всю карту: последние соседи объединяются снова и снова */
-    const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [70, 46, 28][d] * (1 - 0.45 * big);
+    const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [70, 46, 28][d] * (1 - 0.6 * big);
     if (big > 0 && !s.feared) { s.feared = 1; this.note('Ваша держава пугает соседей. Чем больше земель, тем крупнее союзы против вас. И каждая новая земля сопротивляется сильнее. Помогают торговля, дары и сильные границы.', true); }
     if (last && s.calm < 0) s.calm = 0;
     /* разведка узнала о нападении заранее: два года, чтобы договориться или собрать войска */

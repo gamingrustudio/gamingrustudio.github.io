@@ -70,7 +70,7 @@ class Windows {
     const g = this.g, id = g.s.me, k = this.me, gain = g.swapGain(id), R = RULES.RES;
     const from = this.swapFrom === undefined ? 1 : this.swapFrom;
     const to = R.map((r, i) => (i === from ? '' : btn(`data-to="${i}"`, `${ico(r)} +${gain}`, k.res[from] < SWAP))).join('');
-    this.dlg.open('Казна', `${this.bankTabs(0)}${this.ecoLine()}<p class="small">${ico('f')} Еда за ход: земли дают <b>${g.income(id)[0] + g.eats(id)}</b>, войска едят <b>${g.eats(id)}</b>. ${ico('g')} Войска и чиновники стоят <b>${Math.round(g.upkeep(id))}</b> золота.</p><div class="two-col"><div>
+    this.dlg.open('Казна', `${this.bankTabs(0)}${this.ecoLine()}<p class="small">${ico('f')} Еда за ход: земли дают <b>${g.income(id)[0] + g.eats(id)}</b>, войска едят <b>${g.eats(id)}</b>. ${ico('g')} Войска и чиновники стоят <b>${Math.round(g.upkeep(id))}</b> золота.${id === g.s.me && !g.s.sand ? ` Отрядов <b class="${g.power(id) > g.hostMax(id) ? 'down' : ''}">${g.power(id)}</b> из ${g.hostMax(id)}${g.power(id) > g.hostMax(id) ? `, из них ${Math.round(g.hostCost(id))} золота уходит на лишние` : ''}.` : ''}</p><div class="two-col"><div>
       <h3 class="first">Обмен</h3><p class="small">Отдать ${SWAP}:</p><div class="seg" role="group">${R.map((r, i) => `<button data-from="${i}" aria-pressed="${i === from}" aria-label="${RULES.RES_NAME[r]}">${ico(r)} ${much(k.res[i])}</button>`).join('')}</div>
       <p class="small">Получить:</p><div class="go">${to}</div>
       <p class="small">Рынки и торговля улучшают курс. Запасы копятся без предела.</p></div><div>
