@@ -1,4 +1,5 @@
 /* Хозяйство и угрозы: содержание войск, обмен, стройки державы, дары соседям и союзы против игрока. */
+const ALARM = [0.7, 2, 3];
 const WORKS = {
   roads: { n: 'Дороги', t: 'весь доход +5%', c: [0, 150, 150, 60] },
   stores: { n: 'Большие амбары', t: 'еда, дерево и камень +4%', c: [0, 180, 120, 40] },
@@ -93,7 +94,9 @@ Object.assign(Game.prototype, {
   /* местное ополчение помогает войскам в каждой занятой провинции */
   garrison(p) { const o = this.s.prov[p].o; return o ? 2 + 0.35 * Math.min(10, this.size(o)) + (this.law(o, 'army') === 0 ? 1 : 0) : 0; },
   /* огромной державы боятся: последние свободные народы сопротивляются изо всех сил */
-  dread(p) { return this.s.prov[p].o ? Math.round([5, 24, 34][this.s.diff] * this.fear() * (1 + 0.35 * this.eraNow())) : 0; },
+  dread(p) { return this.s.prov[p].o ? Math.round(([5, 24, 34][this.s.diff] * this.fear() + this.alarm()) * (1 + 0.35 * this.eraNow())) : 0; },
+  /* берёт чужие земли одну за другой — соседи вооружают ополчение, за двенадцать лет покоя оно расходится */
+  alarm() { const s = this.s, n = (s.c[s.me].conq || []).filter((t) => s.turn - t < 24).length; return ALARM[s.diff] * Math.min(8, Math.max(0, n - 1)); },
   /* всё ополчение против игрока: столько же видно в подсказке перед боем */
   militia(p) { return this.garrison(p) + this.dread(p); },
   /* потерянная земля десять лет помнит прежнего хозяина: ополчение не мешает, бунт идёт в его пользу */
@@ -105,7 +108,8 @@ Object.assign(Game.prototype, {
     const s = this.s, k = s.c[c];
     x.f = old && x.was !== c ? s.turn + 20 : 0; x.was = old; x.back = old ? s.turn + 20 : 0;
     if (!old) return;
-    k.conq = (k.conq || []).filter((t) => s.turn - t < 12); k.conq.push(s.turn);
+    k.conq = (k.conq || []).filter((t) => s.turn - t < 24); k.conq.push(s.turn);
+    if (c === s.me && k.conq.length === 3 && !s.alarmed) { s.alarmed = 1; this.note('Соседи встревожены: вы берёте чужие земли одну за другой, и жители вооружаются. Чем дольше мир, тем они спокойнее.', 2); }
     if (c === s.me && s.calm >= 0) s.calm += 4;
   },
 

@@ -1,6 +1,6 @@
 /* Сообщения студии: оценка и рассказ о баге. Уходят прямо из игры, почту открывать не нужно.
    Письмо на адрес студии пересылает сервис FormSubmit. Без интернета сообщение ждёт на устройстве и уходит само. */
-const VERSION = '2.7', MAIL = 'gamingrustudio@gmail.com', MAILER = `https://formsubmit.co/ajax/${MAIL}`, SITE = 'https://gamingrustudio.github.io/era/';
+const VERSION = '2.8', MAIL = 'gamingrustudio@gmail.com', MAILER = `https://formsubmit.co/ajax/${MAIL}`, SITE = 'https://gamingrustudio.github.io/era/';
 
 class Post {
   constructor(app) { this.app = app; addEventListener('online', () => this.flush()); setTimeout(() => this.flush(), 4000); }
