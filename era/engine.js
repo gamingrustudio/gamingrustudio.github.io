@@ -293,7 +293,7 @@ class Game {
       if (rest.length && old !== this.s.me && this.power(old) < this.power(c) * 0.45 && this.rnd() < 0.6) { this.surrender(old, c); return; }
     }
     if (!this.owned(old).length) {
-      this.note(`${O.n}: этой державы больше нет на карте.`, this.loud(p), p);
+      this.note(`${O.n}: этой державы больше нет на карте.`, this.loud(p) ? 2 : false, p);
       this.wipe(old);
     }
   }
@@ -364,7 +364,7 @@ class Game {
         x.q = null;
       }
     }
-    if (done.length) this.note(`Построено. ${done.slice(0, 3).join('; ')}${done.length > 3 ? ` и ещё ${done.length - 3}` : ''}.`, true);
+    if (done.length) this.note(`Построено. ${done.slice(0, 3).join('; ')}${done.length > 3 ? ` и ещё ${done.length - 3}` : ''}.`, 2);
     const e0 = this.eraNow();
     s.turn++;
     if (this.eraNow() > e0 && this.year() >= 1000) this.note(`Новая эпоха: ${ERAS[this.eraNow()].name}. Войска меняют оружие.`, true);

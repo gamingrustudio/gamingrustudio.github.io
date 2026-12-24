@@ -217,7 +217,7 @@ class App {
     if (!g || g.s.over || this.dialog.isOpen) return;
     this.march = null; this.undo = null; this.view.targets.clear();
     if (this.coach.light) this.coach.stop();
-    const last = g.s.log[0], t0 = g.s.turn;
+    const last = g.s.log[0], t0 = g.s.turn, gold0 = g.s.c[g.s.me].res[3], land0 = g.owned(g.s.me).length;
     /* в уроке чужие страны стоят на месте: иначе сосед мог занять нужную ученику землю */
     const still = g.s.lesson ? JSON.stringify([Object.entries(g.s.prov).filter((x) => x[1].o !== g.s.me), g.s.war]) : '';
     for (let i = 0; i < n; i++) { g.endTurn(); this.saves.ring(g.s); if (g.stop || g.s.over) break; }
@@ -227,8 +227,12 @@ class App {
     if (fresh.some((l) => l.t.startsWith('Захвачена ваша'))) { this.sound.play('lose'); this.buzz([60, 60, 60]); }
     /* важное вперёд: потери, осады и войны, потом набеги, последними стройка и знания */
     const rank = (t) => (/^(«|Захвачена|Осада|Болезнь|Санкции|Морская блокада|Разведка|Восстание|Союз|Вам на помощь|На стороне врага|Революция)|объявил|капитуляция/.test(t) ? 0 : /^(Построено|Изучено)/.test(t) ? 3 : t.startsWith('Набег') ? 1 : 2);
-    fresh.sort((a, b) => rank(a.t) - rank(b.t)); fresh.slice(0, 2).reverse().forEach((l) => this.toast.show(l.t, 5200));
-    if (n > 1 && !fresh.length && g.s.turn - t0 === n) this.toast.show(`Прошло: ${years(n / 2)}. Всё спокойно.`);
+    fresh.sort((a, b) => rank(a.t) - rank(b.t)); (n > 1 ? fresh.filter((l) => !l.t.startsWith('Построено')) : fresh).slice(0, n > 1 ? 1 : 2).reverse().forEach((l) => this.toast.show(l.t, 5200));
+    /* после перемотки: одна строка вместо россыпи мелких вестей */
+    if (n > 1 && g.s.turn - t0 > 1 && !g.s.over && !g.s.watch) {
+      const all = fresh.filter((l) => l.t.startsWith('Построено')), built = all.reduce((s, l) => s + l.t.split(';').length + (+(l.t.match(/и ещё (\d+)/) || [0, 0])[1]), 0), d = Math.round(g.s.c[g.s.me].res[3] - gold0), e = g.owned(g.s.me).length - land0;
+      this.toast.show(`Прошло: ${years((g.s.turn - t0) / 2).replace('.', ',')}. ${[built ? `Построено зданий: ${built}` : '', `${built ? 'з' : 'З'}олото ${d < 0 ? '−' : '+'}${Math.abs(d)}`, e ? `провинций ${e < 0 ? '−' : '+'}${Math.abs(e)}` : ''].filter(Boolean).join(', ')}.${g.stop ? '' : ' Всё спокойно.'}`);
+    }
     this.changed(); this.queue();
   }
   /* окна ждут своей очереди: конец партии, смена власти, событие, предложение мира */

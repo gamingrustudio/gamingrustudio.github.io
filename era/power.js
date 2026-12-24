@@ -242,7 +242,7 @@ Object.assign(Game.prototype, {
     }
     for (const c of s.order) if (s.c[c].rise > 0) s.c[c].rise--;
     const y = this.year() - s.start;
-    if (!s.watch && s.turn % 2 === 1 && [49, 99, 199, 299, 499, 699, 999].includes(y)) this.note(`Ваша держава держится уже ${y + 1} лет!`, true);
+    if (!s.watch && s.turn % 2 === 1 && [49, 99, 199, 299, 499, 699, 999].includes(y)) this.note(`Ваша держава держится уже ${y + 1} лет!`, 2);
   },
   enemyPlot() {
     const s = this.s, me = s.me, k = s.c[me];
