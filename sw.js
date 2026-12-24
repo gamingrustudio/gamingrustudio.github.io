@@ -125,6 +125,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* и «Живые слова» в папке slova тоже */
+  if (url.pathname.indexOf('/slova/') === 0 || url.pathname === '/slova') {
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.match('./index.html', { ignoreSearch: true })
