@@ -352,3 +352,8 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 @keyframes tick{0%{transform:none}35%{transform:scale(1.16);color:#ffd98a}100%{transform:none}}
 #res.tick span{animation:tick .45s ease-out}#res.tick div:nth-child(2) span{animation-delay:.05s}#res.tick div:nth-child(3) span{animation-delay:.1s}#res.tick div:nth-child(4) span{animation-delay:.15s}
 @media (prefers-reduced-motion:reduce){#res.tick span{animation:none}}
+
+/* 3.0: победы */
+.goal{display:grid;gap:5px;margin:0 0 14px}.goal small{font-size:14px;font-weight:400}.goal .bar{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}.goal .bar u{display:block;height:100%;background:#f0b63c}
+.wintitle{display:block;font-size:24px;line-height:1.2}.wincard{display:block;width:min(230px,42vw);height:auto;margin:8px auto;border-radius:10px}
+@media (orientation:landscape){.wincard{float:right;width:min(200px,26vw);margin:0 0 8px 14px}}

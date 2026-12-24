@@ -3,7 +3,7 @@
 /* до какого года на островах никто не жил */
 const EMPTY = { north: 1280, south: 1280, iceland: 874, madagascar: 500, tonga: -850, samoa: -800, fiji: -1000, vanuatu: -1000, kanaky: -1000, greenland: -2400 };
 const RULES = {
-  LAST_YEAR: 1900, CAP: 400, WIN_SHARE: 0.7, WONDER_TURNS: 30, HOLD: 40,
+  LAST_YEAR: 1900, CAP: 400, WIN_SHARE: 0.5, WONDER_TURNS: 30, HOLD: 40,
   RES: ['f', 'w', 's', 'g'],
   RES_NAME: { f: 'Еда', w: 'Дерево', s: 'Камень', g: 'Золото' },
   LAND: {
@@ -448,10 +448,14 @@ class Game {
       if (this.owned(s.me).length >= this.need()) {
         /* проверка бывает и после похода: счёт идёт по ходам, а не по проверкам */
         if (s.holdAt !== s.turn) { s.holdAt = s.turn; s.hold = (s.hold || 0) + 1; }
-        if (s.hold === 1 && !s.holdSaid) this.note(`Большая часть карты ваша! Удержите её ${RULES.HOLD / 2} лет. Последние соседи готовят союзы.`, true);
+        if (s.hold === 1 && !s.holdSaid) this.note(`Последняя война эпохи! Удержите земли ${RULES.HOLD / 2} лет.`, true);
         s.holdSaid = 1;
         if (s.hold >= RULES.HOLD) { s.over = { win: true, why: 'land', c: s.me }; return; }
-      } else if (s.hold) { s.hold = s.holdSaid = 0; this.note('Земель стало меньше: победа ускользает, счёт лет начнётся заново.', true); }
+      } else if (s.hold && s.holdAt !== s.turn) {
+        /* потеря земли не обнуляет всё: годы уходят назад вдвое быстрее, чем копились */
+        s.holdAt = s.turn; s.hold = Math.max(0, s.hold - 2);
+        if (s.holdSaid) { s.holdSaid = 0; this.note('Земель стало меньше, чем нужно. Верните их: годы уходят назад.', true); }
+      }
     }
     if (this.year() >= this.last()) {
       s.over = { win: true, why: 'time', c: s.me };
