@@ -125,6 +125,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* сайт студии в папке studio */
+  if (url.pathname.indexOf('/studio/') === 0 || url.pathname === '/studio') {
+    return;
+  }
+
   /* и «Живые слова» в папке slova тоже */
   if (url.pathname.indexOf('/slova/') === 0 || url.pathname === '/slova') {
     return;

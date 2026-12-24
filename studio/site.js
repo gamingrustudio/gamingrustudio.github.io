@@ -1,0 +1,210 @@
+'use strict';
+const $ = (s) => document.querySelector(s);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const SITE = 'https://gamingrustudio.github.io/studio/';
+
+/* ---------- Головоломка на первом экране ---------- */
+class Puzzle {
+  static SHAPES = [
+    [[0, 0], [1, 0], [1, 1]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 0], [1, 1]], [[0, 1], [1, 0], [1, 1], [1, 2]],
+    [[0, 0], [0, 1], [0, 2], [1, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[0, 1], [1, 0], [1, 1], [2, 0]],
+    [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 1], [2, 1], [2, 0]]
+  ];
+
+  constructor() {
+    this.board = $('#board'); this.tray = $('#tray'); this.say = $('#say'); this.next = $('#next'); this.task = $('#task');
+    this.next.addEventListener('click', () => (this.done ? this.start() : this.answer()));
+    this.start(true);
+  }
+
+  lines(cells, shape, r, c) {
+    const own = new Set();
+    for (const [y, x] of shape) { const i = (r + y) * 8 + c + x; if (r + y > 5 || c + x > 7 || cells[i] >= 0) return -1; own.add(i); }
+    let n = 0;
+    for (let y = 0; y < 6; y++) { let full = true; for (let x = 0; x < 8; x++) full = full && (cells[y * 8 + x] >= 0 || own.has(y * 8 + x)); n += full; }
+    return n;
+  }
+
+  build() {
+    const rnd = (n) => Math.floor(Math.random() * n);
+    for (;;) {
+      const S = Puzzle.SHAPES, order = S.map((_, i) => i).sort(() => Math.random() - 0.5), good = S[order[0]];
+      const h = Math.max(...good.map((p) => p[0])) + 1, w = Math.max(...good.map((p) => p[1])) + 1, r = 6 - h - rnd(2), c = rnd(9 - w);
+      const cells = Array(48).fill(-1);
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) {
+        const mine = good.some((p) => p[0] + r === y && p[1] + c === x), row = y >= r && y < r + h;
+        if (!mine && (row || (y > 1 && Math.random() < 0.5))) cells[y * 8 + x] = rnd(6);
+      }
+      for (let y = 0; y < 6; y++) if (y < r || y >= r + h) cells[y * 8 + rnd(8)] = -1;
+      const tray = order.slice(0, 3).sort(() => Math.random() - 0.5).map((i, k) => ({ shape: S[i], color: (k * 2 + rnd(2)) % 6 }));
+      let best = 0;
+      for (const t of tray) for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) if (this.lines(cells, t.shape, y, x) >= h) best++;
+      if (best === 1) return { cells, set: tray, r, c, h, i: tray.findIndex((t) => t.shape === good) };
+    }
+  }
+
+  start(first) {
+    Object.assign(this, this.build()); this.done = false; this.busy = false;
+    this.task.textContent = (first ? 'Мы делаем бесплатные игры для телефона. ' : '') + `Перетащи фигуру так, чтобы сгорели ${this.h === 2 ? 'два' : 'три'} ряда.`;
+    this.say.textContent = 'Подходит только одна фигура'; this.next.textContent = 'Показать ответ';
+    $('#to-game').hidden = true;
+    this.board.replaceChildren(...this.cells.map((v, i) => { const e = make('i', v >= 0 ? `b c${v} drop` : ''); e.style.setProperty('--w', `${(5 - Math.floor(i / 8)) * 0.07 + (i % 8) * 0.02}s`); return e; }));
+    this.tray.replaceChildren(...this.buttons());
+  }
+
+  buttons() {
+    return this.set.map((p, i) => {
+      const b = make('button', 'piece'); b.type = 'button'; b.setAttribute('aria-label', `Фигура ${i + 1}`); b.append(this.draw(p, 22, 2, 'span'));
+      b.addEventListener('pointerdown', (e) => this.lift(e, i, b)); return b;
+    });
+  }
+
+  draw(p, size, gap, tag) {
+    const h = Math.max(...p.shape.map((q) => q[0])) + 1, w = Math.max(...p.shape.map((q) => q[1])) + 1, box = make(tag);
+    box.style.gridTemplate = `repeat(${h}, ${size}px) / repeat(${w}, ${size}px)`; box.style.gap = `${gap}px`;
+    p.shape.forEach(([y, x]) => { const e = make('i', `b c${p.color}`); e.style.gridArea = `${y + 1} / ${x + 1}`; box.append(e); });
+    return box;
+  }
+
+  lift(e, i, el) {
+    if (this.busy || this.done || e.button > 0) return;
+    e.preventDefault(); this.busy = true; el.setPointerCapture(e.pointerId); el.classList.add('lift');
+    const p = this.set[i], a = this.board.children[0].getBoundingClientRect(), b = this.board.children[1].getBoundingClientRect(), step = b.left - a.left;
+    const fly = this.draw(p, a.width, step - a.width, 'div'); fly.className = 'fly'; document.body.append(fly);
+    const W = fly.offsetWidth, H = fly.offsetHeight; let spot = null;
+    const move = (ev) => {
+      const x = ev.clientX - W / 2, y = ev.clientY - H - (ev.pointerType === 'mouse' ? -H / 2 : 34); fly.style.transform = `translate(${x}px, ${y}px)`;
+      const o = this.board.children[0].getBoundingClientRect(), c = Math.round((x - o.left) / step), r = Math.round((y - o.top) / step);
+      spot = r >= 0 && c >= 0 && this.lines(this.cells, p.shape, r, c) >= 0 ? [r, c] : null; this.ghost(p, spot);
+    };
+    const end = (ev) => {
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end);
+      fly.remove(); this.ghost(p, null); el.classList.remove('lift'); this.busy = false;
+      if (spot && ev.type === 'pointerup') this.place(i, ...spot);
+    };
+    move(e); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
+  ghost(p, spot) {
+    this.board.querySelectorAll('.ghost').forEach((e) => { e.className = ''; });
+    if (spot) p.shape.forEach(([y, x]) => { this.board.children[(spot[0] + y) * 8 + spot[1] + x].className = `ghost c${p.color}`; });
+  }
+
+  place(i, r, c, hint) {
+    const p = this.set[i], n = this.lines(this.cells, p.shape, r, c), at = p.shape.map(([y, x]) => (r + y) * 8 + c + x), el = this.tray.children[i];
+    at.forEach((k) => { this.board.children[k].className = `b c${p.color}`; }); el.classList.add('used');
+    if (n < this.h) {
+      this.busy = true; this.say.textContent = n ? `Сгорит только один ряд. Нужно ${this.h}` : 'Ни один ряд не сгорит. Попробуй ещё';
+      if (n > 1) this.say.textContent = `Сгорят только два ряда. Нужно ${this.h}`;
+      setTimeout(() => { at.forEach((k) => { this.board.children[k].className = ''; }); el.classList.remove('used'); this.busy = false; }, 800);
+      return;
+    }
+    this.done = true; at.forEach((k) => { this.cells[k] = p.color; });
+    for (let y = 0; y < 6; y++) if (this.cells.slice(y * 8, y * 8 + 8).every((v) => v >= 0)) for (let x = 0; x < 8; x++) { const e = this.board.children[y * 8 + x]; e.classList.remove('drop'); e.style.setProperty('--w', `${0.12 + x * 0.045}s`); e.classList.add('burn'); }
+    if (!hint) card.give('puzzle');
+    this.say.textContent = 'Чисто! В Put Block такая загадка есть на каждый день'; $('#to-game').hidden = false; this.next.textContent = 'Ещё загадка';
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+
+  answer() { if (!this.busy) this.place(this.i, this.r, this.c, true); }
+}
+
+/* ---------- Карта с ползунком ---------- */
+const AGES = [['-489', '490 год до н. э.', 'Греки и персы сходятся при Марафоне'], ['117', '117 год', 'Рим больше, чем когда-либо'], ['1000', '1000 год', 'Византия сильна, а Русь недавно крещена'],
+  ['1206', '1206 год', 'Чингисхан объединил степь'], ['1500', '1500 год', 'Корабли уже плывут к новым землям'], ['1812', '1812 год', 'Наполеон идёт на Москву']];
+function atlas() {
+  const box = $('#maps'), range = $('#years'), seen = new Set([2]);
+  const pics = AGES.map(([y, name], i) => { const m = make('img', i === 2 ? 'on' : ''); m.alt = i === 2 ? `Карта Европы, ${name}` : ''; m.loading = 'lazy'; m.src = `img/map${y}.webp`; m.width = 960; m.height = 720; box.append(m); return m; });
+  range.addEventListener('input', () => {
+    const k = +range.value; seen.add(k); if (seen.size === AGES.length) card.give('map');
+    pics.forEach((m, i) => { m.classList.toggle('on', i === k); m.alt = i === k ? `Карта Европы, ${AGES[k][1]}` : ''; });
+    $('#year').textContent = AGES[k][1]; $('#fact').textContent = AGES[k][2]; range.setAttribute('aria-valuetext', AGES[k][1]);
+  });
+}
+
+/* ---------- Слово, которое возвращает цвет ---------- */
+function word() {
+  const W = 'ЛОДКА', slots = $('#slots'), tiles = $('#tiles'), say = $('#word-say'); let n = 0;
+  slots.append(...[...W].map(() => make('b')));
+  tiles.append(...[...'КАЛДО'].map((ch) => {
+    const b = make('button', '', ch); b.type = 'button';
+    b.addEventListener('click', () => {
+      if (ch !== W[n]) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); say.textContent = n ? 'Не эта буква' : 'Она плавает. Попробуй другую букву'; return; }
+      slots.children[n].textContent = ch; slots.children[n].className = 'in'; b.classList.add('gone'); n++;
+      if (n === W.length) card.give('word');
+      $('#grey').style.opacity = String(1 - n / W.length); say.textContent = n === W.length ? 'Цвет вернулся! В игре так оживает каждое место' : 'Верно, дальше';
+    });
+    return b;
+  }));
+}
+
+/* ---------- Видео: пока не вышло, карточка ведёт на канал ---------- */
+function reel() {
+  const list = [['QBoNZyXBFDs', 'v-word', 'Word Hail: верни фото цвет', 0, ''], ['GkRI_fv3U5g', 'v-put', 'Put Block: спаси партию одним ходом', Date.UTC(2026, 11, 25, 13, 5), 'Выйдет 25 декабря'], ['zRf6lUwR_ro', 'v-era', 'Era of Provinces: ты бы спрятал принца?', Date.UTC(2026, 11, 26, 13, 5), 'Выйдет 26 декабря']];
+  $('#reel').append(...list.map(([id, pic, name, at, soon]) => {
+    const out = Date.now() >= at, a = make('a'), m = make('img');
+    a.href = out ? `https://www.youtube.com/watch?v=${id}` : 'https://www.youtube.com/@gamingru_studio'; a.target = '_blank'; a.rel = 'noopener';
+    m.src = `img/${pic}.webp`; m.width = 540; m.height = 960; m.alt = ''; m.loading = 'lazy';
+    const t = make('span', '', name); t.append(make('small', '', out ? 'Смотреть на YouTube' : soon)); a.append(m, t); return a;
+  }));
+}
+
+/* ---------- Окна, баг, поделиться ---------- */
+function dialogs() {
+  const GAMES = { put: ['Put Block', ''], era: ['Era of Provinces', 'era/'], word: ['Word Hail', 'slova/'] }, bug = $('#bug'), text = $('#bug-text');
+  const show = (d) => (d.showModal ? d.showModal() : d.setAttribute('open', ''));
+  let device = navigator.userAgent;
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => { if (v.model) { device = `${v.model}, ${v.platform} ${v.platformVersion}`; $('#bug-dev').textContent = line(); } }).catch(() => {});
+  const line = () => `${device}, экран ${innerWidth}×${innerHeight}`;
+  const letter = () => `${text.value.trim()}\n\n${line()}`;
+  const ready = () => { const ok = text.value.trim().length > 2; $('#bug-err').hidden = ok; if (!ok) text.focus(); return ok; };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-install],[data-bug],[data-close]');
+    if (e.target.nodeName === 'DIALOG') { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); }
+    if (!t) return;
+    if (t.dataset.install) { const [n, path] = GAMES[t.dataset.install]; $('#in-title').textContent = `Установить ${n}`; $('#in-go').href = `https://gamingrustudio.github.io/${path}`; show($('#install')); }
+    else if ('bug' in t.dataset) { $('#bug-dev').textContent = line(); show(bug); } else t.closest('dialog').close();
+  });
+  $('#bug-form').addEventListener('submit', (e) => { e.preventDefault(); if (ready()) location.href = `mailto:gamingrustudio@gmail.com?subject=${encodeURIComponent(`Баг: ${$('#bug-game').value}`)}&body=${encodeURIComponent(letter())}`; });
+  $('#bug-copy').addEventListener('click', async (e) => { if (!ready()) return; const b = e.currentTarget; b.textContent = (await copy(`Баг: ${$('#bug-game').value}\n${letter()}`)) ? 'Скопировано' : 'Не получилось скопировать'; setTimeout(() => { b.textContent = 'Скопировать текст'; }, 2200); });
+  text.addEventListener('input', () => { $('#bug-err').hidden = true; });
+  $('#share').addEventListener('click', async (e) => {
+    const s = e.currentTarget.querySelector('span');
+    if (navigator.share) { try { await navigator.share({ title: 'Gamingru Studio', text: 'Бесплатные игры для телефона', url: SITE }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    s.textContent = (await copy(SITE)) ? 'Ссылка скопирована' : SITE;
+  });
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const a = make('textarea'); a.value = t; (document.querySelector('dialog[open]') || document.body).append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; } a.remove(); return ok;
+  }
+}
+
+/* ---------- Карточка игрока: живёт только в этом телефоне ---------- */
+class Card {
+  constructor() {
+    this.d = { nick: '', color: 4, got: [] };
+    try { const v = JSON.parse(localStorage.getItem('studio.card')) || {}; if (typeof v.nick === 'string') this.d.nick = v.nick.slice(0, 14); if (v.color >= 0 && v.color < 6) this.d.color = Math.floor(v.color); if (Array.isArray(v.got)) this.d.got = ['puzzle', 'map', 'word'].filter((b) => v.got.includes(b)); } catch (e) { /* память закрыта: карточка проживёт до закрытия страницы */ }
+    const nick = $('#nick'); nick.value = this.d.nick;
+    nick.addEventListener('input', () => { this.d.nick = nick.value.trim(); this.save(); });
+    $('#card-form').addEventListener('submit', (e) => { e.preventDefault(); nick.blur(); });
+    $('#colors').append(...['Красный', 'Оранжевый', 'Жёлтый', 'Зелёный', 'Голубой', 'Фиолетовый'].map((name, i) => {
+      const b = make('button', `b c${i}`); b.type = 'button'; b.setAttribute('aria-label', name); b.addEventListener('click', () => { this.d.color = i; this.save(); }); return b;
+    }));
+    this.paint();
+  }
+
+  give(id) { if (!this.d.got.includes(id)) { this.d.got.push(id); this.save(); } }
+
+  save() { try { localStorage.setItem('studio.card', JSON.stringify(this.d)); } catch (e) { /* память закрыта */ } this.paint(); }
+
+  paint() {
+    $('#player').className = `card c${this.d.color}`; $('#card-nick').textContent = this.d.nick || 'Игрок';
+    $('#card-sum').textContent = this.d.got.length === 3 ? 'Все значки собраны!' : `Значков: ${this.d.got.length} из 3`;
+    document.querySelectorAll('#badges li').forEach((li) => li.classList.toggle('on', this.d.got.includes(li.dataset.b)));
+    [...$('#colors').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.d.color)));
+  }
+}
+
+const card = new Card();
+new Puzzle(); atlas(); word(); reel(); dialogs();

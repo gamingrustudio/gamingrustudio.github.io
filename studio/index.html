@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gamingru Studio</title>
+<meta name="description" content="Бесплатные игры для телефона: Put Block, Era of Provinces и Word Hail. Без рекламы, работают без интернета.">
+<meta property="og:title" content="Gamingru Studio">
+<meta property="og:description" content="Бесплатные игры для телефона. Открывай и играй.">
+<meta property="og:image" content="https://gamingrustudio.github.io/studio/img/og.jpg">
+<meta property="og:url" content="https://gamingrustudio.github.io/studio/">
+<meta name="theme-color" content="#101842">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" as="font" type="font/woff2" href="fonts/dela-cyrillic.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#games">К играм</a>
+
+<header class="top">
+  <a class="top-logo" href="#start" aria-label="Gamingru Studio, в начало"><img src="img/studio.webp" width="640" height="521" alt=""></a>
+  <nav aria-label="Разделы">
+    <a href="#games">Игры</a>
+    <a href="#video">Видео</a>
+    <a href="#test">Тест</a>
+    <a href="#social">Связь</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="start">
+  <div class="hero-text">
+    <h1>Сыграй прямо здесь</h1>
+    <p id="task">Мы делаем бесплатные игры для телефона. Перетащи фигуру так, чтобы ряды сгорели.</p>
+  </div>
+  <div class="play">
+    <div class="board" id="board" role="img" aria-label="Поле с блоками"></div>
+    <div class="tray" id="tray"></div>
+    <div class="after">
+      <p id="say" role="status" aria-live="polite">Подходит только одна фигура</p>
+      <div class="row">
+        <a class="btn gold" id="to-game" href="https://gamingrustudio.github.io/" hidden>Играть в Put Block</a>
+        <button class="btn quiet" id="next" type="button">Показать ответ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="game put" id="games">
+  <div class="shots"><img src="img/pb-menu.webp" width="640" height="1313" alt="Меню Put Block: зимний фон, кубик и кнопка «Играть»" loading="lazy"><img src="img/pb-game.webp" width="640" height="1313" alt="Партия в Put Block: поле 8 на 8 и три фигуры" loading="lazy"></div>
+  <div class="about">
+    <h2><img src="img/putblock.webp" width="720" height="384" alt="Put Block"></h2>
+    <p>Ставь фигуры, сжигай ряды и столбцы. Когда надоест классика, внутри есть «Прилив», «Блиц», 180 этапов, 16 мини-игр и загадка дня.</p>
+    <div class="row"><a class="btn gold" href="https://gamingrustudio.github.io/">Играть</a><button class="btn" type="button" data-install="put">Установить</button></div>
+  </div>
+</section>
+
+<section class="game era">
+  <div class="about">
+    <h2>Era of Provinces</h2>
+    <p>Стратегия на карте настоящего мира. Выбери страну и год, собирай войска, договаривайся с соседями и удержи свою державу.</p>
+  </div>
+  <figure class="atlas">
+    <div class="maps" id="maps"></div>
+    <figcaption>
+      <output id="year" for="years">1000 год</output>
+      <span id="fact">Византия сильна, а Русь недавно крещена</span>
+      <label for="years">Двигай, и карта сменит век</label>
+      <input id="years" type="range" min="0" max="5" step="1" value="2">
+    </figcaption>
+  </figure>
+  <div class="about"><div class="row"><a class="btn ink" href="https://gamingrustudio.github.io/era/">Играть</a><button class="btn" type="button" data-install="era">Установить</button></div>
+  <p class="note">Телефон держи горизонтально.</p></div>
+</section>
+
+<section class="game word" id="word">
+  <img class="photo" src="img/lake.webp" width="864" height="1152" alt="Горное озеро, у берега лодка" loading="lazy">
+  <img class="photo grey" id="grey" src="img/lake.webp" width="864" height="1152" alt="" loading="lazy">
+  <div class="word-in">
+    <h2>Word Hail</h2>
+    <p>Фото потеряло цвет. Собери слово из букв и верни его. Что стоит у берега?</p>
+    <div class="slots" id="slots" aria-live="polite"></div>
+    <div class="tiles" id="tiles"></div>
+    <p class="word-say" id="word-say">Нажимай буквы по порядку</p>
+    <div class="row"><a class="btn sky" href="https://gamingrustudio.github.io/slova/">Играть</a><button class="btn glass" type="button" data-install="word">Установить</button></div>
+    <p class="note">В игре 190 уровней и 19 таких мест.</p>
+  </div>
+</section>
+
+<section class="video" id="video">
+  <h2>Видео об играх</h2>
+  <div class="reel" id="reel"></div>
+</section>
+
+<section class="test" id="test">
+  <div class="test-in">
+    <h2>Стань тестировщиком</h2>
+    <p>Put Block готовится к Google Play. Для этого нужны люди, которые поиграют в неё две недели. Начинаем в январе.</p>
+    <ol>
+      <li>Напиши боту в Telegram. Он ответит минут через 5–15.</li>
+      <li>Вступи в группу по ссылке, которую он пришлёт.</li>
+      <li>Когда тест откроется, установи игру и не удаляй её 14 дней.</li>
+      <li>Нашёл ошибку? Расскажи нам.</li>
+    </ol>
+    <p>Нужны телефон на Android и аккаунт Google. Если тебе меньше 18, сначала спроси родителей.</p>
+    <div class="row"><a class="btn ink" href="https://t.me/PutBlockGameBot" target="_blank" rel="noopener">Написать боту</a><button class="btn" type="button" data-bug>Сообщить о баге</button></div>
+  </div>
+</section>
+
+<section class="card-sec" id="card">
+  <div class="card-text">
+    <h2>Карточка игрока</h2>
+    <p>Придумай ник, выбери кубик и собери три значка на этой странице. Пароль и почта не нужны: карточка хранится только в твоём телефоне.</p>
+    <form id="card-form" novalidate>
+      <label for="nick">Ник</label>
+      <input id="nick" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Например, Кубик7">
+      <p class="hint">Настоящее имя и фамилию не пиши.</p>
+      <div class="colors" id="colors" role="group" aria-label="Цвет кубика"></div>
+    </form>
+  </div>
+  <div class="card c4" id="player">
+    <span class="face" aria-hidden="true"><i></i><i></i><b></b></span>
+    <strong id="card-nick">Игрок</strong>
+    <span id="card-sum">Значков: 0 из 3</span>
+    <ul id="badges"><li data-b="puzzle">Спас ряд</li><li data-b="map">Прошёл века</li><li data-b="word">Вернул цвет</li></ul>
+  </div>
+</section>
+
+<section class="news" id="news">
+  <h2>Что нового</h2>
+  <article class="n-put"><h3>Put Block 5.1</h3><p>Времена года, загадка «Один ход», вызов другу кодом, картинка лучшего хода и заставка со звуком.</p></article>
+  <article class="n-era"><h3>Era of Provinces 2.8</h3><p>19 новых стран в 1000 году, границы ближе к настоящим. Соседи теперь собирают ополчение против захватчика.</p></article>
+  <article class="n-word"><h3>Word Hail 1.0</h3><p>Первая версия: 190 уровней, уровень дня и режим без конца.</p></article>
+</section>
+
+<section class="social" id="social">
+  <h2>Мы на связи</h2>
+  <p>Самая большая помощь студии: подписаться и показать игру другу.</p>
+  <div class="links">
+    <a class="l-yt" href="https://www.youtube.com/@gamingru_studio" target="_blank" rel="noopener"><b>YouTube</b><span>Ролики об играх</span></a>
+    <a class="l-tt" href="https://www.tiktok.com/@gamingrustudio" target="_blank" rel="noopener"><b>TikTok</b><span>Короткие видео</span></a>
+    <a class="l-tg" href="https://t.me/PutBlockGameBot" target="_blank" rel="noopener"><b>Telegram</b><span>Бот для тестировщиков</span></a>
+    <button class="l-share" id="share" type="button"><b>Поделиться</b><span>Отправь сайт другу</span></button>
+  </div>
+  <button class="btn wide" type="button" data-bug>Сообщить о баге</button>
+</section>
+</main>
+
+<footer>
+  <img src="img/studio.webp" width="640" height="521" alt="Gamingru Studio" loading="lazy">
+  <p>Сайт не собирает данные и не показывает рекламу.</p>
+  <p><a href="mailto:gamingrustudio@gmail.com">gamingrustudio@gmail.com</a></p>
+  <p>Конфиденциальность: <a href="https://gamingrustudio.github.io/privacy.html">Put Block</a>, <a href="https://gamingrustudio.github.io/era/privacy.html">Era of Provinces</a></p>
+</footer>
+
+<dialog id="install" aria-labelledby="in-title">
+  <button class="close" type="button" data-close aria-label="Закрыть">✕</button>
+  <h2 id="in-title">Установить</h2>
+  <h3>Android</h3>
+  <ol><li>Открой игру в Chrome.</li><li>Нажми три точки справа вверху.</li><li>Выбери «Установить приложение» или «Добавить на главный экран».</li></ol>
+  <h3>iPhone</h3>
+  <ol><li>Открой игру в Safari.</li><li>Нажми «Поделиться».</li><li>Выбери «На экран „Домой“».</li></ol>
+  <p>Игра появится рядом с другими приложениями. После первого запуска ей не нужен интернет.</p>
+  <a class="btn gold wide" id="in-go" href="https://gamingrustudio.github.io/">Открыть игру</a>
+</dialog>
+
+<dialog id="bug" aria-labelledby="bug-title">
+  <button class="close" type="button" data-close aria-label="Закрыть">✕</button>
+  <h2 id="bug-title">Сообщить о баге</h2>
+  <form id="bug-form" novalidate>
+    <label for="bug-game">Где ошибка?</label>
+    <select id="bug-game"><option>Put Block</option><option>Era of Provinces</option><option>Word Hail</option><option>Сайт студии</option></select>
+    <label for="bug-text">Что случилось и что ты нажал перед этим?</label>
+    <textarea id="bug-text" rows="5" maxlength="1500"></textarea>
+    <p class="bug-err" id="bug-err" role="alert" hidden>Напиши хотя бы пару слов, что сломалось.</p>
+    <p class="bug-dev">К письму добавим: <span id="bug-dev"></span></p>
+    <button class="btn gold wide" type="submit">Открыть письмо</button>
+    <button class="btn wide" type="button" id="bug-copy">Скопировать текст</button>
+  </form>
+</dialog>
+</body>
+</html>
