@@ -7519,3 +7519,5 @@ body.theme-light .skin-try-hint.end, body.theme-light .skin-try-need { color: #8
 @media (max-height: 640px) { .sp-studio { width: 92px; margin-bottom: calc(100px + var(--safe-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .sp-letters, .sp-block, .sp-glow, .sp-studio { animation: none; } .sp-ring { display: none; } }
 #splash .ts-tap { bottom: calc(44px + var(--safe-bottom, 0px)); animation-delay: 2.2s, 3s; }
+/* 4.8.1: страница не может съехать вбок (вход экрана временно шире окна) */
+@supports (overflow: clip) { body { overflow: clip; } }

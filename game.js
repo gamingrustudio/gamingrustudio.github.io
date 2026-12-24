@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.8.0',
+  VERSION: '4.8.1',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -13719,6 +13719,12 @@ class App {
     this.renderer.setStyle(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
 
     this.bindEvents();
+    /* 4.8.1: запас для старых WebView без overflow: clip */
+    document.body.addEventListener('scroll', () => {
+      if (document.body.scrollLeft) {
+        document.body.scrollLeft = 0;
+      }
+    }, { passive: true });
     this.bindBus();
     this.bindProfileName();
     this.initHistory();
