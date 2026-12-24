@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.2.1',
+  VERSION: '5.2.2',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -10536,6 +10536,7 @@ Object.assign(I18N.ru, {
   season_summer: 'Лето', season_summer_d: 'светлячки', season_autumn: 'Осень', season_autumn_d: 'листья', season_off: 'Выкл', season_off_d: 'обычный вид',
   gift_title: 'Новогодний подарок', gift_text: 'Стиль «Снежный» и зимняя шапка для кубика. До 10 января.', gift_take: 'Забрать подарок', gift_done: 'С Новым годом!', gift_done_text: 'Снежные блоки и шапка уже надеты',
   skin_snow: 'Снежный',
+  helpers_none: 'Здесь без помощников', helpers_none_d: 'Так у всех одинаковые условия',
   one_chip: 'Один ход', one_chip_d: 'загадка дня', one_task: 'Поставь одну фигуру и сожги {n} линии сразу', one_task4: 'Поставь одну фигуру и сожги {n} линий сразу',
   one_stat: 'Загадка дня · Серия: {s}', one_stat_free: 'Решено загадок: {n}', one_miss0: 'Ни одной линии. Попробуй ещё', one_miss1: 'Сгорит только 1 линия. Нужно {n}', one_miss: 'Сгорят только {k} линии. Нужно {n}',
   one_hint: 'Подсказка', one_win: 'Партия спасена!', one_win_day: 'Загадка дня решена. Серия: {s}. +{c} монет', one_win_free: 'Решено загадок: {n}', one_more: 'Ещё загадка',
@@ -10556,6 +10557,7 @@ Object.assign(I18N.en, {
   season_summer: 'Summer', season_summer_d: 'fireflies', season_autumn: 'Autumn', season_autumn_d: 'leaves', season_off: 'Off', season_off_d: 'plain look',
   gift_title: 'New Year gift', gift_text: 'The Snowy style and a winter hat for the cube. Until January 10.', gift_take: 'Take the gift', gift_done: 'Happy New Year!', gift_done_text: 'Snowy blocks and the hat are on',
   skin_snow: 'Snowy',
+  helpers_none: 'No helpers here', helpers_none_d: 'So everyone plays on equal terms',
   one_chip: 'One move', one_chip_d: 'daily puzzle', one_task: 'Place one piece and clear {n} lines at once', one_task4: 'Place one piece and clear {n} lines at once',
   one_stat: 'Daily puzzle · Streak: {s}', one_stat_free: 'Puzzles solved: {n}', one_miss0: 'No lines. Try again', one_miss1: 'Only 1 line clears. You need {n}', one_miss: 'Only {k} lines clear. You need {n}',
   one_hint: 'Hint', one_win: 'Game saved!', one_win_day: 'Daily puzzle solved. Streak: {s}. +{c} coins', one_win_free: 'Puzzles solved: {n}', one_more: 'Another puzzle',
@@ -10858,7 +10860,8 @@ class MiniOneMove extends MiniGameBase {
   }
 
   get dayOpen() {
-    return this.data.date !== DateUtil.localKey();
+    /* часы перевели назад: вчерашняя загадка второй раз монет не даёт */
+    return String(this.data.date) < DateUtil.localKey();
   }
 
   next() {
@@ -11093,7 +11096,7 @@ class FriendCode {
   }
 
   static decode(text) {
-    const m = /PB2-([A-Za-z0-9_-]{10})/.exec(String(text || ''));
+    const m = /pb2\s*[-–—]\s*([A-Za-z0-9_-]{10})/i.exec(String(text || ''));
     if (!m || LevelCode.sum(m[1].slice(0, 8)) !== m[1].slice(8)) {
       return null;
     }
@@ -11996,6 +11999,7 @@ class UIController {
     box.classList.toggle('aim', aim);
     box.classList.toggle('need', !aim && session.board && session.board.fillRatio() > 0.5);
     this.el('helpers-text').textContent = I18N.t(aim ? 'helpers_cancel' : 'helpers');
+    box.classList.toggle('none', session.noBoosters());
   }
 
   shakeBoard() {
@@ -14601,6 +14605,12 @@ class App {
     }
     if (s.rotateArmed) {
       s.toggleRotate();
+      return;
+    }
+    /* вызов другу, свои этапы и день «Без помощников»: честно говорим, а не показываем серые кнопки */
+    if (s.noBoosters()) {
+      this.audio.play('ui');
+      this.ui.toast('⚡', I18N.t('helpers_none'), I18N.t('helpers_none_d'), 0);
       return;
     }
     const open = !this.ui.el('helpers').classList.contains('open');

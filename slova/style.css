@@ -193,3 +193,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 @media (max-height: 640px) { .bar, .m-top { padding-top: calc(6px + env(safe-area-inset-top)); } .round { width: 44px; height: 44px; } .clue { margin-top: 5px; min-height: 34px; font-size: 14px; } .clue i, .clue svg { width: 25px; height: 25px; } .word { height: 38px; } .word b { font-size: 20px; line-height: 25px; } .word small { font-size: 12px; } .side { width: 46px; height: 46px; } .side svg { width: 24px; height: 24px; } .pad { flex-basis: 37%; } .m-book { margin-top: 10px; min-height: 44px; } .m-low { gap: 9px; padding-bottom: 12px; } .btn { min-height: 56px; font-size: 21px; } .btn.plain { min-height: 48px; font-size: 16px; } .w-card { gap: 9px; } .w-card h2 { font-size: 34px; } }
 @media (max-width: 359px) { .sk-t span:nth-child(n+3) { display: none; } .g-name span { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .hail .tile, .logo i, .bloom, .grid i, .word { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+
+.links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.links a { padding: 10px 0; color: inherit; font-weight: 700; }

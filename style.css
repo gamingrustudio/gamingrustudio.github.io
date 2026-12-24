@@ -7722,3 +7722,6 @@ body.theme-dark .modal:not(.sheet), body.theme-dark .skin-peek-card, body.theme-
 #splash .ts-tap { bottom: calc(22vh + var(--safe-bottom, 0px)); padding: 16px 28px; font-size: 18px; color: #fff; background: rgba(120, 130, 255, 0.24); animation: ts-tap-in 0.4s ease-out 0.25s both, ts-tap-breathe 2.2s ease-in-out 0.8s infinite; }
 #splash.go .ts-tap { animation: none; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #splash .sp-studio { animation: none; transition: none; } #splash:not(.go) .ts-tap { animation: none; opacity: 1; } }
+
+/* помощники выключены правилом партии */
+.helpers.none .helpers-btn { opacity: 0.45; }
