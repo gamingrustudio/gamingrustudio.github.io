@@ -345,3 +345,10 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 .fx-n.yes,.fx-n.no{white-space:nowrap;font-size:20px;padding:3px 10px;border-radius:9px;background:rgba(24,31,33,.82)}.fx-n.yes{color:#f4d17c}.fx-n.no{color:#ffb3a1}
 /* совсем низкий экран: оба ответа видны без прокрутки */
 @media (max-height:320px),(orientation:portrait) and (max-width:320px){#talk.light>img{width:64px;height:64px}#talk.light p{font-size:14px;margin-bottom:3px}#talk.light>div{padding:5px 0}#dlg:has(.scene){padding:10px 12px;grid-template-columns:30% 1fr}#dlg:has(.scene) .top{padding:8px 0 4px;margin-top:-10px;top:-10px}#dlg:has(.scene) .vote button{padding-block:5px}#dlg:has(.scene) p{font-size:15px;line-height:1.3;margin-bottom:4px}}
+/* 2.5: быстрый старт, дело эпохи, вспышка запасов после хода */
+#lands .quick{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 14px 6px 8px;background:linear-gradient(180deg,#b0631f,#8f4d14);text-align:start}
+#lands .quick img{width:52px;height:52px;object-fit:contain;flex:none}#lands .quick span{flex:1;text-align:start;position:static;padding:0;background:none}#lands .quick small{display:block;opacity:.92}#lands .quick i{font-style:normal;font-weight:700;padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.28)}
+.vote .quiet{min-height:44px;opacity:.85}
+@keyframes tick{0%{transform:none}35%{transform:scale(1.16);color:#ffd98a}100%{transform:none}}
+#res.tick span{animation:tick .45s ease-out}#res.tick div:nth-child(2) span{animation-delay:.05s}#res.tick div:nth-child(3) span{animation-delay:.1s}#res.tick div:nth-child(4) span{animation-delay:.15s}
+@media (prefers-reduced-motion:reduce){#res.tick span{animation:none}}

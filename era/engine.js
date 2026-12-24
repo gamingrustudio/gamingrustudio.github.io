@@ -242,7 +242,7 @@ class Game {
   /* from — откуда идут: важны полководец и море */
   odds(c, army, to, from, gen) {
     const d = this.troops(to);
-    const own = this.mine(to, c), help = own ? 0 : this.garrison(to);
+    const own = this.mine(to, c), help = own ? 0 : this.garrison(to) + (this.hero(c) ? this.dread(to) : 0);
     if (!this.sum(d) && !help) return 99;
     const lead = gen || (from && this.s.prov[from].g);
     return this.strength(army, d) * this.attackMul(c) * this.genMul(lead) * this.landing(c, from, to) / ((this.strength(d, army) + help) * this.defenceMul(to, this.breach(c, to))) * (own ? 1.2 : 1) * (!this.hero(c) && this.hero(this.s.prov[to].o) ? [0.88, 0.85, 1][this.s.diff] * (this.isNem(c) && this.s.diff ? 1 + NEM_UP[this.s.diff] + 0.02 * this.s.nem.lv : 1) : 1);

@@ -183,7 +183,7 @@ class App {
   }
   /* share: 0 — все войска, 1 — половина */
   attack(from, to, share) {
-    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.garrison(to)) : 0, wall = old.b.wall, r = g.move(from, to, army);
+    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, r = g.move(from, to, army);
     this.undo = r && r.moved ? { from, to, army, rail: r.rail, g: lead && !g.s.prov[from].g ? lead : null, turn: g.s.turn } : null;
     this.march = null; this.view.targets.clear();
     if (!r) return this.refresh();

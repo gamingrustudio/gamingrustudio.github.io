@@ -30,7 +30,7 @@ class Panel {
   /* всё, что полезно знать, но не нужно каждый ход */
   facts(g, id, x) {
     const land = RULES.LAND[g.P[id].land]; const good = g.goodAt(id), won = Object.keys(g.s.wond).find((w) => g.s.wond[w].p === id);
-    const men = x.o && !g.mine(id, g.s.me) ? `. Жители с оружием: ещё ${units(Math.round(g.garrison(id)))}` : '';
+    const men = x.o && !g.mine(id, g.s.me) ? `. Жители с оружием: ещё ${units(Math.round(g.militia(id)))}` : '';
     const creed = !g.open('laws') ? '' : `<p class="small">Вера жителей: ${FAITH[x.rel].toLowerCase()}${x.o && x.rel !== g.faithOf(x.o) ? `. У державы другая: ${FAITH[g.faithOf(x.o)].toLowerCase()}` : ''}</p>`;
     const rich = `<p class="small">${x.o ? `Жителей: ${good || won ? bigMen(g.heads(id)).replace(/\.$/, '') : bigMen(g.heads(id))}` : ''}${good ? `${x.o ? '. ' : ''}${GOODS[good].e} ${GOODS[good].n}` : ''}${won ? `. 🏛️ ${WONDERS[won].n}${g.s.wond[won].left ? ', строится' : ''}` : ''}</p>`;
     const lead = x.g ? `<p class="small">🎖️ ${g.genTitle(x.g)}, полководец: сила +${5 * x.g.lv}%</p>` : '';
@@ -82,7 +82,7 @@ class Panel {
 
   /* сколько войск встретит нападающий: ополчение и стены видны сразу */
   guard(g, id, x) {
-    const n = g.sum(g.troops(id)), men = x.o && !g.mine(id, g.s.me) ? Math.round(g.garrison(id)) : 0, wall = Math.round(g.defenceMul(id, g.breach(g.s.me, id)) * 100 - 100);
+    const n = g.sum(g.troops(id)), men = x.o && !g.mine(id, g.s.me) ? Math.round(g.militia(id)) : 0, wall = Math.round(g.defenceMul(id, g.breach(g.s.me, id)) * 100 - 100);
     return `<div class="hint">Защита: ${men ? `войска ${n} + жители с оружием ${men} = <b>${n + men}</b>` : `<b>${units(n)}</b>`}${wall > 0 ? `. Стены и земля: ещё +${wall}%` : ''}</div>`;
   }
 

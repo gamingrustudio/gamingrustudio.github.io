@@ -1,7 +1,7 @@
 /* Наместники: в огромной державе далёкие края просят своего.
    Когда у игрока больше четверти карты, раз в несколько лет окраина во главе с наместником
    требует золота или вольностей. Отказ может кончиться междоусобицей. Правила и окно. */
-const VICE = { gap: [44, 22, 15], first: 8 };
+const VICE = { gap: [44, 19, 14], first: 8 };
 const VICE_NAMES = 'Амир Бруно Виго Гаст Дарен Илмар Кай Леон Марек Нерон Орен Рамон Севир Тарик Улан Феликс Хорст Эмиль'.split(' ');
 {
   const old = { powerTurn: Game.prototype.powerTurn };
@@ -28,7 +28,7 @@ const VICE_NAMES = 'Амир Бруно Виго Гаст Дарен Илмар 
       const s = this.s, k = s.c[s.me], men = L.reduce((n, p) => n + this.sum(this.troops(p)), 0) / Math.max(1, L.length);
       return Math.max(0.1, Math.min(0.9, 0.85 - k.st * 0.006 - Math.min(0.2, men * 0.018) - 0.04 * k.guard - 0.06 * this.workEff(s.me, 'post') - (this.adviser(s.me, 'spy') ? 0.06 : 0) + [-0.1, 0, 0.08][s.diff] + (this.foes().length ? 0.08 : 0)));
     },
-    viceCost(L) { return [0, 0, 0, Math.round(((60 + 45 * L.length) * (1 + this.fear()) + this.lavish(0.12)) * (1 + 0.6 * (this.s.vicePaid || 0)) * [0.7, 1, 1.25][this.s.diff] / 10) * 10]; },
+    viceCost(L) { return [0, 0, 0, Math.round(((60 + 45 * L.length) * (1 + this.fear()) + 4 * Math.max(0, this.income(this.s.me)[3]) + this.lavish(0.12)) * (1 + 0.6 * (this.s.vicePaid || 0)) * [0.7, 1, 1.25][this.s.diff] / 10) * 10]; },
     viceTurn() {
       const s = this.s, big = this.fear();
       /* привычка платить забывается лет за двадцать */

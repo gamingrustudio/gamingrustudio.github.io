@@ -54,7 +54,7 @@ Object.assign(Game.prototype, {
   dear(v) { const me = this.s.me; return Math.min(v * (1 + [0, 0.6, 1.4][this.s.diff] * this.fear()), Math.max(v, this.cap(me) * 0.6)) + this.lavish(0.06); },
   /* у богатого просят больше: доля от золота сверх обычной полной казны. Иначе за накопленное скупили бы мир навсегда */
   lavish(k) { const me = this.s.me; return Math.max(0, this.s.c[me].res[3] - this.cap(me)) * k; },
-  giftCost() { return this.price(this.dear(80 + 12 * this.size(this.s.me))); },
+  giftCost() { return this.price(this.dear(80 + 12 * this.size(this.s.me)) + 1.5 * this.fear() * Math.max(0, this.income(this.s.me)[3])); },
   gift(b) {
     const me = this.s.me;
     if (this.sinful(me) || this.atWar(me, b) || this.hasPact(me, b) || !this.can(me, this.giftCost())) return false;
@@ -84,6 +84,10 @@ Object.assign(Game.prototype, {
   /* ---------- Земли после захвата ---------- */
   /* местное ополчение помогает войскам в каждой занятой провинции */
   garrison(p) { const o = this.s.prov[p].o; return o ? 2 + 0.35 * Math.min(10, this.size(o)) + (this.law(o, 'army') === 0 ? 1 : 0) : 0; },
+  /* огромной державы боятся: последние свободные народы сопротивляются изо всех сил */
+  dread(p) { return this.s.prov[p].o ? Math.round([4, 14, 24][this.s.diff] * this.fear() * (1 + 0.35 * this.eraNow())) : 0; },
+  /* всё ополчение против игрока: столько же видно в подсказке перед боем */
+  militia(p) { return this.garrison(p) + this.dread(p); },
   /* потерянная земля десять лет помнит прежнего хозяина: ополчение не мешает, бунт идёт в его пользу */
   mine(p, c) { const x = this.s.prov[p]; return x.was === c && x.o !== c && x.back > this.s.turn; },
   /* сколько захватов за последние шесть лет сверх двух */
@@ -148,14 +152,14 @@ Object.assign(Game.prototype, {
     s.calm++; s.peak = this.owned(me).length; s.warLoss = 0;
     /* игрок держит почти всю карту: последние соседи объединяются снова и снова */
     const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [70, 46, 28][d] * (1 - 0.45 * big);
-    if (big > 0 && !s.feared) { s.feared = 1; this.note('Ваша держава пугает соседей. Чем больше земель, тем крупнее союзы против вас. Помогают торговля, дары и сильные границы.', true); }
+    if (big > 0 && !s.feared) { s.feared = 1; this.note('Ваша держава пугает соседей. Чем больше земель, тем крупнее союзы против вас. И каждая новая земля сопротивляется сильнее. Помогают торговля, дары и сильные границы.', true); }
     if (last && s.calm < 0) s.calm = 0;
     /* разведка узнала о нападении заранее: два года, чтобы договориться или собрать войска */
     if (s.plan) { if (s.turn >= s.plan.at) { const T = s.plan.team; s.plan = null; this.strikeTeam(T); } return; }
     if (s.turn < (this.owned(me).length === 1 ? [70, 36, 30] : [60, 26, 20])[d] || s.calm < pause * 0.5 || this.rnd() > (s.unfair > s.turn ? 3 : 1.6) / pause) return;
     const next = near.filter((o) => !this.atWar(me, o) && !this.hasPact(me, o) && !this.lordOf(o) && (!s.trade[this.key(me, o)] || this.rnd() < 0.4)).sort((a, b) => this.isNem(b) - this.isNem(a) || this.power(b) - this.power(a));
     if (!next.length) return;
-    const goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.55, 0.9][d] * big), team = [next.shift()];
+    const goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.75, 1.1][d] * big), team = [next.shift()];
     let sum = this.power(team[0]);
     while (sum < goal && next.length && team.length < (last ? 5 : [2, 3, 4][d] + Math.round(2 * big))) { const o = next.shift(); team.push(o); sum += this.power(o); }
     if (!last && this.adviser(me, 'spy') && this.auto('spy')) { s.plan = { at: s.turn + 4, team }; this.note(`Разведка: войну против вас готовят ${team.map((o) => s.c[o].n).join(', ')}. У вас 2 года: дары, договор или войска.`, true, s.c[team[0]].cap); return; }
@@ -164,7 +168,7 @@ Object.assign(Game.prototype, {
   strikeTeam(list) {
     const s = this.s, me = s.me, d = s.diff, team = list.filter((o) => this.owned(o).length && !this.hasPact(me, o) && !this.lordOf(o) && !this.atWar(me, o));
     if (!team.length) { s.calm = 0; return; }
-    const big = this.fear(), goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.55, 0.9][d] * big), sum = team.reduce((n, o) => n + this.power(o), 0);
+    const big = this.fear(), goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.75, 1.1][d] * big), sum = team.reduce((n, o) => n + this.power(o), 0);
     /* зачинщик собирает ополчение, но не больше половины своих сил */
     const a = team[0], spot = this.owned(a).find((p) => this.P[p].adj.some((q) => s.prov[q].o === me)), extra = Math.round(Math.min(Math.max(0, goal - sum), 4 + this.power(a) * (0.5 + [0.2, 0.8, 1.5][d] * big)));
     if (spot) { const x = s.prov[spot].a; x[0] += Math.ceil(extra * 0.5); x[1] += Math.floor(extra * 0.3); x[2] += Math.floor(extra * 0.2); }
