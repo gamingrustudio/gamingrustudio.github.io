@@ -1830,7 +1830,7 @@ class Profile {
       coins: 0,
       boosters: { shuffle: 1, time: 1, undo: 1, bomb: 1, rotate: 1 },
       skins: { owned: [DEFAULT_SKIN], selected: DEFAULT_SKIN, trial: { day: '', ids: [] } },
-      settings: { sound: true, music: true, voice: true, vibration: true, symbols: false, saver: null, theme: 'dark', lang: '', lastMode: 'classic' },
+      settings: { sound: true, music: true, voice: true, vibration: true, symbols: false, saver: null, theme: 'dark', season: 'auto', lang: '', lastMode: 'classic' },
       records: { classic: 0, blitz: 0, tide: 0, grow: 0, daily: 0 },
       adventure: { maxPassed: 0, fails: { stage: 0, count: 0 }, finale: false },
       dailyChallenge: { lastClaimedUtc: '', done: [], bestStreak: 0, months: [] },
@@ -1841,6 +1841,7 @@ class Profile {
       sessions: { classic: null, blitz: null, tide: null, grow: null, adventure: null, daily: null },
       tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false, pocketNudge: 0 },
       levels: [],
+      season: { gift: '' },
       mascot: { owned: [], on: { head: '', eyes: '', neck: '' } },
       rating: { league: 0 },
       player: { level: 1, xp: 0, prestige: 0, chests: [], name: '', avatar: 0, since: '' },
@@ -1946,6 +1947,10 @@ class Profile {
     if (data.settings.theme !== 'dark' && data.settings.theme !== 'light') {
       data.settings.theme = 'dark';
     }
+    if (['auto', 'winter', 'spring', 'summer', 'autumn', 'off'].indexOf(data.settings.season) === -1) {
+      data.settings.season = 'auto';
+    }
+    data.season = { gift: Profile.isPlainObject(data.season) && typeof data.season.gift === 'string' ? data.season.gift.slice(0, 4) : '' };
     /* Питомец: только известные вещи и только купленные */
     const wear = { bow: 'neck', glasses: 'eyes', cap: 'head', phones: 'head', winter: 'head', crown: 'head' };
     data.mascot.owned = data.mascot.owned.filter((id, i, a) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(wear, id) && a.indexOf(id) === i);
@@ -1994,6 +1999,8 @@ class Profile {
     });
     extra.flood = Math.max(1, Math.min(999, Profile.toCount(extra.flood)));
     extra.duel = { a: Profile.toCount(extra.duel && extra.duel.a), b: Profile.toCount(extra.duel && extra.duel.b) };
+    const one = Profile.isPlainObject(extra.onemove) ? extra.onemove : {};
+    extra.onemove = { date: typeof one.date === 'string' ? one.date.slice(0, 10) : '', streak: Profile.toCount(one.streak), total: Profile.toCount(one.total) };
     /* Свои этапы: только коды (проверяет LevelCode), не больше 20 */
     data.levels = (Array.isArray(data.levels) ? data.levels : []).filter((c) => typeof c === 'string' && /^PB1-[A-Za-z0-9_-]{36,60}$/.test(c)).slice(0, 20);
     data.ratePrompt.positives = Profile.toCount(data.ratePrompt.positives);

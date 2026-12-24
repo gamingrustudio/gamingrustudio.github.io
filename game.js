@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.9.0',
+  VERSION: '5.0.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -133,6 +133,7 @@ const CONFIG = Object.freeze({
     { id: 'remix', price: 650 },
     { id: 'retro', price: 800 },
     { id: 'block2', price: 900 },
+    { id: 'snow', price: 1200 },
     { id: 'gold', price: 1600 },
     { id: 'neon2', price: 2000 },
     { id: 'wood', price: 2200 },
@@ -1307,6 +1308,7 @@ class SpriteCache {
       case 'pixel': SpriteCache.drawPixel(ctx, color, px, theme); break;
       case 'neon2': SpriteCache.drawNeonLine(ctx, color, px); break;
       case 'block2': SpriteCache.drawFacet(ctx, color, px); break;
+      case 'snow': SpriteCache.drawSnow(ctx, color, px); break;
       default: SpriteCache.drawClassic(ctx, color, px); break;
     }
     /* Настройка «Значки на блоках»: узор на каждом цвете во всех стилях */
@@ -1322,6 +1324,38 @@ class SpriteCache {
       ctx.stroke();
     }
     return canvas;
+  }
+
+  /* «Снежный»: обычный блок с шапкой снега сверху */
+  static drawSnow(ctx, color, px) {
+    SpriteCache.drawClassic(ctx, color, px);
+    const p = px * 0.035;
+    const s = px - p * 2;
+    const y = p + s * 0.2;
+    ctx.save();
+    SpriteCache.roundRect(ctx, p, p, s, s, px * 0.13);
+    ctx.clip();
+    const cap = (dy) => {
+      ctx.beginPath();
+      ctx.moveTo(p, p);
+      ctx.lineTo(p + s, p);
+      ctx.lineTo(p + s, y + dy);
+      ctx.quadraticCurveTo(p + s * 0.86, y + s * 0.17 + dy, p + s * 0.72, y + dy);
+      ctx.quadraticCurveTo(p + s * 0.55, y - s * 0.03 + dy, p + s * 0.46, y + s * 0.08 + dy);
+      ctx.quadraticCurveTo(p + s * 0.3, y + s * 0.24 + dy, p + s * 0.18, y + s * 0.03 + dy);
+      ctx.quadraticCurveTo(p + s * 0.08, y - s * 0.02 + dy, p, y + s * 0.1 + dy);
+      ctx.closePath();
+    };
+    cap(s * 0.05);
+    ctx.fillStyle = 'rgba(10, 20, 60, 0.28)';
+    ctx.fill();
+    cap(0);
+    const g = ctx.createLinearGradient(0, p, 0, y + s * 0.15);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(1, '#cfe6fb');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
   }
 
   /* Стиль блока для «Ремикса» по его цвету; основа кристаллов
@@ -2463,8 +2497,9 @@ class GameSession {
     } else if (mode === 'custom') {
       const level = opts.level;
       this.custom = level;
-      this.board = Board.deserialize(level.cells, CONFIG.BOARD_SIZE);
-      this.goal = LevelFactory.cloneGoal(level.goal);
+      /* вызов другу: пустое поле, цели нет, фигуры задаёт код */
+      this.board = level.friend ? new Board(CONFIG.BOARD_SIZE) : Board.deserialize(level.cells, CONFIG.BOARD_SIZE);
+      this.goal = level.friend ? null : LevelFactory.cloneGoal(level.goal);
       this.complex = 25;
       this.gravity = !!level.gravity;
       if (level.fog) {
@@ -2682,6 +2717,9 @@ class GameSession {
 
   /* Новая тройка фигур + особые клетки (взрывной блок, звезда) */
   newTray() {
+    if (this.custom && this.custom.friend) {
+      return FriendCode.tray(this);
+    }
     /* 4.5: самая первая партия игрока — первые три тройки простые, без
        взрывных блоков и звёзд: сначала учимся двигать фигуры */
     const calm = this.mode === 'classic' && !!this.tuning.first && this.moves < 9;
@@ -8172,6 +8210,7 @@ class MiniGames {
       { id: 'oneline', cls: MiniOneLine },
       { id: 'sudoku', cls: MiniSudoku },
       { id: 'match', cls: MiniMatch },
+      { id: 'onemove', cls: MiniOneMove },
       { id: 'duel', cls: MiniDuel },
       { id: 'bricks', cls: MiniBricks },
       { id: 'mines', cls: MiniMines },
@@ -8355,6 +8394,7 @@ class MiniGames {
       case 'bricks': return s.bricks ? I18N.t('hub_record', { n: s.bricks }) : I18N.t('mg_new');
       case 'mines': return s.mines ? I18N.t('mines_best', { t: DateUtil.formatMS(s.mines) }) : I18N.t('mg_new');
       case 'fifteen': return s.fifteen ? I18N.t('mg_memory_best', { n: s.fifteen }) : I18N.t('mg_new');
+      case 'onemove': return s.onemove && s.onemove.total ? I18N.t('mg_onemove_best', { n: s.onemove.total }) : I18N.t('mg_new');
       case 'duel': return s.duel.a + s.duel.b > 0 ? I18N.t('duel_total', { a: s.duel.a, b: s.duel.b }) : I18N.t('mg_new');
       case 'checkers':
       case 'chess': {
@@ -8375,6 +8415,23 @@ class MiniGames {
     SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
     ctx.fillStyle = '#1b2452';
     ctx.fill();
+    if (id === 'onemove') {
+      /* рисуем кодом: почти полный ряд и фигура, которая его закроет */
+      const b = 36;
+      ['1101', '1101', '0001'].forEach((row, r) => [...row].forEach((v, c) => {
+        const x = 8 + c * b;
+        const y = 44 + r * b;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.fillRect(x + 2, y + 2, b - 4, b - 4);
+        if (v === '1') {
+          ctx.drawImage(SpriteCache.renderBlock('classic', CONFIG.COLORS[c === 3 ? 4 : 3], b, 'dark'), x, y);
+        }
+      }));
+      for (let r = 0; r < 2; r++) {
+        ctx.drawImage(SpriteCache.renderBlock('classic', CONFIG.COLORS[2], b, 'dark'), 8 + 2 * b, 4 + r * b);
+      }
+      return;
+    }
     const cache = MiniGames.icons || (MiniGames.icons = {});
     const im = cache[id] || (cache[id] = new Image());
     const paint = () => {
@@ -10469,6 +10526,865 @@ class SkinTry {
     }
   }
 }
+/* =========================================================
+   Put Block 5.0 — game_part2e_season.js
+   Времена года, загадка «Один ход», вызов другу кодом и
+   картинка лучшего хода. Без сервера: всё считается на телефоне.
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  season_title: 'Время года', season_hint: 'Меняет цвета и то, что летает в меню',
+  season_pick: 'Выбрать', season_auto: 'Само', season_auto_d: 'по календарю', season_winter: 'Зима', season_winter_d: 'снег', season_spring: 'Весна', season_spring_d: 'цветы',
+  season_summer: 'Лето', season_summer_d: 'светлячки', season_autumn: 'Осень', season_autumn_d: 'листья', season_off: 'Выкл', season_off_d: 'обычный вид',
+  gift_title: 'Новогодний подарок', gift_text: 'Стиль «Снежный» и зимняя шапка для кубика. До 10 января.', gift_take: 'Забрать подарок', gift_done: 'С Новым годом!', gift_done_text: 'Снежные блоки и шапка уже надеты',
+  skin_snow: 'Снежный',
+  one_chip: 'Один ход', one_chip_d: 'загадка дня', one_task: 'Поставь одну фигуру и сожги {n} линии сразу', one_task4: 'Поставь одну фигуру и сожги {n} линий сразу',
+  one_stat: 'Загадка дня · Серия: {s}', one_stat_free: 'Решено загадок: {n}', one_miss0: 'Ни одной линии. Попробуй ещё', one_miss1: 'Сгорит только 1 линия. Нужно {n}', one_miss: 'Сгорят только {k} линии. Нужно {n}',
+  one_hint: 'Подсказка', one_win: 'Партия спасена!', one_win_day: 'Загадка дня решена. Серия: {s}. +{c} монет', one_win_free: 'Решено загадок: {n}', one_more: 'Ещё загадка',
+  mg_onemove: 'Один ход', mg_onemove_desc: 'Спаси партию одной фигурой', mg_onemove_best: 'Решено: {n}',
+  mh_onemove: 'Спаси партию одним ходом.|Внизу три фигуры, но поставить можно только одну|Найди место, где сгорит сразу несколько линий|Ошибся? Ход вернётся, думай дальше',
+  friend_title: 'Вызов другу', friend_tile: 'Одинаковые фигуры', friend_text: 'Вы играете одними и теми же фигурами. У кого больше очков, тот и победил.',
+  friend_new: 'Начать новый вызов', friend_or: 'Друг прислал код?', friend_join: 'Играть по коду', friend_ph: 'PB2-…', friend_bad: 'Код не подошёл. Проверь буквы',
+  friend_hud: 'Вызов', friend_hud_rival: 'Друг: {n}', friend_yours: 'Твой результат', friend_send: 'Отправить другу', friend_copied: 'Код скопирован', friend_code: 'Код: {c}',
+  friend_win: 'Ты победил!', friend_lose: 'Друг пока впереди', friend_draw: 'Ничья!', friend_vs: 'Ты {a}, друг {b}',
+  friend_msg: 'Обгони меня в Put Block! У меня {n}. Открой игру: Ещё → Вызов другу, код {c} https://gamingrustudio.github.io',
+  best_btn: 'Лучший ход', best_card: 'Мой лучший ход', best_lines: '{n} линии сразу!', best_lines1: 'Комбо ×{n}!', best_lines4: '{n} линий сразу!', best_msg: 'Мой лучший ход в Put Block! https://gamingrustudio.github.io',
+  world: 'Мир {n}', world_1: 'Луг', world_2: 'Река', world_3: 'Лес', world_4: 'Каньон', world_5: 'Ледник', world_6: 'Вулкан', world_shut: 'Откроется после этапа {n}',
+  duel_help: 'Ходит тот, у кого рамка жёлтая'
+});
+Object.assign(I18N.en, {
+  season_title: 'Season', season_hint: 'Changes colours and what drifts in the menu',
+  season_pick: 'Choose', season_auto: 'Auto', season_auto_d: 'by calendar', season_winter: 'Winter', season_winter_d: 'snow', season_spring: 'Spring', season_spring_d: 'flowers',
+  season_summer: 'Summer', season_summer_d: 'fireflies', season_autumn: 'Autumn', season_autumn_d: 'leaves', season_off: 'Off', season_off_d: 'plain look',
+  gift_title: 'New Year gift', gift_text: 'The Snowy style and a winter hat for the cube. Until January 10.', gift_take: 'Take the gift', gift_done: 'Happy New Year!', gift_done_text: 'Snowy blocks and the hat are on',
+  skin_snow: 'Snowy',
+  one_chip: 'One move', one_chip_d: 'daily puzzle', one_task: 'Place one piece and clear {n} lines at once', one_task4: 'Place one piece and clear {n} lines at once',
+  one_stat: 'Daily puzzle · Streak: {s}', one_stat_free: 'Puzzles solved: {n}', one_miss0: 'No lines. Try again', one_miss1: 'Only 1 line clears. You need {n}', one_miss: 'Only {k} lines clear. You need {n}',
+  one_hint: 'Hint', one_win: 'Game saved!', one_win_day: 'Daily puzzle solved. Streak: {s}. +{c} coins', one_win_free: 'Puzzles solved: {n}', one_more: 'Another puzzle',
+  mg_onemove: 'One move', mg_onemove_desc: 'Save the game with one piece', mg_onemove_best: 'Solved: {n}',
+  mh_onemove: 'Save the game with one move.|There are three pieces, but you can place only one|Find the spot that clears several lines at once|Wrong spot? The piece comes back, think again',
+  friend_title: 'Challenge a friend', friend_tile: 'Same pieces for both', friend_text: 'You both play with the same pieces. The higher score wins.',
+  friend_new: 'Start a new challenge', friend_or: 'Got a code from a friend?', friend_join: 'Play this code', friend_ph: 'PB2-…', friend_bad: 'This code does not work. Check the letters',
+  friend_hud: 'Challenge', friend_hud_rival: 'Friend: {n}', friend_yours: 'Your result', friend_send: 'Send to a friend', friend_copied: 'Code copied', friend_code: 'Code: {c}',
+  friend_win: 'You win!', friend_lose: 'Your friend is ahead', friend_draw: 'A draw!', friend_vs: 'You {a}, friend {b}',
+  friend_msg: 'Beat me in Put Block! I have {n}. Open the game: More → Challenge a friend, code {c} https://gamingrustudio.github.io',
+  best_btn: 'Best move', best_card: 'My best move', best_lines: '{n} lines at once!', best_lines1: 'Combo ×{n}!', best_lines4: '{n} lines at once!', best_msg: 'My best move in Put Block! https://gamingrustudio.github.io',
+  world: 'World {n}', world_1: 'Meadow', world_2: 'River', world_3: 'Forest', world_4: 'Canyon', world_5: 'Glacier', world_6: 'Volcano', world_shut: 'Opens after stage {n}',
+  duel_help: 'The yellow frame shows whose turn it is'
+});
+
+/* ---------------------------------------------------------
+   Seasons — время года: само по календарю или по выбору.
+   Цвета меняет CSS (body[data-season]), летает не больше
+   14 картинок, только в меню и только через transform.
+   --------------------------------------------------------- */
+class Seasons {
+  constructor(app) {
+    this.app = app;
+    this.list = ['auto', 'winter', 'spring', 'summer', 'autumn', 'off'];
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-season-choice]');
+      if (b) {
+        app.audio.play('ui');
+        app.profile.setSetting('season', b.getAttribute('data-season-choice'));
+        this.apply();
+        this.render();
+      }
+    });
+  }
+
+  /* По календарю: декабрь–февраль зима, март–май весна и так далее */
+  static byMonth(month) {
+    return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][month];
+  }
+
+  get choice() {
+    const v = this.app.profile.getSetting('season');
+    return this.list.indexOf(v) === -1 ? 'auto' : v;
+  }
+
+  get now() {
+    return this.choice === 'auto' ? Seasons.byMonth(new Date().getMonth()) : this.choice;
+  }
+
+  static icon(id) {
+    const s = (body) => '<svg viewBox="0 0 32 32" aria-hidden="true">' + body + '</svg>';
+    switch (id) {
+      case 'winter': return s('<g stroke="#bfe8ff" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M16 3v26M4.7 9.5l22.6 13M27.3 9.5l-22.6 13"/><path d="M12.5 5.5 16 9l3.5-3.5M12.5 26.5 16 23l3.5 3.5M5 14.5l4.5-1.3L8 8.5M27 17.5l-4.5 1.3L24 23.5M27 14.5l-4.5-1.3L24 8.5M5 17.5l4.5 1.3L8 23.5"/></g>');
+      case 'spring': return s('<g fill="#ff9ec4"><circle cx="16" cy="8" r="5.5"/><circle cx="24" cy="14" r="5.5"/><circle cx="21" cy="23.5" r="5.5"/><circle cx="11" cy="23.5" r="5.5"/><circle cx="8" cy="14" r="5.5"/></g><circle cx="16" cy="16.5" r="4.5" fill="#ffd64f"/>');
+      case 'summer': return s('<circle cx="16" cy="16" r="7" fill="#ffd64f"/><g stroke="#ffb52e" stroke-width="2.8" stroke-linecap="round"><path d="M16 2.5v3.5M16 26v3.5M2.5 16H6M26 16h3.5M6.5 6.5 9 9M23 23l2.5 2.5M25.5 6.5 23 9M9 23l-2.5 2.5"/></g>');
+      case 'autumn': return s('<path d="M27 4C12 4 5 11 5 20c0 3 1 5 2 6 2-7 7-12 13-14-5 4-9 9-11 16 11 1 19-7 18-24z" fill="#f08a34"/><path d="M7 28c2-7 7-12.5 13-16" stroke="#a3471a" stroke-width="1.8" fill="none" stroke-linecap="round"/>');
+      case 'off': return s('<circle cx="16" cy="16" r="11" fill="none" stroke="#8fa0d6" stroke-width="2.6"/><path d="M8.5 8.5l15 15" stroke="#8fa0d6" stroke-width="2.6"/>');
+      default: return s('<rect x="4" y="6" width="24" height="22" rx="5" fill="#e9efff"/><path d="M4 11a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2H4z" fill="#ff6b5e"/><path d="M10 3.5v5M22 3.5v5" stroke="#1b2452" stroke-width="2.6" stroke-linecap="round"/><g fill="#1b2452"><circle cx="11" cy="18" r="1.8"/><circle cx="16" cy="18" r="1.8"/><circle cx="21" cy="18" r="1.8"/><circle cx="11" cy="23" r="1.8"/><circle cx="16" cy="23" r="1.8"/></g>');
+    }
+  }
+
+  apply() {
+    const now = this.now;
+    document.body.setAttribute('data-season', now);
+    const fall = document.getElementById('season-fall');
+    if (fall) {
+      fall.textContent = '';
+      const n = now === 'off' || Renderer.reducedMotion ? 0 : this.app.weakDevice ? 7 : 14;
+      for (let i = 0; i < n; i++) {
+        const el = document.createElement('i');
+        /* места и скорости разложены ровно, без кучи в одном углу */
+        const size = 12 + (i * 7) % 15;
+        el.style.cssText = 'left:' + ((i * 61 + 7) % 97) + '%;width:' + size + 'px;height:' + size + 'px;--sway:' + (i % 2 ? 1 : -1) * (16 + (i * 11) % 30) + 'px;animation-duration:' + (9 + (i * 5) % 8) + 's;animation-delay:-' + ((i * 37) % 130) / 10 + 's;opacity:' + (0.55 + (i % 4) * 0.13).toFixed(2);
+        fall.appendChild(el);
+      }
+    }
+    const chip = document.getElementById('season-chip-icon');
+    if (chip) {
+      chip.innerHTML = Seasons.icon(now === 'off' ? 'auto' : now);
+    }
+    this.dot();
+  }
+
+  /* Новогодний подарок: с 20 декабря по 10 января, один раз */
+  get giftOpen() {
+    const d = new Date();
+    const day = (d.getMonth() + 1) * 100 + d.getDate();
+    return (day >= 1220 || day <= 110) && !this.app.profile.section('season').gift;
+  }
+
+  dot() {
+    const dot = document.getElementById('season-dot');
+    if (dot) {
+      dot.hidden = !this.giftOpen;
+    }
+  }
+
+  takeGift() {
+    if (!this.giftOpen) {
+      return;
+    }
+    const p = this.app.profile;
+    p.section('season').gift = String(new Date().getFullYear());
+    const skins = p.section('skins');
+    if (skins.owned.indexOf('snow') === -1) {
+      skins.owned.push('snow');
+    }
+    skins.selected = 'snow';
+    const cube = p.section('mascot');
+    if (cube.owned.indexOf('winter') === -1) {
+      cube.owned.push('winter');
+    }
+    cube.on.head = 'winter';
+    p.saveNow();
+    this.app.audio.play('reward');
+    this.app.renderer.setStyle('snow', p.getSetting('theme'));
+    this.app.ui.closeModal('modal-season');
+    this.app.refreshMenu();
+    this.dot();
+    this.app.mascot.cheer(true);
+    this.app.ui.toast('🎁', I18N.t('gift_done'), I18N.t('gift_done_text'), 0, 3500);
+  }
+
+  render() {
+    const box = document.getElementById('season-list');
+    box.textContent = '';
+    this.list.forEach((id) => {
+      const b = UIController.make('button', 'season-card' + (id === this.choice ? ' active' : ''));
+      b.type = 'button';
+      b.setAttribute('data-season-choice', id);
+      b.setAttribute('aria-pressed', id === this.choice ? 'true' : 'false');
+      const pic = UIController.make('span', 'season-pic s-' + id);
+      pic.innerHTML = Seasons.icon(id);
+      b.appendChild(pic);
+      b.appendChild(UIController.make('b', '', I18N.t('season_' + id)));
+      b.appendChild(UIController.make('small', '', I18N.t('season_' + id + '_d')));
+      box.appendChild(b);
+    });
+    document.getElementById('season-gift').hidden = !this.giftOpen;
+  }
+
+  open() {
+    this.render();
+    this.app.ui.openModal('modal-season');
+  }
+}
+
+/* ---------------------------------------------------------
+   OnePuzzle — загадка «Один ход». Поле строится от ответа:
+   сначала место фигуры и линии, которые она закроет, потом
+   случайные блоки вокруг. Перебор проверяет, что лучшее место одно.
+   --------------------------------------------------------- */
+class OnePuzzle {
+  static lines(occ, shape, r, c) {
+    const own = {};
+    for (let i = 0; i < shape.cells.length; i++) {
+      const k = (r + shape.cells[i][0]) * 8 + c + shape.cells[i][1];
+      if (occ[k]) {
+        return -1;
+      }
+      own[k] = 1;
+    }
+    let n = 0;
+    for (let a = 0; a < 8; a++) {
+      let row = true;
+      let col = true;
+      for (let b = 0; b < 8; b++) {
+        row = row && !!(occ[a * 8 + b] || own[a * 8 + b]);
+        col = col && !!(occ[b * 8 + a] || own[b * 8 + a]);
+      }
+      n += (row ? 1 : 0) + (col ? 1 : 0);
+    }
+    return n;
+  }
+
+  static full(occ) {
+    for (let a = 0; a < 8; a++) {
+      let row = true;
+      let col = true;
+      for (let b = 0; b < 8; b++) {
+        row = row && !!occ[a * 8 + b];
+        col = col && !!occ[b * 8 + a];
+      }
+      if (row || col) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static make(seed) {
+    const rng = new SeededRandom('one-' + seed);
+    const pool = SHAPES.all.filter((s) => s.size >= 3 && s.size <= 5);
+    let last = null;
+    for (let t = 0; t < 400; t++) {
+      const shape = rng.pick(pool);
+      const r0 = rng.int(0, 8 - shape.h);
+      const c0 = rng.int(0, 8 - shape.w);
+      const mine = {};
+      shape.cells.forEach((p) => { mine[(r0 + p[0]) * 8 + c0 + p[1]] = 1; });
+      /* линии, которые закроет фигура */
+      const rows = shape.cells.map((p) => r0 + p[0]).filter((v, i, a) => a.indexOf(v) === i);
+      const cols = shape.cells.map((p) => c0 + p[1]).filter((v, i, a) => a.indexOf(v) === i);
+      const lines = rng.shuffle(rows.map((v) => ['r', v]).concat(cols.map((v) => ['c', v]))).slice(0, rng.int(2, 4));
+      if (lines.length < 2) {
+        continue;
+      }
+      const occ = new Array(64).fill(0);
+      lines.forEach((l) => {
+        for (let k = 0; k < 8; k++) {
+          const i = l[0] === 'r' ? l[1] * 8 + k : k * 8 + l[1];
+          if (!mine[i]) {
+            occ[i] = 1;
+          }
+        }
+      });
+      for (let i = 0; i < 64; i++) {
+        if (!occ[i] && !mine[i] && rng.next() < 0.42) {
+          occ[i] = 1;
+          if (OnePuzzle.full(occ)) {
+            occ[i] = 0;
+          }
+        }
+      }
+      if (OnePuzzle.full(occ)) {
+        continue;
+      }
+      const others = rng.shuffle(pool.filter((s) => s.id !== shape.id)).slice(0, 2);
+      const tray = rng.shuffle([shape].concat(others));
+      let best = 0;
+      let count = 0;
+      tray.forEach((s) => {
+        for (let r = 0; r <= 8 - s.h; r++) {
+          for (let c = 0; c <= 8 - s.w; c++) {
+            const n = OnePuzzle.lines(occ, s, r, c);
+            if (n > best) {
+              best = n;
+              count = 1;
+            } else if (n === best) {
+              count++;
+            }
+          }
+        }
+      });
+      if (best < 2) {
+        continue;
+      }
+      const goal = OnePuzzle.lines(occ, shape, r0, c0);
+      if (goal !== best) {
+        continue;
+      }
+      last = { cells: occ.map((v) => (v ? rng.int(0, 6) : -1)), occ: occ, tray: tray.map((s) => ({ shape: s, color: rng.int(0, 6) })), goal: best, answer: { i: tray.indexOf(shape), r: r0, c: c0 } };
+      if (count === 1) {
+        return last;
+      }
+    }
+    return last;
+  }
+}
+
+class MiniOneMove extends MiniGameBase {
+  start() {
+    if (!Profile.isPlainObject(this.store.onemove)) {
+      this.store.onemove = { date: '', streak: 0, total: 0 };
+    }
+    this.data = this.store.onemove;
+    this.task = this.el('p', 'one-task', '');
+    this.root.appendChild(this.task);
+    const wrap = this.el('div', 'mg-center one-wrap');
+    this.canvas = this.el('canvas', 'mg-canvas mg-touch');
+    wrap.appendChild(this.canvas);
+    this.root.appendChild(wrap);
+    this.note = this.el('p', 'one-note', '');
+    this.root.appendChild(this.note);
+    this.hintBtn = this.el('button', 'menu-btn one-hint', I18N.t('one_hint'));
+    this.hintBtn.type = 'button';
+    this.hintBtn.addEventListener('click', () => {
+      this.sound('ui');
+      this.hint = true;
+      this.draw();
+    });
+    this.root.appendChild(this.hintBtn);
+    const w = Math.max(220, this.root.clientWidth - 24);
+    const h = Math.max(260, this.root.clientHeight - 150);
+    this.cell = Math.floor(Math.min(w / 8.2, h / 11.2, 54));
+    this.w = this.cell * 8.2;
+    this.h = this.cell * 11.2;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(this.w * dpr);
+    this.canvas.height = Math.round(this.h * dpr);
+    this.canvas.style.width = this.w + 'px';
+    this.canvas.style.height = this.h + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const skin = this.app.profile.getSelectedSkin();
+    const theme = this.app.profile.getSetting('theme');
+    this.sprites = CONFIG.COLORS.map((x, i) => SpriteCache.renderCell({ k: 'b', c: i }, skin, Math.round(this.cell * dpr), theme));
+    this.bind();
+    this.next();
+  }
+
+  get dayOpen() {
+    return this.data.date !== DateUtil.localKey();
+  }
+
+  next() {
+    this.clearTimers();
+    this.day = this.dayOpen;
+    this.puzzle = OnePuzzle.make(this.day ? 'day-' + DateUtil.localKey() : 'free-' + this.data.total);
+    this.cells = this.puzzle.cells.slice();
+    this.drag = null;
+    this.done = false;
+    this.hint = false;
+    this.fails = 0;
+    this.flash = null;
+    this.hintBtn.style.visibility = 'hidden';
+    this.note.textContent = '';
+    this.setStat(this.day ? I18N.t('one_stat', { s: this.data.streak }) : I18N.t('one_stat_free', { n: this.data.total }));
+    this.task.textContent = I18N.t(this.puzzle.goal > 4 ? 'one_task4' : 'one_task', { n: this.puzzle.goal });
+    this.draw();
+  }
+
+  slot(i) {
+    return { x: this.w * (i * 2 + 1) / 6, y: this.cell * 9.8 };
+  }
+
+  bind() {
+    const at = (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) / rect.width * this.w, y: (e.clientY - rect.top) / rect.height * this.h };
+    };
+    this.canvas.addEventListener('pointerdown', (e) => {
+      const p = at(e);
+      if (this.done || this.drag || p.y < this.cell * 8.4) {
+        return;
+      }
+      const i = Math.max(0, Math.min(2, Math.floor(p.x / (this.w / 3))));
+      this.drag = { id: e.pointerId, i: i, x: p.x, y: p.y };
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch (err) {
+        /* указатель уже отпущен */
+      }
+      this.sound('pick');
+      this.vibrate('tap');
+      this.draw();
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.drag && this.drag.id === e.pointerId) {
+        const p = at(e);
+        this.drag.x = p.x;
+        this.drag.y = p.y;
+        this.draw();
+      }
+    });
+    const end = (e) => {
+      if (this.drag && this.drag.id === e.pointerId) {
+        const t = e.type === 'pointerup' ? this.target() : null;
+        const i = this.drag.i;
+        this.drag = null;
+        if (t) {
+          this.place(i, t);
+        } else {
+          this.sound('return');
+          this.draw();
+        }
+      }
+    };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+  }
+
+  dragPos() {
+    const s = this.puzzle.tray[this.drag.i].shape;
+    return { shape: s, x: this.drag.x - s.w * this.cell / 2, y: this.drag.y - (s.h + 1) * this.cell };
+  }
+
+  target() {
+    const d = this.dragPos();
+    const c = Math.round((d.x - this.cell * 0.1) / this.cell);
+    const r = Math.round((d.y - this.cell * 0.1) / this.cell);
+    if (r < 0 || c < 0 || r + d.shape.h > 8 || c + d.shape.w > 8 || OnePuzzle.lines(this.puzzle.occ, d.shape, r, c) < 0) {
+      return null;
+    }
+    return { r: r, c: c, shape: d.shape };
+  }
+
+  place(i, t) {
+    const n = OnePuzzle.lines(this.puzzle.occ, t.shape, t.r, t.c);
+    const color = this.puzzle.tray[i].color;
+    t.shape.cells.forEach((p) => { this.cells[(t.r + p[0]) * 8 + t.c + p[1]] = color; });
+    this.used = i;
+    this.done = true;
+    this.sound('place');
+    if (n < this.puzzle.goal) {
+      /* мимо: показываем, где стояла, и возвращаем фигуру */
+      this.fails += 1;
+      this.note.textContent = I18N.t(n === 0 ? 'one_miss0' : n === 1 ? 'one_miss1' : 'one_miss', { k: n, n: this.puzzle.goal });
+      this.vibrate('gameover');
+      this.draw();
+      this.later(() => {
+        this.cells = this.puzzle.cells.slice();
+        this.used = -1;
+        this.done = false;
+        this.sound('return');
+        if (this.fails >= 2) {
+          this.hintBtn.style.visibility = 'visible';
+        }
+        this.draw();
+      }, 900);
+      return;
+    }
+    this.note.textContent = '';
+    this.hintBtn.style.visibility = 'hidden';
+    const lit = {};
+    for (let a = 0; a < 8; a++) {
+      let row = true;
+      let col = true;
+      for (let b = 0; b < 8; b++) {
+        row = row && this.cells[a * 8 + b] >= 0;
+        col = col && this.cells[b * 8 + a] >= 0;
+      }
+      for (let b = 0; b < 8; b++) {
+        if (row) { lit[a * 8 + b] = 1; }
+        if (col) { lit[b * 8 + a] = 1; }
+      }
+    }
+    this.flash = lit;
+    this.draw();
+    this.sound('clear', n, 3);
+    this.vibrate('reward');
+    this.later(() => {
+      Object.keys(lit).forEach((k) => { this.cells[k] = -1; });
+      this.flash = null;
+      this.draw();
+    }, 420);
+    let text;
+    this.data.total += 1;
+    if (this.day) {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      this.data.streak = this.data.date === DateUtil.localKey(y) ? this.data.streak + 1 : 1;
+      this.data.date = DateUtil.localKey();
+      const coins = 10 + 5 * Math.min(4, this.data.streak - 1);
+      this.app.profile.addCoins(coins, 'minigame');
+      text = I18N.t('one_win_day', { s: this.data.streak, c: coins });
+    } else {
+      text = I18N.t('one_win_free', { n: this.data.total });
+    }
+    this.save();
+    this.app.extras.dots();
+    this.later(() => {
+      this.sound('win');
+      this.overlay(I18N.t('one_win'), text, I18N.t('one_more'), () => this.next(), I18N.t('to_menu'), () => this.app.goMenu());
+    }, 1000);
+  }
+
+  piece(sprite, s, x, y, size, alpha) {
+    this.ctx.globalAlpha = alpha;
+    s.cells.forEach((p) => this.ctx.drawImage(sprite, x + p[1] * size, y + p[0] * size, size, size));
+    this.ctx.globalAlpha = 1;
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const c = this.cell;
+    const o = c * 0.1;
+    const light = this.app.profile.getSetting('theme') === 'light';
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.fillStyle = light ? '#c9d4f0' : '#0a0e20';
+    SpriteCache.roundRect(ctx, 0, 0, c * 8.2, c * 8.2, c * 0.25);
+    ctx.fill();
+    for (let i = 0; i < 64; i++) {
+      const x = o + (i % 8) * c;
+      const y = o + Math.floor(i / 8) * c;
+      if (this.cells[i] >= 0) {
+        ctx.drawImage(this.sprites[this.cells[i]], x, y, c, c);
+      } else {
+        ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.6)' : 'rgba(255, 255, 255, 0.06)';
+        SpriteCache.roundRect(ctx, x + c * 0.05, y + c * 0.05, c * 0.9, c * 0.9, c * 0.14);
+        ctx.fill();
+      }
+      if (this.flash && this.flash[i]) {
+        ctx.fillStyle = 'rgba(255, 240, 180, 0.8)';
+        ctx.fillRect(x, y, c, c);
+      }
+    }
+    const a = this.puzzle.answer;
+    if (this.hint && !this.done) {
+      ctx.strokeStyle = '#ffd15c';
+      ctx.lineWidth = 3;
+      this.puzzle.tray[a.i].shape.cells.forEach((p) => {
+        SpriteCache.roundRect(ctx, o + (a.c + p[1]) * c + 3, o + (a.r + p[0]) * c + 3, c - 6, c - 6, c * 0.14);
+        ctx.stroke();
+      });
+    }
+    this.puzzle.tray.forEach((p, i) => {
+      const s = this.slot(i);
+      ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.75)' : 'rgba(150, 175, 255, 0.09)';
+      SpriteCache.roundRect(ctx, s.x - this.w / 6 + 4, c * 8.55, this.w / 3 - 8, c * 2.5, c * 0.3);
+      ctx.fill();
+      if ((this.drag && this.drag.i === i) || (this.done && this.used === i)) {
+        return;
+      }
+      const size = Math.min(c * 0.6, c * 2.1 / Math.max(p.shape.w, p.shape.h));
+      this.piece(this.sprites[p.color], p.shape, s.x - p.shape.w * size / 2, s.y - p.shape.h * size / 2, size, 1);
+    });
+    if (this.drag) {
+      const d = this.dragPos();
+      const t = this.target();
+      const sprite = this.sprites[this.puzzle.tray[this.drag.i].color];
+      if (t) {
+        this.piece(sprite, t.shape, o + t.c * c, o + t.r * c, c, 0.4);
+      }
+      this.piece(sprite, d.shape, d.x, d.y, c, 1);
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   FriendCode — вызов другу. PB2- + 4 знака (какие фигуры) +
+   4 знака (очки) + 2 знака проверки. Фигуры зависят только от
+   кода, а не от поля, поэтому у обоих они одинаковые.
+   --------------------------------------------------------- */
+class FriendCode {
+  static encode(seed, score) {
+    const abc = LevelCode.ABC;
+    let v = Math.max(0, Math.min(16777215, Math.round(score)));
+    let tail = '';
+    for (let i = 0; i < 4; i++) {
+      tail = abc[v & 63] + tail;
+      v = Math.floor(v / 64);
+    }
+    return 'PB2-' + seed + tail + LevelCode.sum(seed + tail);
+  }
+
+  static decode(text) {
+    const m = /PB2-([A-Za-z0-9_-]{10})/.exec(String(text || ''));
+    if (!m || LevelCode.sum(m[1].slice(0, 8)) !== m[1].slice(8)) {
+      return null;
+    }
+    let score = 0;
+    for (let i = 4; i < 8; i++) {
+      score = score * 64 + LevelCode.ABC.indexOf(m[1][i]);
+    }
+    return { seed: m[1].slice(0, 4), score: score };
+  }
+
+  static newSeed() {
+    let s = '';
+    for (let i = 0; i < 4; i++) {
+      s += LevelCode.ABC[Math.floor(Math.random() * 62)];
+    }
+    return s;
+  }
+
+  static tray(session) {
+    const n = session.custom.trays = (session.custom.trays || 0) + 1;
+    const rng = new SeededRandom('friend-' + session.custom.friend + '-' + n);
+    const out = [];
+    for (let i = 0; i < CONFIG.TRAY_SIZE; i++) {
+      out.push({ shapeId: SHAPES.pick(rng, Math.min(38, 6 + n * 2)).id, color: rng.int(0, CONFIG.COLORS.length - 1), used: false });
+    }
+    return out;
+  }
+}
+
+/* ---------------------------------------------------------
+   BestMove — самый большой ход партии: поле в миг перед тем,
+   как линии сгорели. Из него делаем картинку для друзей.
+   --------------------------------------------------------- */
+class BestMove {
+  static note(old, board, removal, lines, combo) {
+    if (!lines || lines.count < 1 || board.size !== 8) {
+      return old;
+    }
+    const rank = lines.count * 10 + Math.min(9, combo);
+    if (rank < 13 || (old && old.rank >= rank)) {
+      return old;
+    }
+    const cells = board.cells.map((c) => (c ? { k: c.k, c: c.c, g: c.g } : null));
+    removal.removed.forEach((x) => { cells[x.r * 8 + x.c] = { k: x.cell.k, c: x.cell.c, g: x.cell.g }; });
+    return { rank: rank, n: lines.count, combo: combo, cells: cells, rows: lines.rows.slice(), cols: lines.cols.slice() };
+  }
+
+  static async share(app) {
+    if (!app.bestMove) {
+      return;
+    }
+    /* файл открыт двойным кликом — картинку логотипа сохранить нельзя,
+       тогда рисуем без неё */
+    const logo = await ResultShare.loadImage('assets/img/logo.webp');
+    const blob = (await BestMove.card(app, logo)) || (await BestMove.card(app, null));
+    await Extras.send(blob, 'putblock-best-move.png', I18N.t('best_msg'));
+  }
+
+  static async card(app, logo) {
+    const m = app.bestMove;
+    const W = 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createRadialGradient(W / 2, 640, 60, W / 2, 640, 1000);
+    bg.addColorStop(0, '#2b4a86');
+    bg.addColorStop(0.5, '#162350');
+    bg.addColorStop(1, '#0a1022');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, 1350);
+    if (logo) {
+      ctx.drawImage(logo, (W - 360) / 2, 34, 360, 360 * logo.height / logo.width);
+    }
+    const text = (str, y, size, fill) => {
+      ctx.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = size * 0.14;
+      ctx.strokeStyle = '#0a1022';
+      ctx.strokeText(str, W / 2, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(str, W / 2, y);
+    };
+    text(I18N.t('best_card'), 272, 50, '#dbe4ff');
+    text(m.n > 1 ? I18N.t(m.n > 4 ? 'best_lines4' : 'best_lines', { n: m.n }) : I18N.t('best_lines1', { n: m.combo }), 352, 84, '#ffd15c');
+    const c = 98;
+    const x0 = (W - c * 8) / 2;
+    const y0 = 440;
+    ctx.fillStyle = '#0a0e20';
+    SpriteCache.roundRect(ctx, x0 - 14, y0 - 14, c * 8 + 28, c * 8 + 28, 26);
+    ctx.fill();
+    const skin = app.profile.getSelectedSkin();
+    const cache = {};
+    m.cells.forEach((cell, i) => {
+      const x = x0 + (i % 8) * c;
+      const y = y0 + Math.floor(i / 8) * c;
+      if (!cell) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        SpriteCache.roundRect(ctx, x + 4, y + 4, c - 8, c - 8, 14);
+        ctx.fill();
+        return;
+      }
+      const key = cell.k + cell.c + cell.g;
+      cache[key] = cache[key] || SpriteCache.renderCell(cell, skin, c, 'dark');
+      ctx.drawImage(cache[key], x, y, c, c);
+    });
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = '#ffd15c';
+    ctx.fillStyle = 'rgba(255, 230, 150, 0.22)';
+    const mark = (x, y, w, h) => {
+      SpriteCache.roundRect(ctx, x, y, w, h, 16);
+      ctx.fill();
+      ctx.stroke();
+    };
+    m.rows.forEach((r) => mark(x0 - 4, y0 + r * c, c * 8 + 8, c));
+    m.cols.forEach((k) => mark(x0 + k * c, y0 - 4, c, c * 8 + 8));
+    text('gamingrustudio.github.io', 1290, 46, '#ffffff');
+    try {
+      return await ResultShare.toBlob(canvas);
+    } catch (err) {
+      return null;
+    }
+  }
+}
+
+/* ---------------------------------------------------------
+   Extras — кнопки новых разделов: одно место для нажатий
+   --------------------------------------------------------- */
+class Extras {
+  constructor(app) {
+    this.app = app;
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-extra]');
+      if (!b || b.disabled) {
+        return;
+      }
+      app.audio.play('ui');
+      this.run(b.getAttribute('data-extra'), b);
+    });
+  }
+
+  run(what, button) {
+    const app = this.app;
+    switch (what) {
+      case 'season-tile':
+        app.ui.closeAllModals();
+        app.seasons.open();
+        break;
+      case 'season': app.seasons.open(); break;
+      case 'gift': app.seasons.takeGift(); break;
+      case 'one':
+        this.fromMenu = true;
+        app.minigames.open('onemove');
+        break;
+      case 'friend':
+        app.ui.closeAllModals();
+        document.getElementById('friend-code').value = '';
+        document.getElementById('friend-error').hidden = true;
+        app.ui.openModal('modal-friend');
+        break;
+      case 'friend-new': app.startFriend(FriendCode.newSeed(), null); break;
+      case 'friend-join': {
+        const c = FriendCode.decode(document.getElementById('friend-code').value);
+        document.getElementById('friend-error').hidden = !!c;
+        if (c) {
+          app.startFriend(c.seed, c.score);
+        }
+        break;
+      }
+      case 'friend-send': {
+        const r = app.lastResult;
+        const code = FriendCode.encode(app.friend.seed, r.score);
+        this.sendText(I18N.t('friend_msg', { n: UIController.num(r.score), c: code }), button);
+        break;
+      }
+      case 'best':
+        button.disabled = true;
+        BestMove.share(app).then(() => { button.disabled = false; }, () => { button.disabled = false; });
+        break;
+      default: break;
+    }
+  }
+
+  async sendText(text, button) {
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: text });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    button.textContent = I18N.t('friend_copied');
+    setTimeout(() => { button.textContent = I18N.t('friend_send'); }, 2200);
+  }
+
+  static async send(blob, name, text) {
+    if (!blob) {
+      return;
+    }
+    try {
+      const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: text });
+        return;
+      }
+    } catch (err) {
+      /* закрыл меню «Поделиться» — это не ошибка */
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  /* Экран итога: сравнение с другом, код и кнопка «Лучший ход» */
+  result(result) {
+    const app = this.app;
+    const friend = result.mode === 'custom' && app.friend;
+    const get = (id, extra, cls) => {
+      let b = document.getElementById(id);
+      if (!b) {
+        b = UIController.make('button', 'menu-btn ' + cls);
+        b.type = 'button';
+        b.id = id;
+        b.setAttribute('data-extra', extra);
+        const box = document.querySelector('#modal-result .result-buttons');
+        box.insertBefore(b, box.querySelector('.result-share-row'));
+      }
+      return b;
+    };
+    const send = get('btn-friend-send', 'friend-send', 'primary');
+    send.textContent = I18N.t('friend_send');
+    send.hidden = !friend;
+    const best = get('btn-best-move', 'best', 'ghost best-btn');
+    best.textContent = I18N.t('best_btn');
+    best.hidden = !app.bestMove;
+    const row = document.querySelector('#modal-result .result-share-row');
+    if (friend) {
+      row.appendChild(best);
+    } else {
+      row.parentNode.insertBefore(best, row);
+    }
+    document.getElementById('modal-result').classList.toggle('is-friend', !!friend);
+    if (!friend) {
+      return;
+    }
+    const rival = app.friend.rival;
+    const win = rival === null ? 0 : Math.sign(result.score - rival);
+    document.getElementById('result-title').textContent = I18N.t(rival === null ? 'friend_yours' : win > 0 ? 'friend_win' : win < 0 ? 'friend_lose' : 'friend_draw');
+    const sub = document.getElementById('result-subtitle');
+    sub.hidden = false;
+    sub.textContent = (rival === null ? '' : I18N.t('friend_vs', { a: UIController.num(result.score), b: UIController.num(rival) }) + ' · ') + I18N.t('friend_code', { c: FriendCode.encode(app.friend.seed, result.score) });
+    document.getElementById('btn-retry').classList.remove('primary');
+    if (win >= 0) {
+      document.getElementById('result-cube').src = Mascot.picture(win > 0 ? 'star' : 'happy', app.profile.section('mascot').on);
+    }
+    if (win > 0) {
+      app.audio.play('win');
+    }
+  }
+
+  dots() {
+    const s = this.app.profile.section('minigames').onemove;
+    const dot = document.getElementById('one-dot');
+    if (dot) {
+      dot.hidden = !!s && s.date === DateUtil.localKey();
+    }
+  }
+}
 
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3
@@ -10953,7 +11869,8 @@ class UIController {
       stageNode.textContent = I18N.t('mode_daily');
       stageNode.hidden = false;
     } else if (session.mode === 'custom') {
-      stageNode.textContent = I18N.t('editor_level');
+      const duel = session.custom && session.custom.friend ? this.app.friend : null;
+      stageNode.textContent = !duel ? I18N.t('editor_level') : duel.rival === null ? I18N.t('friend_hud') : I18N.t('friend_hud_rival', { n: UIController.num(duel.rival) });
       stageNode.hidden = false;
     } else if (session.mode === 'grow') {
       const left = session.growLeft();
@@ -11266,6 +12183,9 @@ class UIController {
     }
     UIController.setIconText(seriesButton, I18N.t('calendar_series_btn', { n: this.app ? this.app.profile.getDailyStreak() : 0 }));
     seriesButton.hidden = result.mode !== 'daily';
+    if (this.app) {
+      this.app.extras.result(result);
+    }
     this.openModal('modal-result');
 
     /* Рекорд набегает от прошлого рекорда, остальное — от нуля;
@@ -11318,8 +12238,21 @@ class UIController {
     const grid = this.el('stage-grid');
     UIController.clear(grid);
     let current = null;
+    /* 5.0: шесть миров по 30 этапов — свой цвет и название */
     for (let n = 1; n <= CONFIG.STAGE_COUNT; n++) {
-      const button = UIController.make('button', 'stage-btn', String(n));
+      const w = Math.floor((n - 1) / 30) + 1;
+      if ((n - 1) % 30 === 0) {
+        const done = Math.max(0, Math.min(30, maxPassed - (w - 1) * 30));
+        const shut = maxPassed < (w - 1) * 30;
+        const head = UIController.make('div', 'world-head w' + w + (shut ? ' shut' : ''));
+        const names = UIController.make('div', 'world-names');
+        names.appendChild(UIController.make('small', '', I18N.t('world', { n: w })));
+        names.appendChild(UIController.make('b', '', I18N.t('world_' + w)));
+        head.appendChild(names);
+        head.appendChild(UIController.make('span', 'world-count', shut ? I18N.t('world_shut', { n: (w - 1) * 30 }) : done + ' / 30'));
+        grid.appendChild(head);
+      }
+      const button = UIController.make('button', 'stage-btn w' + w, String(n));
       button.type = 'button';
       button.setAttribute('data-stage', String(n));
       button.setAttribute('aria-label', I18N.t('stage', { n: n }));
@@ -13261,6 +14194,7 @@ class App {
         if (lines && (lines.count >= 2 || combo >= 3)) {
           this.atmosphere.flash();
         }
+        this.bestMove = BestMove.note(this.bestMove, this.session.board, removal, lines, combo);
       },
       placed: (shape, row, col) => this.renderer.addPlace(shape, row, col),
       allClear: () => {
@@ -13339,6 +14273,10 @@ class App {
 
   /* ---------- Запуск ---------- */
   init() {
+    this.friend = null;
+    this.bestMove = null;
+    this.seasons = new Seasons(this);
+    this.extras = new Extras(this);
     /* Сохранение правили вручную — сообщаем, что подделка отклонена */
     if (this.profile.integrity) {
       setTimeout(() => this.ui.toast('⚠️', I18N.t(this.profile.integrity === 'restored' ? 'save_restored' : 'save_reset'), '', 0), 1200);
@@ -13360,6 +14298,8 @@ class App {
     SpriteCache.symbols = false;
     I18N.applyTo(document);
     this.applySaver();
+    this.seasons.apply();
+    this.extras.dots();
     this.ui.syncSettings(this.profile, this.haptics.supported);
     this.ui.setCoins(this.profile.getCoins(), false);
     this.renderer.setStyle(this.profile.getSelectedSkin(), this.profile.getSetting('theme'));
@@ -13931,6 +14871,10 @@ class App {
         break;
       }
       case 'retry':
+        if (this.lastResult.mode === 'custom' && this.friend) {
+          this.afterResult(() => this.startFriend(this.friend.seed, this.friend.rival));
+          break;
+        }
         if (this.lastResult.mode === 'custom') {
           this.afterResult(() => this.startCustom(this.customLevel));
           break;
@@ -14002,9 +14946,7 @@ class App {
         });
         break;
       case 'back-minigames':
-        this.minigames.close();
-        this.ui.showScreen('minigames');
-        this.minigames.renderList();
+        this.closeMini();
         break;
       case 'open-profile':
         this.openProfileScreen();
@@ -14094,7 +15036,22 @@ class App {
   }
 
   /* ---------- Навигация ---------- */
+  closeMini() {
+    this.minigames.close();
+    /* «Один ход» открывали прямо из меню — туда и вернёмся */
+    if (this.extras.fromMenu) {
+      this.goMenu();
+      return;
+    }
+    this.ui.showScreen('minigames');
+    this.minigames.renderList();
+  }
+
   goMenu() {
+    this.minigames.close();
+    this.extras.fromMenu = false;
+    this.extras.dots();
+    this.seasons.dot();
     this.stopRewardsTimer();
     this.refreshMenu();
     this.ui.showScreen('menu');
@@ -14222,6 +15179,7 @@ class App {
   }
 
   startGame(mode, stage, extra) {
+    this.bestMove = null;
     this.gameStartedAt = Date.now();
     this.prepareGameScreen();
     this.level.sessionXp = 0;
@@ -14296,6 +15254,7 @@ class App {
   }
 
   resumeSession(saved) {
+    this.bestMove = null;
     this.prepareGameScreen();
     this.level.sessionXp = 0;
     this.session.tuning = Object.assign({}, this.skill.tuning(), { first: this.profile.section('stats').gamesPlayed === 0 });
@@ -14309,13 +15268,24 @@ class App {
   }
 
   /* Свой этап из редактора или по коду */
+  startFriend(seed, rival) {
+    this.ui.closeAllModals();
+    this.friend = { seed: seed, rival: rival };
+    this.startGame('custom', 0, { level: { friend: seed } });
+  }
+
   startCustom(level) {
+    this.friend = null;
     this.customLevel = level;
     this.startGame('custom', 0, { level: LevelCode.build(level) });
   }
 
   restartGame() {
     const mode = this.session.mode;
+    if (mode === 'custom' && this.friend) {
+      this.startFriend(this.friend.seed, this.friend.rival);
+      return;
+    }
     if (mode === 'custom') {
       this.startCustom(this.customLevel);
       return;
@@ -14340,7 +15310,7 @@ class App {
     const fromResult = this.ui.isOpen('modal-result') && !noAd;
     this.ui.closeAllModals();
     this.input.reset();
-    const custom = this.session.mode === 'custom';
+    const custom = this.session.mode === 'custom' && !this.friend;
     this.session.leave();
     if (custom) {
       /* Свой этап возвращает в редактор, а не в меню */
@@ -14367,7 +15337,7 @@ class App {
     this.lastResult = result;
     if (result.mode === 'custom') {
       /* Тренировка: без опыта, навыка, звёзд и рекордов */
-      if (result.win) {
+      if (result.win && !this.friend) {
         this.editor.passed(LevelCode.encode(this.customLevel));
       } else {
         this.renderer.startGameOverFx();
@@ -15329,9 +16299,7 @@ class App {
         this.goMenu();
         return true;
       case 'mini':
-        this.minigames.close();
-        this.ui.showScreen('minigames');
-        this.minigames.renderList();
+        this.closeMini();
         return true;
       default:
         /* Меню: выход только по второму «Назад» за 2 с (тест логики №2:

@@ -46,6 +46,8 @@
       <img class="bg-block b4" src="assets/img/bg-purple.webp" alt="">
       <img class="bg-block b5" src="assets/img/bg-orange.webp" alt="">
     </div>
+    <div class="season-ground" aria-hidden="true"></div>
+    <div class="season-fall" id="season-fall" aria-hidden="true"></div>
 
     <header class="top-bar">
       <div class="coins-badge" aria-live="polite">
@@ -65,7 +67,17 @@
          внизу — панель «Магазин / Награды / Статистика» -->
     <main class="menu-center hub">
       <h1 class="game-title" id="game-title"><img class="logo" src="assets/img/logo.webp" alt="Put Block"></h1>
-      <button class="mascot" type="button" id="mascot" data-i18n-aria="mascot_aria" aria-label="Кубик-питомец"></button>
+      <div class="mascot-row">
+        <button class="side-chip" type="button" data-extra="season">
+          <span class="side-ico" id="season-chip-icon"></span><small data-i18n="season_title">Время года</small>
+          <span class="dot-badge" id="season-dot" hidden></span>
+        </button>
+        <button class="mascot" type="button" id="mascot" data-i18n-aria="mascot_aria" aria-label="Кубик-питомец"></button>
+        <button class="side-chip" type="button" data-extra="one">
+          <span class="side-ico"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#4fd1ff"><rect x="2" y="21" width="8" height="8" rx="2"/><rect x="22" y="21" width="8" height="8" rx="2"/></g><rect x="12" y="21" width="8" height="8" rx="2" fill="none" stroke="#ffd15c" stroke-width="1.6" stroke-dasharray="2.5 2"/><rect x="12" y="2" width="8" height="8" rx="2" fill="#ffbd3c"/><path d="M16 12v5M13.2 14.6 16 17.5l2.8-2.9" stroke="#ffd15c" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small data-i18n="one_chip">Один ход</small>
+          <span class="dot-badge" id="one-dot" hidden></span>
+        </button>
+      </div>
       <div class="hub-carousel" id="hub-carousel" role="listbox" data-i18n-aria="choose_mode" aria-label="Выбери свой режим">
         <article class="hub-card" data-mode="classic" role="option" data-i18n-aria="mode_classic" aria-label="Классика">
           <canvas class="hub-art" data-art="classic" width="200" height="120" aria-hidden="true"></canvas>
@@ -703,15 +715,60 @@
           <img class="tile-pic" src="assets/img/menu-stages.webp" width="40" height="40" alt="" aria-hidden="true">
           <span class="tile-text"><b data-i18n="editor_title">Свои этапы</b><small data-i18n="ms_editor">Придумай свой</small></span>
         </button>
+        <button class="tile" type="button" data-extra="friend">
+          <span class="tile-pic tile-svg" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="3" y="12" width="15" height="24" rx="4" fill="#4fb8e8"/><rect x="22" y="4" width="15" height="24" rx="4" fill="#ffb52e"/><path d="M7 18h7v7H7zM26 10h7v7h-7z" fill="#fff"/></svg></span>
+          <span class="tile-text"><b data-i18n="friend_title">Вызов другу</b><small data-i18n="friend_tile">Одинаковые фигуры</small></span>
+        </button>
         <button class="tile" type="button" data-action="open-settings">
           <img class="tile-pic" src="assets/img/menu-settings.webp" width="40" height="40" alt="" aria-hidden="true">
           <span class="tile-text"><b data-i18n="settings">Настройки</b><small data-i18n="ms_settings">Звук, тема, язык</small></span>
+        </button>
+        <button class="tile" type="button" data-extra="season-tile">
+          <span class="tile-pic tile-svg" aria-hidden="true"><svg viewBox="0 0 32 32"><g fill="#ff9ec4"><circle cx="16" cy="8" r="5.5"/><circle cx="24" cy="14" r="5.5"/><circle cx="21" cy="23.5" r="5.5"/><circle cx="11" cy="23.5" r="5.5"/><circle cx="8" cy="14" r="5.5"/></g><circle cx="16" cy="16.5" r="4.5" fill="#ffd64f"/></svg></span>
+          <span class="tile-text"><b data-i18n="season_title">Время года</b></span>
         </button>
         <button class="tile tile-bug" type="button" data-action="report-bug">
           <img class="tile-pic" src="assets/img/menu-bug.webp" width="40" height="40" alt="" aria-hidden="true">
           <span class="tile-text"><b data-i18n="report_bug">Сообщить о баге</b></span>
         </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ВРЕМЯ ГОДА ============ -->
+  <div class="modal-overlay" id="modal-season" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="season-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="season-title" data-i18n="season_title">Время года</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="modal-body">
+        <div class="season-gift" id="season-gift" hidden>
+          <b data-i18n="gift_title">Новогодний подарок</b>
+          <p data-i18n="gift_text">Стиль «Снежный» и зимняя шапка для кубика.</p>
+          <button class="menu-btn primary" type="button" data-extra="gift" data-i18n="gift_take">Забрать подарок</button>
+        </div>
+        <p class="season-hint" data-i18n="season_hint">Меняет цвета и то, что летает в меню</p>
+        <div class="season-list" id="season-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ВЫЗОВ ДРУГУ ============ -->
+  <div class="modal-overlay" id="modal-friend" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="friend-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="friend-title" data-i18n="friend_title">Вызов другу</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="modal-body friend-body">
+        <p data-i18n="friend_text">Вы играете одними и теми же фигурами. У кого больше очков, тот и победил.</p>
+        <button class="menu-btn primary" type="button" data-extra="friend-new" data-i18n="friend_new">Начать новый вызов</button>
+        <label for="friend-code" data-i18n="friend_or">Друг прислал код?</label>
+        <input id="friend-code" type="text" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PB2-…">
+        <p class="friend-error" id="friend-error" role="alert" data-i18n="friend_bad" hidden>Код не подошёл. Проверь буквы</p>
+        <button class="menu-btn ghost" type="button" data-extra="friend-join" data-i18n="friend_join">Играть по коду</button>
       </div>
     </div>
   </div>
@@ -753,6 +810,11 @@
         </div>
 
         <div class="setting-row">
+          <span data-i18n="season_title">Время года</span>
+          <button class="small-btn secondary" type="button" data-extra="season" data-i18n="season_pick">Выбрать</button>
+        </div>
+
+        <div class="setting-row">
           <span data-i18n="language">Язык</span>
           <div class="segmented" role="group">
             <button class="seg-btn active" type="button" data-lang-choice="ru">RU</button>
@@ -773,7 +835,7 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v4.9.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.0.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>
