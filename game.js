@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '4.8.1',
+  VERSION: '4.9.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -5728,7 +5728,7 @@ class MiniSnake extends MiniGameBase {
     const c = this.px / this.size;
     const light = this.app.profile.getSetting('theme') === 'light';
     ctx.clearRect(0, 0, this.px, this.px);
-    ctx.fillStyle = light ? '#ddd6f3' : 'rgba(20, 16, 58, 0.85)';
+    ctx.fillStyle = light ? '#c9d4f0' : '#0a0e20';
     SpriteCache.roundRect(ctx, 0, 0, this.px, this.px, 14);
     ctx.fill();
     ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.6)' : 'rgba(255, 255, 255, 0.04)';
@@ -6781,19 +6781,14 @@ class MiniOneLine extends MiniGameBase {
       }
       const x = (i % this.w) * c;
       const y = Math.floor(i / this.w) * c;
-      /* Ярче (тест №7): пустая клетка — сочный фиолетовый с обводкой,
+      /* Ярче (тест №7): пустая клетка — синяя сталь с голубым контуром,
          пройденная — тёплая оранжевая */
-      ctx.fillStyle = on[i] ? '#ffb347' : '#6a55d8';
+      ctx.fillStyle = on[i] ? '#f2a93a' : '#3f5796';
       SpriteCache.roundRect(ctx, x + 4, y + 4, c - 8, c - 8, c * 0.18);
       ctx.fill();
-      ctx.lineWidth = Math.max(2, c * 0.05);
-      ctx.strokeStyle = '#1a0f2e';
+      ctx.lineWidth = Math.max(1.5, c * 0.025);
+      ctx.strokeStyle = on[i] ? '#0b1024' : 'rgba(110, 200, 255, 0.45)';
       ctx.stroke();
-      if (!on[i]) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        SpriteCache.roundRect(ctx, x + c * 0.18, y + c * 0.14, c * 0.4, c * 0.12, c * 0.06);
-        ctx.fill();
-      }
     }
     /* Линия пути */
     ctx.strokeStyle = '#fff1c9';
@@ -8370,381 +8365,32 @@ class MiniGames {
     }
   }
 
-  /* Узнаваемая картинка каждой игры, в стиле Put Block:
-     тёмная «доска» и глянцевые блоки текущего скина */
-  static drawIcon(canvas, id, skin, theme) {
+  /* Картинка мини-игры: assets/img/mg-*.webp на тёмной плитке.
+     Если файл не загрузился, остаётся сама плитка */
+  static drawIcon(canvas, id) {
     const S = 160;
     canvas.width = S;
     canvas.height = S;
     const ctx = canvas.getContext('2d');
-    const light = theme === 'light';
-    ctx.clearRect(0, 0, S, S);
-    ctx.fillStyle = light ? '#ddd6f3' : 'rgba(10, 6, 40, 0.6)';
     SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
+    ctx.fillStyle = '#1b2452';
     ctx.fill();
-    const block = (c) => SpriteCache.renderCell({ k: 'b', c: c }, skin, 48, theme);
-    const grid = (n) => {
-      const cell = (S - 20) / n;
-      ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.05)';
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          SpriteCache.roundRect(ctx, 10 + x * cell + 1.5, 10 + y * cell + 1.5, cell - 3, cell - 3, 4);
-          ctx.fill();
-        }
-      }
-      return cell;
+    const cache = MiniGames.icons || (MiniGames.icons = {});
+    const im = cache[id] || (cache[id] = new Image());
+    const paint = () => {
+      ctx.save();
+      SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
+      ctx.clip();
+      ctx.drawImage(im, 0, 0, S, S);
+      ctx.restore();
     };
-    const text = (str, x, y, size, color) => {
-      ctx.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(3, size * 0.16);
-      ctx.strokeStyle = '#1a0f2e';
-      ctx.strokeText(str, x, y);
-      ctx.fillStyle = color;
-      ctx.fillText(str, x, y);
-    };
-
-    if (id === 'checkers' || id === 'chess') {
-      /* Доска 4×4: шашки — круглые фишки двух цветов, шахматы — фигуры */
-      const n = 4;
-      const cell = (S - 20) / n;
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          ctx.fillStyle = (x + y) % 2 ? '#7b4fd6' : '#f1e6ff';
-          ctx.fillRect(10 + x * cell, 10 + y * cell, cell + 0.5, cell + 0.5);
-        }
-      }
-      if (id === 'checkers') {
-        const disc = (x, y, white, king) => {
-          const cx = 10 + (x + 0.5) * cell;
-          const cy = 10 + (y + 0.5) * cell;
-          ctx.beginPath();
-          ctx.arc(cx, cy, cell * 0.38, 0, Math.PI * 2);
-          ctx.fillStyle = white ? '#fff6e0' : '#e53935';
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = '#1a0f2e';
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(cx, cy, cell * 0.22, 0, Math.PI * 2);
-          ctx.strokeStyle = white ? 'rgba(26, 15, 46, 0.25)' : 'rgba(255, 255, 255, 0.45)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          if (king) {
-            text('♛', cx, cy + 1, cell * 0.42, '#ffd740');
-          }
-        };
-        disc(1, 0, false, false);
-        disc(3, 0, false, false);
-        disc(0, 1, false, true);
-        disc(1, 2, true, false);
-        disc(3, 2, true, false);
-        disc(2, 3, true, true);
-      } else {
-        text('♚\uFE0E', 10 + 1.5 * cell, 10 + 1.3 * cell, cell * 1.3, '#fff6e0');
-        text('♞\uFE0E', 10 + 3 * cell, 10 + 2.7 * cell, cell * 1.0, '#1a0f2e');
-        text('♟\uFE0E', 10 + 0.9 * cell, 10 + 3.2 * cell, cell * 0.8, '#fff6e0');
-      }
+    if (im.complete && im.naturalWidth) {
+      paint();
       return;
     }
-
-    if (id === 'duel') {
-      /* Поле поделено: синие против красных */
-      const cell = grid(6);
-      ['400000', '440000', '044000', '000110', '000011', '000001'].forEach((row, y) => {
-        for (let x = 0; x < 6; x++) {
-          if (row[x] !== '0') {
-            ctx.drawImage(block(row[x] === '4' ? 4 : 0), 10 + x * cell, 10 + y * cell, cell, cell);
-          }
-        }
-      });
-      text('VS', S / 2, S / 2 + 2, 44, '#ffd740');
-      return;
-    }
-    if (id === 'bricks') {
-      for (let y = 0; y < 3; y++) {
-        for (let x = 0; x < 4; x++) {
-          if (!(y === 2 && x === 2)) {
-            ctx.drawImage(block([0, 2, 4][y]), 12 + x * 34, 16 + y * 22, 33, 21);
-          }
-        }
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(98, 98, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffcf2e';
-      SpriteCache.roundRect(ctx, 48, 130, 64, 13, 6);
-      ctx.fill();
-      return;
-    }
-    if (id === 'mines') {
-      const cell = grid(3);
-      text('1', 10 + cell * 0.5, 12 + cell * 0.5, 34, '#4fc3f7');
-      text('2', 10 + cell * 1.5, 12 + cell * 0.5, 34, '#66d17a');
-      text('3', 10 + cell * 0.5, 12 + cell * 1.5, 34, '#ff7a8a');
-      const mx = 10 + cell * 2;
-      const my = 10 + cell * 2;
-      ctx.strokeStyle = '#1a0f2e';
-      ctx.lineWidth = 7;
-      for (let k = 0; k < 4; k++) {
-        ctx.beginPath();
-        ctx.moveTo(mx + Math.cos(k * Math.PI / 4) * 36, my + Math.sin(k * Math.PI / 4) * 36);
-        ctx.lineTo(mx - Math.cos(k * Math.PI / 4) * 36, my - Math.sin(k * Math.PI / 4) * 36);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#e53935';
-      ctx.beginPath();
-      ctx.arc(mx, my, 25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.beginPath();
-      ctx.arc(mx - 8, my - 9, 6, 0, Math.PI * 2);
-      ctx.fill();
-      return;
-    }
-    if (id === 'fifteen') {
-      const t = (S - 20) / 3;
-      ['1', '2', '3', '4', '5', '6', '7', '', '8'].forEach((v, i) => {
-        if (!v) {
-          return;
-        }
-        const x = 10 + (i % 3) * t;
-        const y = 10 + Math.floor(i / 3) * t;
-        ctx.fillStyle = v === '8' ? '#ffc93c' : '#7e57c2';
-        SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 9);
-        ctx.fill();
-        text(v, x + t / 2, y + t / 2 + 2, 30, '#ffffff');
-      });
-      return;
-    }
-    if (id === 'flood') {
-      const t = (S - 20) / 6;
-      ['000012', '000311', '003322', '033241', '332244', '122411'].forEach((row, y) => {
-        for (let x = 0; x < 6; x++) {
-          ctx.fillStyle = MiniFlood.PALETTE[Number(row[x])];
-          ctx.fillRect(10 + x * t, 10 + y * t, t + 0.5, t + 0.5);
-        }
-      });
-      return;
-    }
-
-    if (id === 'snake') {
-      /* Извилистая зелёная змейка с головой и кристаллом-едой */
-      const cell = grid(7);
-      const body = [[1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]];
-      const g = block(3);
-      for (let i = 0; i < body.length; i++) {
-        ctx.drawImage(g, 10 + body[i][0] * cell, 10 + body[i][1] * cell, cell, cell);
-      }
-      const hx = 10 + 5 * cell;
-      const hy = 10 + 1 * cell;
-      ctx.drawImage(block(2), hx, hy, cell, cell);
-      ctx.fillStyle = '#1a0f2e';
-      for (let k = -1; k <= 1; k += 2) {
-        ctx.beginPath();
-        ctx.arc(hx + cell * 0.7, hy + cell * (0.5 + 0.18 * k), cell * 0.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.drawImage(SpriteCache.renderCell({ k: 'g', g: 'ruby' }, skin, 48, theme), 10 + 5 * cell, 10 + 4 * cell, cell, cell);
-    } else if (id === 'pixel') {
-      /* Сердце: половина уже раскрашена, на остальных клетках номера */
-      const rows = ['0110110', '1222111', '1221111', '1111111', '0111110', '0011100', '0001000'];
-      const cell = (S - 20) / 7;
-      const colors = ['', '#e23b4f', '#ff8a93'];
-      for (let y = 0; y < 7; y++) {
-        for (let x = 0; x < 7; x++) {
-          const n = Number(rows[y][x]);
-          const px = 10 + x * cell;
-          const py = 10 + y * cell;
-          if (n === 0) {
-            continue;
-          }
-          if (x + y < 7) {
-            ctx.fillStyle = colors[n];
-            ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
-          } else {
-            ctx.fillStyle = (x + y) % 2 ? '#f4f2fb' : '#e6e2f5';
-            ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
-            ctx.fillStyle = '#6e67a0';
-            ctx.font = '900 ' + Math.round(cell * 0.62) + 'px Rubik, system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(n), px + cell / 2, py + cell * 0.55);
-          }
-        }
-      }
-    } else if (id === 'ttt') {
-      /* Сетка 3×3 с крестиками и ноликами */
-      const cell = (S - 30) / 3;
-      ctx.strokeStyle = light ? '#b9b0e0' : 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      for (let k = 1; k <= 2; k++) {
-        ctx.beginPath();
-        ctx.moveTo(15 + k * cell, 18);
-        ctx.lineTo(15 + k * cell, S - 18);
-        ctx.moveTo(18, 15 + k * cell);
-        ctx.lineTo(S - 18, 15 + k * cell);
-        ctx.stroke();
-      }
-      const marks = ['X', 'O', '', '', 'X', 'O', 'O', '', 'X'];
-      for (let i = 0; i < 9; i++) {
-        const cx = 15 + (i % 3 + 0.5) * cell;
-        const cy = 15 + (Math.floor(i / 3) + 0.5) * cell;
-        const r = cell * 0.28;
-        ctx.lineWidth = 9;
-        if (marks[i] === 'X') {
-          ctx.strokeStyle = '#ff5a6e';
-          ctx.beginPath();
-          ctx.moveTo(cx - r, cy - r);
-          ctx.lineTo(cx + r, cy + r);
-          ctx.moveTo(cx + r, cy - r);
-          ctx.lineTo(cx - r, cy + r);
-          ctx.stroke();
-        } else if (marks[i] === 'O') {
-          ctx.strokeStyle = '#3ec9ff';
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      /* Линия победы по диагонали */
-      ctx.strokeStyle = 'rgba(255, 207, 46, 0.9)';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(22, 22);
-      ctx.lineTo(S - 22, S - 22);
-      ctx.stroke();
-    } else if (id === 'g2048') {
-      /* Четыре плитки с числами, как в самой игре */
-      const tiles = [['2', '#26c6da'], ['4', '#66bb6a'], ['8', '#ffd740'], ['16', '#ffa726']];
-      const t = (S - 30) / 2;
-      for (let i = 0; i < 4; i++) {
-        const x = 10 + (i % 2) * (t + 10);
-        const y = 10 + Math.floor(i / 2) * (t + 10);
-        ctx.fillStyle = '#1a0f2e';
-        SpriteCache.roundRect(ctx, x, y, t, t, 14);
-        ctx.fill();
-        ctx.fillStyle = tiles[i][1];
-        SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 9, 11);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-        SpriteCache.roundRect(ctx, x + 10, y + 7, t - 20, t * 0.22, 8);
-        ctx.fill();
-        text(tiles[i][0], x + t / 2, y + t / 2, tiles[i][0].length > 1 ? 32 : 40, '#ffffff');
-      }
-    } else if (id === 'memory') {
-      /* Карточки: две рубашкой вверх, две открыты — одинаковая монета */
-      const t = (S - 30) / 2;
-      const coin = new Image();
-      const drawCards = () => {
-        for (let i = 0; i < 4; i++) {
-          const x = 10 + (i % 2) * (t + 10);
-          const y = 10 + Math.floor(i / 2) * (t + 10);
-          const open = i === 0 || i === 3;
-          ctx.fillStyle = '#1a0f2e';
-          SpriteCache.roundRect(ctx, x, y, t, t, 14);
-          ctx.fill();
-          ctx.fillStyle = open ? '#fff8e0' : '#7a35e0';
-          SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
-          ctx.fill();
-          if (open) {
-            if (coin.complete && coin.naturalWidth) {
-              ctx.drawImage(coin, x + t * 0.16, y + t * 0.16, t * 0.68, t * 0.68);
-            }
-          } else {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-            for (let k = -2; k < 4; k++) {
-              ctx.save();
-              ctx.beginPath();
-              SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
-              ctx.clip();
-              ctx.translate(x + k * 18, y);
-              ctx.rotate(Math.PI / 4);
-              ctx.fillRect(0, -40, 6, t * 2);
-              ctx.restore();
-            }
-            text('?', x + t / 2, y + t / 2, 34, '#ffffff');
-          }
-        }
-      };
-      coin.onload = drawCards;
-      coin.src = 'assets/img/coin.webp';
-      drawCards();
-    } else if (id === 'oneline') {
-      /* Оранжевые клетки и светлая линия через них */
-      const t = (S - 20) / 3;
-      const order = [6, 3, 0, 1, 2, 5, 4, 7, 8];
-      for (let i = 0; i < 9; i++) {
-        ctx.fillStyle = '#ffb347';
-        SpriteCache.roundRect(ctx, 10 + (i % 3) * t + 3, 10 + Math.floor(i / 3) * t + 3, t - 6, t - 6, 10);
-        ctx.fill();
-      }
-      ctx.strokeStyle = '#fff1c9';
-      ctx.lineWidth = t * 0.24;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      order.forEach((p, k) => {
-        const x = 10 + (p % 3 + 0.5) * t;
-        const y = 10 + (Math.floor(p / 3) + 0.5) * t;
-        if (k === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-      });
-      ctx.stroke();
-      ctx.fillStyle = '#fff1c9';
-      ctx.beginPath();
-      ctx.arc(10 + 0.5 * t, 10 + 2.5 * t, t * 0.22, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (id === 'sudoku') {
-      /* Кусочек судоку: цифры на светлых плитках и одна золотая */
-      const t = (S - 20) / 3;
-      const nums = ['1', '', '3', '', '6', '', '2', '', '5'];
-      for (let i = 0; i < 9; i++) {
-        const x = 10 + (i % 3) * t;
-        const y = 10 + Math.floor(i / 3) * t;
-        ctx.fillStyle = nums[i] ? (i === 4 ? '#ffc93c' : '#fde3d0') : (light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)');
-        SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 8);
-        ctx.fill();
-        if (nums[i]) {
-          text(nums[i], x + t / 2, y + t / 2 + 2, 30, '#5a2d0c');
-        }
-      }
-    } else if (id === 'match') {
-      /* Плитки с картинками: две одинаковые подсвечены */
-      const t = (S - 30) / 2;
-      const faces = ['coin', 'crown', 'coin', 'booster-bomb'];
-      const imgs = faces.map((f) => {
-        const im = new Image();
-        im.src = 'assets/img/' + f + '.webp';
-        return im;
-      });
-      const drawTiles = () => {
-        for (let i = 0; i < 4; i++) {
-          const x = 10 + (i % 2) * (t + 10);
-          const y = 10 + Math.floor(i / 2) * (t + 10);
-          ctx.fillStyle = '#1a0f2e';
-          SpriteCache.roundRect(ctx, x, y, t, t, 14);
-          ctx.fill();
-          ctx.fillStyle = faces[i] === 'coin' ? '#c8ffef' : '#fff8e0';
-          SpriteCache.roundRect(ctx, x + 3, y + 3, t - 6, t - 6, 11);
-          ctx.fill();
-          if (imgs[i].complete && imgs[i].naturalWidth) {
-            ctx.drawImage(imgs[i], x + t * 0.18, y + t * 0.18, t * 0.64, t * 0.64);
-          }
-        }
-      };
-      imgs.forEach((im) => {
-        im.onload = drawTiles;
-      });
-      drawTiles();
+    im.addEventListener('load', paint, { once: true });
+    if (!im.src) {
+      im.src = 'assets/img/mg-' + id + '.webp';
     }
   }
 
@@ -9103,7 +8749,7 @@ class MiniFifteen extends MiniGameBase {
    --------------------------------------------------------- */
 class MiniFlood extends MiniGameBase {
   static get PALETTE() {
-    return ['#e53935', '#ffc400', '#43a047', '#26a6da', '#7e57c2', '#f06292'];
+    return ['#c8454f', '#e0a530', '#3f9468', '#3387bd', '#7a5fb0', '#c96a93'];
   }
 
   start() {
@@ -9449,7 +9095,7 @@ class MiniBricks extends MiniGameBase {
     const ctx = this.ctx;
     const light = this.app.profile.getSetting('theme') === 'light';
     ctx.clearRect(0, 0, this.W, this.H);
-    ctx.fillStyle = light ? '#ddd6f3' : 'rgba(20, 16, 58, 0.85)';
+    ctx.fillStyle = light ? '#c9d4f0' : '#0a0e20';
     SpriteCache.roundRect(ctx, 0, 0, this.W, this.H, 3.5);
     ctx.fill();
     for (let i = 0; i < this.bricks.length; i++) {
@@ -9459,12 +9105,12 @@ class MiniBricks extends MiniGameBase {
     ctx.fillStyle = '#ffcf2e';
     SpriteCache.roundRect(ctx, this.pad - 10, this.H - 11, 20, 3, 1.5);
     ctx.fill();
-    ctx.fillStyle = light ? '#4a2fa8' : '#ffffff';
+    ctx.fillStyle = light ? '#22306e' : '#ffffff';
     ctx.beginPath();
     ctx.arc(this.ball.x, this.ball.y, 1.9, 0, Math.PI * 2);
     ctx.fill();
     if (!this.running && !this.ball.vx && !this.ball.vy && !this.overlayNode) {
-      ctx.fillStyle = light ? '#4a2fa8' : '#ffffff';
+      ctx.fillStyle = light ? '#22306e' : '#ffffff';
       ctx.font = '900 5px Rubik, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(I18N.t('bricks_hint'), this.W / 2, this.H * 0.68);
@@ -9687,7 +9333,7 @@ class MiniDuel extends MiniGameBase {
       }
       ctx.restore();
     }
-    ctx.fillStyle = light ? '#d6cff0' : 'rgba(20, 16, 58, 0.9)';
+    ctx.fillStyle = light ? '#c9d4f0' : '#0a0e20';
     SpriteCache.roundRect(ctx, this.bx - c * 0.1, this.by - c * 0.1, c * 8.2, c * 8.2, c * 0.25);
     ctx.fill();
     for (let i = 0; i < 64; i++) {
@@ -10079,7 +9725,7 @@ class LevelEditor {
   drawBoard() {
     const ctx = this.canvas.getContext('2d');
     const light = this.app.profile.getSetting('theme') === 'light';
-    ctx.fillStyle = light ? '#d6cff0' : '#1b1548';
+    ctx.fillStyle = light ? '#c9d4f0' : '#0a0e20';
     ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 64; i++) {
       const x = (i % 8) * 64;

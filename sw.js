@@ -8,7 +8,7 @@
    CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
    останутся старые файлы.
    ========================================================= */
-const CACHE_VERSION = 'putblock-4.8.1';
+const CACHE_VERSION = 'putblock-4.9.0';
 
 const PRECACHE = [
   './',
@@ -41,6 +41,21 @@ const PRECACHE = [
   './assets/img/menu-shop.webp',
   './assets/img/menu-gift.webp',
   './assets/img/menu-games.webp',
+  './assets/img/mg-snake.webp',
+  './assets/img/mg-pixel.webp',
+  './assets/img/mg-ttt.webp',
+  './assets/img/mg-g2048.webp',
+  './assets/img/mg-memory.webp',
+  './assets/img/mg-oneline.webp',
+  './assets/img/mg-sudoku.webp',
+  './assets/img/mg-match.webp',
+  './assets/img/mg-duel.webp',
+  './assets/img/mg-bricks.webp',
+  './assets/img/mg-mines.webp',
+  './assets/img/mg-fifteen.webp',
+  './assets/img/mg-flood.webp',
+  './assets/img/mg-checkers.webp',
+  './assets/img/mg-chess.webp',
   './assets/img/menu-stats.webp',
   './assets/img/menu-stages.webp',
   './assets/img/menu-settings.webp',

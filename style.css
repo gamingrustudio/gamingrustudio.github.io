@@ -2572,7 +2572,7 @@ body.theme-dark .toast {
   border-radius: 14px;
   font-size: 20px;
   font-weight: 900;
-  background: linear-gradient(180deg, #cf9bff, #a855f7 60%, #7b2fd0);
+  background: linear-gradient(180deg, #4fb8e8, #2c6fb8);
   border: 2px solid rgba(255, 255, 255, 0.35);
   box-shadow: 0 0 18px rgba(168, 85, 247, 0.6);
   animation: result-title-pop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) 2.4s both;
@@ -3647,7 +3647,7 @@ body.theme-light .level-bar {
   position: absolute;
   inset: 0;
   border-radius: 6px;
-  background: linear-gradient(90deg, #8ae8ff, #c58bff);
+  background: linear-gradient(90deg, #8ae8ff, #4f9be8);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -4318,7 +4318,7 @@ body.theme-light .combo-pips i {
 }
 
 .combo-pips i.on {
-  background: linear-gradient(90deg, #8ae8ff, #c58bff);
+  background: linear-gradient(90deg, #8ae8ff, #4f9be8);
   transform: scaleY(1.25);
 }
 
@@ -7521,3 +7521,67 @@ body.theme-light .skin-try-hint.end, body.theme-light .skin-try-need { color: #8
 #splash .ts-tap { bottom: calc(44px + var(--safe-bottom, 0px)); animation-delay: 2.2s, 3s; }
 /* 4.8.1: страница не может съехать вбок (вход экрана временно шире окна) */
 @supports (overflow: clip) { body { overflow: clip; } }
+
+/* =========================================================
+   4.9 — мини-игры в общем стиле: тёмная сталь, голубой контур, золото
+   ========================================================= */
+.mg-overlay { background: rgba(7, 9, 22, 0.72); }
+.mg-overlay-card { background: linear-gradient(180deg, #26316b, #1a2250); border: 1.5px solid rgba(110, 200, 255, 0.4); }
+.mg-overlay-title { color: #ffc845; text-shadow: none; }
+body.theme-light .mg-overlay-card { background: #fff; border-color: #b9c6ea; }
+body.theme-light .mg-overlay-title { color: #9a6200; }
+
+/* доски шашек и шахмат: спокойный синий вместо фиолетового */
+.mg-board { border-radius: 12px; }
+.mg-sq.light { background: #c3cfee; }
+.mg-sq.dark { background: #3f5796; }
+.mg-sq.last.light { background: #f3dc9a; }
+.mg-sq.last.dark { background: #8c7a45; }
+.mg-sq.piece:not(.chess)::before { border: 2px solid #0b1024; }
+.mg-sq.piece.white:not(.chess)::before { background: radial-gradient(circle, #f2b13c 0 38%, #d8932a 40% 52%, #f2b13c 54%); }
+.mg-sq.piece.black:not(.chess)::before { background: radial-gradient(circle, #232d58 0 38%, #3b4a86 40% 52%, #232d58 54%); }
+.mg-sq.piece.white:not(.chess) { color: #3a1d00; text-shadow: none; }
+.mg-sq.piece.black:not(.chess) { color: #ffc845; }
+.mg-sq.movable:not(.chess)::before { box-shadow: 0 0 0 3px #4fd1ff, inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
+
+/* плитки: сапёр, пятнашки, слияние чисел */
+.mg-mine { background: linear-gradient(180deg, #4a63a8, #34497f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.mg-mine.open { background: rgba(140, 165, 255, 0.1); box-shadow: none; }
+.mg-mine.boom { background: #7d2433; }
+.mg-mine.hit { background: #d8404f; }
+.mg-fifteen { background: #0a0e20; }
+.mg-fifteen-tile { border-radius: 14px; background: linear-gradient(180deg, #4a63a8, #34497f) padding-box; }
+.mg-fifteen-tile.right { background: linear-gradient(180deg, #ffc845, #f0a01c) padding-box; color: #2b1600; }
+.mg-2048 { background: #0a0e20; }
+.mg-tile { border-color: #0b1024; border-width: 1.5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.2); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.mg-2048 .mg-tile[data-v="2"] { background: #3f5796; }
+.mg-2048 .mg-tile[data-v="4"] { background: #2f78a8; }
+.mg-2048 .mg-tile[data-v="8"] { background: #1f8fa8; color: #fff; }
+.mg-2048 .mg-tile[data-v="16"] { background: #2b8f6d; }
+.mg-2048 .mg-tile[data-v="32"] { background: #b8752a; }
+.mg-2048 .mg-tile[data-v="64"] { background: #c4572f; }
+.mg-2048 .mg-tile[data-v="128"] { background: #b83a4b; }
+.mg-2048 .mg-tile[data-v="256"] { background: #8d3f78; }
+.mg-2048 .mg-tile[data-v="512"] { background: #5f4aa6; }
+
+/* карточки и картинки: тёмные плитки вместо белых */
+.mg-card-back { border-color: #0b1024; background: linear-gradient(180deg, #3d5394, #2b3c72); box-shadow: inset 0 0 0 4px rgba(11, 16, 36, 0.35), inset 0 0 0 5px rgba(79, 209, 255, 0.35); }
+.mg-card-front, .mg-match .mg-tile { border-color: #0b1024; background: linear-gradient(180deg, #2c3a78, #222d60); box-shadow: inset 0 0 0 1.5px rgba(150, 180, 255, 0.35); }
+.mg-card.found .mg-card-front { background: #1f5a4a; box-shadow: inset 0 0 0 2px #45d39a; }
+.mg-ttt-cell { background: #1c2650; border-color: rgba(150, 180, 255, 0.28); }
+.mg-ttt-cell.x { color: #4fd1ff; }
+.mg-ttt-cell.o { color: #ffbd3c; }
+.mg-mode.active { background: #f9b233; color: #2b1600; }
+
+body.theme-light .mg-2048, body.theme-light .mg-fifteen { background: #b9c6ea; }
+body.theme-light .mg-modes { background: #dfe6f7; }
+body.theme-light .mg-ttt-cell { background: #fff; }
+body.theme-light .mg-ttt-cell.x { color: #0a78ad; }
+body.theme-light .mg-ttt-cell.o { color: #b86e00; }
+body.theme-light .mg-mine.open { background: #dfe6f7; }
+body.theme-light .mg-card-front, body.theme-light .mg-match .mg-tile { background: linear-gradient(180deg, #3b4c92, #2f3d7a); }
+body.theme-light .mg-card.found .mg-card-front { background: #2a7560; }
+.mg-sq.piece.white:not(.chess)::before { background: radial-gradient(circle, #f3f6ff 0 38%, #b9c6ea 40% 52%, #f3f6ff 54%); }
+.mg-2048-cell { background: rgba(140, 165, 255, 0.1); }
+/* круг уровня: голубая сталь вместо фиолетового */
+.level-num, .pf-level-num { background: linear-gradient(180deg, #4fb8e8, #2c6fb8); border-color: #0b1024; box-shadow: none; }
