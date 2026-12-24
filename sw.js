@@ -8,7 +8,7 @@
    CACHE_VERSION (например, 'putblock-1.0.1'), иначе у игроков
    останутся старые файлы.
    ========================================================= */
-const CACHE_VERSION = 'putblock-5.2.0';
+const CACHE_VERSION = 'putblock-5.2.1';
 
 const PRECACHE = [
   './',
@@ -132,6 +132,12 @@ self.addEventListener('fetch', (event) => {
 
   /* и «Живые слова» в папке slova тоже */
   if (url.pathname.indexOf('/slova/') === 0 || url.pathname === '/slova') {
+    return;
+  }
+
+  /* другие страницы (политика конфиденциальности) открываются сами собой, а не игрой */
+  if (request.mode === 'navigate' && url.pathname !== '/' && !/\/index\.html$/.test(url.pathname)) {
+    event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));
     return;
   }
 

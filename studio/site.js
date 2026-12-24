@@ -157,11 +157,15 @@ function dialogs() {
   if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => {
     document.querySelectorAll('[data-form]').forEach((a) => { a.href += `&device=${encodeURIComponent(`${v.model || ''} ${v.platform} ${v.platformVersion}`.trim().slice(0, 60))}`; });
   }).catch(() => {});
+  /* внутри установленной игры или Telegram меню браузера нет: даём ссылку для Chrome */
+  const inside = ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches) || !!window.TelegramWebviewProxy || /Telegram/i.test(navigator.userAgent); let link = '';
+  $('#in-app').hidden = $('#in-copy').hidden = !inside; $('#in-go').hidden = inside;
+  $('#in-copy').addEventListener('click', async (e) => { const b = e.currentTarget; b.textContent = (await copy(link)) ? 'Скопировано! Вставь в Chrome' : link.replace('https://', ''); });
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-install],[data-close]');
     if (e.target.nodeName === 'DIALOG') { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); }
     if (!t) return;
-    if (t.dataset.install) { const [n, path] = GAMES[t.dataset.install]; $('#in-title').textContent = `Установить ${n}`; $('#in-go').href = `https://gamingrustudio.github.io/${path}`; show($('#install')); }
+    if (t.dataset.install) { const [n, path] = GAMES[t.dataset.install]; $('#in-title').textContent = `Установить ${n}`; link = `https://gamingrustudio.github.io/${path}`; $('#in-go').href = `${link || ''}${path ? '' : 'index.html'}?install`; $('#in-copy').textContent = 'Скопировать ссылку'; show($('#install')); }
     else t.closest('dialog').close();
   });
   $('#share').addEventListener('click', async (e) => {

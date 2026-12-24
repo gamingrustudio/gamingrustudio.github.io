@@ -12,6 +12,17 @@
   <meta name="description" content="Put Block — головоломка с блоками на поле 8×8">
   <title>Put Block</title>
   <link rel="stylesheet" href="style.css">
+<script>
+/* у приложения свой адрес /index.html, чтобы оно не перехватывало сайт студии и другие игры */
+if (location.pathname === '/' && /^https?:$/.test(location.protocol)) { history.replaceState(history.state, '', '/index.html' + location.search + location.hash); }
+</script>
+<script>
+/* открыли с сайта кнопкой «Установить»: ловим разрешение браузера и показываем окно установки */
+if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)) {
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.gsBip = e; });
+  addEventListener('load', function () { var s = document.createElement('script'); s.src = '/studio/install.js'; document.body.appendChild(s); });
+}
+</script>
 </head>
 <body class="theme-dark ads-off">
 
@@ -836,7 +847,7 @@
         <details class="about">
           <summary data-i18n="about">Об игре</summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.2.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.2.1</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>

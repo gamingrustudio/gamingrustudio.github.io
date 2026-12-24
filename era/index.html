@@ -11,6 +11,13 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preload" as="image" href="assets/splash/hero.webp"><link rel="preload" as="image" href="assets/splash/map-0.webp"><link rel="preload" as="image" href="assets/splash/menu.webp">
 <link rel="stylesheet" href="style.css">
+<script>
+/* открыли с сайта кнопкой «Установить»: ловим разрешение браузера и показываем окно установки */
+if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)) {
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.gsBip = e; });
+  addEventListener('load', function () { var s = document.createElement('script'); s.src = '/studio/install.js'; document.body.appendChild(s); });
+}
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

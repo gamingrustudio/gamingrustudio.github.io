@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = '9fd2dfa6';
+const NAME = 'epoha-files', BUILD = 'a7882cca';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -71,7 +71,7 @@ const CORE = [
   ['game.js', '78170038cc', 23796],
   ['grow.js', '2c3bd8d81d', 6053],
   ['history.js', '7a9aa2e663', 51104],
-  ['index.html', '6bffb0ecd9', 13731],
+  ['index.html', '85446d6043', 14259],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
   ['letters.js', '2f030fccdd', 7112],
