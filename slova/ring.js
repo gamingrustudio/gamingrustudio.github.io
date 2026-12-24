@@ -1,4 +1,4 @@
-/* Живые слова — ring.js: плитки по кругу. Можно вести пальцем или нажимать по одной */
+/* Word Hail — ring.js: плитки по кругу. Можно вести пальцем или нажимать по одной */
 'use strict';
 
 class Ring {
@@ -14,13 +14,13 @@ class Ring {
   gone() { if (this.ro) this.ro.disconnect(); window.removeEventListener('resize', this.size); }
   set(letters) {
     this.L = letters.split(''); this.clear();
-    this.box.innerHTML = this.L.map((c, i) => `<div class="tile ${c === '*' ? 'star' : ''}" data-i="${i}">${c === '*' ? '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>' : c.toUpperCase()}<small>${c === '*' ? '' : Letters.P[c]}</small></div>`).join('');
-    this.t = [...this.box.children]; this.order = this.L.map((c, i) => i); this.place();
+    this.box.innerHTML = this.L.map((c, i) => `<div class="tile ${c === '*' ? 'star' : ''}" data-i="${i}">${c === '*' ? '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>' : c.toUpperCase()}</div>`).join('');
+    this.t = [...this.box.children]; this.t.forEach((t, i) => t.style.setProperty('--n', i)); this.order = this.L.map((c, i) => i); this.place();
   }
   mix() { const o = this.order, was = o.join(); for (let k = 0; k < 9 && o.join() === was; k++) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } this.clear(); this.place(); this.on.step(0); }
   place() {
     const w = this.el.clientWidth, h = this.el.clientHeight, n = this.L.length; if (!n || !h) return;
-    const T = Math.min(70, h * 0.29, w * 0.18, h * 1.9 / n), ry = h / 2 - T * 0.58, rx = Math.min(w / 2 - T * 0.6, ry * (n > 6 ? 1.6 : 1.22)); this.T = T; this.P = [];
+    const D = Math.min(w, h), T = Math.min(68, D * 0.27, D * 1.86 / n), ry = D / 2 - T * 0.56, rx = ry; this.T = T; this.P = []; this.el.style.setProperty('--d', D + 'px');
     this.order.forEach((i, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / n; this.P[i] = [w / 2 + Math.cos(a) * rx, h / 2 + Math.sin(a) * ry]; });
     this.t.forEach((t, i) => { t.style.setProperty('--t', T + 'px'); t.style.transform = `translate(${this.P[i][0]}px,${this.P[i][1]}px)`; }); this.safe();
   }
@@ -62,8 +62,8 @@ class Ring {
     this.tap = true; this.draw(); this.on.pick(this.word, true);
   }
   send() { const w = this.word; this.tap = false; this.draw(); if (w.length < 2) return this.clear(); this.on.word(w, this.sel.slice()); }
-  add(i) { if (this.sel.includes(i)) return; this.sel.push(i); this.t[i].classList.add('on'); this.t[i].style.rotate = (this.sel.length % 2 ? -4 : 4) + 'deg'; this.draw(this.drag === true); this.on.step(this.sel.length - 1); this.on.pick(this.word, this.tap); }
-  cut() { const i = this.sel.pop(); this.t[i].classList.remove('on'); this.t[i].style.rotate = ''; this.on.pick(this.word, this.tap); }
-  clear() { this.sel.forEach((i) => { this.t[i].classList.remove('on'); this.t[i].style.rotate = ''; }); this.sel = []; this.tap = false; this.wait = null; clearTimeout(this.hold); this.line.setAttribute('points', ''); this.on.pick('', false); }
+  add(i) { if (this.sel.includes(i)) return; this.sel.push(i); this.t[i].classList.add('on'); this.draw(this.drag === true); this.on.step(this.sel.length - 1); this.on.pick(this.word, this.tap); }
+  cut() { const i = this.sel.pop(); this.t[i].classList.remove('on'); this.on.pick(this.word, this.tap); }
+  clear() { this.sel.forEach((i) => { this.t[i].classList.remove('on'); }); this.sel = []; this.tap = false; this.wait = null; clearTimeout(this.hold); this.line.setAttribute('points', ''); this.on.pick('', false); }
   draw(live) { const p = this.sel.map((i) => this.P[i].join()); if (live && p.length) p.push(this.x + ',' + this.y); this.line.setAttribute('points', p.join(' ')); }
 }

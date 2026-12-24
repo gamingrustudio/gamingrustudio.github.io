@@ -1,4 +1,4 @@
-/* Живые слова — audio.js: звуки кодом (Web Audio) и вибрация */
+/* Word Hail — audio.js: звуки кодом (Web Audio) и вибрация */
 'use strict';
 
 class Sound {
@@ -39,6 +39,7 @@ class Sound {
     const D = 294, S = (L, d, len, v) => L.forEach((n, i) => this.note(D * Math.pow(2, n / 12), i * d, len, v));
     if (k === 'good') S([7, 12, 16], 0.07, 0.6, 0.24); else if (k === 'rare') S([12, 16, 19, 24], 0.07, 0.8, 0.22);
     else if (k === 'main') S([0, 7, 12, 16, 19], 0.1, 1.5, 0.26); else if (k === 'win') S([0, 4, 7, 12, 16, 19, 24], 0.12, 1.9, 0.24);
+    else if (k === 'hail') S([24, 19, 21, 16, 12, 14], 0.055, 0.35, 0.2);
     else if (k === 'no') S([-5, -8], 0.09, 0.25, 0.18); else if (k === 'coin') S([19, 24], 0.06, 0.4, 0.2); else S([7], 0, 0.18, 0.16);
   }
 }

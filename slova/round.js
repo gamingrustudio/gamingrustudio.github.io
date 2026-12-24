@@ -1,4 +1,4 @@
-/* Живые слова — round.js: правила уровня без экрана. Letters — цена букв, Round — один уровень */
+/* Word Hail — round.js: правила уровня без экрана. Letters — цена букв, Round — один уровень */
 'use strict';
 
 const Letters = {
@@ -11,33 +11,38 @@ const Letters = {
 const STREAK_MS = 15000;
 
 class Round {
-  constructor(level, saved, need) {
-    this.level = level; this.known = level.k.split(' '); this.found = []; this.score = 0; this.streak = 0; this.last = 0; this.open = 0;
-    /* сколько всего слов складывается из этих букв и сколько найти кроме главного */
-    this.total = Dictionary.all(level.l).length; this.need = Math.max(2, Math.min(need || 3, Math.floor(this.total / 5), this.known.length - 1));
-    if (saved) { this.found = saved.f.filter((w) => Dictionary.has(w)); this.score = saved.p; this.open = Math.min(saved.o || 0, level.w.length); }
+  constructor(level, saved, grid) {
+    this.level = level; this.grid = grid; this.known = level.k.split(' '); this.found = []; this.score = 0; this.streak = 0; this.last = 0; this.open = new Set();
+    this.total = Dictionary.all(level.l).length;
+    if (saved) { this.found = saved.f.filter((w) => Dictionary.has(w)); this.score = saved.p; if (Array.isArray(saved.c)) saved.c.forEach((k) => { if (grid.cells[k]) this.open.add(k); }); }
+    grid.words.forEach((o) => { if (this.found.includes(o.w)) o.c.forEach((k) => this.open.add(k)); }); this.close();
   }
-  get main() { return this.found.includes(this.level.w); }
-  get extra() { return this.found.length - (this.main ? 1 : 0); }
-  get done() { return this.main && this.extra >= this.need; }
-  get left() { return this.known.filter((w) => !this.found.includes(w)); }
-  /* множитель серии: слова одно за другим, без наказания за паузу */
+  /* слово, у которого открыты все клетки, засчитывается само */
+  close() { const N = []; for (const o of this.grid.words) if (!this.found.includes(o.w) && o.c.every((k) => this.open.has(k))) { this.found.push(o.w); N.push(o.w); } return N; }
+  has(w) { return this.found.includes(w); }
+  get main() { return this.has(this.level.w); }
+  get left() { return this.grid.words.filter((o) => !this.has(o.w)); }
+  get got() { return this.grid.words.length - this.left.length; }
+  get bonus() { return this.found.filter((w) => !this.grid.words.some((o) => o.w === w)); }
+  get done() { return !this.left.length; }
+  get shut() { return Object.keys(this.grid.cells).map(Number).filter((k) => !this.open.has(k)); }
   mul() { return this.streak >= 5 ? 2 : this.streak >= 3 ? 1.5 : 1; }
-  /* вместо «*» подбираем букву: сначала главное слово, потом знакомые, потом любое */
+  /* вместо «*» подбираем букву: сначала слова кроссворда, потом любое */
   resolve(w) {
     const at = w.indexOf('*'); if (at < 0) return { w, at };
-    const re = new RegExp('^' + w.replace('*', '[а-я]') + '$'), pick = [this.level.w].concat(this.left).find((x) => re.test(x) && !this.found.includes(x)); if (pick) return { w: pick, at };
-    for (const c in Letters.P) { const x = w.replace('*', c); if (Dictionary.has(x) && !this.found.includes(x)) return { w: x, at }; }
+    const re = new RegExp('^' + w.replace('*', '[а-я]') + '$'), pick = this.left.map((o) => o.w).find((x) => re.test(x)); if (pick) return { w: pick, at };
+    for (const c in Letters.P) { const x = w.replace('*', c); if (Dictionary.has(x) && !this.has(x)) return { w: x, at }; }
     return { w, at };
   }
   submit(raw, now) {
     const { w, at } = this.resolve(raw); if (w.length < 2) return { r: 'short' };
-    if (this.found.includes(w)) return { r: 'again', w };
+    if (this.has(w)) return { r: 'again', w };
     if (!Dictionary.has(w)) return { r: 'no', w };
     this.streak = now - this.last <= STREAK_MS ? this.streak + 1 : 1; this.last = now;
-    const rare = !this.known.includes(w) && w.length > 4, p = Math.round(Letters.score(w, at) * this.mul()), was = this.done;
-    this.found.push(w); this.score += p;
-    return { r: 'ok', w, p, rare, main: w === this.level.w, mul: this.mul(), won: !was && this.done };
+    const o = this.grid.words.find((x) => x.w === w), p = Math.round(Letters.score(w, at) * this.mul()), was = this.done; this.found.push(w); this.score += p; if (o) o.c.forEach((k) => this.open.add(k)); const more = o ? this.close() : [];
+    return { r: 'ok', w, p, cells: o ? o.c : null, more, rare: !o && !this.known.includes(w) && w.length > 4, main: w === this.level.w, mul: this.mul(), won: !was && this.done };
   }
-  save(i) { return { i, f: this.found, p: this.score, o: this.open }; }
+  /* открыть n закрытых клеток; первыми — клетки слова со снимка */
+  reveal(n, rnd) { const O = []; for (; n > 0 && this.shut.length; n--) { const S = this.shut, m = this.grid.words.find((o) => o.w === this.level.w).c.filter((k) => !this.open.has(k)), L = n === 1 && !O.length && m.length ? m : S, k = L[Math.floor(rnd() * L.length)]; this.open.add(k); O.push(k); } return { cells: O, more: this.close() }; }
+  save(i) { return { i, f: this.found, p: this.score, c: [...this.open] }; }
 }
