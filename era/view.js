@@ -242,8 +242,7 @@ class MapView {
     c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = 'round';
     /* город */
     c.fillStyle = '#e4e0d2'; c.strokeStyle = '#22292b'; c.lineWidth = 1.4;
-    if (cap) { c.beginPath(); c.moveTo(-17, 9); c.lineTo(-17, 0); c.lineTo(-14, 0); c.lineTo(-14, 3); c.lineTo(-12, 3); c.lineTo(-12, -4); c.lineTo(-8, -7); c.lineTo(-4, -4); c.lineTo(-4, 3); c.lineTo(-2, 3); c.lineTo(-2, 0); c.lineTo(1, 0); c.lineTo(1, 9); c.closePath(); c.fillStyle = '#efc56c'; } else { c.beginPath(); c.ellipse(-8, 7, 4.6, 2.8, 0, 0, 7); }
-    c.fill(); c.stroke();
+    if (cap) this.city(c, G); else { c.beginPath(); c.ellipse(-8, 7, 4.6, 2.8, 0, 0, 7); c.fill(); c.stroke(); }
     /* фигурки только там, где для них просторно; иначе одно число, чтобы карта читалась */
     if (n && size < (s.o ? 50 : 84) && !cap && !mine) {
       c.font = 'italic 700 15px "Golos Text",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 3.4; c.strokeStyle = '#1b2123'; c.fillStyle = '#efe9d6'; c.strokeText(n, 0, 3); c.fillText(n, 0, 3);
@@ -281,7 +280,7 @@ class MapView {
   }
   /* названия стран: посередине их земель, у больших держав крупнее */
   names(c, G) {
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const put = [];
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const put = [], busy = this.busySpots(G);
     if (this.sel) { const p = this.by[this.sel].p; put.push([(p.x - this.x) * this.z, (p.y - this.y) * this.z + 21, 48, 14]); }
     const all = G.alive().map((o) => ({ o, L: G.owned(o).filter((p) => !this.hidden(p)).map((p) => this.by[p]) })).filter((x) => x.L.length).sort((a, b) => (b.o === G.s.me) - (a.o === G.s.me) || b.L.length - a.L.length);
     for (const { o, L } of all) {
@@ -300,7 +299,9 @@ class MapView {
       /* тесно — пробуем ниже или выше */
       /* сдвинутая подпись не должна лечь на чужую землю */
       const home = (v) => { const X = this.x + x / this.z, Y = this.y + v / this.z; return L.some((i) => X > i.box[0] && X < i.box[2] && Y > i.box[1] && Y < i.box[3] && this.inside(i, X, Y)); };
-      const y = [y0, y0 + size * 1.25, y0 - 34 - size].find((v, n) => (!n || home(v)) && !put.some((r) => Math.abs(r[0] - x) < r[2] + w && Math.abs(r[1] - v) < (r[3] + tall) * 0.6));
+      const Ys = [y0, y0 + size * 1.25, y0 - 34 - size].filter((v, n) => (!n || home(v)) && !put.some((r) => Math.abs(r[0] - x) < r[2] + w && Math.abs(r[1] - v) < (r[3] + tall) * 0.6));
+      /* лучше там, где нет войск и городов */
+      const y = Ys.find((v) => !busy.some((r) => Math.abs(r[0] - x) < r[2] + w - 4 && Math.abs(r[1] - v) < r[3] + tall * 0.42)) || Ys[0];
       if (y === undefined) continue;
       put.push([x, y, w, tall]); c.lineWidth = size > 15 ? 4 : 3; c.strokeStyle = 'rgba(24,30,32,.8)'; c.fillStyle = me ? '#fff' : '#e2dccb';
       T.forEach((v, n) => { const Y = y + (n - (T.length - 1) / 2) * size * 1.05; c.strokeText(v, x, Y); c.fillText(v, x, Y); });

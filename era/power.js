@@ -173,7 +173,7 @@ Object.assign(Game.prototype, {
     this.own = null; x.o = id; x.a = army; x.t = [0, 0, 0]; x.q = null; x.u = 0; delete x.g;
     if (s.c[from].cap === p) { const rest = this.owned(from); if (rest.length) s.c[from].cap = rest[0]; s.c[from].wonder = 0; }
     /* половину новых государств прежняя власть признаёт */
-    if (!this.owned(from).length) this.wipe(from); else if (this.rnd() < 0.5 || mate) { if (!mate) s.pact[this.key(id, from)] = s.turn + 24; } else s.war[this.key(id, from)] = s.turn + 1;
+    if (!this.owned(from).length) this.wipe(from); else if (this.rnd() < 0.5 || mate) { if (!mate) s.pact[this.key(id, from)] = s.turn + 24; } else { delete s.ally[this.key(id, from)]; s.war[this.key(id, from)] = s.turn + 1; }
     return id;
   },
   freeName(p) { const n = this.P[p].name; return this.alive().some((c) => this.s.c[c].n === n) ? 'Вольная земля: ' + n : n; },

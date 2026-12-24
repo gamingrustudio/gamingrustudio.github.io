@@ -121,7 +121,7 @@ class Coach {
 
   start() {
     const A = this.app, g = Game.create('eu', 0, 'poland', (Date.now() % 1e9) + 1, 0);
-    g.s.lesson = 1; g.s.prov.poland.a = [22, 14, 12]; g.s.prov.hungary.b.wall = 0; g.s.c.poland.res = [220, 220, 220, 220]; g.s.prov.hungary.a = [1, 1, 0]; g.s.prov.bohemia.a = [2, 1, 0];
+    g.s.lesson = 1; g.s.prov.poland.a = [22, 14, 12]; g.s.prov.hungary.b.wall = 0; g.s.c.poland.res = [220, 220, 220, 220]; g.s.prov.hungary.a = [1, 1, 0]; { /* в уроке Богемия свободна: на ней учатся занимать серые земли */ const x = g.s.prov.bohemia, o = x.o; x.o = null; x.a = [2, 1, 0]; x.b.wall = 0; g.own = null; if (o) g.wipe(o); }
     A.panel.tab = 0; A.play(g); A.toast.clear();
     this.run(LESSON.flatMap((x) => { if (!x.tour) return [x]; this.mark(x.tour); return TOURS[x.tour]; }), { lesson: 1 });
   }

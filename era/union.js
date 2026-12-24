@@ -53,6 +53,8 @@ Object.assign(Game.prototype, {
     this.befriend(me, b); return true;
   },
   befriend(a, b) {
+    /* союзники между собой не воюют */
+    delete this.s.war[this.key(a, b)];
     this.s.ally[this.key(a, b)] = this.s.turn + 1;
     this.note(`${this.s.c[a].n} и ${this.s.c[b].n}: заключён союз.`, this.hero(a) || this.hero(b), this.s.c[a].cap);
   },
@@ -66,7 +68,7 @@ Object.assign(Game.prototype, {
   /* ---------- Вступление друзей в войну ---------- */
   enter(o, foe) {
     if (o === foe || this.atWar(o, foe) || this.bound(o, foe)) return false;
-    this.s.war[this.key(o, foe)] = this.s.turn + 1; delete this.s.trade[this.key(o, foe)]; delete this.s.pact[this.key(o, foe)]; return true;
+    this.s.war[this.key(o, foe)] = this.s.turn + 1; delete this.s.ally[this.key(o, foe)]; delete this.s.trade[this.key(o, foe)]; delete this.s.pact[this.key(o, foe)]; return true;
   },
   /* side просит о помощи против foe. chance — готовность обычных союзников */
   rally(side, foe, chance) {
@@ -192,7 +194,7 @@ Object.assign(Game.prototype, {
       const r = this.power(v) / Math.max(1, this.power(l) + this.vassals(l).length * 4);
       k.lib = Math.max(0, Math.min(100, (k.lib || 0) + (r > 0.7 ? 2.2 : r > 0.4 ? 0.9 : -0.25) + (s.c[l].st < 40 ? 0.8 : 0) + (this.faithOf(v) !== this.faithOf(l) ? 0.15 : 0)));
       if (k.lib < 100) continue;
-      delete s.lord[v]; s.war[this.key(v, l)] = s.turn + 1;
+      delete s.lord[v]; delete s.ally[this.key(v, l)]; s.war[this.key(v, l)] = s.turn + 1;
       this.note(`${k.n}: вассал восстал и объявил независимость. Прежний сюзерен: ${s.c[l].n}.`, this.hero(l) || this.near(v), k.cap);
     }
     /* соперники тоже заключают союзы */

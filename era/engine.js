@@ -427,7 +427,7 @@ class Game {
       this.giveFaith(id);
       if (back && !this.owned(id).length) { this.wipe(id); s.c[id].cap = p; this.initPower(id, 70); }
       const r = this.fight(id, army, p);
-      if (old && old !== id && this.owned(old).length && r.win) this.s.war[this.key(id, old)] = s.turn + 1;
+      if (old && old !== id && this.owned(old).length && r.win) { delete this.s.ally[this.key(id, old)]; this.s.war[this.key(id, old)] = s.turn + 1; }
       /* новая страна получает и земли, вырезанные из этой */
       if (r.win) for (const k of (KIDS[s.map][p] || [])) { const z = s.prov[k]; if (z.o === old && (!old || s.c[old].cap !== k) && !kidRule(k, y)) { this.own = null; z.o = id; z.a = [2, 1, 1]; z.t = [0, 0, 0]; z.q = null; z.u = 30; } }
       this.note(r.win ? `${txt} ${this.P[p].name} теперь под властью: ${n}.` : `${txt} Но атаку на провинцию ${this.P[p].name} отбили, и история пошла иначе.`, this.loud(p) || old === s.me, p);

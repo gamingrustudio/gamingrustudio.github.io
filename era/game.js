@@ -183,18 +183,21 @@ class App {
   }
   /* share: 0 — все войска, 1 — половина */
   attack(from, to, share) {
-    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, r = g.move(from, to, army);
+    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = g.move(from, to, army);
     this.undo = r && r.moved ? { from, to, army, rail: r.rail, g: lead && !g.s.prov[from].g ? lead : null, turn: g.s.turn } : null;
     this.march = null; this.view.targets.clear();
     if (!r) return this.refresh();
-    const sea = g.seaPair(from, to), kinds = g.unitKinds(), who = sea ? g.shipKind('ship')[1] : kinds[army.indexOf(Math.max(...army))][1]; this.view.fly(from, to, who, null, r.moved ? null : { win: r.win, lostA: r.lostA, lostD: r.lostD, age: g.year() });
+    const sea = g.seaPair(from, to), kinds = g.unitKinds(), who = sea ? g.shipKind('ship')[1] : kinds[army.indexOf(Math.max(...army))][1]; this.view.fly(from, to, who, null, r.moved ? null : { win: r.win, lostA: r.lostA, lostD: r.lostD, age: g.year(), foe: r.lostD > 0 ? foe : null });
     if (r.moved) { this.sound.play(sea ? 'creak' : 'march'); this.toast.show(`Войска пришли: ${name}.${r.rail ? ' По рельсам: можно идти дальше.' : ''}`); }
     else {
-      const y = g.year(); this.sound.play(y < 1480 ? 'sword' : y < 1916 ? 'gun' : 'boom'); setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), 1250); this.buzz(r.win ? 30 : [40, 60, 40]);
+      const y = g.year(); const hit = y < 1480 ? 'sword' : y < 1916 ? 'gun' : 'boom', wait = this.view.fxHold ? this.view.fxHold - performance.now() : 0;
+      /* звук идёт вместе с картинкой: поход, удары, итог */
+      if (wait > 900) { this.sound.play(sea ? 'creak' : 'march'); for (const t of [700, 1150]) setTimeout(() => this.sound.play(hit), t); if (r.win) this.view.fxFlag(to, this.view.flagPic(g.s.c[g.s.me].id || g.s.me, g.s.c[g.s.me], y), wait); } else this.sound.play(hit);
+      setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), wait > 900 ? wait : 900); this.buzz(r.win ? 30 : [40, 60, 40]);
       this.fought = r.win ? 'won' : 'fail';
       /* итог показываем, когда бой на карте закончился */
       const say = (t, ms) => { if (this.view.fxHold) setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
-      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Поражение: ${name}. Вы потеряли ${units(r.lostA)}, враг ${units(r.lostD)}. ${help ? `Врагу помогли жители с оружием (${help})${wall ? ' и стены' : ''}. ` : ''}Приведите больше войск.`, 6500);
+      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Поражение: ${name}. Вы потеряли ${units(r.lostA)}, враг ${units(r.lostD)}. ${help ? `Врагу помогли жители с оружием (${help})${wall ? ' и стены' : ''}. ` : ''}${k0 > 0 && isFinite(k0) ? `Чтобы победить, нужно примерно ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : 'Приведите больше войск.'}`, 6500);
       if (r.win) { this.did('take'); g.note(`Вы заняли провинцию ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();
@@ -233,7 +236,7 @@ class App {
       const all = fresh.filter((l) => l.t.startsWith('Построено')), built = all.reduce((s, l) => s + l.t.split(';').length + (+(l.t.match(/и ещё (\d+)/) || [0, 0])[1]), 0), d = Math.round(g.s.c[g.s.me].res[3] - gold0), e = g.owned(g.s.me).length - land0;
       this.toast.show(`Прошло: ${years((g.s.turn - t0) / 2).replace('.', ',')}. ${[built ? `Построено зданий: ${built}` : '', `${built ? 'з' : 'З'}олото ${d < 0 ? '−' : '+'}${Math.abs(d)}`, e ? `провинций ${e < 0 ? '−' : '+'}${Math.abs(e)}` : ''].filter(Boolean).join(', ')}.${g.stop ? '' : ' Всё спокойно.'}`);
     }
-    this.changed(); this.queue();
+    this.changed(); this.queue(); if (n === 1 && !this.dialog.isOpen && !g.s.lesson) this.view.clashes(g);
   }
   /* окна ждут своей очереди: конец партии, смена власти, событие, предложение мира */
   queue() {

@@ -54,7 +54,7 @@ const STAND = 400, LAST_TEAM = 5;
       const g = this.app.g, s = g.s, wasOpen = s.opening; check.call(this); this.goalOn = false; this.openOn = false;
       if (s.watch || s.over || s.task || s.lesson || !this.app.cfg.quests) return;
       if (s.opening) {
-        if (s.did.take > 0 || s.turn > 6 || s.prov[s.opening.to].o === s.me) { s.opening = null; if (wasOpen && s.did.take > 0) setTimeout(() => { if (this.app.g === g && !this.app.dialog.isOpen) this.app.coach.tour('play'); }, 2600); } else { this.openOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Бой</b> Займите провинцию ${g.P[s.opening.to].name}</span>`; return; }
+        if (s.did.take > 0 || s.turn > 6 || s.prov[s.opening.to].o === s.me) { s.opening = null; if (wasOpen && s.did.take > 0) setTimeout(() => { if (this.app.g === g && !this.app.dialog.isOpen) this.app.coach.tour('play'); }, 3400); } else { this.openOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Бой</b> Займите провинцию ${g.P[s.opening.to].name}</span>`; return; }
       }
       if (this.hungry || s.free) return;
       if (s.hold > 0) { this.goalOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Последняя война</b> ${years(Math.floor(s.hold / 2))} из ${RULES.HOLD / 2}</span>`; } else if (this.el.hidden && !this.deedOn && !this.now()) { this.goalOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Цель</b> Земли: ${g.owned(s.me).length} из ${g.need()}</span>`; }

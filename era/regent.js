@@ -46,7 +46,7 @@ const VICE_NAMES = 'Амир Бруно Виго Гаст Дарен Илмар 
       const avg = this.power(me) / Math.max(1, this.owned(me).length), n = Math.max(4, Math.round(avg * (war ? 1.15 : 0.6))), id = this.breakAway(mine[0], me, [Math.ceil(n * 0.5), Math.ceil(n * 0.3), Math.ceil(n * 0.2)]);
       for (const p of mine.slice(1)) { const x = s.prov[p]; this.own = null; x.o = id; x.t = [0, 0, 0]; x.a = [Math.ceil(n * 0.5), Math.ceil(n * 0.3), Math.ceil(n * 0.2)]; x.q = null; x.u = 0; x.was = me; x.back = s.turn + 20; delete x.g; }
       this.own = null; const key = this.key(id, me);
-      if (war) { delete s.pact[key]; s.war[key] = s.turn + 1; s.c[id].res = [160, 120, 90, 140]; }
+      if (war) { delete s.pact[key]; delete s.ally[key]; s.war[key] = s.turn + 1; s.c[id].res = [160, 120, 90, 140]; }
       return id;
     },
     viceDo(q, v) {
