@@ -202,5 +202,5 @@ form label { font-weight: 700; margin-top: 8px; }
 .doc section { padding: 0; margin-top: 44px; border-top: 4px solid #14204f; }
 .doc section::after { display: none; }
 .doc footer { background: var(--night); }
-@media (max-width: 340px) { h1, h2 { font-size: 25px; } .card-sec { grid-template-columns: minmax(0, 1fr); } #card-form { grid-template-columns: minmax(0, 1fr); } #card-form input { min-width: 0; width: 100%; } #colors { flex-wrap: wrap; } }
+@media (max-width: 340px) { h1, h2 { font-size: 25px; } .card-sec { grid-template-columns: minmax(0, 1fr); } #card-form { grid-template-columns: minmax(0, 1fr); } #card-form input { min-width: 0; width: 100%; } #colors { grid-template-columns: repeat(3, 1fr); } }
 #in-go, #in-copy { margin-top: 16px; }
