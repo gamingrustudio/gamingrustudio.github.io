@@ -78,9 +78,10 @@ section::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0;
 
 .era { background: var(--sand); color: var(--ink); --next: var(--lake); }
 .atlas { margin: 0; display: grid; gap: 14px; }
-.maps { position: relative; width: 100%; aspect-ratio: 4 / 3; border: 6px solid var(--ink); border-radius: 8px; overflow: hidden; background: #566b75; }
+.maps { position: relative; width: 100%; aspect-ratio: 16 / 9; border: 6px solid var(--ink); border-radius: 8px; overflow: hidden; background: #566b75; }
 .maps img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.45s; }
 .maps img.on { opacity: 1; }
+#place { position: absolute; z-index: 1; left: 0; bottom: 0; padding: 5px 12px 3px; border-radius: 0 8px 0 0; background: var(--ink); color: var(--sand); font-size: 16px; }
 figcaption { display: grid; gap: 4px; }
 #year { font: 400 clamp(30px, 8vw, 52px)/1.1 Dela, sans-serif; font-variant-numeric: tabular-nums; }
 #fact { min-height: 1.5em; font-weight: 700; }
