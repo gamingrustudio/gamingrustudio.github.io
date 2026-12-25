@@ -709,7 +709,7 @@ const I18N = new Localization({
     acc_glasses: 'Очки',
     acc_cap: 'Кепка',
     acc_phones: 'Наушники',
-    acc_winter: 'Зимняя шапка',
+    acc_winter: 'Сезонная шапка',
     acc_crown: 'Корона',
     acc_on: 'Надеть',
     acc_off: 'Снять',
@@ -940,6 +940,12 @@ const I18N = new Localization({
     theme: 'Тема',
     theme_dark: 'Тёмная',
     theme_light: 'Светлая',
+    theme_auto: 'Авто',
+    tip_shop: 'Стили, помощники и аксессуары за монеты',
+    tip_rewards: 'Заданий на сегодня выполнено: {n} из {m}',
+    tip_menu: 'Главный экран и режимы игры',
+    tip_games: 'Пятнадцать мини-игр',
+    tip_more: 'Профиль, статистика, свои этапы и настройки',
     language: 'Язык',
     about: 'Об игре',
     fair_title: 'Честная игра',
@@ -1335,7 +1341,7 @@ const I18N = new Localization({
     acc_glasses: 'Glasses',
     acc_cap: 'Cap',
     acc_phones: 'Headphones',
-    acc_winter: 'Winter hat',
+    acc_winter: 'Season hat',
     acc_crown: 'Crown',
     acc_on: 'Wear',
     acc_off: 'Take off',
@@ -1566,6 +1572,12 @@ const I18N = new Localization({
     theme: 'Theme',
     theme_dark: 'Dark',
     theme_light: 'Light',
+    theme_auto: 'Auto',
+    tip_shop: 'Styles, helpers and accessories for coins',
+    tip_rewards: 'Quests done today: {n} of {m}',
+    tip_menu: 'Main screen and game modes',
+    tip_games: 'Fifteen mini-games',
+    tip_more: 'Profile, statistics, your stages and settings',
     language: 'Language',
     about: 'About',
     fair_title: 'Fair play',
@@ -1946,7 +1958,7 @@ class Profile {
       data.skins.selected = DEFAULT_SKIN;
     }
 
-    if (data.settings.theme !== 'dark' && data.settings.theme !== 'light') {
+    if (data.settings.theme !== 'dark' && data.settings.theme !== 'light' && data.settings.theme !== 'auto') {
       data.settings.theme = 'dark';
     }
     if (['auto', 'winter', 'spring', 'summer', 'autumn', 'off'].indexOf(data.settings.season) === -1) {
@@ -2375,7 +2387,11 @@ class Profile {
     }
   }
 
+  /* тема «Авто» отвечает тем, что сейчас выбрано на телефоне */
   getSetting(name) {
+    if (name === 'theme' && this.data.settings.theme === 'auto') {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
     return this.data.settings[name];
   }
 
@@ -2383,7 +2399,7 @@ class Profile {
     if (!Object.prototype.hasOwnProperty.call(this.data.settings, name)) {
       return;
     }
-    if (name === 'theme' && value !== 'dark' && value !== 'light') {
+    if (name === 'theme' && value !== 'dark' && value !== 'light' && value !== 'auto') {
       return;
     }
     this.data.settings[name] = value;

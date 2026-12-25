@@ -34,10 +34,12 @@ class Sound {
   }
   pad(f, len) { const c = this.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.045, t + 2.2); g.gain.linearRampToValueAtTime(0.0001, t + len); o.connect(g).connect(this.out); o.start(t); o.stop(t + len + 0.1); }
   step(n) { if (this.store.d.sound) this.note(294 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(n, 8)] / 12), 0, 0.35, 0.22); }
-  play(k) {
-    if (!this.store.d.sound) return;
+  /* up: серия слов поднимает звук всё выше */
+  play(k, up) {
+    if (!this.store.d.sound) return; if (this.feel) k = this.feel.sound(k || 'tap');
     const D = 294, S = (L, d, len, v) => L.forEach((n, i) => this.note(D * Math.pow(2, n / 12), i * d, len, v));
-    if (k === 'good') S([7, 12, 16], 0.07, 0.6, 0.24); else if (k === 'rare') S([12, 16, 19, 24], 0.07, 0.8, 0.22);
+    const u = [0, 0, 2, 4, 7, 9, 12][Math.min(up || 0, 6)];
+    if (k === 'good') S([7 + u, 12 + u, 16 + u], 0.07, 0.6, 0.24); else if (k === 'flip') S([14, 21], 0.05, 0.09, 0.13); else if (k === 'tick') S([14], 0, 0.1, 0.12); else if (k === 'thud') S([-5, 2], 0, 0.22, 0.2); else if (k === 'rare') S([12, 16, 19, 24], 0.07, 0.8, 0.22);
     else if (k === 'main') S([0, 7, 12, 16, 19], 0.1, 1.5, 0.26); else if (k === 'win') S([0, 4, 7, 12, 16, 19, 24], 0.12, 1.9, 0.24);
     else if (k === 'hail') S([24, 19, 21, 16, 12, 14], 0.055, 0.35, 0.2);
     else if (k === 'no') S([-5, -8], 0.09, 0.25, 0.18); else if (k === 'coin') S([19, 24], 0.06, 0.4, 0.2); else S([7], 0, 0.18, 0.16);

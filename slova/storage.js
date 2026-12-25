@@ -6,7 +6,7 @@ const SKINS = [{ id: 'bone', n: 'Как на снимке', c: 0 }, { id: 'wood'
 class Store {
   constructor() {
     this.key = 'zhivyeslova';
-    this.d = { v: 1, open: 0, done: {}, now: null, nowDay: null, nowFree: null, free: 0, day: 0, days: 0, coins: 100, sound: true, music: true, buzz: true, book: '', skin: 'bone', skins: {}, seen: {}, words: 0, rare: 0, best: 0, long: 0, streak: 0, clean: 0, got: {} };
+    this.d = { v: 1, open: 0, done: {}, now: null, nowDay: null, nowFree: null, free: 0, day: 0, days: 0, coins: 100, sound: true, music: true, buzz: true, book: '', skin: 'bone', skins: {}, seen: {}, told: {}, words: 0, rare: 0, best: 0, long: 0, streak: 0, clean: 0, got: {} };
     try { const s = JSON.parse(localStorage.getItem(this.key) || 'null'); if (s && typeof s === 'object') this.d = Store.clean(this.d, s); } catch (e) { /* хранилище закрыто: играем без сохранений */ }
   }
   /* чужие и испорченные значения не пускаем */
@@ -15,7 +15,7 @@ class Store {
     for (const k of ['open', 'coins', 'words', 'rare', 'best', 'long', 'streak', 'clean', 'free', 'day', 'days']) if (!Number.isFinite(d[k]) || d[k] < 0) d[k] = base[k];
     if (!/^[а-я ]*$/.test(d.book)) d.book = '';
     d.open = Math.min(Math.floor(d.open), PLACES.reduce((s, p) => s + p.levels.length, 0)); d.coins = Math.min(Math.floor(d.coins), 999999);
-    for (const k of ['done', 'seen', 'got', 'skins']) if (!d[k]) d[k] = {};
+    for (const k of ['done', 'seen', 'told', 'got', 'skins']) if (!d[k]) d[k] = {};
     for (const k of ['now', 'nowDay', 'nowFree']) { const n = d[k]; if (n && !(Number.isInteger(n.i) && n.i >= 0 && Array.isArray(n.f) && n.f.every((w) => typeof w === 'string') && Number.isFinite(n.p))) d[k] = null; }
     if (d.now && d.now.i > d.open) d.now = null; d.free = Math.floor(d.free);
     if (!SKINS.some((s) => s.id === d.skin && (!s.c || d.skins[s.id]))) d.skin = 'bone';

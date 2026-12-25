@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.3.0',
+  VERSION: '5.4.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -9917,8 +9917,20 @@ class Mascot {
       case 'glasses': return '<g ' + line + ' fill="#0b1024"><rect x="17" y="58" width="26" height="19" rx="7"/><rect x="50" y="58" width="26" height="19" rx="7"/><path d="M43 65q3.500-3 7 0" fill="none"/><path d="M23 71l8-9M56 71l8-9" stroke="#fff" stroke-width="2.500" opacity=".6"/></g>';
       case 'cap': return '<g ' + line + '><path d="M18 34q2-24 30-24t32 21l-2 5z" fill="#ff7a2f"/><path d="M10 36q34-9 60-1l-2 6q-28-6-55 1-6-1-3-6z" fill="#d9531a"/><circle cx="49" cy="10" r="3.500" fill="#ffd05c"/></g>';
       case 'phones': return '<g ' + line + ' fill="none"><path d="M12 60V46Q14 14 49 13t37 31v12" stroke-width="9"/><path d="M12 60V46Q14 14 49 13t37 31v12" stroke="#32d3c4" stroke-width="4"/><rect x="3" y="54" width="14" height="24" rx="6" fill="#32d3c4"/><rect x="80" y="48" width="13" height="24" rx="6" fill="#23a89c"/></g>';
-      case 'winter': return '<g ' + line + '><path d="M17 33q4-25 32-25t31 22z" fill="#3f7be0"/><path d="M30 14l5 9M47 9v11M64 12l-5 10" stroke="#fff" fill="none"/><rect x="11" y="28" width="74" height="12" rx="6" fill="#f3f7ff"/><circle cx="50" cy="6" r="6" fill="#f3f7ff"/></g>';
+      case 'winter': return Mascot.seasonHat(line) || '<g ' + line + '><path d="M17 33q4-25 32-25t31 22z" fill="#3f7be0"/><path d="M30 14l5 9M47 9v11M64 12l-5 10" stroke="#fff" fill="none"/><rect x="11" y="28" width="74" height="12" rx="6" fill="#f3f7ff"/><circle cx="50" cy="6" r="6" fill="#f3f7ff"/></g>';
       case 'crown': return '<g ' + line + '><path d="M19 34l-4-25 17 11L48 3l16 16 17-12-4 25z" fill="#ffc23d"/><path d="M19 34q29 6 58-2" fill="none"/><circle cx="48" cy="24" r="4" fill="#ff5470"/><circle cx="31" cy="26" r="2.800" fill="#43c9ff"/><circle cx="65" cy="25" r="2.800" fill="#43c9ff"/></g>';
+      default: return '';
+    }
+  }
+
+  /* Сезонная шапка: одна вещь, а вид зависит от времени года.
+     Зима и «Выкл» — вязаная шапка из part('winter') */
+  static seasonHat(line) {
+    const flower = (x, y, k, c) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><g stroke="#0b1024" stroke-width="5" stroke-linejoin="round"><circle cy="-6" r="5.500"/><circle cx="6" cy="-1.500" r="5.500"/><circle cx="3.700" cy="5.500" r="5.500"/><circle cx="-3.700" cy="5.500" r="5.500"/><circle cx="-6" cy="-1.500" r="5.500"/></g><g fill="' + c + '"><circle cy="-6" r="5.500"/><circle cx="6" cy="-1.500" r="5.500"/><circle cx="3.700" cy="5.500" r="5.500"/><circle cx="-3.700" cy="5.500" r="5.500"/><circle cx="-6" cy="-1.500" r="5.500"/></g><circle r="4.200" fill="#ffd64f"/></g>';
+    switch (document.body ? document.body.getAttribute('data-season') : '') {
+      case 'spring': return '<g ' + line + '><path d="M11 36q37 9 74-1" fill="none" stroke-width="11"/><path d="M11 36q37 9 74-1" fill="none" stroke="#3fa65d" stroke-width="5.500"/><path d="M20 30q-5-9-13-7 1 9 13 7zM76 29q4-9 12-8 0 9-12 8zM38 31q-2-10 5-14 5 8-5 14z" fill="#6cc65a"/></g>' + flower(27, 32, 1, '#ff9ec4') + flower(48, 33, 1.25, '#ffffff') + flower(69, 32, 1, '#b79bff');
+      case 'summer': return '<g ' + line + '><ellipse cx="48" cy="34" rx="47" ry="8.500" fill="#f4cf72"/><path d="M23 33q1-26 26-26t26 25q-26 7-52 1z" fill="#ffdf8c"/><path d="M23.500 27q25 6 51-1l.6 7q-26 7-52 1z" fill="#ff5e57"/></g><path d="M33 13q6-5 14-5M8 35q8 4 18 5" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".65"/>';
+      case 'autumn': return '<g ' + line + '><path d="M46 12q-1-6 5-9" fill="none" stroke-width="5"/><path d="M13 30q3-20 36-20 36 0 37 15 0 10-17 11H24q-11 0-11-6z" fill="#c2562b"/><path d="M19 32q29 6 58-1l1 7q-30 7-59 1z" fill="#8f3a1c"/><path d="M71 30l-9-3 3-5-5-6 7 0 1-6 6 4 5-5 2 7 7 0-3 6 4 5-8 2-2 7z" fill="#ffb52e"/><path d="M78 27l-7 9" stroke-width="2.200"/></g><path d="M24 21q8-7 20-7" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".45"/>';
       default: return '';
     }
   }
@@ -10531,10 +10543,10 @@ class SkinTry {
    ========================================================= */
 
 Object.assign(I18N.ru, {
-  season_title: 'Время года', season_hint: 'Меняет цвета и то, что летает в меню',
+  season_title: 'Время года', season_hint: 'Меняет цвета, то, что летает в меню, и сезонную шапку кубика',
   season_pick: 'Выбрать', season_auto: 'Само', season_auto_d: 'по календарю', season_winter: 'Зима', season_winter_d: 'снег', season_spring: 'Весна', season_spring_d: 'цветы',
   season_summer: 'Лето', season_summer_d: 'светлячки', season_autumn: 'Осень', season_autumn_d: 'листья', season_off: 'Выкл', season_off_d: 'обычный вид',
-  gift_title: 'Новогодний подарок', gift_text: 'Стиль «Снежный» и зимняя шапка для кубика. До 10 января.', gift_take: 'Забрать подарок', gift_done: 'С Новым годом!', gift_done_text: 'Снежные блоки и шапка уже надеты',
+  gift_title: 'Новогодний подарок', gift_text: 'Стиль «Снежный» и шапка для кубика: она меняется вместе с временем года. До 10 января.', gift_take: 'Забрать подарок', gift_done: 'С Новым годом!', gift_done_text: 'Снежные блоки и шапка уже надеты',
   skin_snow: 'Снежный',
   helpers_none: 'Здесь без помощников', helpers_none_d: 'Так у всех одинаковые условия',
   one_chip: 'Один ход', one_chip_d: 'загадка дня', one_task: 'Поставь одну фигуру и сожги {n} линии сразу', one_task4: 'Поставь одну фигуру и сожги {n} линий сразу',
@@ -10552,10 +10564,10 @@ Object.assign(I18N.ru, {
   duel_help: 'Ходит тот, у кого рамка жёлтая'
 });
 Object.assign(I18N.en, {
-  season_title: 'Season', season_hint: 'Changes colours and what drifts in the menu',
+  season_title: 'Season', season_hint: 'Changes colours, what drifts in the menu and the season hat',
   season_pick: 'Choose', season_auto: 'Auto', season_auto_d: 'by calendar', season_winter: 'Winter', season_winter_d: 'snow', season_spring: 'Spring', season_spring_d: 'flowers',
   season_summer: 'Summer', season_summer_d: 'fireflies', season_autumn: 'Autumn', season_autumn_d: 'leaves', season_off: 'Off', season_off_d: 'plain look',
-  gift_title: 'New Year gift', gift_text: 'The Snowy style and a winter hat for the cube. Until January 10.', gift_take: 'Take the gift', gift_done: 'Happy New Year!', gift_done_text: 'Snowy blocks and the hat are on',
+  gift_title: 'New Year gift', gift_text: 'The Snowy style and a hat for the cube that changes with the season. Until January 10.', gift_take: 'Take the gift', gift_done: 'Happy New Year!', gift_done_text: 'Snowy blocks and the hat are on',
   skin_snow: 'Snowy',
   helpers_none: 'No helpers here', helpers_none_d: 'So everyone plays on equal terms',
   one_chip: 'One move', one_chip_d: 'daily puzzle', one_task: 'Place one piece and clear {n} lines at once', one_task4: 'Place one piece and clear {n} lines at once',
@@ -10622,6 +10634,10 @@ class Seasons {
   apply() {
     const now = this.now;
     document.body.setAttribute('data-season', now);
+    /* сезонная шапка кубика переодевается вместе с меню */
+    if (this.app.mascot) {
+      this.app.mascot.changed();
+    }
     const fall = document.getElementById('season-fall');
     if (fall) {
       fall.textContent = '';
@@ -11391,6 +11407,53 @@ class Extras {
    Put Block — game.js — ЧАСТЬ 3/3
    ========================================================= */
 
+/* ---------- 5.4: звук у каждого вида кнопок, подсказка по долгому нажатию, окно закрывается вниз, числа-счётчики ---------- */
+class Feel {
+  /* o.kinds: [что нажали, имя звука]; o.tips: [кнопка, её подсказка]; o.sheet(): { el, head, close } или пусто; o.buzz(мс) */
+  constructor(root, o) {
+    this.o = o; this.root = root; this.hold = null; this.pull = null; this.mute = 0; this.kind = ''; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    root.addEventListener('click', (e) => {
+      if (e.isTrusted && performance.now() < this.mute) { this.mute = 0; e.stopPropagation(); e.preventDefault(); return; }
+      this.kind = ''; for (const [q, k] of o.kinds || []) if (e.target.closest && e.target.closest(q)) { this.kind = k; break; }
+      setTimeout(() => { this.kind = ''; }, 0);
+    }, true);
+    root.addEventListener('pointerdown', (e) => this.down(e));
+    addEventListener('pointermove', (e) => this.move(e), { passive: true }); addEventListener('pointerup', (e) => this.up(e)); addEventListener('pointercancel', (e) => this.up(e, true));
+    root.addEventListener('contextmenu', (e) => { if (this.tipOf(e.target)) e.preventDefault(); });
+  }
+  /* звук нажатия с учётом того, что нажали */
+  sound(name) { const k = this.kind; if (name !== 'tap' || !k) return name; this.kind = ''; return k; }
+  tipOf(t) { for (const [q, f] of this.o.tips || []) { const b = t.closest && t.closest(q); if (b) return [b, f]; } return null; }
+  down(e) {
+    if (e.button) return; this.tipOff(); const T = this.tipOf(e.target);
+    if (T) { const h = this.hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; h.t = setTimeout(() => { const s = T[1](T[0]); if (!s || !T[0].isConnected) return; h.on = true; this.tipOn(T[0], s); if (this.o.buzz) this.o.buzz(12); }, 430); }
+    const S = this.o.sheet && this.o.sheet(); if (S && e.target.closest(S.head) && !e.target.closest('.x,.back,a,input,[data-x],[data-action]')) this.pull = { id: e.pointerId, y: e.clientY, x: e.clientX, d: 0, v: 0, t: e.timeStamp, S, base: getComputedStyle(S.el).transform };
+  }
+  move(e) {
+    const h = this.hold; if (h && h.id === e.pointerId && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { clearTimeout(h.t); if (!h.on) this.hold = null; }
+    const p = this.pull; if (!p || p.id !== e.pointerId) return; const d = e.clientY - p.y, dt = Math.max(1, e.timeStamp - p.t);
+    if (!p.on) { if (Math.abs(d) < 8) return; if (d < 0 || Math.abs(e.clientX - p.x) > d) { this.pull = null; return; } p.on = true; }
+    p.v = (d - p.d) / dt; p.t = e.timeStamp; p.d = d; const q = d > 0 ? d : d / 5; p.S.el.style.transform = `translateY(${q}px) ${p.base === 'none' ? '' : p.base}`; p.S.el.style.transition = 'none';
+  }
+  up(e, off) {
+    const h = this.hold; if (h && h.id === e.pointerId) { clearTimeout(h.t); this.hold = null; if (h.on) { this.mute = performance.now() + 350; clearTimeout(this.tt); this.tt = setTimeout(() => this.tipOff(), 1500); } }
+    const p = this.pull; if (!p || p.id !== e.pointerId) return; this.pull = null; if (!p.on) return; const el = p.S.el, b = p.base === 'none' ? '' : p.base, H = innerHeight, go = !off && (p.d > Math.min(130, H * 0.28) || (p.d > 30 && p.v > 0.6));
+    const from = el.style.transform, end = () => { el.style.transform = el.style.transition = ''; }; this.mute = performance.now() + 60;
+    if (!el.animate || this.calm) { end(); if (go) p.S.close(); return; }
+    end(); const a = el.animate([{ transform: from }, { transform: `translateY(${go ? H : 0}px) ${b}` }], { duration: go ? 170 : 240, easing: go ? 'ease-in' : 'cubic-bezier(.3,1.35,.5,1)' }); if (go) { a.onfinish = () => p.S.close(); if (this.o.buzz) this.o.buzz(8); }
+  }
+  tipOn(b, text) {
+    const t = this.tip = document.createElement('div'); t.className = 'feel-tip'; t.setAttribute('role', 'status'); t.textContent = text; document.body.append(t);
+    const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, up = r.top > h + 16; t.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; t.style.top = `${up ? r.top - h - 10 : r.bottom + 10}px`;
+  }
+  tipOff() { clearTimeout(this.tt); if (this.tip) { this.tip.remove(); this.tip = null; } }
+  /* число едет к новому значению; to всегда ставится в конце */
+  static roll(el, from, to, show) {
+    const f = show || String; if (el._roll) cancelAnimationFrame(el._roll); if (from === to || !isFinite(from) || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) { el.textContent = f(to); return; }
+    const t0 = performance.now(), T = 480; el.textContent = f(from); const go = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / T)), q = 1 - (1 - k) ** 3; el.textContent = f(k < 1 ? Math.round(from + (to - from) * q) : to); if (k < 1 && el.isConnected) el._roll = requestAnimationFrame(go); else el._roll = 0; }; el._roll = requestAnimationFrame(go);
+  }
+}
+
 /* ---------------------------------------------------------
    UIController — только DOM: экраны, модальные окна, HUD,
    магазин, награды, тосты. Игровых правил здесь нет.
@@ -11670,7 +11733,8 @@ class UIController {
     }
     const nodes = document.querySelectorAll('[data-coins]');
     for (let i = 0; i < nodes.length; i++) {
-      nodes[i].textContent = String(value);
+      const was = parseInt(nodes[i].textContent, 10);
+      if (bump && nodes[i].offsetWidth) { Feel.roll(nodes[i], was, value); } else { if (nodes[i]._roll) { cancelAnimationFrame(nodes[i]._roll); nodes[i]._roll = 0; } nodes[i].textContent = String(value); }
       const badge = nodes[i].parentElement;
       if (bump && badge) {
         badge.classList.remove('bump');
@@ -11701,7 +11765,7 @@ class UIController {
     vib.disabled = !vibrationSupported;
     this.el('row-vibration').title = vibrationSupported ? '' : I18N.t('vibration_unsupported');
 
-    const theme = profile.getSetting('theme');
+    const theme = profile.data.settings.theme;
     const themeButtons = document.querySelectorAll('[data-theme-choice]');
     for (let i = 0; i < themeButtons.length; i++) {
       themeButtons[i].classList.toggle('active', themeButtons[i].getAttribute('data-theme-choice') === theme);
@@ -16178,9 +16242,10 @@ class App {
   /* ---------- Настройки ---------- */
   setTheme(theme) {
     this.profile.setSetting('theme', theme);
-    this.ui.applyTheme(theme);
+    const now = this.profile.getSetting('theme');
+    this.ui.applyTheme(now);
     this.ui.syncSettings(this.profile, this.haptics.supported);
-    this.renderer.setStyle(this.profile.getSelectedSkin(), theme);
+    this.renderer.setStyle(this.profile.getSelectedSkin(), now);
     this.refreshOpenLists();
   }
 
@@ -16355,6 +16420,31 @@ class App {
    Точка входа. Скрипты подключены с defer, поэтому DOM готов.
    --------------------------------------------------------- */
 (function boot() {
+  function startFeel(app) {
+    const T = (key, vars) => I18N.t(key, vars), tab = { shop: 'tip_shop', menu: 'tip_menu', minigames: 'tip_games', '': 'tip_more' };
+    const quests = () => { const L = app.quests.state().list; return { m: L.length, n: L.filter((q) => { const d = app.quests.findDef(q.id); return q.claimed || (d && q.progress >= d.target); }).length }; };
+    const feel = new Feel(document.body, {
+      kinds: [['.switch-row', 'flip'], ['.seg-btn, .tab, .tab-item', 'tick'], ['.menu-btn.primary', 'thud']],
+      buzz: () => app.haptics.vibrate('tap'),
+      tips: [
+        ['.booster[data-booster]', (b) => { const k = b.getAttribute('data-booster'); return T('booster_' + k) + '\n' + T('booster_' + k + '_desc'); }],
+        ['.tab-item', (b) => { const k = b.getAttribute('data-tab-screen'); return k === 'rewards' ? T('tip_rewards', quests()) : T(tab[k]); }]
+      ],
+      sheet: () => {
+        const id = app.ui.topModal(), m = id && document.getElementById(id), x = m && m.querySelector('.modal-head [data-action="close-modal"]');
+        return x ? { el: m.querySelector('.modal'), head: '.modal-head, .sheet', close: () => x.click() } : null;
+      }
+    });
+    SoundManager.feel = feel;
+    /* кольцо на «Наградах»: сколько заданий дня сделано */
+    const gift = document.querySelector('.tab-item[data-tab-screen="rewards"]');
+    const ring = () => { const q = quests(); gift.classList.toggle('prog', q.n > 0); gift.style.setProperty('--p', Math.round(100 * q.n / Math.max(1, q.m)) + '%'); };
+    ['quest_completed', 'quests_refreshed', 'quest_claimed'].forEach((e) => app.bus.on(e, () => setTimeout(ring, 0))); ring();
+    /* на телефоне сменили тему: «Авто» меняется следом */
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (app.profile.data.settings.theme === 'auto') app.setTheme('auto'); });
+  }
+
   /* ---------- 5.3: скользящая подсветка в рядах кнопок ---------- */
   class Glide {
     /* groups: [ряд, кнопка в нём, нажатая кнопка или пусто] */
@@ -16419,7 +16509,7 @@ class App {
          (?qa в адресе). В TWA/на сайте объект игры из консоли не достать */
       const app = new App();
       /* удобство, без которого игра работает: сбой здесь не должен мешать запуску */
-      try { const glide = new Glide(document.body, [['.tabbar', '.tab-item', '.tab-item.on'], ['.tabs', '.tab', '.tab.active'], ['.segmented', '.seg-btn', '.seg-btn.active']]); glide.tick = () => app.haptics.vibrate('tap'); } catch (e) { console.warn('[Put Block] Подсветка', e); }
+      try { startFeel(app); const glide = new Glide(document.body, [['.tabbar', '.tab-item', '.tab-item.on'], ['.tabs', '.tab', '.tab.active'], ['.segmented', '.seg-btn', '.seg-btn.active']]); glide.tick = () => app.haptics.vibrate('tap'); } catch (e) { console.warn('[Put Block] Подсветка', e); }
       if (QA_MODE) {
         window.putBlockApp = app;
       }

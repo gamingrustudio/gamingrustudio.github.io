@@ -1,12 +1,13 @@
 /* Word Hail — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'slova-7a3f03aa';
+const NAME = 'slova-e257f433';
 const FILES = [
   'ads.js',
   'audio.js',
   'cross.js',
   'dict.js',
+  'feel.js',
   'fonts/rubik-cyrillic-600-normal.woff2',
   'fonts/rubik-cyrillic-700-normal.woff2',
   'fonts/rubik-latin-600-normal.woff2',

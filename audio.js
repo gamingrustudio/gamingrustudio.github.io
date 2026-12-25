@@ -597,6 +597,8 @@ class SoundManager {
      pick, place, return, clear(линий), combo(серия), bomb, bomb_fail,
      ui, coin, reward, gameover, win, tick, time_bonus */
   play(name, param, extra) {
+    /* у кнопок разный голос: выключатель щёлкает, вкладка тикает, большая кнопка глухо стучит */
+    const kind = name === 'ui' && SoundManager.feel ? SoundManager.feel.kind : '';
     if (!this.soundEnabled || !this.userActivated) {
       return;
     }
@@ -604,7 +606,7 @@ class SoundManager {
       return;
     }
     if (this.buffers[name]) {
-      const rate = name === 'combo' ? 1 + Math.min(8, Number(param) || 1) * 0.05 : 1;
+      const rate = name === 'combo' ? 1 + Math.min(8, Number(param) || 1) * 0.05 : kind === 'flip' ? 1.35 : kind === 'tick' ? 1.16 : kind === 'thud' ? 0.74 : 1;
       if (this.playBuffer(name, rate)) {
         if (name === 'reward') {
           this.duck(0.55, 0.8);
