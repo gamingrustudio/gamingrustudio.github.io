@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.5.0',
+  VERSION: '5.6.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -10027,6 +10027,7 @@ class Mascot {
     }
     const d = this.data();
     if (this.owned(id)) {
+      this.trial = '';
       d.on[item.slot] = d.on[item.slot] === id ? '' : id;
       this.app.profile.save();
       this.app.audio.play('ui');
@@ -10041,6 +10042,7 @@ class Mascot {
       if (this.owned(id) || !this.app.profile.spendCoins(item.price)) {
         return;
       }
+      this.trial = '';
       d.owned.push(id);
       d.on[item.slot] = id;
       this.app.profile.saveNow();
@@ -10050,10 +10052,24 @@ class Mascot {
       const stage = document.getElementById('acc-stage');
       if (stage) {
         this.app.ui.confetti(stage.getBoundingClientRect());
-        stage.classList.add('joy');
-        setTimeout(() => stage.classList.remove('joy'), 1100);
+        this.pet.cheer();
       }
     });
+  }
+
+  /* примерка до покупки: ещё одно нажатие снимает */
+  tryOn(item) {
+    this.app.audio.play('ui');
+    this.app.haptics.vibrate('tap');
+    if (this.owned(item.id)) {
+      this.use(item.id);
+    } else {
+      this.trial = this.trial === item.id ? '' : item.id;
+      this.renderShop();
+    }
+    this.pet.face(-0.5);
+    this.pet.cheer();
+    document.querySelector('#shop .scroll-area').scrollTo({ top: 0, behavior: Renderer.reducedMotion ? 'auto' : 'smooth' });
   }
 
   changed() {
@@ -10068,9 +10084,19 @@ class Mascot {
     }
     const d = this.data();
     UIController.clear(box);
-    const stage = UIController.make('div', 'acc-stage mascot');
+    const stage = UIController.make('div', 'acc-stage');
     stage.id = 'acc-stage';
-    stage.innerHTML = Mascot.svg(d.on);
+    /* 5.6: объёмный кубик, его крутят пальцем; примерка — вещь надета, но не куплена */
+    if (!this.pet) {
+      this.pet = new Pet3D(this.app);
+    }
+    if (this.trial && this.owned(this.trial)) {
+      this.trial = '';
+    }
+    const fit = this.trial && Mascot.ITEMS.find((x) => x.id === this.trial);
+    this.pet.show(fit ? Object.assign({}, d.on, { [fit.slot]: fit.id }) : d.on);
+    stage.appendChild(this.pet.canvas);
+    stage.appendChild(UIController.make('p', 'acc-hint' + (fit ? ' trying' : ''), fit ? I18N.t('pet_try', { name: I18N.t('acc_' + fit.id) }) : I18N.t('pet_hint')));
     box.appendChild(stage);
     const grid = UIController.make('div', 'skin-grid acc-grid');
     Mascot.ITEMS.forEach((item) => {
@@ -10078,6 +10104,8 @@ class Mascot {
       const on = d.on[item.slot] === item.id;
       const card = UIController.make('div', 'skin-card acc-card' + (on ? ' selected' : ''));
       const pic = UIController.make('div', 'acc-pic mascot');
+      card.classList.toggle('trying', this.trial === item.id);
+      card.addEventListener('click', (e) => { if (!e.target.closest('button')) this.tryOn(item); });
       const wear = {};
       wear[item.slot] = item.id;
       pic.innerHTML = Mascot.svg(wear);
@@ -11828,6 +11856,623 @@ class PhotoBack {
       };
       img.src = url;
     });
+  }
+}
+
+/* =========================================================
+   Put Block 5.6 — game_part2g_pet.js
+   Кубик-питомец: в магазине его можно крутить пальцем и
+   примерять вещи, а на нажатие он отзывается везде.
+   ========================================================= */
+
+Object.assign(I18N.ru, { pet_hint: 'Покрути кубик пальцем. Нажми на вещь, чтобы примерить', pet_try: 'Примерка: {name}', pet_aria: 'Кубик: проведи пальцем, чтобы повернуть' });
+Object.assign(I18N.en, { pet_hint: 'Drag the cube to turn it. Tap an item to try it on', pet_try: 'Trying on: {name}', pet_aria: 'Cube: drag to turn it around' });
+
+/* ---------------------------------------------------------
+   Pet3D — объёмный кубик на обычном холсте, без библиотек.
+   Рисует только когда его крутят или он меняется: в покое
+   кадров нет, телефон не греется.
+   Оси: x вправо, y вверх, z к зрителю; половина кубика — 35.
+   --------------------------------------------------------- */
+class Pet3D {
+  constructor(app) {
+    this.app = app;
+    this.yaw = -0.5;
+    this.pitch = 0.24;
+    this.spin = 0;
+    this.hop = 0;
+    this.mood = '';
+    this.wear = {};
+    this.frame = 0;
+    this.last = 0;
+    this.W = 230;
+    this.H = 214;
+    const canvas = this.canvas = document.createElement('canvas');
+    canvas.className = 'pet3d no-fx';
+    canvas.setAttribute('role', 'img');
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(this.W * this.dpr);
+    canvas.height = Math.round(this.H * this.dpr);
+    this.ctx = canvas.getContext('2d');
+    /* палец на кубике крутит его, а не листает вкладки магазина */
+    ['touchstart', 'touchmove', 'touchend'].forEach((n) => canvas.addEventListener(n, (e) => e.stopPropagation(), { passive: true }));
+    canvas.addEventListener('pointerdown', (e) => this.down(e));
+    canvas.addEventListener('pointermove', (e) => this.move(e));
+    canvas.addEventListener('pointerup', (e) => this.up(e));
+    canvas.addEventListener('pointercancel', () => { this.drag = null; });
+  }
+
+  down(e) {
+    e.stopPropagation();
+    if (this.drag) {
+      return;
+    }
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, t: e.timeStamp };
+    this.spin = 0;
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* старый браузер: обойдёмся без захвата */
+    }
+  }
+
+  move(e) {
+    const d = this.drag;
+    if (!d || d.id !== e.pointerId) {
+      return;
+    }
+    e.stopPropagation();
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, dt = Math.max(1, e.timeStamp - d.t);
+    d.far += Math.abs(dx) + Math.abs(dy);
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.t = e.timeStamp;
+    if (d.far < 6) {
+      return;
+    }
+    this.yaw += dx * 0.014;
+    this.pitch = Math.max(-0.75, Math.min(1.1, this.pitch + dy * 0.01));
+    this.spin = 0.6 * this.spin + 0.4 * (dx * 0.014) / dt;
+    this.ask();
+  }
+
+  up(e) {
+    const d = this.drag;
+    if (!d || d.id !== e.pointerId) {
+      return;
+    }
+    e.stopPropagation();
+    this.drag = null;
+    if (d.far < 8) {
+      this.cheer();
+      this.app.audio.play('press');
+      this.app.haptics.vibrate('tap');
+    } else if (e.timeStamp - d.t > 80 || Renderer.reducedMotion) {
+      this.spin = 0;
+    }
+    this.ask();
+  }
+
+  cheer() {
+    this.hop = 1;
+    this.mood = Pet3D.nextMood(this.mood);
+    clearTimeout(this.calm);
+    this.calm = setTimeout(() => {
+      this.mood = '';
+      this.ask();
+    }, 1200);
+    this.ask();
+  }
+
+  static nextMood(mood) {
+    return { happy: 'star', star: 'surprised' }[mood] || 'happy';
+  }
+
+  show(wear) {
+    this.wear = Object.assign({}, wear);
+    this.canvas.setAttribute('aria-label', I18N.t('pet_aria'));
+    this.ask();
+  }
+
+  /* повернуться так, чтобы вещь было видно */
+  face(yaw) {
+    const turn = Math.round((this.yaw - yaw) / (Math.PI * 2)) * Math.PI * 2;
+    this.goal = yaw + turn;
+    this.ask();
+  }
+
+  ask() {
+    if (!this.frame) {
+      this.last = 0;
+      this.frame = requestAnimationFrame((t) => this.tick(t));
+    }
+  }
+
+  tick(t) {
+    this.frame = 0;
+    const dt = Math.min(40, this.last ? t - this.last : 16);
+    this.last = t;
+    let more = false;
+    if (!this.drag && Math.abs(this.spin) > 0.0003) {
+      this.goal = undefined;
+      this.yaw += this.spin * dt;
+      this.spin *= Math.pow(0.996, dt);
+      more = true;
+    }
+    if (this.drag) {
+      this.goal = undefined;
+    } else if (this.goal !== undefined) {
+      this.yaw += (this.goal - this.yaw) * Math.min(1, dt * 0.012);
+      more = Math.abs(this.goal - this.yaw) > 0.005;
+      if (!more) {
+        this.goal = undefined;
+      }
+    }
+    if (this.hop > 0) {
+      this.hop = Renderer.reducedMotion ? 0 : Math.max(0, this.hop - dt / 620);
+      more = more || this.hop > 0;
+    }
+    this.draw();
+    if (more && this.canvas.isConnected) {
+      this.frame = requestAnimationFrame((n) => this.tick(n));
+    }
+  }
+
+  /* ---------- Проекция ---------- */
+  p(x, y, z) {
+    const x1 = x * this.cy + z * this.sy;
+    const z1 = z * this.cy - x * this.sy;
+    return [this.ox + this.k * x1, this.oy - this.k * (y * this.cp - z1 * this.sp), y * this.sp + z1 * this.cp];
+  }
+
+  /* рисовать на плоскости: точка o и два направления u и v (единица — единица рисунка) */
+  plane(o, u, v, fn) {
+    const c = this.ctx, a = this.p(o[0], o[1], o[2]);
+    const b = this.p(o[0] + u[0], o[1] + u[1], o[2] + u[2]), d = this.p(o[0] + v[0], o[1] + v[1], o[2] + v[2]);
+    c.save();
+    c.transform(b[0] - a[0], b[1] - a[1], d[0] - a[0], d[1] - a[1], a[0], a[1]);
+    fn(c);
+    c.restore();
+  }
+
+  draw() {
+    const c = this.ctx, w = this.wear;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.clearRect(0, 0, this.W, this.H);
+    c.lineJoin = c.lineCap = 'round';
+    const up = Math.sin((1 - this.hop) * Math.PI) * (this.hop > 0 ? 20 : 0);
+    this.k = 1.3;
+    this.ox = this.W / 2;
+    this.oy = 134 - up;
+    this.cy = Math.cos(this.yaw);
+    this.sy = Math.sin(this.yaw);
+    this.cp = Math.cos(this.pitch);
+    this.sp = Math.sin(this.pitch);
+    c.fillStyle = 'rgba(0,0,0,' + (0.28 - up * 0.006) + ')';
+    c.beginPath();
+    c.ellipse(this.W / 2, 199, 54 - up * 0.7, 7, 0, 0, 7);
+    c.fill();
+    const S = Pet3D.parts(w);
+    /* что по эту сторону грани — рисуется после кубика, остальное до него */
+    const seen = { top: this.sp > 0, front: this.cy * this.cp > 0, left: this.sy * this.cp > 0, right: -this.sy * this.cp > 0 };
+    Object.keys(seen).forEach((s) => { if (!seen[s]) this.solid(S[s]); });
+    this.cube(seen);
+    ['left', 'right', 'front', 'top'].forEach((s) => { if (seen[s]) this.solid(S[s]); });
+  }
+
+  cube(seen) {
+    const c = this.ctx, h = 35;
+    /* общий тёмный контур */
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      pts.push(this.p(i & 1 ? h : -h, i & 2 ? h : -h, i & 4 ? h : -h));
+    }
+    const hull = Pet3D.hull(pts);
+    c.beginPath();
+    hull.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+    c.closePath();
+    c.fillStyle = c.strokeStyle = '#17122e';
+    c.lineWidth = 7;
+    c.stroke();
+    c.fill();
+    const side = (color, neon, alpha, more) => (g) => {
+      SpriteCache.roundRect(g, -34, -34, 68, 68, 9);
+      g.fillStyle = color;
+      g.fill();
+      SpriteCache.roundRect(g, -29, -29, 58, 58, 8);
+      g.strokeStyle = neon;
+      g.globalAlpha = 0.2 * alpha;
+      g.lineWidth = 7;
+      g.stroke();
+      g.globalAlpha = alpha;
+      g.lineWidth = 2.6;
+      g.stroke();
+      g.globalAlpha = 1;
+      if (more) {
+        more(g);
+      }
+    };
+    if (this.sp > 0) {
+      this.plane([0, h, 0], [1, 0, 0], [0, 0, 1], side('#3a4790', '#a98bff', 0.9));
+    } else {
+      this.plane([0, -h, 0], [1, 0, 0], [0, 0, -1], side('#0f1533', '#a98bff', 0.35));
+    }
+    if (seen.right) {
+      this.plane([h, 0, 0], [0, 0, -1], [0, -1, 0], side('#18204a', '#a98bff', 0.6));
+    }
+    if (seen.left) {
+      this.plane([-h, 0, 0], [0, 0, 1], [0, -1, 0], side('#1c2554', '#a98bff', 0.6));
+    }
+    if (seen.front) {
+      this.plane([0, 0, h], [1, 0, 0], [0, -1, 0], side('#222c62', '#46d9ff', 1, (g) => Pet3D.mug(g, this.mood)));
+    } else {
+      /* сзади — фигура из трёх блоков */
+      this.plane([0, 0, -h], [-1, 0, 0], [0, -1, 0], side('#202a5c', '#46d9ff', 0.8, (g) => {
+        [['#ffc93c', -15, -15], ['#ffc93c', -15, 1], ['#ffc93c', 1, 1]].forEach((b) => {
+          SpriteCache.roundRect(g, b[1], b[2], 14, 14, 3.5);
+          g.fillStyle = b[0];
+          g.fill();
+        });
+      }));
+    }
+  }
+
+  /* лицо: числа те же, что в Mascot.face, центр лица — ноль */
+  static mug(g, mood) {
+    g.translate(-45, -73);
+    g.fillStyle = g.strokeStyle = '#eafaff';
+    const eye = (x, y, hh) => { SpriteCache.roundRect(g, x, y, 11, hh, 5); g.fill(); };
+    const laugh = () => { g.beginPath(); g.moveTo(35, 82); g.lineTo(56, 82); g.quadraticCurveTo(55, 94, 45.5, 94); g.quadraticCurveTo(36, 94, 35, 82); g.fill(); };
+    if (mood === 'happy') {
+      g.lineWidth = 4.5;
+      [24, 52].forEach((x) => { g.beginPath(); g.moveTo(x, 71); g.quadraticCurveTo(x + 7.5, 61, x + 15, 71); g.stroke(); });
+      laugh();
+    } else if (mood === 'star') {
+      laugh();
+      g.fillStyle = '#ffc93c';
+      [31.5, 59.5].forEach((x) => {
+        g.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 ? 5 : 11, a = i * Math.PI / 5;
+          g.lineTo(x + Math.sin(a) * r, 67 - Math.cos(a) * r);
+        }
+        g.fill();
+      });
+    } else if (mood === 'surprised') {
+      eye(26, 55, 21);
+      eye(54, 55, 21);
+      g.beginPath();
+      g.arc(45.5, 89, 5.5, 0, 7);
+      g.fill();
+    } else {
+      eye(26, 60, 17);
+      eye(54, 60, 17);
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.moveTo(39, 86);
+      g.quadraticCurveTo(45.5, 90.5, 52, 86);
+      g.stroke();
+    }
+  }
+
+  static hull(pts) {
+    const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (list) => {
+      const out = [];
+      list.forEach((q) => {
+        while (out.length > 1) {
+          const a = out[out.length - 2], b = out[out.length - 1];
+          if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) {
+            break;
+          }
+          out.pop();
+        }
+        out.push(q);
+      });
+      out.pop();
+      return out;
+    };
+    return half(P).concat(half(P.reverse()));
+  }
+
+  /* ---------- Вещи ---------- */
+  /* грани одной группы: сначала общий тёмный контур, потом цвет от дальних к ближним */
+  solid(list) {
+    if (!list || !list.length) {
+      return;
+    }
+    const c = this.ctx;
+    const F = list.map((f) => {
+      const q = f.v.map((a) => this.p(a[0], a[1], a[2]));
+      let area = 0, z = 0;
+      for (let i = 0; i < q.length; i++) {
+        const n = q[(i + 1) % q.length];
+        area += q[i][0] * n[1] - n[0] * q[i][1];
+        z += q[i][2];
+      }
+      return { q: q, z: z / q.length + (f.lift || 0), c: f.c, area: area, two: f.two, flat: f.flat };
+    }).filter((f) => Math.abs(f.area) > 0.4 && (f.two || f.area > 0));
+    const path = (f) => {
+      c.beginPath();
+      f.q.forEach((a, i) => (i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1])));
+      c.closePath();
+    };
+    c.strokeStyle = '#0b1024';
+    c.lineWidth = 6.4;
+    F.forEach((f) => { path(f); c.stroke(); });
+    F.sort((a, b) => a.z - b.z);
+    F.forEach((f) => {
+      /* свет сверху спереди */
+      const lit = f.flat ? 1 : Pet3D.light(f.q, this.k, f.area < 0);
+      c.fillStyle = c.strokeStyle = Pet3D.tone(f.c, lit);
+      c.lineWidth = 0.9;
+      path(f);
+      c.fill();
+      c.stroke();
+    });
+  }
+
+  static light(q, k, back) {
+    const a = q[0], b = q[1], d = q[q.length - 1];
+    const u = [b[0] - a[0], a[1] - b[1], (b[2] - a[2]) * k], v = [d[0] - a[0], a[1] - d[1], (d[2] - a[2]) * k];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    if (n[2] < 0) {
+      n = n.map((x) => -x);
+    }
+    return (back ? 0.66 : 0.8) + 0.32 * Math.max(0, (n[0] * -0.35 + n[1] * 0.75 + n[2] * 0.56) / l);
+  }
+
+  static tone(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k)));
+    return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')';
+  }
+
+  /* тело вращения вокруг оси y: профиль [радиус, высота] снизу вверх */
+  static lathe(prof, color, o) {
+    const opt = o || {}, N = opt.n || 20, cx = opt.x || 0, cy = opt.y || 0, cz = opt.z || 0, out = [];
+    const at = (i, r, h) => {
+      const a = i / N * Math.PI * 2;
+      return [cx + Math.sin(a) * r, cy + h + (opt.tilt || 0) * Math.sin(a) * r, cz + Math.cos(a) * r];
+    };
+    for (let j = 0; j < prof.length - 1; j++) {
+      for (let i = 0; i < N; i++) {
+        const a = at(i, prof[j][0], prof[j][1]), b = at(i + 1, prof[j][0], prof[j][1]);
+        const d = at(i + 1, prof[j + 1][0], prof[j + 1][1]), e = at(i, prof[j + 1][0], prof[j + 1][1]);
+        const v = prof[j][0] < 0.01 ? [a, d, e] : prof[j + 1][0] < 0.01 ? [a, b, d] : [a, b, d, e];
+        out.push({ v: v.slice().reverse(), c: typeof color === 'function' ? color(i, j) : color, two: opt.two, lift: opt.lift });
+      }
+    }
+    return out;
+  }
+
+  static ball(x, y, z, r, color, lift) {
+    const prof = [];
+    for (let i = 0; i <= 5; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      prof.push([Math.max(0, Math.cos(a) * r), Math.sin(a) * r]);
+    }
+    prof[0][0] = prof[5][0] = 0;
+    return Pet3D.lathe(prof, color, { n: 9, x: x, y: y, z: z, lift: lift });
+  }
+
+  /* пластина: контур, толщина и направление, куда она толстая */
+  static slab(outline, push, color) {
+    const out = [], n = outline.length, far = outline.map((a) => [a[0] + push[0], a[1] + push[1], a[2] + push[2]]);
+    out.push({ v: far, c: color, two: true, lift: 0.5 }, { v: outline, c: color, two: true });
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      out.push({ v: [outline[i], outline[j], far[j], far[i]], c: color, two: true });
+    }
+    return out;
+  }
+
+  static tube(points, r, color) {
+    const out = [], N = 8;
+    const ring = (i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      const t = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(t[0], t[1]) || 1, q = points[i], R = [];
+      for (let k = 0; k < N; k++) {
+        const an = k / N * Math.PI * 2;
+        R.push([q[0] - t[1] / l * Math.cos(an) * r, q[1] + t[0] / l * Math.cos(an) * r, (q[2] || 0) + Math.sin(an) * r]);
+      }
+      return R;
+    };
+    for (let i = 0; i < points.length - 1; i++) {
+      const A = ring(i), B = ring(i + 1);
+      for (let k = 0; k < N; k++) {
+        const m = (k + 1) % N;
+        out.push({ v: [A[k], A[m], B[m], B[k]], c: color, two: true });
+      }
+    }
+    return out;
+  }
+
+  /* вещи разложены по сторонам кубика; считаются один раз для каждого набора */
+  static parts(wear) {
+    const season = document.body.getAttribute('data-season') || '';
+    const key = [wear.head, wear.eyes, wear.neck, season].join();
+    if (Pet3D.memo && Pet3D.memo.key === key) {
+      return Pet3D.memo.S;
+    }
+    const S = { top: [], front: [], left: [], right: [] };
+    const T = 35.5;
+    const top = (list) => { S.top = S.top.concat(list); };
+    switch (wear.head === 'winter' ? 'hat-' + season : wear.head) {
+      case 'cap': {
+        const rim = [];
+        for (let i = 0; i <= 12; i++) {
+          const a = -Math.PI / 2 + i * Math.PI / 12;
+          rim.push([Math.sin(a) * 31, T + 3 - Math.cos(a) * 1.5, 14 + Math.cos(a) * 46]);
+        }
+        top(Pet3D.lathe([[33, T], [33, T + 7], [29, T + 16], [20, T + 24], [9, T + 28], [0, T + 29]], (i) => (i % 5 === 0 ? '#f06a1f' : '#ff7a2f')));
+        top(Pet3D.slab(rim, [0, 3.4, 0], '#d9531a'));
+        top(Pet3D.ball(0, T + 30, 0, 4, '#ffd05c', 6));
+        break;
+      }
+      case 'crown': {
+        const N = 20, H = (i) => T + (i % 4 === 0 ? 29 : i % 2 === 0 ? 13 : 19), R = (i) => 29 + (H(i) - T) * 0.12;
+        const list = [];
+        for (let i = 0; i < N; i++) {
+          const P = (j, r, y) => [Math.sin(j / N * Math.PI * 2) * r, y, Math.cos(j / N * Math.PI * 2) * r];
+          list.push({ v: [P(i + 1, 29, T), P(i + 1, R(i + 1), H((i + 1) % N)), P(i, R(i), H(i % N)), P(i, 29, T)], c: '#ffc23d', two: true });
+        }
+        top(list);
+        top(Pet3D.lathe([[30, T], [31, T + 1.5], [31, T + 5], [30, T + 6.5]], '#f0a91f', { two: true, lift: 0.6 }));
+        for (let i = 0; i < N; i += 4) {
+          const a = i / N * Math.PI * 2;
+          top(Pet3D.ball(Math.sin(a) * 30.5, T + 14, Math.cos(a) * 30.5, 3.8, i % 8 ? '#43c9ff' : '#ff5470', 3));
+          top(Pet3D.ball(Math.sin(a) * 32.5, T + 30, Math.cos(a) * 32.5, 3, '#ffe08a', 3));
+        }
+        break;
+      }
+      case 'phones': {
+        const arc = [[-42, 6], [-42, 20], [-41, 34.9]], over = [[-41, 34.9], [-37, 45], [-27, 53], [-14, 57.5], [0, 59], [14, 57.5], [27, 53], [37, 45], [41, 34.9]];
+        S.left = S.left.concat(Pet3D.tube(arc, 3.6, '#32d3c4'));
+        S.right = S.right.concat(Pet3D.tube(arc.map((a) => [-a[0], a[1]]).reverse(), 3.6, '#32d3c4'));
+        top(Pet3D.tube(over, 3.8, '#32d3c4'));
+        [-1, 1].forEach((s) => {
+          const cup = Pet3D.lathe([[0, 0], [15, 0], [16, 3], [16, 8], [12, 12], [0, 13]], (i, j) => (j < 2 ? '#1b2452' : j > 3 ? '#8ff0e6' : '#32d3c4'), { n: 16, two: true });
+          const turned = cup.map((f) => ({ v: f.v.map((a) => [s * (36 + a[1]), a[0] - 4, a[2]]), c: f.c, two: true }));
+          S[s < 0 ? 'left' : 'right'] = S[s < 0 ? 'left' : 'right'].concat(turned);
+        });
+        break;
+      }
+      case 'hat-spring': {
+        top(Pet3D.lathe([[31, T], [35, T + 3], [35, T + 6], [31, T + 9], [27, T + 6], [27, T + 3], [31, T]], (i) => (i % 2 ? '#3fa65d' : '#58bd5f'), { two: true }));
+        for (let i = 0; i < 9; i++) {
+          const a = i / 9 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), color = ['#ff9ec4', '#ffffff', '#b79bff'][i % 3];
+          for (let k = 0; k < 5; k++) {
+            const b = k / 5 * Math.PI * 2;
+            top(Pet3D.ball(x * 34 + z * Math.sin(b) * 5, T + 8 + Math.cos(b) * 5, z * 34 - x * Math.sin(b) * 5, 3.6, color, 2));
+          }
+          top(Pet3D.ball(x * 37, T + 8, z * 37, 3, '#ffd64f', 3));
+        }
+        break;
+      }
+      case 'hat-summer':
+        top(Pet3D.lathe([[0, T], [50, T + 1], [51, T + 3], [27, T + 5]], '#f4cf72', { n: 24 }));
+        top(Pet3D.lathe([[27.5, T + 4], [27, T + 12]], '#ff5e57', { n: 24, lift: 1 }));
+        top(Pet3D.lathe([[26.5, T + 12], [25, T + 21], [18, T + 27], [0, T + 29]], '#ffdf8c', { n: 24, lift: 1 }));
+        break;
+      case 'hat-autumn': {
+        const leaf = [];
+        for (let i = 0; i < 14; i++) {
+          const r = i % 2 ? 4.5 : 11, a = i / 14 * Math.PI * 2;
+          leaf.push([22 + Math.sin(a) * r, T + 15 + Math.cos(a) * r, 34]);
+        }
+        top(Pet3D.lathe([[29, T], [30, T + 6]], '#8f3a1c'));
+        top(Pet3D.lathe([[30, T + 6], [41, T + 11], [40, T + 17], [27, T + 23], [0, T + 25]], '#c2562b', { tilt: -0.08 }));
+        top(Pet3D.tube([[0, T + 24], [1, T + 29], [4, T + 33]], 1.8, '#c2562b'));
+        top(Pet3D.slab(leaf, [0, 0, 3], '#ffb52e').map((f) => Object.assign(f, { lift: 9 })));
+        break;
+      }
+      case 'hat-winter':
+      case 'hat-off':
+      case 'hat-':
+        top(Pet3D.lathe([[33, T], [36, T + 3], [36, T + 9], [33, T + 12]], (i) => (i % 2 ? '#f3f7ff' : '#dfe8fb'), { n: 28 }));
+        top(Pet3D.lathe([[32, T + 11], [30, T + 21], [22, T + 31], [10, T + 36], [0, T + 37]], (i) => (i % 4 ? '#3f7be0' : '#ffffff'), { n: 28 }));
+        top(Pet3D.ball(0, T + 41, 0, 8, '#f3f7ff', 8));
+        break;
+      default:
+        break;
+    }
+    if (wear.eyes === 'glasses') {
+      const lens = (x) => {
+        const out = [];
+        for (let i = 0; i < 20; i++) {
+          const a = i / 20 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = (n) => Math.sign(n) * Math.pow(Math.abs(n), 0.55);
+          out.push([x + e(s) * 13, 5.5 + e(c) * 9.5, 36.5]);
+        }
+        return out;
+      };
+      const glare = (x) => ({ v: [[x - 7, -0.5, 41.2], [x + 1, 10, 41.2], [x + 4, 10, 41.2], [x - 4, -0.5, 41.2]], c: '#7d88b8', two: true, flat: true, lift: 6 });
+      S.front = S.front.concat(Pet3D.slab(lens(-15), [0, 0, 4], '#1a2145'), Pet3D.slab(lens(18), [0, 0, 4], '#1a2145'), Pet3D.slab([[-3, 6, 37], [6, 6, 37], [6, 9, 37], [-3, 9, 37]], [0, 0, 3], '#1a2145'), [glare(-15), glare(18)]);
+      [-1, 1].forEach((s) => {
+        const x = s * 36.5, arm = Pet3D.slab([[x, 6, 40], [x, 9.5, 40], [x, 9.5, -12], [x, 2, -18], [x, -1, -15], [x, 6, -10]], [s * 2, 0, 0], '#1a2145');
+        S[s < 0 ? 'left' : 'right'] = S[s < 0 ? 'left' : 'right'].concat(arm);
+      });
+    }
+    if (wear.neck === 'bow') {
+      const wing = (s) => Pet3D.slab([[0, -26, 38], [s * 21, -15, 38], [s * 21, -37, 38]], [0, 0, 5], '#ff5470');
+      S.front = S.front.concat(wing(-1), wing(1), Pet3D.ball(0, -26, 41, 6, '#ffc23d', 8));
+    }
+    Pet3D.memo = { key: key, S: S };
+    return S;
+  }
+}
+
+/* ---------------------------------------------------------
+   PetTouch — нажали на кубик где угодно (обучение, награды,
+   итог партии, окна): он радуется. Фигуру под ним при этом
+   по-прежнему можно взять: касание не перехватывается.
+   --------------------------------------------------------- */
+class PetTouch {
+  constructor(app) {
+    this.app = app;
+    this.start = null;
+    document.addEventListener('pointerdown', (e) => {
+      const el = e.isPrimary === false ? null : PetTouch.find(e.clientX, e.clientY, e.target);
+      this.start = el ? { el: el, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    }, true);
+    document.addEventListener('pointerup', (e) => {
+      const s = this.start;
+      this.start = null;
+      if (s && s.id === e.pointerId && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 12) {
+        this.poke(s.el);
+      }
+    }, true);
+    document.addEventListener('pointercancel', () => { this.start = null; }, true);
+  }
+
+  static find(x, y, target) {
+    const modal = target.closest && target.closest('.modal-overlay');
+    const list = document.querySelectorAll('img[data-cube], .tut-layer.drag .tut-cube, .tut-layer.bomb .tut-pointer');
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i], r = el.getBoundingClientRect();
+      if (!r.width || x < r.left || x > r.right || y < r.top || y > r.bottom) {
+        continue;
+      }
+      /* кубик под открытым окном не считается */
+      if (el.closest('.modal-overlay') !== (modal || null) || (!modal && !el.closest('.screen.active'))) {
+        continue;
+      }
+      if (el.closest('.tut-layer') && Number(getComputedStyle(el).opacity) < 0.3) {
+        continue;
+      }
+      return el;
+    }
+    return null;
+  }
+
+  poke(el) {
+    const app = this.app;
+    const on = app.profile.section('mascot').on;
+    const tut = !!el.closest('.tut-layer');
+    if (el._home === undefined) {
+      el._home = el.src;
+    }
+    el._mood = Pet3D.nextMood(el._mood);
+    el.src = Mascot.picture(el._mood, tut ? null : on);
+    app.audio.play('press');
+    app.haptics.vibrate('tap');
+    if (el.animate && !Renderer.reducedMotion) {
+      /* composite: прыжок складывается с движением кубика в обучении */
+      el.animate([
+        { transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-14px) scale(1.12, 0.96)' },
+        { transform: 'translateY(-20px) scale(0.96, 1.1)' }, { transform: 'translateY(0) scale(1.1, 0.9)' }, { transform: 'translateY(0) scale(1)' }
+      ], { duration: 520, easing: 'ease-out', composite: 'add' });
+    }
+    clearTimeout(el._calm);
+    el._calm = setTimeout(() => {
+      /* экран мог сменить картинку сам: тогда её не трогаем */
+      if (el._mood && el.src === Mascot.picture(el._mood, tut ? null : on)) {
+        el.src = el._home;
+      }
+      el._home = undefined;
+      el._mood = '';
+    }, 1300);
   }
 }
 
@@ -14663,6 +15308,7 @@ class App {
     this.weekCard = new WeekCard(this);
     this.way = new QuestWay(this);
     this.photo = new PhotoBack(this);
+    this.petTouch = new PetTouch(this);
 
     this.lastResult = null;
     this.lastFrame = 0;
@@ -15342,6 +15988,7 @@ class App {
         }
         break;
       case 'open-shop':
+        this.mascot.trial = '';
         this.ui.showScreen('shop');
         this.refreshOpenLists();
         break;

@@ -6151,16 +6151,8 @@ body.theme-dark .small-btn.disabled { color: #bdb7e8; }
   margin: 0 auto 8px;
   background: var(--cube-happy) center / contain no-repeat;
 }
-/* Награды: внизу пустого места — талисман вместо пустоты */
-#rewards .scroll-area::after {
-  content: '';
-  display: block;
-  width: 120px;
-  height: 120px;
-  margin: 18px auto 8px;
-  background: var(--cube-happy) center / contain no-repeat;
-  opacity: 0.55;
-}
+/* Награды: внизу пустого места — талисман, на него можно нажать */
+.rest-cube { display: block; width: 104px; height: 122px; margin: 18px auto 8px; opacity: 0.8; }
 
 /* ---------- Правки по тесту №7 (19.12.2026) ---------- */
 /* Компактные сообщения в игре: одна-две строки поверх шкалы комбо */
@@ -7833,7 +7825,7 @@ body.theme-light .way-go { color: #7a4a00; }
 @keyframes here-pulse { to { outline-color: rgba(255, 189, 60, 0.35); } }
 .photo-bg { display: none; position: absolute; inset: 0; background-size: cover; background-position: center; }
 .has-photo .photo-bg { display: block; }
-.has-photo .photo-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(12, 9, 36, 0.78), rgba(12, 9, 36, 0.42) 26%, rgba(12, 9, 36, 0.42) 70%, rgba(12, 9, 36, 0.74)); }
+.has-photo .photo-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(12, 9, 36, 0.62), rgba(12, 9, 36, 0.34) 26%, rgba(12, 9, 36, 0.34) 78%, rgba(12, 9, 36, 0.6)); }
 body.theme-light .has-photo .photo-bg::after { background: linear-gradient(rgba(244, 240, 255, 0.88), rgba(244, 240, 255, 0.55) 26%, rgba(244, 240, 255, 0.55) 70%, rgba(244, 240, 255, 0.82)); }
 .has-photo .game-bg .glow-a, .has-photo .game-bg .glow-b, .has-photo .game-bg .screen-glow { display: none; }
 .photo-body { display: flex; flex-direction: column; gap: 12px; }
@@ -7843,3 +7835,17 @@ body.theme-light .has-photo .photo-bg::after { background: linear-gradient(rgba(
 .photo-text { margin: 0; font-size: 14px; line-height: 1.45; text-align: center; }
 @media (max-height: 600px) { .photo-view { width: 96px; height: 170px; } .photo-board { left: 10px; right: 10px; top: 44px; } }
 @media (prefers-reduced-motion: reduce) { .here { animation: none; } }
+
+/* =========================================================
+   5.6 — кубик в магазине: крутится пальцем, примерка вещей
+   ========================================================= */
+.acc-stage { width: auto; height: auto; margin: 0 auto 12px; text-align: center; }
+.pet3d { display: block; width: 230px; height: 214px; margin: -26px auto 0; touch-action: none; cursor: grab; }
+.pet3d:active { cursor: grabbing; }
+.acc-hint { margin: 2px 12px 0; font-size: 14px; line-height: 1.35; color: var(--text-dim, #bdb7e8); }
+.acc-hint.trying { font-weight: 700; color: #ffd15c; }
+body.theme-light .acc-hint { color: #5f5891; }
+body.theme-light .acc-hint.trying { color: #7a4a00; }
+.acc-card { cursor: pointer; }
+.acc-card.trying { outline: 2px dashed #ffbd3c; outline-offset: -2px; }
+@media (max-height: 610px) { .pet3d { width: 184px; height: 171px; } }
