@@ -24,7 +24,7 @@ const QUESTS = [
 ];
 const ADVISER = '<img src="assets/adviser.webp" alt="">';
 /* где лежит нужная кнопка: [кнопка, вкладка панели или окно] */
-const QUEST_AT = { 0: ['#sheet [data-rec]', 0], 1: ['#sheet [data-build]', 1], 2: ['#sheet [data-move]', 0], 3: ['[data-open=tech]', 'tech'], 4: ['[data-open=power]', 'power'], 5: ['#b-end'] };
+const QUEST_AT = { 0: ['#sheet [data-rec]', 0], 1: ['#sheet [data-build]', 1], 2: ['#sheet [data-move]', 0], 3: ['[data-open=tech]', 'tech'], 4: ['[data-open=power]', 'power'], 5: ['#b-end'], 9: ['#res'] };
 class Quests {
   constructor(app) { this.app = app; this.el = $('quest'); this.el.addEventListener('click', () => { const q = this.now(); const T = app.g.s.task && TASKS[app.g.s.task]; if (this.hungry && !app.g.s.task) { const g = app.g, S = g.s.prov, L = g.owned(g.s.me).filter((x) => !S[x].q && (S[x].b.farm || 0) < RULES.MAX_LVL).sort((a, b) => (S[a].b.farm || 0) - (S[b].b.farm || 0)); if (L[0]) { app.panel.tab = 1; app.view.go(L[0]); app.select(L[0]); } return app.coach.tip('Еда кончается. Постройте ферму или обменяйте лишнее в казне: нажмите на запасы вверху экрана.'); } if (this.full && app.g.s.turn > 3 && !app.g.s.task) { const g = app.g, L = g.owned(g.s.me), cap = g.s.c[g.s.me].cap, p = L.find((x) => x === cap && !g.s.prov[x].q) || L.find((x) => !g.s.prov[x].q) || cap; app.panel.tab = 1; app.view.go(p); app.select(p); return; } if (T && T.land) return app.coach.tip(`Осталось занять: ${this.rest(T).join(', ')}.`); if (app.g.s.task === 'week') return app.coach.tip(T.t); const A = app.g.s.task ? null : QUEST_AT[app.g.s.quest]; if (A && typeof A[1] === 'number') { app.panel.tab = A[1]; const c = app.g.s.quest === 2 ? this.edge() : app.g.s.c[app.g.s.me].cap; if (app.g.s.quest === 2 && app.sel !== c) { app.view.go(c); app.select(c); } else if (!app.sel || app.g.s.prov[app.sel].o !== app.g.s.me) { app.view.go(c); app.select(c); } else app.panel.draw(); } if (q) app.coach.tip(`${q.t}. ${q.how}.`); }); }
   /* нужная для задания кнопка мягко светится */
@@ -42,9 +42,10 @@ class Quests {
     if (g.s.watch || g.s.lesson) { this.el.hidden = true; return; }
     while (this.now() && this.now().ok(g)) {
       /* первая своя победа: награда больше */
-      const n = g.s.quest === 2 ? 60 : 25; this.app.toast.show(`Задание выполнено: ${this.now().t.toLowerCase()}. Награда: по ${n} каждого ресурса.`, 4200); this.app.sound.play('coins');
+      const n = g.s.quest === 2 ? 60 : 25, done = this.now().t.toLowerCase(); this.app.sound.play('coins');
       for (let i = 0; i < 4; i++) g.give(g.s.me, i, n);
-      g.s.quest++;
+      g.s.quest++; const next = this.now();
+      this.app.toast.show(`Задание выполнено: ${done}. Награда: по ${n} каждого ресурса.${next && !next.ok(g) && !(next.f && !g.open(next.f)) ? ` Дальше: ${next.t.toLowerCase()}.` : ''}`, 5200);
     }
     const q = this.now(); this.el.hidden = !q || !this.app.cfg.quests || !!(q.f && !g.open(q.f));
     if (q) this.el.innerHTML = `${ADVISER}<span><b>Задание</b> ${q.t}</span>`;

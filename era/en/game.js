@@ -174,8 +174,8 @@ class App {
       if (wait > 900) { this.sound.play(sea ? 'creak' : 'march'); for (const t of [700, 1150]) setTimeout(() => this.sound.play(hit), t); if (r.win) this.view.fxFlag(to, this.view.flagPic(g.s.c[g.s.me].id || g.s.me, g.s.c[g.s.me], y), wait); } else this.sound.play(hit);
       setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), wait > 900 ? wait : 900); this.buzz(r.win ? 30 : [40, 60, 40]);
       this.fought = r.win ? 'won' : 'fail';
-      const say = (t, ms) => { if (this.view.fxHold) setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
-      say(r.win ? `Victory! ${name} is now yours. Losses: ${units(r.lostA)}.` : `Defeat: ${name}. You lost ${units(r.lostA)}, the enemy ${units(r.lostD)}. ${help ? `The enemy was helped by the militia (${help})${wall ? " and walls" : ''}. ` : ''}${k0 > 0 && isFinite(k0) ? `To win you need about ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : "Bring more troops."}`, 6500);
+      clearTimeout(this.sayT); const say = (t, ms) => { if (this.view.fxHold) this.sayT = setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
+      say(r.win ? `Victory! ${name} is now yours. Losses: ${units(r.lostA)}.` : `Attack failed: ${name}. ${k0 > 0 && isFinite(k0) ? `To win you need about ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : "Bring more troops."} You lost ${units(r.lostA)}${help ? `; the enemy was helped by locals${wall ? " and walls" : ''}` : ''}.`, 6500);
       if (r.win) { this.did('take'); g.note(`You took the province ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();

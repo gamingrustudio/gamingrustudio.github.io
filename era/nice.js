@@ -80,3 +80,32 @@ const Nice = {
     if (k === 'continue' && app.saves.info('auto')) app.load('auto'); else if (k === 'new') app.menu.page('lands');
   }
 };
+
+/* Чтобы новичок не запутался (3.7, проверка двумя игроками-ботами) */
+{
+  /* перед опасной атакой переспрашиваем: первые 20 лет и при «может проиграть», потом только при верном поражении */
+  const hit = App.prototype.attack;
+  App.prototype.attack = function (from, to, share) {
+    const g = this.g, me = g.s.me, x = g.s.prov[to], army = g.split(from, share ? 0.5 : 1), n = g.sum(army);
+    const k = n && x.o !== me && !g.mine(to, me) ? g.odds(me, army, to, from) : 99;
+    if (this.sureHit || g.s.lesson || k > (g.s.turn < 40 ? 1.14 : 0.88)) { this.sureHit = false; return hit.call(this, from, to, share); }
+    const need = Math.max(n + 1, Math.ceil(n * 1.25 / k)); this.sound.play('tap'); this.toast.clear();
+    this.dialog.open(k > 0.88 ? 'Опасная атака' : 'Скорее всего, вы проиграете', `<p><b>${g.P[to].name}</b>. У вас ${units(n)}, а для победы нужно примерно ${units(need)}.</p><div class="go">${btn('data-v="0"', 'Не нападать', false, 'act')}${btn('data-v="1"', 'Всё равно напасть')}</div>`, (d) => {
+      if (!d.v) return; this.dialog.close(); if (d.v === '1') { this.sureHit = true; this.attack(from, to, share); }
+    });
+  };
+  /* здесь нанять уже нельзя: кнопка ведёт туда, где можно */
+  const P = Panel.prototype, list = P.recruitList, click = P.click;
+  P.recruitList = function (g, id) {
+    const h = list.call(this, g, id); if (g.recruitMax(id) > 0 || g.s.lesson) return h;
+    const c = g.s.c[g.s.me].cap, can = (p) => g.recruitMax(p) > 0, p = can(c) ? c : g.owned(g.s.me).filter(can).sort((a, b) => g.recruitMax(b) - g.recruitMax(a))[0];
+    return `<div class="hint">Здесь войска снова можно нанять со следующего хода.</div>${p ? `<div class="go">${btn(`data-best="${p}"`, `Нанять в другой земле: ${g.P[p].name}`, false, 'act')}</div>` : ''}${h}`;
+  };
+  P.click = function (d) { if (!d.best) return click.call(this, d); this.tab = 0; this.app.sound.play('tap'); this.app.view.go(d.best); this.app.select(d.best); };
+  /* задание сразу открывает нужное окно */
+  const door = { 6: (W) => W.states(), 9: (W) => W.bank(), 10: (W) => W.states(), 15: (W) => W.power(0) };
+  $('quest').addEventListener('click', (e) => {
+    const A = window.epoha, Q = A && A.quests, g = A && A.g; if (!g || g.s.task || Q.hungry || (Q.full && g.s.turn > 3) || Q.openOn || Q.goalOn || !Q.now() || !door[g.s.quest]) return;
+    e.stopPropagation(); A.sound.play('tap'); door[g.s.quest](A.windows);
+  }, true);
+}

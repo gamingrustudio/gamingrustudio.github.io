@@ -191,7 +191,7 @@ class MapView {
     if (G && G.mates && !data && !G.s.watch && !this.targets.size) this.routes(c, G);
     c.setTransform(this.d, 0, 0, this.d, 0, 0);
     if (this.moving && !this.mf) this.mf = requestAnimationFrame(() => { this.mf = 0; this.paint(); });
-    if (G) { if (!data && G.s.log) this.navy(c, G); if (!data) for (const it of vis) if (!this.hidden(it.p.id)) this.label(c, it, G); this.names(c, G); this.arrow(c, G); this.marches(c, G); if (this.sel && !this.hidden(this.sel)) this.label(c, this.by[this.sel], G); }
+    if (G) { if (!data && G.s.log) this.navy(c, G); if (!data) for (const it of vis) if (!this.hidden(it.p.id)) this.label(c, it, G); this.names(c, G); this.arrow(c, G); this.marches(c, G); if (this.sel && !this.hidden(this.sel)) this.label(c, this.by[this.sel], G); if (G.s && this.aimed) this.aims(c); }
   }
   /* неизвестные земли на карте мира */
   hidden(id) { const G = this.game; return !!(G && G.s.known && G.seenP && !G.seenP(id)); }
@@ -279,7 +279,16 @@ class MapView {
     return best;
   }
   /* названия стран: посередине их земель, у больших держав крупнее */
+  /* имена целей поверх флажков: видно, куда нажимать */
+  aims(c) {
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = '700 13px "Golos Text",sans-serif'; c.lineWidth = 3.6; c.strokeStyle = 'rgba(24,30,32,.95)'; c.fillStyle = '#ffe2a6';
+    for (const id of this.targets) { if (this.hidden(id)) continue; const p = this.by[id].p, k = Math.min(1.2, this.z * 0.95 + 0.2), x = (p.x - this.x) * this.z, y = (p.y - this.y) * this.z + 21 * k; c.strokeText(p.name, x, y); c.fillText(p.name, x, y); }
+    c.restore();
+  }
+  /* выбираем цель: вместо стран подписаны сами земли, чтобы не путаться */
+  get aimed() { return this.targets.size > 0 && this.targets.size < 10; }
   names(c, G) {
+    if (this.aimed) return;
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const put = [], busy = this.busySpots(G);
     if (this.sel) { const p = this.by[this.sel].p; put.push([(p.x - this.x) * this.z, (p.y - this.y) * this.z + 21, 48, 14]); }
     const all = G.alive().map((o) => ({ o, L: G.owned(o).filter((p) => !this.hidden(p)).map((p) => this.by[p]) })).filter((x) => x.L.length).sort((a, b) => (b.o === G.s.me) - (a.o === G.s.me) || b.L.length - a.L.length);

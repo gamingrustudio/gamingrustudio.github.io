@@ -122,7 +122,7 @@ svg{width:20px;height:20px;flex:none;vertical-align:-4px}
 #hud{padding-left:calc(8px + var(--l))}#bar,#quest,#toast{left:calc(8px + var(--l))}
 #sheet,#setup{padding-right:calc(14px + var(--r))}
 /* открыта панель: сообщения короче, чтобы было видно карту */
-.tight #toast p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;padding:5px 9px 0;border-bottom:5px solid var(--ink)}.tight #toast p:not(:last-child){display:none}
+.tight #toast p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13px;padding:5px 9px 0;border-bottom:5px solid var(--ink)}.tight #toast p:not(:last-child){display:none}
 /* ---------- Союзы, договоры, законы, плёнка, зритель ---------- */
 .list{display:grid;gap:6px}.list button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;text-align:left;min-height:48px;padding:7px 12px}.list span{grid-column:2;font-size:13px;color:var(--soft);font-weight:400}.list i:not(.dot){grid-column:3;grid-row:1/3;font-style:normal;font-size:13px}.list .dot{grid-row:1/3}
 .acts{display:grid;gap:7px;margin-top:8px}.acts button{min-height:44px;justify-content:center}

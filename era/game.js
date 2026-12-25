@@ -198,8 +198,8 @@ class App {
       setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), wait > 900 ? wait : 900); this.buzz(r.win ? 30 : [40, 60, 40]);
       this.fought = r.win ? 'won' : 'fail';
       /* итог показываем, когда бой на карте закончился */
-      const say = (t, ms) => { if (this.view.fxHold) setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
-      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Поражение: ${name}. Вы потеряли ${units(r.lostA)}, враг ${units(r.lostD)}. ${help ? `Врагу помогли жители с оружием (${help})${wall ? ' и стены' : ''}. ` : ''}${k0 > 0 && isFinite(k0) ? `Чтобы победить, нужно примерно ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : 'Приведите больше войск.'}`, 6500);
+      clearTimeout(this.sayT); const say = (t, ms) => { if (this.view.fxHold) this.sayT = setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
+      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Атака не удалась: ${name}. ${k0 > 0 && isFinite(k0) ? `Чтобы победить, нужно примерно ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : 'Приведите больше войск.'} Вы потеряли ${units(r.lostA)}${help ? `, врагу помогли жители${wall ? ' и стены' : ''}` : ''}.`, 6500);
       if (r.win) { this.did('take'); g.note(`Вы заняли провинцию ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();
