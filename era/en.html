@@ -60,7 +60,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 
 <div id="load" role="status">
   <img src="assets/icon-192.png" alt="" width="96" height="96">
-  <h1 lang="en">Era of Provinces</h1>
+  <h1 lang="en" class="logo-era">Era of Provinces</h1>
   <p id="load-t">Downloading the game</p>
   <div class="bar"><i id="load-b"></i></div>
   <p class="small" id="load-n">This is needed only once. After that you can play without the internet.</p>
@@ -109,7 +109,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <button id="b-lang" lang="ru" data-lang="ru">Русский</button>
     <button id="b-gear" aria-label="Settings and more"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
     <div class="side">
-      <h1 lang="en">Era of Provinces</h1>
+      <h1 lang="en" class="logo-era">Era of Provinces</h1>
       <div class="big"><button id="b-continue" class="act" hidden></button><button id="b-new" data-page="lands">New game</button></div>
       <div class="mid3"><button id="b-learn">Tutorial</button><button data-page="tasks">Short games</button><button id="b-museum">Museum</button></div>
     </div>
@@ -195,6 +195,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="en/film.js"></script>
 <script src="en/coach.js"></script>
 <script src="intro.js"></script>
+<script src="logo.js"></script>
 <script src="en/splash.js"></script>
 <script src="en/game.js"></script>
 <script src="en/extraui.js"></script>

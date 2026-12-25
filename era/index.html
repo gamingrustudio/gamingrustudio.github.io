@@ -66,7 +66,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <!-- первый заход: игра скачивается целиком, потом открывается (offline.js) -->
 <div id="load" role="status">
   <img src="assets/icon-192.png" alt="" width="96" height="96">
-  <h1 lang="en">Era of Provinces</h1>
+  <h1 lang="en" class="logo-era">Era of Provinces</h1>
   <p id="load-t">Скачиваем игру</p>
   <div class="bar"><i id="load-b"></i></div>
   <p class="small" id="load-n">Это нужно один раз. Потом можно играть без интернета.</p>
@@ -115,7 +115,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <button id="b-lang" lang="en" data-lang="en">English</button>
     <button id="b-gear" aria-label="Настройки и другое"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
     <div class="side">
-      <h1 lang="en">Era of Provinces</h1>
+      <h1 lang="en" class="logo-era">Era of Provinces</h1>
       <div class="big"><button id="b-continue" class="act" hidden></button><button id="b-new" data-page="lands">Новая игра</button></div>
       <div class="mid3"><button id="b-learn">Обучение</button><button data-page="tasks">Короткие игры</button><button id="b-museum">Музей</button></div>
     </div>
@@ -201,6 +201,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="film.js"></script>
 <script src="coach.js"></script>
 <script src="intro.js"></script>
+<script src="logo.js"></script>
 <script src="splash.js"></script>
 <script src="game.js"></script>
 <script src="extraui.js"></script>

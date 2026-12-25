@@ -404,3 +404,14 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 /* 3.9: при открытой земле хорошая новость внизу карты: не закрывает запасы и задание */
 #sheet:not([hidden])~#isle:not(.side){top:auto;bottom:84px}
 #b-skip.left small{color:#efc56c}
+
+/* 4.0: логотип из девяти провинций */
+.logo-era{line-height:0}.logo-era svg,.name svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px 10px rgba(0,0,0,.4))}
+.side h1.logo-era{width:min(94%,430px,96vh);align-self:center;margin:0 auto 6px}
+#load h1.logo-era{width:min(300px,70vw);margin:2px auto}
+.name .lg-era,.name .lg-land,.name .lg-p{opacity:0;transform-box:fill-box;transform-origin:50% 60%}
+#splash.play .lg-era,#splash.play .lg-land{animation:lg-in .4s 1.05s ease-out forwards}
+#splash.play .lg-p{animation:lg-take .42s calc(1.3s + var(--n)*.09s) cubic-bezier(.2,.8,.3,1.25) forwards}
+@keyframes lg-in{to{opacity:1}}
+@keyframes lg-take{from{opacity:0;transform:translateY(-30%) scale(1.35)}to{opacity:1;transform:none}}
+@media (max-height:345px){.side h1.logo-era{width:min(80%,78vh);margin:0 auto 0 4%}}
