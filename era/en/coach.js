@@ -9,7 +9,7 @@ const TOURS = {
   ],
   setup: [
     { say: "This is your country. Next to it are the easier ones to begin with. You can choose another below or on the map.", at: '#setup .pick' },
-    { say: "Time. Turn the chapters: under each year is the event that starts the game.", at: '#setup .eras' },
+    { say: "Time. Move the slider from the first villages to our own days. The event that starts the game is written under the year.", at: '#setup .chap' },
     { say: "For your first game “Easy” and “Simple mode” are best. Ready? Press “Start”.", at: '#setup .seg' }
   ],
   editor: [

@@ -78,20 +78,24 @@ class Menu {
     const group = (r) => { const L = list.filter((d) => (!r || d[5] === r) && fits(d)); return L.length ? `${r ? `<p class="part">${MAPS[r].name}</p>` : ''}<div class="pick">${L.map(chip).join('')}</div>` : ''; };
     /* за большие страны играть проще */
     const best = list.slice().sort((a, b) => b[3].split(' ').length - a[3].split(' ').length).slice(0, 4);
-    const has = CHAPTERS.map((x, i) => Y.some((k) => STARTS[k].ch === i)), step = (d) => { let k = P.ch + d; while (has[k] === false) k += d; return has[k] ? k : -1; };
+    const has = CHAPTERS.map((x, i) => Y.some((k) => STARTS[k].ch === i)), at = Y.indexOf(P.era), tag = (k) => `${yearTag(STARTS[Y[k]].y)}<small>${STARTS[Y[k]].e}</small>`;
     const lands = () => (big ? REGIONS : [null]).map(group).join('') || '<p class="small">Такой страны в этом году нет.</p>';
     el.innerHTML = `<div class="top"><h2>${MAPS[P.map].name}</h2><button class="why" data-why aria-label="Объяснить это окно">?</button><button class="x" data-home aria-label="Назад к картам">${ico('x')}</button></div>
     <div class="tale"><div class="row"><h3 class="flagrow">${flagOf(demo, P.me)}${c.n}</h3>${btn('data-flag', 'Сменить флаг')}</div><p>${c.txt}</p><p class="small">${trait[0]}: ${trait[1]}. Земли на старте: ${provs(n)}.</p></div>
     <p class="part">Проще начать</p><div class="pick one">${best.map(chip).join('')}</div>
     <p class="part">Время</p>
-    <div class="chap"><button data-ch="${step(-1)}" ${step(-1) < 0 ? 'disabled' : ''} aria-label="Предыдущая глава">‹</button><b>Глава ${P.ch + 1}. ${CHAPTERS[P.ch][0]}<small>${CHAPTERS[P.ch][1]}</small></b><button data-ch="${step(1)}" ${step(1) < 0 ? 'disabled' : ''} aria-label="Следующая глава">›</button></div>
+    <div class="chap"><button data-era="${Y[at - 1] ?? ''}" ${at < 1 ? 'disabled' : ''} aria-label="Раньше">‹</button><b id="s-year">${tag(at)}</b><button data-era="${Y[at + 1] ?? ''}" ${at > Y.length - 2 ? 'disabled' : ''} aria-label="Позже">›</button></div>
+    <input type="range" class="yr" id="s-slide" min="0" max="${Y.length - 1}" value="${at}" aria-label="Год начала">
     <div class="dots">${CHAPTERS.map((x, i) => (has[i] ? `<button data-ch="${i}" aria-pressed="${i === P.ch}" aria-label="Глава ${i + 1}. ${x[0]}"><span>${i + 1}</span></button>` : '')).join('')}</div>
+    <p class="small chn">Глава ${P.ch + 1}. ${CHAPTERS[P.ch][0]}. ${CHAPTERS[P.ch][1]}</p>
     <div class="eras">${Y.filter((i) => STARTS[i].ch === P.ch).map((i) => `<button data-era="${i}" aria-pressed="${i === P.era}"><b>${yearTag(STARTS[i].y)}</b><small>${STARTS[i].e}</small></button>`).join('')}</div>
-    ${S0.v ? `<p class="small">${NOW_NOTE[S0.v]} Это игра: карта не выражает ничьего мнения о границах. Самые маленькие страны не показаны.</p>` : S0.y < 1000 ? '<p class="small">Границы того времени примерные, а знаки на флагах придуманы для игры.</p>' : S0.y === 1939 ? '<p class="small">Знак Германии в этом году условный: символы нацистов в игре не показаны.</p>' : S0.y === 1991 ? '<p class="small">Флаги в этом году показаны современные.</p>' : ''}
+    ${S0.v ? `<p class="small">${NOW_NOTE[S0.v]} Это игра: карта не выражает ничьего мнения о границах. Самые маленькие страны не показаны.</p>` : S0.y < 1000 ? '<p class="small">Границы того времени примерные, а знаки на флагах придуманы для игры.</p>' : S0.y === 1939 ? '<p class="small">Знак Германии в этом году условный: символы нацистов в игре не показаны.</p>' : S0.y === 1991 || S0.y === 2008 ? '<p class="small">Флаги в этом году показаны современные.</p>' : ''}
     <p class="part">Сложность</p>${seg('d', LEVELS, P.diff)}<p class="small">${LEVEL_NOTE[P.diff]}.</p>${seg('mode', ['Простой', 'Полный', 'Песочница'], P.sand ? 2 : P.easy ? 0 : 1)}<p class="small">${P.sand ? 'Всё можно: войска, земли и золото бесплатно. Рекорды не считаются' : P.easy ? 'Новое открывается по одному за первые 36 лет. Лучше для начала' : 'Все возможности сразу'}.</p>
     <p class="part">Страна: всего ${list.length}. Можно нажать и на карте</p>${list.length > 24 ? `<input class="field" type="search" id="s-find" placeholder="Найти страну" maxlength="24" autocomplete="off" aria-label="Найти страну">` : ''}<div id="s-lands">${lands()}</div>
     <div class="foot"><button class="act" data-start>Начать: ${c.n}</button><button data-start="watch" aria-label="Режим зрителя">Смотреть без игры</button></div>`;
     const f = $('s-find'); if (f) { f.value = P.q || ''; f.addEventListener('input', () => { P.q = f.value.trim(); const z = P.q.toLowerCase().replace(/ё/g, 'е'); $('s-lands').innerHTML = (big ? REGIONS : [null]).map((r) => { const L = list.filter((d) => (!r || d[5] === r) && (!z || d[1].toLowerCase().replace(/ё/g, 'е').includes(z))); return L.length ? `${r ? `<p class="part">${MAPS[r].name}</p>` : ''}<div class="pick">${L.map(chip).join('')}</div>` : ''; }).join('') || '<p class="small">Такой страны в этом году нет.</p>'; }); }
+    /* ползунок: пока ведёшь, меняется только надпись; карта рисуется, когда отпустил */
+    const sl = $('s-slide'); sl.addEventListener('input', () => { $('s-year').innerHTML = tag(+sl.value); }); sl.addEventListener('change', () => { this.app.sound.play('tap'); this.setEra(Y[+sl.value]); });
     const v = this.app.view; v.game = demo; v.pad = { t: 8, b: 8, r: el.offsetWidth };
     if (fit) { v.resize(); v.fit(); if (big) { v.go(c.cap, v.z * 2.6); } } else { el.scrollTop = y; v.draw(); }
   }

@@ -405,13 +405,20 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 #sheet:not([hidden])~#isle:not(.side){top:auto;bottom:84px}
 #b-skip.left small{color:#efc56c}
 
-/* 4.0: логотип из девяти провинций */
-.logo-era{line-height:0}.logo-era svg,.name svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px 10px rgba(0,0,0,.4))}
-.side h1.logo-era{width:min(94%,430px,96vh);align-self:center;margin:0 auto 6px}
-#load h1.logo-era{width:min(300px,70vw);margin:2px auto}
-.name .lg-era,.name .lg-land,.name .lg-p{opacity:0;transform-box:fill-box;transform-origin:50% 60%}
-#splash.play .lg-era,#splash.play .lg-land{animation:lg-in .4s 1.05s ease-out forwards}
-#splash.play .lg-p{animation:lg-take .42s calc(1.3s + var(--n)*.09s) cubic-bezier(.2,.8,.3,1.25) forwards}
+/* 4.1: логотип — кованые пластины шлема, на них бронзовые буквы */
+.logo-era{line-height:0}.logo-era svg,.name svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.side h1.logo-era{width:min(96%,440px,100vh);align-self:center;margin:0 auto 8px}
+#load h1.logo-era{width:min(320px,72vw);margin:4px auto}
+.name .lg-era,.name .lg-p{opacity:0}
+#splash.play .lg-era{animation:lg-in .7s 1.05s ease-out forwards}
+#splash.play .lg-p{animation:lg-take .34s calc(1.35s + var(--n)*.08s) cubic-bezier(.3,0,.2,1) forwards}
 @keyframes lg-in{to{opacity:1}}
-@keyframes lg-take{from{opacity:0;transform:translateY(-30%) scale(1.35)}to{opacity:1;transform:none}}
-@media (max-height:345px){.side h1.logo-era{width:min(80%,78vh);margin:0 auto 0 4%}}
+@keyframes lg-take{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@media (max-height:345px){.side h1.logo-era{width:min(82%,84vh);margin:0 auto 2px 3%}}
+/* 4.1: ползунок лет */
+.yr{display:block;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:pan-y;cursor:pointer}
+.yr::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5a2a,#c98a3a 60%,#eac468);box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+.yr::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0,#e9dcc0);border:3px solid #22292b;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.yr::-moz-range-track{height:8px;border-radius:4px;background:#c98a3a}.yr::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#f6efdc;border:3px solid #22292b}
+.yr:focus-visible{outline:2px solid var(--gold);outline-offset:-6px;border-radius:12px}
+#s-year{font-size:22px}#s-year small{min-height:2.4em;display:grid;place-content:center;font-size:14px;opacity:.9}.chn{text-align:center;margin:6px 0 0}

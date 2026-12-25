@@ -6,7 +6,7 @@ class Splash {
     const pic = (n, cls, d) => `<img class="${cls}" src="assets/splash/${n}.webp" alt="" style="animation-delay:${d}s">`;
     this.el.innerHTML = `<div class="land">${pic('map-0', 'dim', 0)}${[1, 2, 3, 4].map((n) => pic(`map-${n}`, 'wave', (0.1 + (n - 1) * 0.22).toFixed(2))).join('')}</div>
       <i class="shadow"></i><div class="hero"><img src="assets/splash/hero.webp" alt="" width="720" height="699"><img class="glint" src="assets/splash/gleam.webp" alt=""><i class="flare"></i></div>
-      <button class="tap" hidden>Tap to start</button><div class="name" lang="en" role="img" aria-label="Era of Provinces">${LOGO}</div>`;
+      <button class="tap" hidden>Tap to start</button><div class="name" lang="en" role="img" aria-label="Era of Provinces">${logoOf('s')}</div>`;
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     const run = () => { if (this.on || this.done) return; this.on = true; clearTimeout(this.t); this.el.querySelector('.tap').hidden = true; this.sing(); this.el.classList.add('play'); this.t = setTimeout(() => this.end(), 3400); };
     this.run = run;
