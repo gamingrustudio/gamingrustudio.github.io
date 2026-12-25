@@ -793,14 +793,15 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
       </header>
 
       <div class="modal-body">
+        <div class="s-group">
         <label class="switch-row">
-          <span data-i18n="sound">Звук</span>
+          <i class="s-ic" style="background-color:#e0791f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="#fff"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5a9 9 0 0 1 0 14" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></i><span data-i18n="sound">Звук</span>
           <input class="switch-input" type="checkbox" id="set-sound" data-setting="sound">
           <span class="switch" aria-hidden="true"></span>
         </label>
 
         <label class="switch-row">
-          <span data-i18n="music">Музыка</span>
+          <i class="s-ic" style="background-color:#d8456b" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/><ellipse cx="6.5" cy="18" rx="3.2" ry="2.6" fill="#fff"/><ellipse cx="17.5" cy="16" rx="3.2" ry="2.6" fill="#fff"/></svg></i><span data-i18n="music">Музыка</span>
           <input class="switch-input" type="checkbox" id="set-music" data-setting="music">
           <span class="switch" aria-hidden="true"></span>
         </label>
@@ -808,13 +809,15 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 
 
         <label class="switch-row" id="row-vibration">
-          <span data-i18n="vibration">Вибрация</span>
+          <i class="s-ic" style="background-color:#8a5bd6" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M4.5 8v8M1.500 10v4M19.5 8v8M22.5 10v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></i><span data-i18n="vibration">Вибрация</span>
           <input class="switch-input" type="checkbox" id="set-vibration" data-setting="vibration">
           <span class="switch" aria-hidden="true"></span>
         </label>
 
+        </div>
+        <div class="s-group">
         <div class="setting-row">
-          <span data-i18n="theme">Тема</span>
+          <i class="s-ic" style="background-color:#4a55c8" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" fill="#fff"/></svg></i><span data-i18n="theme">Тема</span>
           <div class="segmented" role="group">
             <button class="seg-btn active" type="button" data-theme-choice="dark" data-i18n="theme_dark">Тёмная</button>
             <button class="seg-btn" type="button" data-theme-choice="light" data-i18n="theme_light">Светлая</button>
@@ -822,32 +825,34 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
         </div>
 
         <div class="setting-row">
-          <span data-i18n="season_title">Время года</span>
+          <i class="s-ic" style="background-color:#2b9fd0" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></i><span data-i18n="season_title">Время года</span>
           <button class="small-btn secondary" type="button" data-extra="season" data-i18n="season_pick">Выбрать</button>
         </div>
 
         <div class="setting-row">
-          <span data-i18n="language">Язык</span>
+          <i class="s-ic" style="background-color:#3f7fe0" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></g></svg></i><span data-i18n="language">Язык</span>
           <div class="segmented" role="group">
             <button class="seg-btn active" type="button" data-lang-choice="ru">RU</button>
             <button class="seg-btn" type="button" data-lang-choice="en">EN</button>
           </div>
         </div>
 
+        </div>
+        <div class="s-group">
         <button class="setting-link" type="button" data-action="open-transfer">
-          <span data-i18n="transfer">Перенос прогресса</span>
+          <i class="s-ic" style="background-color:#2f9e6e" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span data-i18n="transfer">Перенос прогресса</span>
           <span class="setting-arrow" aria-hidden="true">›</span>
         </button>
 
         <button class="setting-link" type="button" data-action="report-bug">
-          <span data-i18n="report_bug">Отзыв или баг</span>
+          <i class="s-ic" style="background-color:#d04646" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/></svg></i><span data-i18n="report_bug">Отзыв или баг</span>
           <span class="setting-arrow" aria-hidden="true">›</span>
         </button>
 
         <details class="about">
-          <summary data-i18n="about">Об игре</summary>
+          <summary><i class="s-ic" style="background-color:#6b7690" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2" fill="#fff"/><path d="M9.500 11H12v8M9 19h6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span data-i18n="about">Об игре</span></summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.2.2</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.3.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>
@@ -859,6 +864,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
             <a class="rate-link" href="https://play.google.com/store/apps/details?id=com.gamingrustudio.putblock" target="_blank" rel="noopener" data-i18n="rate_game">Оценить игру</a>
           </div>
         </details>
+        </div>
       </div>
     </div>
   </div>

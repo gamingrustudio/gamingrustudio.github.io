@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.2.2',
+  VERSION: '5.3.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -5618,7 +5618,7 @@ class MiniSnake extends MiniGameBase {
 
   buildPad() {
     const pad = this.el('div', 'mg-pad');
-    const dirs = [['up', '▲'], ['left', '◀'], ['down', '▼'], ['right', '▶']];
+    const dirs = [['up', '▲'], ['left', '◀\uFE0E'], ['down', '▼'], ['right', '▶\uFE0E']];
     for (let i = 0; i < dirs.length; i++) {
       const b = this.el('button', 'mg-pad-btn mg-pad-' + dirs[i][0], dirs[i][1]);
       b.type = 'button';
@@ -6997,7 +6997,7 @@ class MiniSudoku extends MiniGameBase {
   render(wrong) {
     UIController.clear(this.hearts);
     for (let k = 0; k < 3; k++) {
-      this.hearts.appendChild(this.el('span', 'mg-heart' + (k < this.lives ? '' : ' lost'), '♥'));
+      this.hearts.appendChild(this.el('span', 'mg-heart' + (k < this.lives ? '' : ' lost'), '♥\uFE0E'));
     }
     UIController.clear(this.grid);
     for (let i = 0; i < 36; i++) {
@@ -14070,7 +14070,8 @@ UIController.ICON_FILES = {
   '👝': 'icon-pocket.webp',
   '🖼': 'icon-frame.webp',
   '💥': 'icon-boom.webp',
-  '📤': 'icon-share.webp'
+  '📤': 'icon-share.webp',
+  '🎁': 'menu-gift.webp'
 };
 
 /* Показ режимов: пауза после входа и время на одну карточку, мс */
@@ -16354,11 +16355,71 @@ class App {
    Точка входа. Скрипты подключены с defer, поэтому DOM готов.
    --------------------------------------------------------- */
 (function boot() {
+  /* ---------- 5.3: скользящая подсветка в рядах кнопок ---------- */
+  class Glide {
+    /* groups: [ряд, кнопка в нём, нажатая кнопка или пусто] */
+    constructor(root, groups) {
+      this.groups = groups; this.last = new Map(); this.drag = null; this.mute = 0;
+      root.addEventListener('pointerdown', (e) => this.down(e)); addEventListener('pointermove', (e) => this.move(e), { passive: true });
+      addEventListener('pointerup', (e) => this.up(e)); addEventListener('pointercancel', () => this.stop());
+      root.addEventListener('click', (e) => { if (e.isTrusted && performance.now() < this.mute) { e.stopPropagation(); e.preventDefault(); } }, true);
+      root.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.gl'); if (b) setTimeout(() => this.fit(b), 0); });
+      addEventListener('resize', () => { clearTimeout(this.t); this.t = setTimeout(() => this.scan(root), 120); });
+      /* ряды здесь постоянные: следим, какая кнопка стала нажатой и какое окно открылось */
+      const eye = new MutationObserver((L) => { if (this.drag) return; const S = new Set(); for (const m of L) { const b = m.target.parentElement; if (b && this.rule(b)) S.add(b); } S.forEach((b) => this.fit(b)); });
+      root.querySelectorAll(groups.map((r) => r[0]).join(',')).forEach((b) => eye.observe(b, { attributes: true, subtree: true, attributeFilter: ['class'] }));
+      new MutationObserver((L) => { for (const m of L) if (m.target.matches('.modal-overlay') && !m.target.hidden) this.scan(m.target); }).observe(root, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+      new MutationObserver(() => this.scan(root)).observe(root, { attributes: true, attributeFilter: ['class'] });
+      this.scan(root);
+    }
+    rule(box) { return this.groups.find((r) => box.matches(r[0])); }
+    scan(n) { for (const r of this.groups) if (r[2]) { if (n.matches && n.matches(r[0])) this.fit(n); else n.querySelectorAll(r[0]).forEach((b) => this.fit(b)); } }
+    key(box) { const b = box.querySelector('button'); return box.id || (b ? Object.keys(b.dataset)[0] || b.className : ''); }
+    pill(box) { let p = box.querySelector(':scope>.pill'); if (!p) { p = document.createElement('i'); p.className = 'pill'; p.setAttribute('aria-hidden', 'true'); box.prepend(p); } return p; }
+    put(p, b) { p.style.width = `${b.offsetWidth}px`; p.style.height = `${b.offsetHeight}px`; p.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`; }
+    /* подсветка стоит под нажатой кнопкой; ряд перерисовали: едет туда со старого места */
+    fit(box) {
+      const r = this.rule(box); if (!r || !r[2] || !box.isConnected) return; const b = box.querySelector(r[2]);
+      if (!b || !b.offsetWidth) { box.classList.remove('gl'); return; }
+      const p = this.pill(box), k = this.key(box), was = this.last.get(k), now = performance.now(), x = b.offsetLeft, y = b.offsetTop, w = b.offsetWidth;
+      box.classList.add('gl'); this.put(p, b);
+      if (was && now - was.t < 900 && was.y === y && (was.x !== x) && p.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) p.animate([{ transform: `translate(${was.x}px,${y}px)`, width: `${was.w}px` }, { transform: `translate(${x}px,${y}px)`, width: `${w}px` }], { duration: 260, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+      this.last.set(k, { x, y, w, t: now });
+    }
+    items(box, r) { return [...box.querySelectorAll(r[1])].filter((b) => !b.disabled && b.offsetWidth); }
+    down(e) {
+      const b = e.target.closest && e.target.closest('button'), box = b && b.parentElement, r = box && this.rule(box); if (!r || e.button || !b.matches(r[1])) return;
+      this.drag = { id: e.pointerId, box, r, from: b, at: b, x: e.clientX, y: e.clientY, on: false };
+      const k = r[2] && box.querySelector(r[2]); if (k) this.last.set(this.key(box), { x: k.offsetLeft, y: k.offsetTop, w: k.offsetWidth, t: performance.now() + 5000 });
+      if (!r[2]) { this.put(this.pill(box), b); box.classList.add('gl'); }
+    }
+    move(e) {
+      const d = this.drag; if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x;
+      if (!d.on) { if (Math.abs(e.clientY - d.y) > 14) return this.stop(); if (Math.abs(dx) < 9) return; d.on = true; d.list = this.items(d.box, d.r); d.rc = d.list.map((b) => b.getBoundingClientRect()); d.box.classList.add('gl', 'gl-drag'); this.pill(d.box); }
+      let n = 0, far = 1e9; d.rc.forEach((q, i) => { const v = Math.abs(e.clientX - (q.left + q.right) / 2) + (e.clientY < q.top - 20 || e.clientY > q.bottom + 20 ? 2000 : 0); if (v < far) { far = v; n = i; } });
+      const b = d.list[n], p = d.box.querySelector(':scope>.pill'), o = d.box.getBoundingClientRect(), w = b.offsetWidth, max = d.box.clientWidth - w;
+      p.style.width = `${w}px`; p.style.height = `${b.offsetHeight}px`; p.style.transform = `translate(${Math.max(0, Math.min(max, e.clientX - o.left - w / 2))}px,${b.offsetTop}px)`;
+      if (b !== d.at || !d.lit) { d.list.forEach((z) => z.classList.toggle('gl-on', z === b)); d.at = b; d.lit = true; if (this.tick) this.tick(); }
+    }
+    up(e) {
+      const d = this.drag; if (!d || e.pointerId !== d.id) return; const go = d.on && d.at, box = d.box;
+      if (go) { const o = box.getBoundingClientRect(), p = box.querySelector(':scope>.pill').getBoundingClientRect(); this.last.set(this.key(box), { x: p.left - o.left, y: go.offsetTop, w: p.width, t: performance.now() }); this.mute = performance.now() + 60; }
+      else this.last.forEach((v) => { v.t = Math.min(v.t, performance.now()); });
+      this.stop(); if (go && go.isConnected) go.click();
+    }
+    stop() {
+      const d = this.drag; this.drag = null; if (!d) return; d.box.classList.remove('gl-drag'); d.box.querySelectorAll('.gl-on').forEach((b) => b.classList.remove('gl-on'));
+      if (d.r[2]) { const k = d.box.querySelector(d.r[2]), p = d.box.querySelector(':scope>.pill'); if (k && p) this.put(p, k); } else setTimeout(() => { if (!this.drag) d.box.classList.remove('gl'); }, 120);
+    }
+  }
+
   const start = () => {
     try {
       /* Ссылка на игру в window — только для автотестов с диска
          (?qa в адресе). В TWA/на сайте объект игры из консоли не достать */
       const app = new App();
+      /* удобство, без которого игра работает: сбой здесь не должен мешать запуску */
+      try { const glide = new Glide(document.body, [['.tabbar', '.tab-item', '.tab-item.on'], ['.tabs', '.tab', '.tab.active'], ['.segmented', '.seg-btn', '.seg-btn.active']]); glide.tick = () => app.haptics.vibrate('tap'); } catch (e) { console.warn('[Put Block] Подсветка', e); }
       if (QA_MODE) {
         window.putBlockApp = app;
       }
