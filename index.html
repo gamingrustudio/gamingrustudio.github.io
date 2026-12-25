@@ -28,16 +28,17 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 
   <!-- ============ ЗАСТАВКА СТУДИИ ============ -->
   <div id="splash" class="screen splash-screen active">
-    <!-- 4.8: четыре блока падают в логотип. Только transform и opacity;
+    <!-- 4.8: пять блоков падают и собирают слово BLOCK. Только transform и opacity;
          студия (логотип автора) — ниже, поменьше -->
     <div class="sp-stage" role="img" aria-label="Put Block">
       <div class="sp-logo" aria-hidden="true">
         <span class="sp-glow"></span>
         <img class="sp-letters" src="assets/img/logo-letters.webp" alt="" width="720" height="384">
-        <svg class="sp-block sp-0" style="left:40.608%;top:54.167%;width:8.264%;height:15.495%" viewBox="0 0 50 50"><path d="M0 0h50l-10 10h-30z" fill="#ff9a8f"/><path d="M0 0l10 10v30l-10 10z" fill="#f2574d"/><path d="M50 0v50l-10-10v-30z" fill="#b52f2b"/><path d="M0 50l10-10h30l10 10z" fill="#8f2220"/><path d="M10 10h30v30h-30z" fill="#e8443c"/></svg>
-        <svg class="sp-block sp-1" style="left:49.288%;top:54.167%;width:8.264%;height:15.495%" viewBox="0 0 50 50"><path d="M0 0h50l-10 10h-30z" fill="#ffe59a"/><path d="M0 0l10 10v30l-10 10z" fill="#ffc93c"/><path d="M50 0v50l-10-10v-30z" fill="#c98d12"/><path d="M0 50l10-10h30l10 10z" fill="#a06c07"/><path d="M10 10h30v30h-30z" fill="#ffbd2e"/></svg>
-        <svg class="sp-block sp-2" style="left:40.608%;top:70.443%;width:8.264%;height:15.495%" viewBox="0 0 50 50"><path d="M0 0h50l-10 10h-30z" fill="#9cc7ff"/><path d="M0 0l10 10v30l-10 10z" fill="#5390f5"/><path d="M50 0v50l-10-10v-30z" fill="#2656b8"/><path d="M0 50l10-10h30l10 10z" fill="#1a4090"/><path d="M10 10h30v30h-30z" fill="#3f7ff0"/></svg>
-        <svg class="sp-block sp-3" style="left:49.288%;top:70.443%;width:8.264%;height:15.495%" viewBox="0 0 50 50"><path d="M0 0h50l-10 10h-30z" fill="#97efb6"/><path d="M0 0l10 10v30l-10 10z" fill="#4fce7d"/><path d="M50 0v50l-10-10v-30z" fill="#238a4c"/><path d="M0 50l10-10h30l10 10z" fill="#176b39"/><path d="M10 10h30v30h-30z" fill="#3cc26c"/></svg>
+        <img class="sp-block sp-0" src="assets/img/logo-b0.webp" alt="" style="left:1.111%;top:53.646%;width:19.306%;height:37.760%">
+        <img class="sp-block sp-1" src="assets/img/logo-b1.webp" alt="" style="left:20.972%;top:53.906%;width:18.889%;height:37.240%">
+        <img class="sp-block sp-2" src="assets/img/logo-b2.webp" alt="" style="left:40.694%;top:54.167%;width:18.611%;height:36.719%">
+        <img class="sp-block sp-3" src="assets/img/logo-b3.webp" alt="" style="left:60.000%;top:53.646%;width:19.306%;height:37.760%">
+        <img class="sp-block sp-4" src="assets/img/logo-b4.webp" alt="" style="left:79.861%;top:53.906%;width:18.889%;height:37.240%">
         <span class="sp-ring"></span>
       </div>
     </div>
@@ -886,7 +887,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
         <details class="about">
           <summary><i class="s-ic" style="background-color:#6b7690" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2" fill="#fff"/><path d="M9.500 11H12v8M9 19h6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span data-i18n="about">Об игре</span></summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.9.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.9.1</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>

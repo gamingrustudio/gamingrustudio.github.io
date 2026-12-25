@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.9.0',
+  VERSION: '5.9.1',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
