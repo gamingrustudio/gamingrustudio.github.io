@@ -24,7 +24,7 @@ class Offline {
     this.off = false; this.app.store.del('later'); this.app.store.del('dlseen'); this.state = 'load'; this.show(); this.app.toast.show("The download has started. You can play, it will not stop.", 4200); return this.ask();
   }
   row() {
-    const S = this.app.store, line = (t, note, end) => `<div class="dl" id="dl"><div><b>${t}</b><small>${note}</small></div>${end}</div>`, mb = Math.round((this.all || 29.4e6) / 1e6);
+    const S = this.app.store, line = (t, note, end) => `<div class="dl" id="dl"><div><b>${t}</b><small>${note}</small></div>${end}</div>`, mb = Math.round((this.all || 49e6) / 1e6);
     if (/claude/.test(location.hostname) || (window.claude && !this.state)) return line("Play without internet", "You can download it on the game's website", `<a class="btn act" href="${SITE}" target="_blank" rel="noopener">Open the website</a>`);
     if (!this.state) return '';
     if (this.state === 'ok') { if (S.get('dlseen', 0)) return ''; S.set('dlseen', 1); this.keep = 1; return line(`${ico('check')} Everything is downloaded`, "You can play without the internet", ''); }

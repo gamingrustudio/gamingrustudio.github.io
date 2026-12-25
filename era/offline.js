@@ -1,5 +1,5 @@
 /* Игра без интернета. На своём сайте и в приложении файлы один раз скачиваются на устройство,
-   дальше всё берётся оттуда: карты, музыка, картинки и голоса. Двойным кликом игра и так работает без сети. */
+   дальше всё берётся оттуда: карты, музыка, картинки и голоса на обоих языках. Двойным кликом игра и так работает без сети. */
 class Offline {
   constructor(app) {
     this.app = app; this.done = 0; this.all = 0; this.state = ''; this.first = document.documentElement.classList.contains('first');
@@ -31,7 +31,7 @@ class Offline {
   }
   /* строка в настройках. Скачано: один раз показываем галочку, потом строки нет */
   row() {
-    const S = this.app.store, line = (t, note, end) => `<div class="dl" id="dl"><div><b>${t}</b><small>${note}</small></div>${end}</div>`, mb = Math.round((this.all || 29.4e6) / 1e6);
+    const S = this.app.store, line = (t, note, end) => `<div class="dl" id="dl"><div><b>${t}</b><small>${note}</small></div>${end}</div>`, mb = Math.round((this.all || 49e6) / 1e6);
     if (/claude/.test(location.hostname) || (window.claude && !this.state)) return line('Игра без интернета', 'Скачать можно на сайте игры', `<a class="btn act" href="${SITE}" target="_blank" rel="noopener">Открыть сайт</a>`);
     if (!this.state) return '';
     if (this.state === 'ok') { if (S.get('dlseen', 0)) return ''; S.set('dlseen', 1); this.keep = 1; return line(`${ico('check')} Всё скачано`, 'Можно играть без интернета', ''); }

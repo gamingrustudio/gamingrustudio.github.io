@@ -37,7 +37,7 @@ const SIGNS = {
   dragon: ['Дракон', 'M71 20l-8-4-3 3-8-3c-9-1-14 6-11 12 3 5 12 5 14 9 1 4-5 6-10 4-5-3-10-2-14 2l-6-2 3 5-4 4 7 0c3-3 6-4 10-2 9 5 21 1 21-8 0-9-11-9-14-13-1-3 2-5 6-4l5 4 8 1-3-4 5-1z'], key: ['Ключ', 'M48 12a10 10 0 0 1 3 19.500V56h-6v-3h-7v-5h7v-4h-5v-5h5v-7.500A10 10 0 0 1 48 12zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'], fish: ['Рыба', 'M26 36c8-13 24-15 34-5l10-8-3 13 3 13-10-8c-10 10-26 8-34-5zm8-3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'],
   bow: ['Лук', 'M38 14c18 4 24 13 24 22s-6 18-24 22l-1-4c1-1 2-1 3-2V38H26v-4h14V20l-3-2zM44 21v13h13c-1-6-5-10-13-13zm0 17v13c8-3 12-7 13-13z'], mask: ['Маска', 'M34 16h28v22c0 10-7 16-14 19-7-3-14-9-14-19zm5 10v6h7v-6zm11 0v6h7v-6zM42 42v5h12v-5z'],
   ship: ['Корабль', 'M46 14h4v28h-4zM52 17c12 5 14 14 13 23H52zM44 20v20H31c2-9 6-16 13-20zM27 44h42c-2 8-7 12-12 13H39c-5-1-10-5-12-13z'], anchor: ['Якорь', 'M45 26a7 7 0 1 1 6 0v3h8v5h-8v17c6-1 10-4 12-9h-5l8-9 7 11h-4c-3 9-10 14-21 14s-18-5-21-14h-4l7-11 8 9h-5c2 5 6 8 12 9V34h-8v-5h8z'],
-  lily: ['Лилия', 'M48 12c6 7 8 13 5 24h3c0-8 5-13 11-11 5 2 5 10-1 12 0-4-4-4-5 0-1 3-4 5-8 5v3h-3l3 11h-10l3-11h-3v-3c-4 0-7-2-8-5-1-4-5-4-5 0-6-2-6-10-1-12 6-2 11 3 11 11h3c-3-11-1-17 5-24z'], ring: ['Кольцо', 'M48 17a19 19 0 1 1 0 38 19 19 0 0 1 0-38zm0 7a12 12 0 1 0 0 24 12 12 0 0 0 0-24z'], gem: ['Ромб', 'M48 14l20 22-20 22-20-22z'], peak: ['Горы', 'M22 54l17-30 9 15 7-10 19 25z'], elephant: ['Слон', 'M27 34c1-8 8-12 17-12h9c3-4 9-5 13-2 4 2 6 6 6 11v13c0 3 2 4 4 2l1 3c-4 4-9 2-9-4v-6c-2 2-4 2-6 2v15h-8V45H42v11h-8V44c-2-1-3-3-3-5l-3 9-2-1z'], wave: ['Волны', 'M24 30q6-8 12 0t12 0 12 0 12 0v7q-6 8-12 0t-12 0-12 0-12 0zM24 45q6-8 12 0t12 0 12 0 12 0v7q-6 8-12 0t-12 0-12 0-12 0z']
+  lily: ['Лилия', 'M48 12c6 7 8 13 5 24h3c0-8 5-13 11-11 5 2 5 10-1 12 0-4-4-4-5 0-1 3-4 5-8 5v3h-3l3 11h-10l3-11h-3v-3c-4 0-7-2-8-5-1-4-5-4-5 0-6-2-6-10-1-12 6-2 11 3 11 11h3c-3-11-1-17 5-24z'], ring: ['Кольцо', 'M48 17a19 19 0 1 1 0 38 19 19 0 0 1 0-38zm0 7a12 12 0 1 0 0 24 12 12 0 0 0 0-24z'], gem: ['Ромб', 'M48 14l20 22-20 22-20-22z'], peak: ['Горы', 'M22 54l17-30 9 15 7-10 19 25z'], square: ['Квадрат', 'M33 21h30v30H33z'], tiger: ['Тигр', 'M20 33c0-5 3-9 8-9l1-3 3 3c3 1 5 3 7 5h22c5 0 8 2 10 5 3-1 4-4 3-8-1-3 0-6 4-6l1 3c-2 1-1 3 0 5 1 6-1 10-6 11l1 6 3 7h-6l-5-8-3 8h-6l2-10H44l-1 10h-6l0-9-4 9h-6l4-13c-1-2-2-3-3-5-4 1-8 0-8-4zM43 31l2 7 2-7zM51 31l2 7 2-7zM59 31l2 7 2-7z'], boar: ['Кабан', 'M21 38l6-5 1-7 5 3c8-7 24-8 33-2 4 2 5 6 5 10l3-3 1 3-4 5-2 9h-6l-1-8c-6 2-12 2-17 1l-2 7h-6l-1-9-8-1-6 3z'], peacock: ['Павлин', 'M34 17l4 2-1 5c1 5 5 8 9 9 8-9 19-12 29-9-2 11-11 20-24 22l-1 7h4v3H43v-3h3l1-7c-9-2-14-9-14-18l-5-3 4-2z'], elephant: ['Слон', 'M27 34c1-8 8-12 17-12h9c3-4 9-5 13-2 4 2 6 6 6 11v13c0 3 2 4 4 2l1 3c-4 4-9 2-9-4v-6c-2 2-4 2-6 2v15h-8V45H42v11h-8V44c-2-1-3-3-3-5l-3 9-2-1z'], wave: ['Волны', 'M24 30q6-8 12 0t12 0 12 0 12 0v7q-6 8-12 0t-12 0-12 0-12 0zM24 45q6-8 12 0t12 0 12 0 12 0v7q-6 8-12 0t-12 0-12 0-12 0z']
 };
 /* Флаги всех стран игры, 1000–1900 годы. Запись: код, насколько флаг настоящий, рисунок, затем «год рисунок», если флаг менялся.
    2 — настоящий, упрощён; 1 — по старым описаниям, картам и гербам; 0 — условный: как выглядел настоящий, неизвестно. */
@@ -62,7 +62,6 @@ denmark|0 0 plain:r:eagle:k;1219 2 nordic:rw
 norway|0 0 plain:r:ship:w;1280 1 plain:r:crown:y;1537 2 nordic:rw;1821 2 edged:rbw
 sweden|0 0 plain:b:ship:y;1364 1 plain:b:crown:y;1562 2 nordic:by
 hre|0 1 cross:rw;1250 2 plain:y:eagle:k
-austria|0 2 h3:rwr;1804 2 h2:ky;1869 2 austh:rwg;1918 2 h3:rwr
 prussia|0 2 plain:w:eagle:r;1701 2 plain:w:eagle:k
 poland|0 0 plain:r;1295 2 plain:r:eagle:w
 polandr|0 2 h2:wr
@@ -101,9 +100,7 @@ hbc|0 2 ens:r
 eic|0 2 stcant:wrn
 centralam|0 2 h3:bwb
 portugal|0 1 cross:wb;1248 2 plain:w:shield:b;1830 2 v2:bw:shield:r;1911 2 n:pt
-morocco|0 2 plain:r;1915 2 n:ma
 oman|0 2 plain:r;1995 2 n:om
-almohad|0 1 plain:r:gem:w
 ayyubid|0 1 plain:y:eagle:r
 abbasid|0 1 plain:k
 caliph|0 1 plain:w
@@ -115,14 +112,11 @@ buren|0 2 vier:rwb
 congofree|0 2 plain:b:star:y
 safrica|0 2 ensarm:rwo;1928 2 h3:owb;1994 2 n:za
 ottoman|0 1 plain:r:moon:w;1793 2 plain:r:moon:w;1844 2 n:tr
-persia|0 1 plain:g:sun:y;1848 2 frame:wg:sun:y;1907 2 h3:gwr:sun:y;1980 2 n:ir
 afghan|0 2 plain:k;1901 2 plain:k:tower:w;1930 2 v3:kre:tower:w
 saudi|0 1 plain:g:swords:w;1932 2 plain:g:swords:w;1973 2 n:sa
 yemeni|0 0 plain:r;1918 2 plain:r;1927 2 plain:r:swords:w
 iraqk|0 2 iraq:kwg;1959 1 h3:kwg;2008 2 n:iq
 siam|0 2 plain:r:ring:w;1817 2 plain:r:elephant:w;1917 2 n:th
-nguyen|0 1 disc:yr
-tayson|0 1 plain:r:disc:y
 ceylonr|0 2 plain:d:swords:y
 burmau|0 2 cant:rb:star:w
 brunei|0 1 plain:y
@@ -133,13 +127,39 @@ chinar|0 2 five:r;1928 2 n:tw
 mongolb|0 2 plain:y:horsetail:r;1921 2 plain:r:horsetail:y;1945 2 n:mn
 tibetk|0 1 band:sr:peak:w
 fiji|0 0 plain:c:ship:w;1871 2 v2:sw:shield:r;1970 2 n:fj
-samoa|0 0 plain:e:star:w;1886 1 cross:rw:star:k;1949 2 n:ws
 ethiopia|0 1 plain:y:crown:r;1897 2 h3:gyr;1996 2 n:et
 paraguay|0 2 h3:rwb;1842 2 n:py
-colombia|0 2 h3:ybr;1861 2 n:co`.split('\n').forEach((x) => { const [id, L] = x.split('|'); OLD_FLAGS[id] = { real: +L.split(' ')[1], L: L.split(';').map((q) => { const [y, r, f] = q.split(' '); return [+y, fullFlag(f), +r]; }) }; });
+austria|0 2 h3:rwr;1804 2 h2:ky;1918 2 h3:rwr
+almohad|0 1 plain:w
+fatimid|0 1 plain:w
+marinid|0 1 plain:w
+morocco|0 1 plain:w;1666 2 plain:r;1915 2 n:ma
+persia|0 1 plain:g:sun:y;1736 1 many:yr;1751 1 frame:wg:sun:y;1797 1 plain:w:sun:y;1896 2 frame:wg:sun:y;1907 2 h3:gwr:sun:y;1980 2 n:ir
+durrani|0 1 plain:k
+rashidi|0 2 plain:r:moon:y
+sokoto|0 2 plain:g
+ilkhan|0 1 plain:y:square:r
+chagatai|0 1 plain:w:square:y
+burma|0 1 plain:w:peacock:g
+chola|0 1 plain:r:tiger:y
+vijay|0 1 plain:y:boar:r
+chalukya|0 0 plain:r:boar:y
+maratha|0 2 plain:o
+georgia|0 1 cross:wr
+iberiak|0 0 cross:wr
+tayson|0 1 plain:r
+nguyen|0 0 plain:y
+merina|0 1 plain:r;1810 2 h2:wr
+sakalava|0 1 h3:rkw
+colombia|0 2 h3:ybr;1834 2 v3:rby;1861 2 n:co
+samoa|0 0 plain:e:star:w;1858 2 plain:r:moon:w;1886 1 cross:rw:star:k;1949 2 n:ws
+brazil|0 1 plain:w:ring:y;1822 2 plain:g:gem:y;1889 2 n:br
+joseon|0 0 plain:b:sun:w;1883 2 n:kr
+maori|0 0 plain:d:wave:w;1834 2 cross:wr:star:n
+tonga|0 1 plain:r:ring:w;1875 2 n:to`.split('\n').forEach((x) => { const [id, L] = x.split('|'); OLD_FLAGS[id] = { real: +L.split(' ')[1], L: L.split(';').map((q) => { const [y, r, f] = q.split(' '); return [+y, fullFlag(f), +r]; }) }; });
 const GAIN = { ghanar: 'n:gh', nigeria: 'n:ng', congor: 'n:cd', malir: 'n:ml', madagr: 'n:mg', tanzania: 'n:tz', algeriar: 'n:dz', angolar: 'n:ao', zimbabr: 'n:zw', kazakr: 'n:kz', ukraine: 'n:ua', sudanr: 'n:sd' }; for (const id in GAIN) OLD_FLAGS[id] = { real: 2, L: [[0, GAIN[id]]] };
 /* годы жизни страны: ~ примерно, p — народ */
-const STATE_YEARS = {}; 'england:927-1707 scotland:843-1707 britain:1707- france:843- castile:1035-1479 leon:910-1230 spain:1479- newspain:1535-1821 peru:1542-1824 granada:1717-1819 guarani:p aragon:1035-1707 portugal:1139- brazil:1500- cordoba:929-1031 hre:962-1806 austria:1453-1918 prussia:1525-1918 saxony:1356-1918 germany:1871- teutons:1230-1525 poland:966- lithuania:1236-1795 bohemia:1198-1918 hungary:1000- denmark:~965- norway:~872- sweden:~970- neth:1581- voc:1602-1799 guiana:1667-1954 cape:1652-1910 venice:697-1797 papal:756-1870 naples:1282-1816 norman:911-1204 italy:1861- serbia:1217- bulgaria:681- byzantium:395-1453 galicia:1199-1349 rus:882-1240 novgorod:1136-1478 moscow:1263-1547 russia:1547- rusam:1799-1867 kazan:1438-1552 crimea:1441-1783 jochi:1242-1502 horde:1242-1502 volgabul:~900-1236 ottoman:1299-1922 ilkhan:1256-1335 chagatai:~1227-1347 timur:1370-1405 timurid:1405-1507 mongol:p mongolemp:1206-1368 yuan:1271-1368 ming:1368-1644 qing:1636-1912 song:960-1279 liao:916-1125 jin:1115-1234 goryeo:918-1392 joseon:1392-1897 japan:~600- viet:1054-1804 khmer:802-1431 sukhothai:1238-1438 ayutthaya:1351-1767 burma:849-1885 srivijaya:~670-~1290 majapahit:1293-1527 malacca:~1400-1511 delhi:1206-1526 lodi:1451-1526 mughal:1526-1857 bengal:1352-1576 pala:~750-~1161 chola:~848-1279 pandya:~590-~1345 vijay:1336-1646 maratha:1674-1818 eic:1600-1874 durrani:1747-1823 persia:1501- buyid:934-1062 ghazni:977-1186 qarakhan:840-1212 oghuz:1378-1501 uzbek:1500-1601 kazakh:~1465-1847 moghul:1347-~1680 bukhara:1500-1920 khiva:1511-1920 dzungar:1635-1758 oman:~751- fatimid:909-1171 zirid:972-1148 mamluk:1250-1517 hafsid:1229-1574 zayyanid:1235-1556 marinid:1244-1465 morocco:~789- ethiopia:1270- makuria:~500-~1500 adal:1415-1577 sennar:1504-1821 darfur:~1603-1916 kanem:~700-~1380 bornu:~1380-1893 ghana:~300-~1240 gao:~800-~1325 mali:~1235-~1670 songhai:1464-1591 benin:~1180-1897 asante:~1701-1901 oyo:~1300-1896 buganda:~1300- lunda:~1665-~1887 rozvi:~1684-~1834 mutapa:~1430-~1760 zimbabwe:~1220-~1450 kongo:~1390-1914 zulu:1816-1897 swahili:~957-1513 cahokia:~1050-~1350 mounds:p pueblo:p toltec:~900-~1150 maya:p nahua:p aztec:1428-1521 iroquois:p comanche:p lakota:p haida:p inuit:p thule:p norse:~985-~1450 hbc:1670- usa:1776- mexico:1821- argentina:1816- colombia:1819-1831 sican:~750-1375 tiwanaku:~500-~1100 wari:~600-~1100 muisca:p marajo:~400-~1400 tupi:p mapuche:p chimor:~900-~1470 inca:~1200-1533 aymara:~1150-~1470 kitu:p carib:p tehuelche:p tonga:~950- samoa:p fiji:p highlands:p yolngu:p noongar:p kulin:p maori:p kanak:p vanuatu:p papua:p eora:p'.split(' ').forEach((x) => { const [k, v] = x.split(':'); STATE_YEARS[k] = v; });
+const STATE_YEARS = {}; 'england:927-1707 scotland:843-1707 britain:1707- france:843- castile:1035-1479 leon:910-1230 spain:1479- newspain:1535-1821 peru:1542-1824 granada:1717-1819 guarani:p aragon:1035-1707 portugal:1139- brazil:1500- cordoba:929-1031 hre:962-1806 austria:1453-1918 prussia:1525-1918 saxony:1356-1918 germany:1871- teutons:1230-1525 poland:966- lithuania:1236-1795 bohemia:1198-1918 hungary:1000- denmark:~965- norway:~872- sweden:~970- neth:1581- voc:1602-1799 guiana:1667-1954 cape:1652-1910 venice:697-1797 papal:756-1870 naples:1282-1816 norman:911-1204 italy:1861- serbia:1217- bulgaria:681- byzantium:395-1453 galicia:1199-1349 rus:882-1240 novgorod:1136-1478 moscow:1263-1547 russia:1547- rusam:1799-1867 kazan:1438-1552 crimea:1441-1783 jochi:1242-1502 horde:1242-1502 volgabul:~900-1236 ottoman:1299-1922 ilkhan:1256-1335 chagatai:~1227-1347 timur:1370-1405 timurid:1405-1507 mongol:p mongolemp:1206-1368 yuan:1271-1368 ming:1368-1644 qing:1636-1912 song:960-1279 liao:916-1125 jin:1115-1234 goryeo:918-1392 joseon:1392-1897 japan:~600- viet:1054-1804 khmer:802-1431 sukhothai:1238-1438 ayutthaya:1351-1767 burma:849-1885 srivijaya:~670-~1290 majapahit:1293-1527 malacca:~1400-1511 delhi:1206-1526 lodi:1451-1526 mughal:1526-1857 bengal:1352-1576 pala:~750-~1161 chola:~848-1279 pandya:~590-~1345 vijay:1336-1646 maratha:1674-1818 eic:1600-1874 durrani:1747-1823 persia:1501- buyid:934-1062 ghazni:977-1186 qarakhan:840-1212 oghuz:1378-1501 uzbek:1500-1601 kazakh:~1465-1847 moghul:1347-~1680 bukhara:1500-1920 khiva:1511-1920 dzungar:1635-1758 oman:~751- fatimid:909-1171 zirid:972-1148 mamluk:1250-1517 hafsid:1229-1574 zayyanid:1235-1556 marinid:1244-1465 morocco:~789- ethiopia:1270- makuria:~500-~1500 adal:1415-1577 sennar:1504-1821 darfur:~1603-1916 kanem:~700-~1380 bornu:~1380-1893 ghana:~300-~1240 gao:~800-~1325 mali:~1235-~1670 songhai:1464-1591 benin:~1180-1897 asante:~1701-1901 oyo:~1300-1896 buganda:~1300- lunda:~1665-~1887 rozvi:~1684-~1834 mutapa:~1430-~1760 zimbabwe:~1220-~1450 kongo:~1390-1914 zulu:1816-1897 swahili:~957-1513 cahokia:~1050-~1350 mounds:p pueblo:p toltec:~900-~1150 maya:p nahua:p aztec:1428-1521 iroquois:p comanche:p lakota:p haida:p inuit:p thule:p norse:~985-~1450 hbc:1670- usa:1776- mexico:1821- argentina:1816- colombia:1819- sican:~750-1375 tiwanaku:~500-~1100 wari:~600-~1100 muisca:p marajo:~400-~1400 tupi:p mapuche:p chimor:~900-~1470 inca:~1200-1533 aymara:~1150-~1470 kitu:p carib:p tehuelche:p tonga:~950- samoa:p fiji:p highlands:p yolngu:p noongar:p kulin:p maori:p kanak:p vanuatu:p papua:p eora:p'.split(' ').forEach((x) => { const [k, v] = x.split(':'); STATE_YEARS[k] = v; });
 const lifeOf = (id) => { const v = STATE_YEARS[id]; if (!v) return ''; if (v === 'p') return 'Народ с древней историей'; const [a, b] = v.split('-').map((t) => t.replace('~', 'около ')); return `Страна: ${a} — ${b || 'наши дни'}`; };
 const OLD_NOTE = ['условный: каким был настоящий, неизвестно', 'по старым картам и гербам', 'настоящий, упрощён'];
 const oldFlag = (id, year) => { const L = OLD_FLAGS[id].L; let f = L[0][1]; for (const [y, t] of L) if (y <= year) f = t; return f; };
