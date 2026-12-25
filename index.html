@@ -222,6 +222,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <!-- Живой фон: светящиеся пятна, плывущие блоки, лучи и вспышки.
          Уровень «жара» (data-fever 0–3) растёт с комбо — фон разгорается -->
     <div class="game-bg" aria-hidden="true">
+      <i class="photo-bg" id="photo-bg"></i>
       <i class="screen-glow"></i>
       <i class="glow glow-a"></i>
       <i class="glow glow-b"></i>
@@ -402,6 +403,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
       </section>
 
       <section class="tab-panel" id="rewards-quests" role="tabpanel">
+        <div class="week-card" id="week-card"></div>
         <p class="panel-note">
           <span data-i18n="quests_refresh_in">Новые задания через</span>
           <span class="timer-value" id="quests-timer">00:00:00</span>
@@ -767,6 +769,23 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     </div>
   </div>
 
+  <!-- ============ СВОЁ ФОТО НА ФОН ============ -->
+  <div class="modal-overlay" id="modal-photo" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <header class="modal-head">
+        <h3 class="modal-title" id="photo-title" data-i18n="photo_title">Своё фото на фон</h3>
+        <button class="icon-btn small" type="button" data-action="close-modal" data-i18n-aria="close" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="modal-body photo-body">
+        <div class="photo-view empty" id="photo-view" data-note=""><i class="photo-board" aria-hidden="true"></i></div>
+        <p class="photo-text" data-i18n="photo_text">Фото будет за полем во время игры. Оно хранится только на этом телефоне и никуда не отправляется.</p>
+        <button class="menu-btn primary" type="button" id="photo-pick" data-photo="pick">Выбрать фото</button>
+        <button class="menu-btn ghost" type="button" id="photo-off" data-photo="off" data-i18n="photo_off" hidden>Убрать фото</button>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ ВЫЗОВ ДРУГУ ============ -->
   <div class="modal-overlay" id="modal-friend" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="friend-title">
@@ -831,6 +850,11 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
         </div>
 
         <div class="setting-row">
+          <i class="s-ic" style="background-color:#c2568f" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="8.500" cy="10" r="1.800" fill="#fff"/><path d="M4.500 17.500l5-4.500 3 2.500 3.500-4 4 4.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/></svg></i><span data-i18n="photo_title">Своё фото на фон</span>
+          <button class="small-btn secondary" type="button" data-photo="open" data-i18n="season_pick">Выбрать</button>
+        </div>
+
+        <div class="setting-row">
           <i class="s-ic" style="background-color:#3f7fe0" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></g></svg></i><span data-i18n="language">Язык</span>
           <div class="segmented" role="group">
             <button class="seg-btn active" type="button" data-lang-choice="ru">RU</button>
@@ -853,7 +877,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
         <details class="about">
           <summary><i class="s-ic" style="background-color:#6b7690" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2" fill="#fff"/><path d="M9.500 11H12v8M9 19h6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span data-i18n="about">Об игре</span></summary>
           <div class="about-body">
-            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.4.0</span></p>
+            <p class="about-title"><span id="about-game-title">Put Block</span> <span class="about-version" id="about-version">v5.5.0</span></p>
             <p data-i18n="about_text">Головоломка с блоками на поле 8×8. Игра работает полностью офлайн и не собирает личные данные.</p>
             <p><b data-i18n="fair_title">Честная игра</b><br><span data-i18n="fair_text">Фигуры случайные, и каждую тройку всегда можно выложить целиком.</span></p>
             <p class="about-studio">© Gamingru Studio</p>

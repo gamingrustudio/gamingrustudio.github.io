@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.4.0',
+  VERSION: '5.5.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8317,6 +8317,16 @@ class MiniGames {
     const goal = this.dailyGoal();
     const box = document.getElementById('mini-goal');
     UIController.clear(box);
+    /* 5.5: нажатие на цель открывает эту мини-игру */
+    if (goal.done) {
+      box.removeAttribute('data-way-mini');
+      box.removeAttribute('role');
+      box.removeAttribute('tabindex');
+    } else {
+      box.setAttribute('data-way-mini', goal.id);
+      box.setAttribute('role', 'button');
+      box.tabIndex = 0;
+    }
     box.classList.toggle('done', goal.done);
     box.classList.toggle('claimed', goal.claimed);
     const head = UIController.make('div', 'mg-goal-head');
@@ -11402,6 +11412,425 @@ class Extras {
     }
   }
 }
+/* =========================================================
+   Put Block 5.5 — game_part2f_week.js
+   Цель недели, переход по нажатию на задание, своё фото на фон.
+   Без сервера: всё хранится только на телефоне.
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  week_title: 'Цель недели', week_text: 'Сожги {n} линий', week_left: 'Осталось дней: {n}', week_last_day: 'Последний день',
+  week_now: 'Эта неделя', week_was: 'Прошлая', week_lines: 'линии', week_best: 'лучший счёт', week_more: 'Ты обогнал себя на {n}!', week_less: 'До прошлой недели: {n}', week_same: 'Ровно как на прошлой неделе', week_first: 'Со следующей недели сможешь сравнить',
+  week_done: 'Цель недели готова!', week_done_d: 'Забери награду в «Заданиях»', week_owed: 'Награда за прошлую неделю',
+  way_go: 'Перейти', way_claim: 'Награда готова: нажми на неё', way_none: 'Помощников нет. Их можно купить здесь', way_helpers: 'Помощники под этой кнопкой', way_gems: 'На этом этапе есть кристаллы', way_coins: 'Монеты дают за задания и подарки', way_style: 'Выбери и купи любой стиль',
+  photo_title: 'Своё фото на фон', photo_text: 'Фото будет за полем во время игры. Оно хранится только на этом телефоне и никуда не отправляется.', photo_pick: 'Выбрать фото', photo_change: 'Другое фото', photo_off: 'Убрать фото', photo_ok: 'Фон готов', photo_bad: 'Это фото не открылось', photo_bad_d: 'Попробуй другое', photo_full: 'Не хватило памяти телефона', photo_empty: 'Здесь появится твоё фото', photo_wait: 'Готовим фото…'
+});
+Object.assign(I18N.en, {
+  week_title: 'Goal of the week', week_text: 'Clear {n} lines', week_left: 'Days left: {n}', week_last_day: 'Last day',
+  week_now: 'This week', week_was: 'Last week', week_lines: 'lines', week_best: 'best score', week_more: 'You beat yourself by {n}!', week_less: 'To match last week: {n}', week_same: 'Same as last week', week_first: 'You can compare from next week',
+  week_done: 'Weekly goal complete!', week_done_d: 'Take the reward in Quests', week_owed: 'Reward for last week',
+  way_go: 'Go', way_claim: 'The reward is ready: tap it', way_none: 'No helpers left. You can buy them here', way_helpers: 'Helpers are under this button', way_gems: 'This stage has crystals', way_coins: 'Quests and gifts give coins', way_style: 'Pick and buy any style',
+  photo_title: 'Your photo as background', photo_text: 'The photo is shown behind the board while you play. It stays only on this phone and is never sent anywhere.', photo_pick: 'Choose a photo', photo_change: 'Another photo', photo_off: 'Remove photo', photo_ok: 'Background is ready', photo_bad: 'This photo did not open', photo_bad_d: 'Try another one', photo_full: 'Not enough phone storage', photo_empty: 'Your photo will be here', photo_wait: 'Preparing the photo…'
+});
+
+/* ---------------------------------------------------------
+   WeekCard — карточка «Цель недели» во вкладке «Задания».
+   Счёт и награду ведёт WeekGoal из storage.js.
+   --------------------------------------------------------- */
+class WeekCard {
+  constructor(app) {
+    this.app = app;
+    app.bus.on('week_done', () => {
+      app.ui.toast('🎯', I18N.t('week_done'), I18N.t('week_done_d'), 0);
+      app.refreshDots();
+      app.refreshOpenLists();
+    });
+  }
+
+  static row(name, lines, score, max, cls) {
+    const row = UIController.make('div', 'week-row ' + cls);
+    row.appendChild(UIController.make('span', 'week-name', name));
+    const bar = UIController.make('span', 'week-bar');
+    const fill = UIController.make('i');
+    fill.style.transform = 'scaleX(' + (max > 0 ? lines / max : 0).toFixed(3) + ')';
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    row.appendChild(UIController.make('b', 'week-num', UIController.num(lines)));
+    row.appendChild(UIController.make('small', 'week-score', I18N.t('week_best') + ': ' + UIController.num(score)));
+    return row;
+  }
+
+  button(done) {
+    const b = UIController.make('button', 'small-btn');
+    b.type = 'button';
+    b.setAttribute('data-week-claim', '');
+    b.appendChild(document.createTextNode('+' + WEEK_REWARD + ' '));
+    b.appendChild(UIController.coinIcon('mini'));
+    b.disabled = !done;
+    return b;
+  }
+
+  render() {
+    const w = this.app.week.info();
+    const box = document.getElementById('week-card');
+    UIController.clear(box);
+    box.className = 'week-card' + (w.owed || (w.done && !w.claimed) ? ' ready' : '') + (w.claimed && !w.owed ? ' claimed' : '');
+    /* не готова или готова: сверху; награда получена: вниз, под задания дня */
+    const list = document.getElementById('quest-list');
+    const note = list.parentNode.querySelector('.panel-note');
+    if (w.claimed && !w.owed) {
+      list.after(box);
+    } else {
+      note.before(box);
+    }
+    const head = UIController.make('div', 'week-head');
+    const names = UIController.make('div', 'week-names');
+    names.appendChild(UIController.make('small', '', I18N.t('week_title') + ' · ' + (w.daysLeft > 1 ? I18N.t('week_left', { n: w.daysLeft }) : I18N.t('week_last_day'))));
+    names.appendChild(UIController.make('b', '', I18N.t(w.owed ? 'week_owed' : 'week_text', { n: w.target })));
+    head.appendChild(names);
+    if (w.claimed && !w.owed) {
+      head.appendChild(UIController.make('span', 'small-btn done', I18N.t('claimed')));
+    } else {
+      head.appendChild(this.button(w.owed || w.done));
+    }
+    box.appendChild(head);
+    if (!w.claimed && !w.owed) {
+      box.appendChild(UIController.progressBlock(w.lines, w.target));
+      box.appendChild(UIController.make('div', 'progress-text', I18N.t('progress', { cur: Math.min(w.lines, w.target), target: w.target })));
+    }
+    const max = Math.max(w.lines, w.prev.lines);
+    box.appendChild(WeekCard.row(I18N.t('week_now'), w.lines, w.score, max, 'now'));
+    if (w.prev.lines > 0) {
+      box.appendChild(WeekCard.row(I18N.t('week_was'), w.prev.lines, w.prev.score, max, 'was'));
+    }
+    const diff = w.lines - w.prev.lines;
+    const text = w.prev.lines === 0 ? I18N.t('week_first') : diff > 0 ? I18N.t('week_more', { n: diff }) : diff < 0 ? I18N.t('week_less', { n: -diff }) : I18N.t('week_same');
+    box.appendChild(UIController.make('p', 'week-note', text));
+  }
+
+  claim() {
+    const app = this.app;
+    if (app.week.claim()) {
+      app.audio.play('coin');
+      app.haptics.vibrate('reward');
+      app.ui.flyCoins(app.clickRect);
+      app.ui.confetti(app.clickRect);
+    }
+    app.refreshOpenLists();
+    app.refreshDots();
+  }
+}
+
+/* ---------------------------------------------------------
+   QuestWay — нажал на задание, и игра сама открывает нужное
+   место и подсвечивает кнопку. Работает для заданий дня,
+   достижений, цели недели и цели мини-игр.
+   --------------------------------------------------------- */
+class QuestWay {
+  constructor(app) {
+    this.app = app;
+    document.addEventListener('click', (e) => this.click(e));
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-way],[data-way-mini]')) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
+  }
+
+  /* помечает строку списка: её можно нажать */
+  static mark(item, def, state) {
+    if (!def || state.claimed) {
+      return;
+    }
+    item.setAttribute('data-way', def.id);
+    item.setAttribute('role', 'button');
+    item.tabIndex = 0;
+    if (!state.done) {
+      const go = UIController.make('span', 'way-go', I18N.t('way_go'));
+      item.querySelector('.item-body').appendChild(go);
+    }
+  }
+
+  click(e) {
+    if (!e.target.closest) {
+      return;
+    }
+    document.querySelectorAll('.here').forEach((x) => x.classList.remove('here'));
+    const claim = e.target.closest('[data-week-claim]');
+    if (claim) {
+      if (!claim.disabled) {
+        this.app.clickRect = claim.getBoundingClientRect();
+        this.app.weekCard.claim();
+      }
+      return;
+    }
+    if (e.target.closest('button:not([disabled])')) {
+      return;
+    }
+    const mini = e.target.closest('[data-way-mini]');
+    const item = e.target.closest('[data-way]') || (e.target.closest('.week-card') ? { getAttribute: () => 'week' } : null);
+    if (!mini && !item) {
+      return;
+    }
+    this.app.audio.play('ui');
+    this.app.haptics.vibrate('tap');
+    if (mini) {
+      this.app.minigames.open(mini.getAttribute('data-way-mini'));
+      return;
+    }
+    const id = item.getAttribute('data-way');
+    if (id === 'week') {
+      const w = this.app.week.info();
+      if (w.owed || (w.done && !w.claimed)) {
+        this.light('[data-week-claim]', 'way_claim');
+      } else {
+        this.app.startOrResume('classic');
+      }
+      return;
+    }
+    const ready = item.querySelector('.small-btn:not([disabled])');
+    if (ready) {
+      this.light(ready, 'way_claim');
+      return;
+    }
+    this.go(this.app.quests.findDef(id) || this.app.achievements.findDef(id));
+  }
+
+  go(def) {
+    const app = this.app;
+    if (!def) {
+      return;
+    }
+    switch (def.event) {
+      case 'stage_passed':
+        app.onAction('open-adventure');
+        this.light('.stage-btn.current');
+        break;
+      case 'crystals_collected':
+        app.onAction('open-adventure');
+        this.light('.stage-btn[data-stage="' + QuestWay.gemStage(app.profile.getMaxPassedStage()) + '"]', 'way_gems');
+        break;
+      case 'booster_used':
+        if (BOOSTER_TYPES.some((t) => app.profile.getBoosterCount(t) > 0)) {
+          app.startOrResume('classic');
+          this.light('#btn-helpers', 'way_helpers');
+        } else {
+          this.shop('shop-boosters', '#shop-boosters .small-btn', 'way_none');
+        }
+        break;
+      case 'skin_bought':
+        {
+        const own = app.profile.section('skins').owned;
+        const next = CONFIG.SKINS.find((sk) => own.indexOf(sk.id) === -1);
+        this.shop('shop-skins', next ? '#shop-skins .skin-card[data-skin="' + next.id + '"]' : '#shop-skins .skin-card', 'way_style');
+      }
+        break;
+      case 'coins_changed':
+        this.tab('rewards-quests');
+        this.app.ui.toast('🪙', I18N.t('way_coins'), '', 0);
+        break;
+      default:
+        app.startOrResume(def.gameMode || 'classic');
+    }
+  }
+
+  /* самый дальний открытый этап, где цель — кристаллы; первый такой этап второй */
+  static gemStage(maxPassed) {
+    for (let n = Math.min(maxPassed + 1, CONFIG.STAGE_COUNT); n > 1; n--) {
+      if (LevelFactory.stageSpec(n).goal.type === 'crystals') {
+        return n;
+      }
+    }
+    return 1;
+  }
+
+  tab(id) {
+    const b = document.querySelector('[data-tab="' + id + '"]');
+    if (b) {
+      this.app.ui.setActiveTab(b);
+      this.app.refreshOpenLists();
+      document.querySelector('.screen.active .scroll-area').scrollTop = 0;
+    }
+  }
+
+  shop(tab, target, text) {
+    this.app.onAction('open-shop');
+    this.tab(tab);
+    this.light(target, text);
+  }
+
+  /* подсветка нужной кнопки на 4 секунды или до касания */
+  light(target, text) {
+    clearTimeout(this.timer);
+    document.querySelectorAll('.here').forEach((x) => x.classList.remove('here'));
+    const el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) {
+      return;
+    }
+    el.classList.add('here');
+    const area = el.closest('.scroll-area, #stage-scroll');
+    if (area) {
+      const a = area.getBoundingClientRect(), r = el.getBoundingClientRect();
+      area.scrollTop += r.top - a.top - (a.height - r.height) / 2;
+    }
+    if (text) {
+      this.app.ui.toast('🎯', I18N.t(text), '', 0, 2600);
+    }
+    this.timer = setTimeout(() => el.classList.remove('here'), 4000);
+  }
+}
+
+/* ---------------------------------------------------------
+   PhotoBack — своё фото за игровым полем. Фото уменьшается
+   до 720×1280 и лежит в памяти телефона отдельно от профиля:
+   в код переноса и на сервер оно не попадает.
+   --------------------------------------------------------- */
+class PhotoBack {
+  constructor(app) {
+    this.app = app;
+    this.busy = false;
+    const input = this.input = document.getElementById('photo-file');
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (file) {
+        this.take(file);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-photo]');
+      if (!b) {
+        return;
+      }
+      app.audio.play('ui');
+      const what = b.getAttribute('data-photo');
+      if (what === 'open') {
+        this.render();
+        app.ui.openModal('modal-photo');
+      } else if (what === 'pick' && !this.busy) {
+        input.click();
+      } else if (what === 'off') {
+        app.storage.remove('photo');
+        this.apply();
+        this.render();
+      }
+    });
+    this.apply();
+  }
+
+  get data() {
+    const s = this.app.storage.getRaw('photo');
+    return typeof s === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+  }
+
+  apply() {
+    const src = this.data;
+    const el = document.getElementById('photo-bg');
+    el.style.backgroundImage = src ? 'url("' + src + '")' : '';
+    document.getElementById('game').classList.toggle('has-photo', !!src);
+  }
+
+  render() {
+    const src = this.data;
+    const view = document.getElementById('photo-view');
+    view.style.backgroundImage = src ? 'url("' + src + '")' : '';
+    view.classList.toggle('empty', !src);
+    view.setAttribute('data-note', this.busy ? I18N.t('photo_wait') : src ? '' : I18N.t('photo_empty'));
+    document.getElementById('photo-pick').textContent = I18N.t(src ? 'photo_change' : 'photo_pick');
+    document.getElementById('photo-off').hidden = !src;
+  }
+
+  note(title, text) {
+    this.app.ui.closeModal('modal-photo');
+    this.app.ui.closeModal('modal-settings');
+    this.app.ui.toast('🖼️', I18N.t(title), text ? I18N.t(text) : '', 0, 3200);
+  }
+
+  async take(file) {
+    this.busy = true;
+    this.render();
+    let small = '';
+    try {
+      small = await PhotoBack.shrink(file);
+    } catch (e) {
+      small = '';
+    }
+    this.busy = false;
+    if (!small) {
+      this.render();
+      this.note('photo_bad', 'photo_bad_d');
+      return;
+    }
+    const old = this.data;
+    /* памяти нет: возвращаем прежнее фото, прогресс важнее */
+    const fail = this.app.storage.onFail;
+    this.app.storage.onFail = null;
+    const saved = this.app.storage.setRaw('photo', small);
+    this.app.storage.onFail = fail;
+    if (!saved) {
+      this.app.storage.remove('photo');
+      if (old) {
+        this.app.storage.setRaw('photo', old);
+      }
+      this.apply();
+      this.render();
+      this.note('photo_full');
+      return;
+    }
+    this.apply();
+    this.render();
+    this.app.audio.play('reward');
+    document.getElementById('photo-view').setAttribute('data-note', '');
+  }
+
+  static shrink(file) {
+    return new Promise((resolve, reject) => {
+      if (file.type && file.type.indexOf('image/') !== 0) {
+        reject(new Error('type'));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          if (!w || !h) {
+            throw new Error('size');
+          }
+          const k = Math.min(1, Math.max(720 / w, 1280 / h));
+          const cw = Math.min(720, Math.round(w * k)), ch = Math.min(1280, Math.round(h * k));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#14102e';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, (cw - w * k) / 2, (ch - h * k) / 2, w * k, h * k);
+          let out = '';
+          for (const q of [0.82, 0.66, 0.5, 0.34]) {
+            out = canvas.toDataURL('image/jpeg', q);
+            if (out.length < 420000) {
+              break;
+            }
+          }
+          canvas.width = canvas.height = 0;
+          resolve(out);
+        } catch (e) {
+          reject(e);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('open'));
+      };
+      img.src = url;
+    });
+  }
+}
+
 
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3
@@ -12598,6 +13027,7 @@ class UIController {
         button.disabled = !q.done;
       }
       item.appendChild(button);
+      QuestWay.mark(item, quests.findDef(q.id), q);
       list.appendChild(item);
     }
   }
@@ -12696,6 +13126,7 @@ class UIController {
         button.disabled = !a.unlocked;
       }
       item.appendChild(button);
+      QuestWay.mark(item, achievements.findDef(a.id), { claimed: a.claimed, done: a.unlocked });
       list.appendChild(item);
     }
   }
@@ -14156,6 +14587,7 @@ class App {
 
     this.dailyReward = new DailyReward(this.profile, this.bus);
     this.quests = new QuestManager(this.profile, this.bus);
+    this.week = new WeekGoal(this.profile, this.bus);
     this.achievements = new AchievementManager(this.profile, this.bus);
     this.stats = new StatsTracker(this.profile, this.bus);
     this.level = new PlayerLevel(this.profile, this.bus);
@@ -14228,6 +14660,9 @@ class App {
     this.rating = new Leaderboard(this);
     this.editor = new LevelEditor(this);
     this.calendar = new DailyCalendar(this.profile);
+    this.weekCard = new WeekCard(this);
+    this.way = new QuestWay(this);
+    this.photo = new PhotoBack(this);
 
     this.lastResult = null;
     this.lastFrame = 0;
@@ -15188,7 +15623,7 @@ class App {
   }
 
   refreshDots() {
-    this.ui.setDots(this.dailyReward.canClaim(), this.quests.hasClaimable(), this.achievements.hasClaimable());
+    this.ui.setDots(this.dailyReward.canClaim(), this.quests.hasClaimable() || this.week.hasClaimable(), this.achievements.hasClaimable());
   }
 
   openRewards() {
@@ -15229,6 +15664,7 @@ class App {
     } else if (this.ui.current === 'rewards') {
       this.ui.renderDaily(this.dailyReward);
       this.ui.renderQuests(this.quests);
+      this.weekCard.render();
       this.ui.renderAchievements(this.achievements);
       this.refreshDots();
     } else if (this.ui.current === 'stats') {
@@ -16525,7 +16961,7 @@ class App {
       if (!QA_MODE) {
         /* классы экономики нельзя «пропатчить» в консоли (например,
            подменить spendCoins), даже не имея ссылки на игру */
-        [Profile, DailyReward, QuestManager, AchievementManager, PlayerLevel, ProgressTransfer, SafeStorage, AdManager].forEach((cls) => {
+        [Profile, DailyReward, QuestManager, WeekGoal, AchievementManager, PlayerLevel, ProgressTransfer, SafeStorage, AdManager].forEach((cls) => {
           Object.freeze(cls.prototype);
           Object.freeze(cls);
         });

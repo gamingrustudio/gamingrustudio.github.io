@@ -1851,6 +1851,7 @@ class Profile {
       clockMax: '',
       dailyReward: { lastClaimedLocal: '', lastClaimTs: 0, nextClaimAt: 0, streak: 0 },
       quests: { date: '', list: [] },
+      week: { key: '', lines: 0, score: 0, target: 0, claimed: false, owed: false, prev: { lines: 0, score: 0 } },
       achievements: { progress: {}, unlocked: {}, claimed: {}, claimV2: false },
       sessions: { classic: null, blitz: null, tide: null, grow: null, adventure: null, daily: null },
       tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false, pocketNudge: 0 },
@@ -1964,6 +1965,14 @@ class Profile {
     if (['auto', 'winter', 'spring', 'summer', 'autumn', 'off'].indexOf(data.settings.season) === -1) {
       data.settings.season = 'auto';
     }
+    const wk = Profile.isPlainObject(data.week) ? data.week : {};
+    const wp = Profile.isPlainObject(wk.prev) ? wk.prev : {};
+    data.week = {
+      key: typeof wk.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wk.key) ? wk.key : '',
+      lines: Math.min(MAX_SCORE, Profile.toCount(wk.lines)), score: Math.min(MAX_SCORE, Profile.toCount(wk.score)),
+      target: Math.max(60, Math.min(600, Profile.toCount(wk.target) || 100)), claimed: wk.claimed === true, owed: wk.owed === true,
+      prev: { lines: Math.min(MAX_SCORE, Profile.toCount(wp.lines)), score: Math.min(MAX_SCORE, Profile.toCount(wp.score)) }
+    };
     data.season = { gift: Profile.isPlainObject(data.season) && typeof data.season.gift === 'string' ? data.season.gift.slice(0, 4) : '' };
     /* Питомец: только известные вещи и только купленные */
     const wear = { bow: 'neck', glasses: 'eyes', cap: 'head', phones: 'head', winter: 'head', crown: 'head' };
@@ -2907,6 +2916,114 @@ class QuestManager {
 
   msUntilRefresh() {
     return DateUtil.msUntilLocalMidnight();
+  }
+}
+
+/* ---------------------------------------------------------
+   WeekGoal — цель недели (5.5): с понедельника по воскресенье
+   сжечь столько линий, сколько на прошлой неделе (от 60 до 600,
+   в первый раз 100). Сравнение только с собой, без сервера.
+   Незабранная награда не сгорает, её можно взять позже.
+   --------------------------------------------------------- */
+const WEEK_REWARD = 60;
+
+class WeekGoal {
+  constructor(profile, bus) {
+    this.profile = profile;
+    this.bus = bus;
+    bus.on('lines_cleared', (d) => this.onLines(d));
+    bus.on('game_end', (d) => this.onEnd(d));
+    this.ensure();
+  }
+
+  /* понедельник недели, к которой относится дата */
+  static monday(date) {
+    const d = date || new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+  }
+
+  static goalFor(lines) {
+    return lines > 0 ? Math.max(60, Math.min(600, Math.round(lines / 10) * 10)) : 100;
+  }
+
+  state() {
+    return this.profile.section('week');
+  }
+
+  ensure() {
+    const s = this.state();
+    const now = WeekGoal.monday();
+    const key = DateUtil.localKey(now);
+    /* часы переведены назад: неделя не начинается заново */
+    if (s.key && s.key >= key) {
+      return false;
+    }
+    if (s.key) {
+      const last = DateUtil.localKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
+      if (s.lines >= s.target && !s.claimed) {
+        s.owed = true;
+      }
+      s.prev = s.key === last ? { lines: s.lines, score: s.score } : { lines: 0, score: 0 };
+    }
+    s.target = WeekGoal.goalFor(s.prev.lines);
+    s.key = key;
+    s.lines = 0;
+    s.score = 0;
+    s.claimed = false;
+    this.profile.save();
+    return true;
+  }
+
+  onLines(data) {
+    /* в своих этапах поле ставит сам игрок: там линии не считаются */
+    if (data.mode === 'custom') {
+      return;
+    }
+    this.ensure();
+    const s = this.state();
+    const was = s.lines;
+    s.lines = Math.min(MAX_SCORE, s.lines + Profile.toCount(data.value));
+    this.profile.save();
+    if (was < s.target && s.lines >= s.target) {
+      this.bus.emit('week_done', { value: s.target });
+    }
+  }
+
+  onEnd(data) {
+    if (data.mode === 'custom') {
+      return;
+    }
+    this.ensure();
+    const s = this.state();
+    s.score = Math.max(s.score, Math.min(MAX_SCORE, Profile.toCount(data.value)));
+    this.profile.save();
+  }
+
+  info() {
+    this.ensure();
+    const s = this.state();
+    return { lines: s.lines, score: s.score, target: s.target, claimed: s.claimed, owed: s.owed, prev: s.prev, done: s.lines >= s.target, daysLeft: 7 - (new Date().getDay() + 6) % 7 };
+  }
+
+  hasClaimable() {
+    const w = this.info();
+    return w.owed || (w.done && !w.claimed);
+  }
+
+  /* сначала награда за прошлую неделю, потом за эту */
+  claim() {
+    if (!this.hasClaimable()) {
+      return false;
+    }
+    const s = this.state();
+    if (s.owed) {
+      s.owed = false;
+    } else {
+      s.claimed = true;
+    }
+    this.profile.addCoins(WEEK_REWARD, 'week');
+    this.profile.saveNow();
+    return true;
   }
 }
 

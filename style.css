@@ -7803,3 +7803,43 @@ body .toast .toast-reward { color: #ffd15c; background: none; }
 .setting-row:has([data-theme-choice]) .seg-btn { flex: 1; }
 @media (prefers-reduced-motion: reduce) { body .toast, .feel-tip { animation: none; } }
 @media (max-width: 340px) { .setting-row .seg-btn[data-lang-choice] { min-width: 42px; padding: 4px 6px; } .s-group .s-ic { width: 28px; height: 28px; } .s-group > .setting-row, .s-group > .switch-row, .s-group > .setting-link { gap: 8px; padding-left: 11px; padding-right: 11px; } }
+
+/* =========================================================
+   5.5 — цель недели, переход по заданию, своё фото на фон
+   ========================================================= */
+.week-card { margin-bottom: 14px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, #4a3bb0, #2c2673); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); cursor: pointer; }
+#quest-list + .week-card { margin: 14px 0 0; }
+.week-card.ready { box-shadow: inset 0 0 0 2px #ffbd3c; }
+.week-card.claimed { opacity: 0.72; cursor: default; }
+.week-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.week-names { flex: 1; min-width: 0; }
+.week-names small { display: block; font-size: 13px; color: #cfc8ff; }
+.week-names b { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; }
+.week-card .progress-text { color: #cfc8ff; }
+.week-row { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 2px 10px; margin-top: 9px; font-size: 14px; }
+.week-bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.week-bar i { display: block; height: 100%; border-radius: 5px; background: #ffbd3c; transform-origin: 0 50%; }
+.week-row.was .week-bar i { background: #9b8cf2; }
+.week-num { min-width: 34px; text-align: right; }
+.week-score { grid-column: 2 / 4; font-size: 12px; color: #cfc8ff; }
+.week-note { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+[data-way], [data-way-mini] { cursor: pointer; }
+[data-way]:active, [data-way-mini]:active, .week-card:not(.claimed):active { transform: scale(0.985); }
+.way-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 700; color: #ffd15c; }
+body.theme-light .way-go { color: #7a4a00; }
+.way-go::after, .mg-goal[data-way-mini] .mg-goal-count::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.mg-goal[data-way-mini] .mg-goal-count { display: inline-flex; align-items: center; gap: 7px; }
+.here { animation: here-pulse 0.9s ease-in-out infinite alternate; outline: 3px solid #ffbd3c; outline-offset: 3px; }
+@keyframes here-pulse { to { outline-color: rgba(255, 189, 60, 0.35); } }
+.photo-bg { display: none; position: absolute; inset: 0; background-size: cover; background-position: center; }
+.has-photo .photo-bg { display: block; }
+.has-photo .photo-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(12, 9, 36, 0.78), rgba(12, 9, 36, 0.42) 26%, rgba(12, 9, 36, 0.42) 70%, rgba(12, 9, 36, 0.74)); }
+body.theme-light .has-photo .photo-bg::after { background: linear-gradient(rgba(244, 240, 255, 0.88), rgba(244, 240, 255, 0.55) 26%, rgba(244, 240, 255, 0.55) 70%, rgba(244, 240, 255, 0.82)); }
+.has-photo .game-bg .glow-a, .has-photo .game-bg .glow-b, .has-photo .game-bg .screen-glow { display: none; }
+.photo-body { display: flex; flex-direction: column; gap: 12px; }
+.photo-view { position: relative; align-self: center; width: 132px; height: 234px; border-radius: 18px; background: #1b1642 center / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); overflow: hidden; }
+.photo-view::before { content: attr(data-note); position: absolute; left: 8px; right: 8px; bottom: 12px; z-index: 1; font-size: 12px; line-height: 1.3; text-align: center; color: #d9d3ff; }
+.photo-board { position: absolute; left: 14px; right: 14px; top: 62px; aspect-ratio: 1; border-radius: 6px; background: repeating-linear-gradient(0deg, transparent 0 12px, rgba(150, 140, 230, 0.35) 12px 13px), repeating-linear-gradient(90deg, transparent 0 12px, rgba(150, 140, 230, 0.35) 12px 13px), #14102e; }
+.photo-text { margin: 0; font-size: 14px; line-height: 1.45; text-align: center; }
+@media (max-height: 600px) { .photo-view { width: 96px; height: 170px; } .photo-board { left: 10px; right: 10px; top: 44px; } }
+@media (prefers-reduced-motion: reduce) { .here { animation: none; } }
