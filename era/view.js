@@ -244,7 +244,7 @@ class MapView {
     c.fillStyle = '#e4e0d2'; c.strokeStyle = '#22292b'; c.lineWidth = 1.4;
     if (cap) this.city(c, G); else { c.beginPath(); c.ellipse(-8, 7, 4.6, 2.8, 0, 0, 7); c.fill(); c.stroke(); }
     /* фигурки только там, где для них просторно; иначе одно число, чтобы карта читалась */
-    if (n && size < (s.o ? 50 : 84) && !cap && !mine) {
+    if (n && !cap && !mine && (size < (s.o ? 50 : 84) || this.calm(it.p.id, G))) {
       c.font = 'italic 700 15px "Golos Text",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 3.4; c.strokeStyle = '#1b2123'; c.fillStyle = '#efe9d6'; c.strokeText(n, 0, 3); c.fillText(n, 0, 3);
     } else if (n) {
       /* солдат с флагом державы */
@@ -271,6 +271,12 @@ class MapView {
     if (this.sel === it.p.id) { c.font = '700 13px "Golos Text",sans-serif'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(24,30,32,.9)'; c.fillStyle = '#ffe2a6'; c.strokeText(it.p.name, 0, 21); c.fillText(it.p.name, 0, 21); }
     c.restore();
   }
+  /* далёкая чужая земля: одно число без солдата и флага, чтобы вокруг своих границ было просторно */
+  calm(id, G) {
+    if (this.sel === id || this.targets.has(id) || G.s.watch || !G.s.me) return false; const key = `${G.s.turn}|${G.owned(G.s.me).length}`;
+    if (this.nearK !== key || this.nearG !== G) { this.nearK = key; this.nearG = G; this.near = new Set(G.owned(G.s.me).flatMap((p) => G.P[p].adj)); }
+    const o = G.s.prov[id].o; return !this.near.has(id) && !(o && G.atWar && G.atWar(G.s.me, o));
+  }
   inside(it, x, y) { this.cx.save(); this.cx.setTransform(1, 0, 0, 1, 0, 0); const r = this.cx.isPointInPath(it.path, x, y); this.cx.restore(); return r; }
   static lines(t) {
     if (t.length < 15 || !t.includes(' ')) return [t];
@@ -282,7 +288,9 @@ class MapView {
   /* имена целей поверх флажков: видно, куда нажимать */
   aims(c) {
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = '700 13px "Golos Text",sans-serif'; c.lineWidth = 3.6; c.strokeStyle = 'rgba(24,30,32,.95)'; c.fillStyle = '#ffe2a6';
-    for (const id of this.targets) { if (this.hidden(id)) continue; const p = this.by[id].p, k = Math.min(1.2, this.z * 0.95 + 0.2), x = (p.x - this.x) * this.z, y = (p.y - this.y) * this.z + 21 * k; c.strokeText(p.name, x, y); c.fillText(p.name, x, y); }
+    for (const id of this.targets) { if (this.hidden(id)) continue; const p = this.by[id].p, k = Math.min(1.2, this.z * 0.95 + 0.2), x = (p.x - this.x) * this.z, y = (p.y - this.y) * this.z + 21 * k; c.strokeText(p.name, x, y); c.fillText(p.name, x, y);
+      /* чья это земля: у чужой под именем стоит страна */
+      const G = this.game, o = G.s.prov[id].o, C = o && o !== G.s.me && G.s.c[o]; if (!C || C.n === p.name) continue; c.save(); c.font = '700 11px "Golos Text",sans-serif'; c.fillStyle = '#dfe3dd'; c.strokeText(C.n, x, y + 13); c.fillText(C.n, x, y + 13); c.restore(); }
     c.restore();
   }
   /* выбираем цель: вместо стран подписаны сами земли, чтобы не путаться */

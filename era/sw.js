@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = 'bf8977c7';
+const NAME = 'epoha-files', BUILD = '785a3c94';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -76,7 +76,7 @@ const CORE = [
   ['index.html', '7249f93c41', 16499],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', '185bb81946', 5162],
+  ['letters.js', '4a3462220a', 5162],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', '3c45aa57e1', 1288],
   ['maps/af.js', '616700c839', 47715],
@@ -89,7 +89,7 @@ const CORE = [
   ['maps/world.js', 'e8d92f42ba', 402843],
   ['menu.js', '431eec1118', 13701],
   ['modern.js', '28073706bd', 39370],
-  ['nice.js', '945c2e2836', 23441],
+  ['nice.js', 'e125ae95a6', 24949],
   ['offline.js', '282b677a1f', 7411],
   ['panel.js', '28bb3f06d7', 15897],
   ['polish.js', '6c91edc236', 11204],
@@ -109,12 +109,12 @@ const CORE = [
   ['state.js', '3175b6756c', 8767],
   ['stateui.js', '2670d2519e', 15398],
   ['storage.js', '61a6f546b6', 3361],
-  ['style.css', '2450e5ef59', 58197],
+  ['style.css', '53f409fe3d', 58445],
   ['talks.js', '0a1e41e14c', 17727],
   ['treeui.js', 'ee982cb5c4', 7333],
   ['ui.js', '11c8268078', 6047],
   ['union.js', '839d1cda82', 17207],
-  ['view.js', 'd226a42391', 26568],
+  ['view.js', 'eb69876ca1', 27548],
   ['voice.js', '614971b5e5', 9538],
   ['way.js', '9aa34c99d5', 4115],
   ['windows.js', '2e13d91187', 28488],
@@ -235,7 +235,7 @@ const REST = [
   ['en/game.js', 'a34f2e9eb5', 20172],
   ['en/history.js', '4a1470560d', 35120],
   ['en/layers.js', '9b9e2d948c', 8318],
-  ['en/letters.js', 'aeb14a184e', 3991],
+  ['en/letters.js', 'a072dbd749', 3991],
   ['en/links.js', '801327cda9', 5862],
   ['en/maps/af.js', '85f2f1d77c', 47042],
   ['en/maps/as.js', '77f7a5bc79', 85976],
@@ -247,7 +247,7 @@ const REST = [
   ['en/maps/world.js', 'b603fc26d8', 399729],
   ['en/menu.js', 'de9949dbc1', 12326],
   ['en/modern.js', '0e74a0b089', 26927],
-  ['en/nice.js', '09b18d6e3c', 19724],
+  ['en/nice.js', '0d0c78a09b', 20946],
   ['en/offline.js', '09b4d86beb', 5525],
   ['en/panel.js', '45fc6b36b8', 13257],
   ['en/polish.js', 'c36dacaf33', 9756],

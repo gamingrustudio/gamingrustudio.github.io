@@ -124,8 +124,19 @@ const Chance = {
   T.refresh = function () { const r = refresh.apply(this, arguments); later(this); return r; };
   T.home = function () { e.hidden = true; Chance.c = null; return home.apply(this, arguments); };
   T.endTurn = function (n) {
-    end.call(this, n); if (!this.dialog.isOpen) return; const L = [...this.toast.el.children].map((p) => p.dataset.t); this.toast.clear(); this.news = L;
+    const g = this.g, t0 = g && g.s.turn, long = n > 1, want = long && this.rest && this.restG === g ? this.rest : n;
+    end.call(this, want); if (!g || this.g !== g) return; const gone = g.s.turn - t0; if (gone) { this.rest = long && !g.s.over && gone < want ? want - gone : 0; this.restG = g; this.skipText(); }
+    const said = this.rest && gone ? this.store.get('rest', 0) : 9; if (said < 3) this.store.set('rest', said + 1);
+    const tell = said < 3 ? `Something important happened, so time stopped. Tap again: ${years(this.rest / 2)} left.` : '';
+    if (!this.dialog.isOpen) { if (tell) this.toast.show(tell, 5200); return; } const L = [...this.toast.el.children].map((p) => p.dataset.t); this.toast.clear(); this.news = tell ? [...L.slice(-1), tell] : L;
   };
+  T.skipText = function () {
+    const b = $('b-skip'), s = b.querySelector('small'); if (!s) return; const left = this.rest && this.restG === this.g ? years(this.rest / 2) : years(this.cfg.skip);
+    s.textContent = `+${left}`; b.setAttribute('aria-label', `Skip ${left}`); b.classList.toggle('left', left !== years(this.cfg.skip));
+  };
+  const play = T.play, set = T.applySettings;
+  T.play = function () { this.rest = 0; const r = play.apply(this, arguments); this.skipText(); return r; };
+  T.applySettings = function () { this.rest = 0; const r = set.apply(this, arguments); this.skipText(); return r; };
   Dialog.prototype.close = function () {
     const r = close.apply(this, arguments), A = window.epoha; if (!A || this !== A.dialog) return r; later(A); if (A.g && !A.coach.on && !A.g.s.lesson) A.quests.check();
     setTimeout(() => { if (A.news && A.news.length && !A.dialog.isOpen && A.g) { const L = A.news; A.news = null; L.forEach((t) => A.toast.show(t, 4600)); } }, 120); return r;

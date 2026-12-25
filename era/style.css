@@ -401,3 +401,6 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 #chance[hidden],.modal #chance,.modal #oops,#oops:not([hidden])~#chance{display:none!important}#chance small{display:block;font-weight:400;font-size:13px;opacity:.85}#chance pic-i{width:32px;height:32px;flex:none}
 .here{animation:glow 1s ease-in-out infinite alternate!important}@media (prefers-reduced-motion:reduce){.here{animation:none!important;box-shadow:0 0 0 3px var(--gold)!important}}
 #quest::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 0 2px;border:solid var(--gold);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+/* 3.9: при открытой земле хорошая новость внизу карты: не закрывает запасы и задание */
+#sheet:not([hidden])~#isle:not(.side){top:auto;bottom:84px}
+#b-skip.left small{color:#efc56c}
