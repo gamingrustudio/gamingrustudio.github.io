@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.8.0',
+  VERSION: '5.9.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8220,6 +8220,9 @@ class MiniGames {
   static get LIST() {
     return [
       { id: 'cross', cls: MiniCross },
+      { id: 'hens', cls: MiniHens },
+      { id: 'maze', cls: MiniMaze },
+      { id: 'react', cls: MiniReact },
       { id: 'snake', cls: MiniSnake },
       { id: 'pixel', cls: MiniPixel },
       { id: 'ttt', cls: MiniTicTacToe },
@@ -8410,6 +8413,14 @@ class MiniGames {
   }
 
   static bestText(id, s) {
+    /* новые мини-игры: уровень со звёздами или рекорд */
+    const f = Profile.isPlainObject(s.fresh) && s.fresh[id];
+    if (f) {
+      if (id === 'react' && f.best) {
+        return I18N.t('react_best', { n: f.best });
+      }
+      return f.level > 1 ? I18N.t('st_level', { n: f.level }) + ' · ' + I18N.t('st_stars', { n: MiniStage.total(f.stars) }) : f.best ? I18N.t('hub_record', { n: f.best }) : I18N.t('mg_new');
+    }
     switch (id) {
       case 'cross': return s.cross && s.cross.best ? I18N.t('hub_record', { n: s.cross.best }) : I18N.t('mg_new');
       case 'snake': return s.snake ? I18N.t('hub_record', { n: s.snake }) : I18N.t('mg_new');
@@ -8431,7 +8442,7 @@ class MiniGames {
         const r = s[id];
         return r && r.w + r.d + r.l ? I18N.t('mg_ttt_score', { w: r.w, d: r.d, l: r.l }) : I18N.t('mg_new');
       }
-      default: return '';
+      default: return I18N.t('mg_new');
     }
   }
 
@@ -8445,11 +8456,12 @@ class MiniGames {
     SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
     ctx.fillStyle = '#1b2452';
     ctx.fill();
-    if (id === 'cross') {
+    const own = MiniGames.LIST.find((x) => x.id === id);
+    if (own && own.cls.icon) {
       ctx.save();
       SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
       ctx.clip();
-      MiniCross.icon(ctx, S);
+      own.cls.icon(ctx, S);
       ctx.restore();
       return;
     }
@@ -12732,15 +12744,17 @@ Object.assign(I18N.en, {
    Оси: x вправо, y вверх, z к зрителю; единица — одна клетка.
    --------------------------------------------------------- */
 class CrossArt {
-  constructor(cell, dpr, season) {
+  /* yaw и pitch — свой угол камеры для других мини-игр */
+  constructor(cell, dpr, season, yaw, pitch) {
+    const Y = yaw === undefined ? CrossArt.YAW : yaw, P = pitch === undefined ? CrossArt.PITCH : pitch;
     this.k = cell;
     this.dpr = dpr;
     this.season = season;
     this.memo = {};
-    this.cy = Math.cos(CrossArt.YAW);
-    this.sy = Math.sin(CrossArt.YAW);
-    this.cp = Math.cos(CrossArt.PITCH);
-    this.sp = Math.sin(CrossArt.PITCH);
+    this.cy = Math.cos(Y);
+    this.sy = Math.sin(Y);
+    this.cp = Math.cos(P);
+    this.sp = Math.sin(P);
   }
 
   static get YAW() { return -0.3; }
@@ -13615,6 +13629,1035 @@ class MiniCross extends MiniGameBase {
   }
 }
 
+/* =========================================================
+   Put Block 5.9 — game_part2i_farm.js
+   Новые мини-игры, часть 1: общая сцена MiniStage,
+   «Загони куриц», «Лабиринт», «Реакция».
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  st_level: 'Уровень {n}', st_stars: 'Звёзды: {n}', st_resume: 'Нажми, чтобы продолжить', st_done: 'Уровень пройден!', st_next: 'Дальше', st_again: 'Ещё раз', st_time: 'Время: {t}',
+  mg_hens: 'Загони куриц', mg_hens_desc: 'Все курицы должны попасть в загон',
+  mh_hens: 'Загони всех куриц в загон наверху.|Веди пальцем: кубик бежит за ним|Курицы убегают от кубика. Подойди к ним снизу, и они побегут к воротам|Чем быстрее справишься, тем больше звёзд',
+  hens_hint: 'Веди кубик пальцем', hens_left: 'Осталось: {n}',
+  mg_maze: 'Лабиринт', mg_maze_desc: 'Найди выход и собери кристаллы',
+  mh_maze: 'Выведи кубик из лабиринта к жёлтому выходу.|Проведи пальцем: кубик побежит до поворота|Три кристалла по пути дают три звезды|Можно выйти и без них, но звёзд будет меньше',
+  maze_hint: 'Проведи пальцем, куда бежать', maze_gems: 'Кристаллы: {n} из 3', maze_zero: 'Выход найден. Попробуй собрать кристаллы!',
+  mg_react: 'Реакция', mg_react_desc: 'Успей нажать на кубик',
+  mh_react: 'Проверь, насколько ты быстрый.|Жди. Когда на поле появится кубик, сразу нажми на него|Красные блоки не трогай|Нажал рано или мимо: плюс 300 мс',
+  react_wait: 'Жди кубик…', react_now: 'Жми!', react_go: 'Начать', react_early: 'Рано! +300 мс', react_miss: 'Мимо! +300 мс', react_bad: 'Красный нельзя! +300 мс', react_ms: '{n} мс', react_avg: 'В среднем {n} мс', react_best: 'Рекорд: {n} мс', react_round: '{a} из {b}',
+  react_r1: 'Молния!', react_r2: 'Очень быстро!', react_r3: 'Хорошо!', react_r4: 'Можно быстрее'
+});
+Object.assign(I18N.en, {
+  st_level: 'Level {n}', st_stars: 'Stars: {n}', st_resume: 'Tap to continue', st_done: 'Level complete!', st_next: 'Next', st_again: 'Again', st_time: 'Time: {t}',
+  mg_hens: 'Herd the Hens', mg_hens_desc: 'Get every hen into the pen',
+  mh_hens: 'Herd all the hens into the pen at the top.|Drag your finger: the cube runs after it|Hens run away from the cube. Come from below and they will run to the gate|The faster you are, the more stars you get',
+  hens_hint: 'Drag to move the cube', hens_left: 'Left: {n}',
+  mg_maze: 'Maze', mg_maze_desc: 'Find the exit and the crystals',
+  mh_maze: 'Lead the cube to the yellow exit.|Swipe: the cube runs to the next turn|Three crystals on the way give three stars|You can leave without them, but you get fewer stars',
+  maze_hint: 'Swipe to run', maze_gems: 'Crystals: {n} of 3', maze_zero: 'You found the exit. Try to collect the crystals!',
+  mg_react: 'Reaction', mg_react_desc: 'Tap the cube in time',
+  mh_react: 'See how fast you are.|Wait. When the cube appears, tap it at once|Do not touch the red blocks|Too early or a miss: plus 300 ms',
+  react_wait: 'Wait for the cube…', react_now: 'Tap!', react_go: 'Start', react_early: 'Too early! +300 ms', react_miss: 'Missed! +300 ms', react_bad: 'Not the red one! +300 ms', react_ms: '{n} ms', react_avg: '{n} ms on average', react_best: 'Best: {n} ms', react_round: '{a} of {b}',
+  react_r1: 'Lightning!', react_r2: 'Very fast!', react_r3: 'Good!', react_r4: 'You can be faster'
+});
+
+/* ---------------------------------------------------------
+   MiniStage — общая основа новых мини-игр: холст во весь экран,
+   игровой цикл с паузой, палец, крупные надписи, звёзды за уровень.
+   Наследник пишет tick(dt), draw() и, если надо, down/move/up(x, y).
+   --------------------------------------------------------- */
+class MiniStage extends MiniGameBase {
+  /* id — раздел в сохранении; reserve — место снизу под кнопки */
+  open(id, reserve) {
+    this.id = id;
+    this.data = MiniStage.box(this.store, id);
+    this.root.classList.add('is-cross');
+    const wrap = this.wrap = this.el('div', 'cross-wrap');
+    this.canvas = this.el('canvas', 'mg-canvas mg-touch cross-canvas');
+    wrap.appendChild(this.canvas);
+    this.root.appendChild(wrap);
+    this.w = Math.min(760, Math.max(200, this.root.clientWidth - 16));
+    this.h = Math.max(220, this.root.clientHeight - 12 - (reserve || 0));
+    this.dpr = Math.min(this.app.weakDevice ? 1.25 : 2, window.devicePixelRatio || 1, 1500 / this.h);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+    this.canvas.style.width = this.w + 'px';
+    this.canvas.style.height = this.h + 'px';
+    this.ctx = this.canvas.getContext('2d');
+    this.season = document.body.getAttribute('data-season') || 'summer';
+    this.finger = null;
+    const at = (e) => {
+      const r = this.canvas.getBoundingClientRect();
+      return [(e.clientX - r.left) * this.w / r.width, (e.clientY - r.top) * this.h / r.height];
+    };
+    this.canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.finger !== null || this.overlayNode) {
+        return;
+      }
+      if (this.paused) {
+        this.paused = false;
+        this.run();
+        return;
+      }
+      this.finger = e.pointerId;
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch (err) {
+        /* старый браузер */
+      }
+      if (this.down) {
+        this.down(...at(e));
+      }
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.finger === e.pointerId && this.move) {
+        this.move(...at(e));
+      }
+    });
+    const end = (e) => {
+      if (this.finger === e.pointerId) {
+        this.finger = null;
+        if (this.up) {
+          this.up(...at(e));
+        }
+      }
+    };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+  }
+
+  /* { level, best, stars: '312' } — звёзды по уровням цифрами подряд */
+  static box(store, id) {
+    if (!Profile.isPlainObject(store.fresh)) {
+      store.fresh = {};
+    }
+    if (!Profile.isPlainObject(store.fresh[id])) {
+      store.fresh[id] = { level: 1, best: 0, stars: '' };
+    }
+    return store.fresh[id];
+  }
+
+  static total(text) {
+    return [...String(text || '')].reduce((a, b) => a + (Number(b) || 0), 0);
+  }
+
+  run() {
+    if (this.running) {
+      return;
+    }
+    this.running = true;
+    this.last = performance.now();
+    const loop = (now) => {
+      if (!this.running) {
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+      this.last = now;
+      this.tick(dt);
+      this.paint();
+      if (this.running) {
+        this.frame = requestAnimationFrame(loop);
+      }
+    };
+    this.frame = requestAnimationFrame(loop);
+  }
+
+  halt() {
+    this.running = false;
+    cancelAnimationFrame(this.frame);
+  }
+
+  pause() {
+    if (this.running) {
+      this.halt();
+      this.paused = true;
+      this.finger = null;
+      this.paint();
+    }
+  }
+
+  stop() {
+    this.halt();
+    this.root.classList.remove('is-cross');
+    super.stop();
+  }
+
+  paint() {
+    const c = this.ctx;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.lineJoin = c.lineCap = 'round';
+    this.draw(c);
+    if (this.paused) {
+      c.fillStyle = 'rgba(12, 9, 36, 0.45)';
+      c.fillRect(0, 0, this.w, this.h);
+      this.write(I18N.t('st_resume'), this.w / 2, this.h / 2, 24);
+    }
+  }
+
+  write(text, x, y, size, color, align) {
+    const c = this.ctx;
+    c.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
+    const wide = c.measureText(text).width, room = this.w - 24;
+    if (wide > room) {
+      c.font = '900 ' + Math.floor(size * room / wide) + 'px Rubik, system-ui, sans-serif';
+    }
+    c.textAlign = align || 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    c.lineWidth = Math.max(4, size * 0.18);
+    c.strokeStyle = 'rgba(23, 18, 46, 0.85)';
+    c.strokeText(text, x, y);
+    c.fillStyle = color || '#ffffff';
+    c.fillText(text, x, y);
+  }
+
+  levelStat(extra) {
+    this.setStat(I18N.t('st_level', { n: this.level }) + (extra ? ' · ' + extra : '') + ' · ' + I18N.t('st_stars', { n: MiniStage.total(this.data.stars) }));
+  }
+
+  /* уровень пройден: звёзды, «Дальше» и «Ещё раз» */
+  won(stars, text, next, again) {
+    const d = this.data, i = Math.min(this.level, 200) - 1, S = [...String(d.stars).padEnd(i + 1, '0')];
+    S[i] = String(Math.max(Number(S[i]) || 0, stars));
+    d.stars = S.join('');
+    d.level = Math.min(999, Math.max(d.level, this.level + 1));
+    this.save();
+    this.sound('win');
+    this.vibrate('reward');
+    this.overlay(I18N.t('st_done'), text, I18N.t('st_next'), next, I18N.t('st_again'), again);
+    const row = this.el('div', 'mg-stars');
+    for (let k = 0; k < 3; k++) {
+      const im = document.createElement('img');
+      im.src = 'assets/img/icon-star.webp';
+      im.alt = '';
+      im.className = k < stars ? 'on' : '';
+      row.appendChild(im);
+    }
+    this.overlayNode.querySelector('.mg-overlay-title').after(row);
+  }
+
+  /* питомец в нужном повороте: каждый поворот рисуется один раз */
+  petPic(yaw, pitch, mood) {
+    const turn = Math.round(((yaw % (Math.PI * 2)) + Math.PI * 2) / (Math.PI / 8)) % 16, key = turn + (mood || '');
+    this.pets = this.pets || {};
+    if (!this.pets[key]) {
+      const p = this.pet || (this.pet = new Pet3D(this.app));
+      p.bare = true;
+      p.wear = Object.assign({}, this.app.profile.section('mascot').on);
+      p.yaw = turn * Math.PI / 8;
+      p.pitch = pitch;
+      p.mood = mood || '';
+      p.draw();
+      const c = SpriteCache.createCanvas(p.canvas.width, p.canvas.height);
+      c.getContext('2d').drawImage(p.canvas, 0, 0);
+      this.pets[key] = c;
+    }
+    return this.pets[key];
+  }
+
+  /* кубик ростом size точек, низом в точке x, y */
+  drawPet(x, y, size, yaw, pitch, mood) {
+    const s = size / 91, foot = size * 0.5 * Math.cos(pitch);
+    this.ctx.drawImage(this.petPic(yaw, pitch, mood), x - 115 * s, y - foot - 134 * s, 230 * s, 214 * s);
+  }
+
+  /* картинки CrossArt на холст сцены: ox, oy — где на экране начало мира */
+  put(sprite, x, y, z) {
+    this.ctx.drawImage(sprite.c, this.ox + this.art.px(x, z) + sprite.x, this.oy + this.art.py(x, y, z) + sprite.y, sprite.w, sprite.h);
+  }
+
+  flat(P, color) {
+    const c = this.ctx;
+    c.fillStyle = color;
+    c.beginPath();
+    P.forEach((q, i) => {
+      const X = this.ox + this.art.px(q[0], q[2]), Y = this.oy + this.art.py(q[0], q[1], q[2]);
+      if (i) {
+        c.lineTo(X, Y);
+      } else {
+        c.moveTo(X, Y);
+      }
+    });
+    c.closePath();
+    c.fill();
+  }
+
+  rect(x0, z0, x1, z1, y, color) {
+    this.flat([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], color);
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniHens — «Загони куриц». Мир: x от 0 до 8, z к зрителю;
+   загон за верхним забором, ворота в заборе.
+   --------------------------------------------------------- */
+class MiniHens extends MiniStage {
+  static get W() { return 8; }
+
+  start() {
+    this.open('hens');
+    const yaw = 0, pitch = 0.92;
+    this.pitch = pitch;
+    const k = Math.min((this.w - 6) / 8.5, this.h / 10.6);
+    this.art = new CrossArt(k, this.dpr, this.season, yaw, pitch);
+    this.D = Math.floor(Math.max(7, Math.min(14, this.h / (k * this.art.sp) - 3.3)));
+    this.ox = this.w / 2 - this.art.px(MiniHens.W / 2, this.D / 2 - 1.2);
+    this.oy = this.h / 2 - this.art.py(MiniHens.W / 2, 0, this.D / 2 - 1.2) + k * 0.12;
+    this.play(Math.min(this.data.level, 200));
+  }
+
+  /* точка экрана → земля */
+  ground(X, Y) {
+    const a = (X - this.ox) / this.art.k, b = (Y - this.oy) / (this.art.k * this.art.sp);
+    return { x: a * this.art.cy - b * this.art.sy, z: a * this.art.sy + b * this.art.cy };
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    const rng = new SeededRandom('hens-' + level), R = (a, b) => a + rng.next() * (b - a);
+    this.total = Math.min(14, 2 + level);
+    this.gate = { x: level === 1 ? 4 : R(2.2, 5.8), half: Math.max(0.85, 1.35 - level * 0.03) };
+    this.things = [];
+    const free = (x, z, far) => this.things.every((t) => Math.hypot(t.x - x, t.z - z) > far) && Math.hypot(x - this.gate.x, z) > 2.2;
+    for (let i = 0; i < Math.min(6, Math.floor(level / 2)); i++) {
+      for (let k = 0; k < 20; k++) {
+        const x = R(1, 7), z = R(2, this.D - 3);
+        if (free(x, z, 1.8)) {
+          this.things.push({ x: x, z: z, kind: rng.next() < 0.5 ? 'hay' : 'tree', n: Math.floor(R(0, 3)) });
+          break;
+        }
+      }
+    }
+    this.hens = [];
+    for (let i = 0; i < this.total; i++) {
+      let x = 4, z = 4;
+      for (let k = 0; k < 40; k++) {
+        x = R(0.8, 7.2);
+        z = R(1.6, this.D - 3);
+        if (free(x, z, 1) && this.hens.every((h) => Math.hypot(h.x - x, h.z - z) > 0.8)) {
+          break;
+        }
+      }
+      const fast = level > 3 && rng.next() < 0.25;
+      this.hens.push({ x: x, z: z, vx: 0, vz: 0, dir: i % 4, step: R(0, 9), rest: R(0, 2), fast: fast, tone: fast ? 1 : i % 5 === 4 ? 2 : 0, inside: false, fear: 0 });
+    }
+    this.me = { x: 4, z: this.D - 1, vx: 0, vz: 0, yaw: Math.PI, step: 0 };
+    this.goal = null;
+    this.time = 0;
+    this.touched = false;
+    this.pops = [];
+    this.bg = null;
+    this.stat();
+    this.run();
+  }
+
+  stat() {
+    this.left = this.hens.filter((h) => !h.inside).length;
+    this.levelStat(I18N.t('hens_left', { n: this.left }));
+  }
+
+  down(x, y) {
+    this.touched = true;
+    this.move(x, y);
+  }
+
+  move(x, y) {
+    /* цель чуть выше пальца, чтобы кубик было видно */
+    this.goal = this.ground(x, y - this.art.k * 0.9);
+  }
+
+  up() {
+    this.goal = null;
+  }
+
+  bump(o, r) {
+    this.things.forEach((t) => {
+      const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz) || 0.01, need = 0.46 + r;
+      if (d < need) {
+        o.x = t.x + dx / d * need;
+        o.z = t.z + dz / d * need;
+      }
+    });
+  }
+
+  tick(dt) {
+    const W = MiniHens.W, D = this.D, me = this.me, G = this.gate;
+    if (this.touched && this.left) {
+      this.time += dt;
+    }
+    /* кубик */
+    let tx = 0, tz = 0;
+    if (this.goal) {
+      const dx = this.goal.x - me.x, dz = this.goal.z - me.z, d = Math.hypot(dx, dz);
+      if (d > 0.08) {
+        const v = Math.min(4.6, d * 7);
+        tx = dx / d * v;
+        tz = dz / d * v;
+      }
+    }
+    const ease = Math.min(1, dt * 14);
+    me.vx += (tx - me.vx) * ease;
+    me.vz += (tz - me.vz) * ease;
+    me.x = Math.max(0.45, Math.min(W - 0.45, me.x + me.vx * dt));
+    me.z = Math.max(0.5, Math.min(D - 0.45, me.z + me.vz * dt));
+    this.bump(me, 0.36);
+    const speed = Math.hypot(me.vx, me.vz);
+    if (speed > 0.4) {
+      me.yaw = Math.atan2(me.vx, me.vz);
+      me.step += dt * (5 + speed * 2);
+    } else {
+      me.step = 0;
+    }
+    /* курицы */
+    this.hens.forEach((h) => {
+      let ax = 0, az = 0;
+      if (h.inside) {
+        h.rest -= dt;
+        if (h.rest < 0) {
+          h.rest = 0.8 + Math.random() * 2;
+          h.tx = G.x + (Math.random() - 0.5) * 2.6;
+          h.tz = -0.5 - Math.random() * 1.1;
+        }
+        ax = ((h.tx === undefined ? G.x : h.tx) - h.x) * 2.4;
+        az = ((h.tz === undefined ? -1 : h.tz) - h.z) * 2.4;
+      } else {
+        const dx = h.x - me.x, dz = h.z - me.z, d = Math.hypot(dx, dz) || 0.01, far = h.fast ? 2.1 : 2.4;
+        h.fear = Math.max(0, h.fear - dt);
+        if (d < far) {
+          const f = (1 - d / far) * (h.fast ? 34 : 26);
+          ax += dx / d * f;
+          az += dz / d * f;
+          h.fear = 0.6;
+        }
+        /* у забора не застревает, а бежит вдоль него к середине и к воротам */
+        const wall = (v, a, b) => (v < a ? (a - v) * 16 : v > b ? (b - v) * 16 : 0);
+        ax += wall(h.x, 0.9, W - 0.9);
+        az += wall(h.z, 0, D - 0.9);
+        if (h.fear) {
+          const gx = G.x - h.x, gz = -0.6 - h.z, gd = Math.hypot(gx, gz);
+          if (gd < 3 || h.z < 0.9) {
+            ax += gx / gd * 7;
+            az += gd < 1.8 ? gz / gd * 7 : 0;
+          }
+        } else {
+          h.rest -= dt;
+          if (h.rest < 0) {
+            h.rest = 0.7 + Math.random() * 2.2;
+            const a = Math.random() * 7, go = Math.random() < 0.6 ? 2.2 : 0;
+            h.wx = Math.cos(a) * go;
+            h.wz = Math.sin(a) * go;
+          }
+          ax += h.wx || 0;
+          az += h.wz || 0;
+        }
+      }
+      this.hens.forEach((o) => {
+        if (o === h || o.inside !== h.inside) {
+          return;
+        }
+        const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 0.01;
+        if (d < 0.7) {
+          ax += dx / d * (0.7 - d) * 30;
+          az += dz / d * (0.7 - d) * 30;
+        } else if (h.fear && d < 2) {
+          ax -= dx / d * 1.6;
+          az -= dz / d * 1.6;
+        }
+      });
+      h.vx = (h.vx + ax * dt) * Math.exp(-3.4 * dt);
+      h.vz = (h.vz + az * dt) * Math.exp(-3.4 * dt);
+      const v = Math.hypot(h.vx, h.vz), top = h.inside ? 1.2 : h.fear ? (h.fast ? 3.7 : 3) : 0.7;
+      if (v > top) {
+        h.vx *= top / v;
+        h.vz *= top / v;
+      }
+      h.x += h.vx * dt;
+      h.z += h.vz * dt;
+      if (!h.inside) {
+        this.bump(h, 0.24);
+        h.x = Math.max(0.3, Math.min(W - 0.3, h.x));
+        h.z = Math.min(D - 0.3, h.z);
+        if (h.z < 0.32) {
+          if (Math.abs(h.x - G.x) < G.half - 0.12) {
+            if (h.z < -0.3) {
+              this.enter(h);
+            }
+          } else if (h.z < 0) {
+            h.x = Math.max(G.x - G.half + 0.13, Math.min(G.x + G.half - 0.13, h.x));
+          } else {
+            h.z = 0.32;
+          }
+        }
+      }
+      if (v > 0.25) {
+        h.dir = Math.abs(h.vx) > Math.abs(h.vz) ? (h.vx > 0 ? 0 : 1) : h.vz > 0 ? 3 : 2;
+        h.step += dt * (4 + v * 5);
+      }
+    });
+    this.pops = this.pops.filter((p) => (p.t += dt) < 0.7);
+  }
+
+  enter(h) {
+    h.inside = true;
+    h.rest = 0;
+    this.pops.push({ x: h.x, t: 0 });
+    this.stat();
+    this.sound('note', this.total - this.left);
+    this.vibrate('tap');
+    if (!this.left) {
+      const par = 7 + this.total * 2.4, stars = this.time <= par ? 3 : this.time <= par * 1.8 ? 2 : 1;
+      this.later(() => {
+        this.halt();
+        this.won(stars, I18N.t('st_time', { t: DateUtil.formatMS(this.time) }), () => this.play(this.level + 1), () => this.play(this.level));
+      }, 700);
+    }
+  }
+
+  /* ---------- Рисунок ---------- */
+  static hen(art, dir, step, tone) {
+    const S = 1.5, white = ['#ffffff', '#c8743a', '#f7d98a'][tone], wing = ['#e6e4f5', '#a85a28', '#e8c264'][tone], B = [];
+    /* f — вперёд, s — вбок, y — вверх */
+    const add = (f, s, y, fl, sl, h, color) => {
+      const q = dir === 0 ? [f, s, fl, sl] : dir === 1 ? [-f - fl, s, fl, sl] : dir === 3 ? [s, f, sl, fl] : [s, -f - fl, sl, fl];
+      B.push([q[0] * S, y * S, q[1] * S, q[2] * S, h * S, q[3] * S, color]);
+    };
+    add(-0.05 + (step ? 0.09 : -0.02), -0.12, 0, 0.06, 0.05, 0.13, '#ff9a2e');
+    add(-0.05 + (step ? -0.05 : 0.05), 0.07, 0, 0.06, 0.05, 0.13, '#ff9a2e');
+    add(-0.36, -0.09, 0.28, 0.16, 0.18, 0.2, wing);
+    add(-0.23, -0.17, 0.12, 0.44, 0.34, 0.28, white);
+    add(-0.14, -0.2, 0.18, 0.24, 0.03, 0.14, wing);
+    add(-0.14, 0.17, 0.18, 0.24, 0.03, 0.14, wing);
+    add(0.08, -0.11, 0.34, 0.2, 0.22, 0.26, white);
+    add(0.27, -0.05, 0.42, 0.1, 0.1, 0.07, '#ff9a2e');
+    add(0.18, -0.125, 0.47, 0.06, 0.02, 0.06, '#1c1a38');
+    add(0.18, 0.105, 0.47, 0.06, 0.02, 0.06, '#1c1a38');
+    add(0.1, -0.035, 0.6, 0.15, 0.07, 0.08, '#f2404f');
+    B.sort((a, b) => a[2] + a[5] / 2 + a[1] * 0.7 + a[0] * 0.15 - (b[2] + b[5] / 2 + b[1] * 0.7 + b[0] * 0.15));
+    return art.make('hen' + dir + step + tone, B, dir < 2 ? [-0.36, -0.24, 0.7, 0.48] : [-0.24, -0.36, 0.48, 0.7]);
+  }
+
+  static rail(art, gold) {
+    const c = gold ? '#ffc23d' : '#f3efe2';
+    return art.make('rail' + (gold ? 1 : 0), gold ? [[-0.1, 0, -0.1, 0.2, 0.86, 0.2, c]] : [[-0.06, 0, -0.06, 0.12, 0.52, 0.12, c], [0, 0.16, -0.03, 1, 0.08, 0.06, c], [0, 0.35, -0.03, 1, 0.08, 0.06, c]]);
+  }
+
+  static hay(art) {
+    return art.make('hay', [[-0.45, 0, -0.34, 0.9, 0.52, 0.68, '#e8b84a'], [-0.2, 0, 0.34, 0.07, 0.52, 0.02, '#b0762a'], [0.14, 0, 0.34, 0.07, 0.52, 0.02, '#b0762a']], [-0.45, -0.34, 0.9, 0.68]);
+  }
+
+  draw(c) {
+    const art = this.art, W = MiniHens.W, D = this.D, P = art.ground().grass, G = this.gate;
+    c.fillStyle = ColorUtil.shade(P[1], -0.12);
+    c.fillRect(0, 0, this.w, this.h);
+    for (let z = 0; z < D; z += 1) {
+      this.rect(0, z, W, Math.min(D, z + 1), 0, P[Math.floor(z) % 2]);
+    }
+    const p0 = Math.max(0, G.x - 1.9), p1 = Math.min(W, G.x + 1.9);
+    this.rect(p0, -2, p1, 0, 0, '#e9c97c');
+    this.rect(p0, -1.2, p1, -0.6, 0, '#dfbb68');
+    this.rect(G.x - G.half, -0.1, G.x + G.half, 0.5, 0, 'rgba(255, 194, 61, 0.55)');
+    const L = [];
+    const line = (from, to, z) => {
+      for (let x = from; x < to - 0.05; x += 1) {
+        L.push([z, x, () => {
+          c.save();
+          if (x + 1 > to) {
+            c.beginPath();
+            c.rect(0, 0, this.ox + art.px(to, z), this.h);
+            c.clip();
+          }
+          this.put(MiniHens.rail(art), x, 0, z);
+          c.restore();
+        }]);
+      }
+    };
+    line(0, G.x - G.half, 0);
+    line(G.x + G.half, W, 0);
+    line(p0, p1, -2);
+    [G.x - G.half, G.x + G.half].forEach((x) => L.push([0.02, x, () => this.put(MiniHens.rail(art, true), x, 0, 0)]));
+    line(0, W, D);
+    [0, W].forEach((x) => {
+      for (let z = 0; z < D; z += 1) {
+        L.push([z, x, () => this.put(MiniHens.rail2(art), x, 0, z)]);
+      }
+    });
+    [p0, p1].forEach((x) => [-2, -1].forEach((z) => L.push([z, x, () => this.put(MiniHens.rail2(art), x, 0, z)])));
+    this.things.forEach((t) => L.push([t.z, t.x, () => this.put(t.kind === 'hay' ? MiniHens.hay(art) : art.tree(t.n), t.x, 0, t.z)]));
+    this.hens.forEach((h) => L.push([h.z, h.x, () => {
+      const hop = h.fear && !h.inside ? Math.abs(Math.sin(h.step)) * 0.12 : 0;
+      this.put(MiniHens.hen(art, h.dir, Math.floor(h.step) % 2, h.tone), h.x, hop, h.z);
+    }]));
+    L.push([this.me.z, this.me.x, () => {
+      const X = this.ox + art.px(this.me.x, this.me.z), Y = this.oy + art.py(this.me.x, 0, this.me.z), up = Math.abs(Math.sin(this.me.step)) * art.k * 0.16;
+      c.fillStyle = 'rgba(18, 12, 48, 0.28)';
+      c.beginPath();
+      c.ellipse(X, Y, art.k * 0.44, art.k * 0.32, 0, 0, 7);
+      c.fill();
+      this.drawPet(X, Y - up, art.k * 0.76, this.me.yaw, this.pitch, this.left ? '' : 'happy');
+    }]);
+    L.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((q) => q[2]());
+    this.pops.forEach((p) => this.write('+1', this.ox + art.px(p.x, -0.6), this.oy + art.py(p.x, 0.9 + p.t, -0.6), 24, '#ffd15c'));
+    if (!this.touched) {
+      this.write(I18N.t('hens_hint'), this.w / 2, this.h * 0.6, 24);
+    }
+  }
+
+  static rail2(art) {
+    const c = '#f3efe2';
+    return art.make('railz', [[-0.03, 0.16, 0, 0.06, 0.08, 1, c], [-0.03, 0.35, 0, 0.06, 0.08, 1, c], [-0.06, 0, -0.06, 0.12, 0.52, 0.12, c]]);
+  }
+
+  static icon(g, S) {
+    const a = new CrossArt(S * 0.6, 1, 'summer', -0.3, 0.7), put = (s, x, y, z) => g.drawImage(s.c, S * 0.5 + a.px(x, z) + s.x, S * 0.62 + a.py(x, y, z) + s.y, s.w, s.h);
+    g.fillStyle = '#6cc65a';
+    g.fillRect(0, 0, S, S);
+    [-1.6, -0.6, 0.4].forEach((x) => put(MiniHens.rail(a), x, 0, -0.95));
+    put(MiniHens.hen(a, 0, 0, 1), -0.45, 0, -0.35);
+    put(MiniHens.hen(a, 3, 1, 0), 0.2, 0, 0.25);
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniMaze — «Лабиринт»: стены — ряды блоков, кубик бежит до
+   поворота. Ряды стен рисуются один раз и лежат картинками.
+   --------------------------------------------------------- */
+class MiniMaze extends MiniStage {
+  start() {
+    this.open('maze');
+    this.play(Math.min(this.data.level, 200));
+  }
+
+  /* tall — насколько экран выше, чем шире: на телефоне лабиринт длиннее */
+  static make(level, tall) {
+    const rng = new SeededRandom('maze-' + level), cw = Math.min(8, 4 + Math.floor(level / 2)), ch = Math.min(15, Math.round(cw * Math.max(1, Math.min(1.9, tall || 1.4))));
+    const W = cw * 2 + 1, H = ch * 2 + 1, wall = new Uint8Array(W * H).fill(1), at = (x, y) => y * W + x;
+    const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], start = [1, H - 2], todo = [start];
+    wall[at(1, H - 2)] = 0;
+    while (todo.length) {
+      const [x, y] = todo[todo.length - 1];
+      const next = rng.shuffle(D).find((d) => { const X = x + d[0] * 2, Y = y + d[1] * 2; return X > 0 && Y > 0 && X < W && Y < H && wall[at(X, Y)]; });
+      if (!next) {
+        todo.pop();
+        continue;
+      }
+      wall[at(x + next[0], y + next[1])] = 0;
+      wall[at(x + next[0] * 2, y + next[1] * 2)] = 0;
+      todo.push([x + next[0] * 2, y + next[1] * 2]);
+    }
+    /* пара лишних проходов: можно ходить по кругу */
+    for (let i = 0; i < Math.floor(cw / 2); i++) {
+      const x = 1 + Math.floor(rng.next() * (W - 2)), y = 1 + Math.floor(rng.next() * (H - 2));
+      if (wall[at(x, y)] && (x + y) % 2 === 1 && ((!wall[at(x - 1, y)] && !wall[at(x + 1, y)]) || (!wall[at(x, y - 1)] && !wall[at(x, y + 1)]))) {
+        wall[at(x, y)] = 0;
+      }
+    }
+    const far = MiniMaze.walk({ W: W, H: H, wall: wall }, start);
+    const ends = [];
+    for (let y = 1; y < H; y += 2) {
+      for (let x = 1; x < W; x += 2) {
+        ends.push({ x: x, y: y, d: far[at(x, y)], open: D.filter((d) => !wall[at(x + d[0], y + d[1])]).length });
+      }
+    }
+    const exit = ends.filter((e) => e.y === 1).sort((a, b) => (a.open > 1) - (b.open > 1) || b.d - a.d)[0];
+    /* кристаллы лежат только там, куда можно дойти, не наступая на выход */
+    wall[at(exit.x, exit.y)] = 1;
+    const near = MiniMaze.walk({ W: W, H: H, wall: wall }, start);
+    wall[at(exit.x, exit.y)] = 0;
+    ends.forEach((e) => { e.d = near[at(e.x, e.y)]; });
+    const gems = [];
+    ends.filter((e) => e !== exit && e.d > 1).sort((a, b) => a.open - b.open || b.d - a.d).forEach((e) => {
+      if (gems.length < 3 && gems.every((g) => Math.abs(g.x - e.x) + Math.abs(g.y - e.y) > cw)) {
+        gems.push({ x: e.x, y: e.y });
+      }
+    });
+    ends.sort((a, b) => b.d - a.d).forEach((e) => {
+      if (gems.length < 3 && e !== exit && e.d > 1 && !gems.some((g) => g.x === e.x && g.y === e.y)) {
+        gems.push({ x: e.x, y: e.y });
+      }
+    });
+    return { W: W, H: H, wall: wall, start: start, exit: exit, gems: gems };
+  }
+
+  /* расстояния от точки до всех клеток; -1 — не дойти */
+  static walk(m, from) {
+    const far = new Int16Array(m.W * m.H).fill(-1), q = [from];
+    far[from[1] * m.W + from[0]] = 0;
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
+      [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach((d) => {
+        const k = (y + d[1]) * m.W + x + d[0];
+        if (!m.wall[k] && far[k] < 0) {
+          far[k] = far[y * m.W + x] + 1;
+          q.push([x + d[0], y + d[1]]);
+        }
+      });
+    }
+    return far;
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    const m = this.m = MiniMaze.make(level, this.h / this.w * 1.1), yaw = 0, pitch = 0.95;
+    const k = Math.min((this.w - 8) / (m.W + 0.1), (this.h - 8) / ((m.H + 0.2) * Math.sin(pitch) + 0.5));
+    this.pitch = pitch;
+    this.art = new CrossArt(k, this.dpr, this.season, yaw, pitch);
+    this.ox = this.w / 2 - this.art.px(m.W / 2, m.H / 2);
+    this.oy = this.h / 2 - this.art.py(m.W / 2, 0, m.H / 2) + k * 0.15;
+    this.color = CrossArt.COLORS[(level * 3 + 1) % CrossArt.COLORS.length];
+    this.me = { x: m.start[0], y: m.start[1], yaw: 0, step: 0 };
+    this.dir = null;
+    this.want = null;
+    this.part = 0;
+    this.got = 0;
+    this.time = 0;
+    this.fresh = false;
+    this.moved = false;
+    this.done = false;
+    m.gems.forEach((g) => { g.taken = false; });
+    this.build();
+    this.stat();
+    this.run();
+  }
+
+  stat() {
+    this.levelStat(I18N.t('maze_gems', { n: this.got }));
+  }
+
+  build() {
+    const m = this.m, art = this.art, pad = art.k * 1.6;
+    const wall = art.make('wall', [[-0.5, 0, -0.5, 1, 0.4, 1, this.color]]);
+    this.lines = [];
+    for (let y = 0; y < m.H; y++) {
+      const c = SpriteCache.createCanvas(this.w * this.dpr, pad * 2.4 * this.dpr), g = c.getContext('2d');
+      const top = this.oy + art.py(m.W / 2, 0, y) - pad * 1.3;
+      g.scale(this.dpr, this.dpr);
+      for (let x = 0; x < m.W; x++) {
+        if (m.wall[y * m.W + x]) {
+          g.drawImage(wall.c, this.ox + art.px(x + 0.5, y + 0.5) + wall.x, this.oy + art.py(x + 0.5, 0, y + 0.5) + wall.y - top, wall.w, wall.h);
+        }
+      }
+      this.lines.push({ c: c, y: top, h: pad * 2.4 });
+    }
+  }
+
+  down(x, y) {
+    this.from = [x, y];
+  }
+
+  move(x, y) {
+    if (!this.from) {
+      return;
+    }
+    const dx = x - this.from[0], dy = y - this.from[1];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+      this.want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+      this.fresh = true;
+      this.moved = true;
+      this.from = [x, y];
+      /* назад можно повернуть сразу, не дожидаясь клетки */
+      if (this.dir && this.want[0] === -this.dir[0] && this.want[1] === -this.dir[1]) {
+        this.me.x += this.dir[0];
+        this.me.y += this.dir[1];
+        this.dir = this.want;
+        this.part = 1 - this.part;
+      }
+    }
+  }
+
+  up() {
+    this.from = null;
+  }
+
+  isOpen(d) {
+    const m = this.m, x = this.me.x + d[0], y = this.me.y + d[1];
+    return x >= 0 && y >= 0 && x < m.W && y < m.H && !m.wall[y * m.W + x];
+  }
+
+  /* кубик стоит ровно в клетке: куда дальше */
+  decide() {
+    const all = [[0, -1], [1, 0], [0, 1], [-1, 0]].filter((d) => this.isOpen(d));
+    if (this.want && this.fresh && this.isOpen(this.want)) {
+      this.dir = this.want;
+      this.fresh = this.finger !== null;
+      return;
+    }
+    if (!this.dir) {
+      return;
+    }
+    const on = all.filter((d) => !(d[0] === -this.dir[0] && d[1] === -this.dir[1]));
+    this.dir = on.length === 1 ? on[0] : null;
+  }
+
+  tick(dt) {
+    this.time += dt;
+    if (this.done) {
+      return;
+    }
+    if (!this.dir) {
+      this.decide();
+    }
+    if (this.dir) {
+      const me = this.me;
+      me.yaw = Math.atan2(this.dir[0], this.dir[1]);
+      me.step += dt * 13;
+      this.part += dt * 8.5;
+      while (this.part >= 1 && this.dir) {
+        this.part -= 1;
+        me.x += this.dir[0];
+        me.y += this.dir[1];
+        this.arrive();
+        if (this.done) {
+          this.part = 0;
+          return;
+        }
+        this.decide();
+      }
+      if (!this.dir) {
+        this.part = 0;
+        me.step = 0;
+      }
+    }
+  }
+
+  arrive() {
+    const me = this.me, g = this.m.gems.find((q) => !q.taken && q.x === me.x && q.y === me.y);
+    if (g) {
+      g.taken = true;
+      this.got += 1;
+      this.sound('note', this.got * 2);
+      this.vibrate('tap');
+      this.stat();
+    }
+    if (me.x === this.m.exit.x && me.y === this.m.exit.y) {
+      this.done = true;
+      this.dir = null;
+      this.later(() => {
+        this.halt();
+        this.won(this.got, this.got ? I18N.t('maze_gems', { n: this.got }) : I18N.t('maze_zero'), () => this.play(this.level + 1), () => this.play(this.level));
+      }, 450);
+    }
+  }
+
+  static gem(art) {
+    return art.make('gem', [[-0.2, 0.1, -0.2, 0.4, 0.22, 0.4, '#3fd0e8'], [-0.12, 0.32, -0.12, 0.24, 0.12, 0.24, '#8ff0ff']], [-0.2, -0.2, 0.4, 0.4]);
+  }
+
+  draw(c) {
+    const m = this.m, art = this.art, light = this.app.profile.getSetting('theme') === 'light', me = this.me;
+    c.fillStyle = light ? '#e4dcfa' : '#120e2c';
+    c.fillRect(0, 0, this.w, this.h);
+    this.rect(0, 0, m.W, m.H, 0, light ? '#cfc4f2' : '#241d52');
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 4), e = m.exit;
+    this.rect(e.x + 0.04, e.y + 0.04, e.x + 0.96, e.y + 0.96, 0, '#ffc23d');
+    this.rect(e.x + 0.2, e.y + 0.2, e.x + 0.8, e.y + 0.8, 0, 'rgba(255, 255, 255, ' + (0.25 + pulse * 0.45).toFixed(2) + ')');
+    const px = me.x + (this.dir ? this.dir[0] * this.part : 0), py = me.y + (this.dir ? this.dir[1] * this.part : 0), row = Math.min(m.H - 1, Math.ceil(py - 0.001));
+    for (let y = 0; y < m.H; y++) {
+      m.gems.forEach((g) => {
+        if (g.y === y && !g.taken) {
+          this.put(MiniMaze.gem(art), g.x + 0.5, 0.06 + 0.06 * Math.sin(this.time * 3 + g.x), g.y + 0.5);
+        }
+      });
+      if (y === row) {
+        const X = this.ox + art.px(px + 0.5, py + 0.5), Y = this.oy + art.py(px + 0.5, 0, py + 0.5);
+        c.fillStyle = 'rgba(8, 5, 26, 0.35)';
+        c.beginPath();
+        c.ellipse(X, Y, art.k * 0.42, art.k * 0.34, 0, 0, 7);
+        c.fill();
+        this.drawPet(X, Y - Math.abs(Math.sin(me.step)) * art.k * 0.12, art.k * 0.74, me.yaw, this.pitch, this.done ? 'star' : '');
+      }
+      const l = this.lines[y];
+      c.drawImage(l.c, 0, l.y, this.w, l.h);
+    }
+    if (!this.moved) {
+      this.write(I18N.t('maze_hint'), this.w / 2, this.h * 0.42, 24);
+    }
+  }
+
+  static icon(g, S) {
+    const a = new CrossArt(S * 0.25, 1, 'summer', -0.2, 0.9), put = (s, x, y, z) => g.drawImage(s.c, S * 0.5 + a.px(x, z) + s.x, S * 0.56 + a.py(x, y, z) + s.y, s.w, s.h);
+    const wall = a.make('wall', [[-0.5, 0, -0.5, 1, 0.5, 1, '#a77bf0']]);
+    ['11111', '10001', '10110', '10010', '11110'].forEach((r, z) => [...r].forEach((v, x) => { if (v === '1') put(wall, x - 2, 0, z - 2); else if (x === 3 && z === 1) put(MiniMaze.gem(a), x - 2, 0, z - 2); }));
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniReact — «Реакция»: поле 3×3, появился кубик — жми.
+   --------------------------------------------------------- */
+class MiniReact extends MiniGameBase {
+  static get ROUNDS() { return 8; }
+
+  start() {
+    this.data = MiniStage.box(this.store, 'react');
+    const box = this.el('div', 'react-box');
+    this.msg = this.el('p', 'react-msg');
+    this.grid = this.el('div', 'react-grid');
+    this.cells = [];
+    for (let i = 0; i < 9; i++) {
+      const b = this.el('button', 'react-cell');
+      b.type = 'button';
+      b.setAttribute('aria-label', String(i + 1));
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.tap(i, e);
+      });
+      this.cells.push(b);
+      this.grid.appendChild(b);
+    }
+    this.go = this.el('button', 'menu-btn primary', I18N.t('react_go'));
+    this.go.type = 'button';
+    this.go.addEventListener('click', () => this.begin());
+    box.appendChild(this.msg);
+    box.appendChild(this.grid);
+    box.appendChild(this.go);
+    this.root.appendChild(box);
+    this.grid.style.setProperty('--cube', 'url("' + Mascot.picture('happy', this.app.profile.section('mascot').on) + '")');
+    this.idle();
+  }
+
+  stat(text) {
+    this.setStat((text ? text + ' · ' : '') + (this.data.best ? I18N.t('react_best', { n: this.data.best }) : I18N.t('mg_new')));
+  }
+
+  say(text, cls) {
+    this.msg.textContent = text;
+    this.msg.className = 'react-msg ' + (cls || '');
+  }
+
+  idle() {
+    this.live = false;
+    this.clear();
+    this.go.hidden = false;
+    this.say(I18N.t('react_wait'));
+    this.stat();
+  }
+
+  clear() {
+    this.hot = -1;
+    this.bad = -1;
+    this.cells.forEach((c) => c.classList.remove('hot', 'bad'));
+  }
+
+  begin() {
+    this.clearTimers();
+    this.go.hidden = true;
+    this.live = true;
+    this.round = 0;
+    this.sum = 0;
+    this.sound('ui');
+    this.wait();
+  }
+
+  wait() {
+    this.clear();
+    if (this.round >= MiniReact.ROUNDS) {
+      this.finish();
+      return;
+    }
+    this.stat(I18N.t('react_round', { a: this.round + 1, b: MiniReact.ROUNDS }));
+    this.say(I18N.t('react_wait'));
+    const decoy = this.round > 2 && Math.random() < 0.45;
+    this.later(() => (decoy ? this.trap() : this.light()), 800 + Math.random() * 1700);
+  }
+
+  trap() {
+    this.bad = Math.floor(Math.random() * 9);
+    this.cells[this.bad].classList.add('bad');
+    this.later(() => {
+      this.clear();
+      this.later(() => this.light(), 300 + Math.random() * 1100);
+    }, 750);
+  }
+
+  light() {
+    const i = Math.floor(Math.random() * 9);
+    this.cells[i].classList.add('hot');
+    this.say(I18N.t('react_now'), 'now');
+    this.hot = i;
+    /* отсчёт с кадра, в котором кубик появился на экране */
+    this.t0 = performance.now();
+    requestAnimationFrame((t) => { this.t0 = Math.max(this.t0, t); });
+  }
+
+  tap(i, e) {
+    if (!this.live || this.busy) {
+      return;
+    }
+    if (this.hot === i) {
+      const at = e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 1000 ? e.timeStamp : performance.now();
+      const ms = Math.max(60, Math.round(at - this.t0));
+      this.sum += ms;
+      this.round += 1;
+      this.sound('note', Math.max(1, 7 - Math.floor(ms / 100)));
+      this.vibrate('tap');
+      this.clear();
+      this.say(I18N.t('react_ms', { n: ms }), 'good');
+      this.next(650);
+      return;
+    }
+    this.sum += 300;
+    this.sound('bomb_fail');
+    this.vibrate('fail');
+    this.say(I18N.t(this.bad >= 0 ? 'react_bad' : this.hot >= 0 ? 'react_miss' : 'react_early'), 'fail');
+    if (this.hot < 0) {
+      this.next(900);
+    }
+  }
+
+  next(ms) {
+    this.busy = true;
+    this.clearTimers();
+    this.later(() => {
+      this.busy = false;
+      this.wait();
+    }, ms);
+  }
+
+  finish() {
+    this.live = false;
+    const avg = Math.round(this.sum / MiniReact.ROUNDS), d = this.data, record = !d.best || avg < d.best;
+    if (record) {
+      d.best = avg;
+      this.save();
+    }
+    this.stat();
+    this.sound(record ? 'record' : 'win');
+    this.vibrate('reward');
+    this.overlay(I18N.t(avg < 280 ? 'react_r1' : avg < 360 ? 'react_r2' : avg < 480 ? 'react_r3' : 'react_r4'), I18N.t('react_avg', { n: avg }) + '. ' + I18N.t('react_best', { n: d.best }), I18N.t('play_again'), () => this.begin());
+  }
+
+  pause() {
+    if (this.live) {
+      this.clearTimers();
+      this.busy = false;
+      this.idle();
+    }
+  }
+
+  static icon(g, S) {
+    const b = S * 0.27;
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = i === 2 ? '#f2404f' : '#2c376f';
+      SpriteCache.roundRect(g, S * 0.08 + (i % 3) * S * 0.29, S * 0.08 + Math.floor(i / 3) * S * 0.29, b, b, 10);
+      g.fill();
+    }
+    const p = new Pet3D({});
+    p.bare = true;
+    p.yaw = -0.3;
+    p.pitch = 0.3;
+    p.mood = 'happy';
+    p.draw();
+    const s = S * 0.46 / 91;
+    g.drawImage(p.canvas, S * 0.46 - 115 * s, S * 0.56 - 134 * s, 230 * s, 214 * s);
+  }
+}
 
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3

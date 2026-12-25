@@ -2020,6 +2020,18 @@ class Profile {
     ['mines', 'fifteen', 'bricks'].forEach((k) => {
       extra[k] = Math.min(MAX_SCORE, Profile.toCount(extra[k]));
     });
+    /* мини-игры 5.9 и 6.0: уровень, рекорд, звёзды по уровням (цифры 0–3) */
+    const fresh = Profile.isPlainObject(extra.fresh) ? extra.fresh : {};
+    extra.fresh = {};
+    ['hens', 'maze', 'react', 'park', 'fish', 'vase', 'clean', 'diff'].forEach((k) => {
+      const f = fresh[k];
+      if (Profile.isPlainObject(f)) {
+        extra.fresh[k] = { level: Math.max(1, Math.min(999, Profile.toCount(f.level))), best: Math.min(MAX_SCORE, Profile.toCount(f.best)), stars: typeof f.stars === 'string' && /^[0-3]{0,200}$/.test(f.stars) ? f.stars : '' };
+        if (k === 'fish') {
+          ['line', 'hook', 'cash'].forEach((n) => { extra.fresh[k][n] = Math.min(n === 'cash' ? 999999 : 12, Profile.toCount(f[n])); });
+        }
+      }
+    });
     const road = Profile.isPlainObject(extra.cross) ? extra.cross : {};
     extra.cross = { best: Math.min(99999, Profile.toCount(road.best)), day: typeof road.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(road.day) ? road.day : '', got: Math.min(20, Profile.toCount(road.got)), bag: Math.min(400, Profile.toCount(road.bag)) };
     extra.flood = Math.max(1, Math.min(999, Profile.toCount(extra.flood)));
