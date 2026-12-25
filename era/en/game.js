@@ -1,0 +1,223 @@
+/* English version of game.js. Built by a script: edit the Russian file instead. */
+const SETTINGS = { music: 2, sound: 2, buzz: true, voice: true, skip: 5, quests: true, fine: true, guide: true };
+class App {
+  constructor() {
+    this.store = new Store(); this.saves = new Saves(this.store);
+    this.cfg = { ...SETTINGS, ...this.store.get('settings', {}), fine: true }; 
+    this.records = this.store.get('rec', {});
+    this.core = new AudioCore(); this.sound = new Sound(this.core, this.cfg.sound); this.music = new Music(this.core, this.cfg.music); this.voice = new Voice(this);
+    this.toast = new Toast($('toast')); this.dialog = new Dialog($('dlg'), $('veil'));
+    this.view = new MapView($('map')); this.view.onTap = (id) => this.tapMap(id);
+    this.view.onSlow = () => { this.cfg.fine = false; this.applySettings(); };
+    this.g = null; this.sel = null; this.march = null; this.tapAt = 0;
+    this.museum = new Museum(this); this.windows = new Windows(this); this.menu = new Menu(this); this.panel = new Panel(this); this.film = new Film(this); this.coach = new Coach(this); this.editor = new Editor(this); this.layers = new Layers(this); for (const [k, n] of [['power', 'crown'], ['states', 'deal'], ['tech', 'lens'], ['log', 'scroll']]) document.querySelector(`[data-open=${k}] svg`).outerHTML = pic(n); $('b-ties').innerHTML = pic('layers') + "<small>Layers</small>"; this.feats = this.store.get('feats', {}); this.undo = null; this.quests = new Quests(this);
+    this.bind(); this.layout(); this.applySettings();
+  }
+  bind() {
+    $('res').addEventListener('click', () => this.show('bank'));
+    $('b-end').addEventListener('click', () => { if (this.g && this.g.s.watch) this.auto(!this.run); else this.endTurn(1); });
+    $('b-skip').addEventListener('click', () => this.endTurn(this.cfg.skip * 2));
+    $('b-power').addEventListener('click', () => this.show('power', 1));
+    $('b-menu').addEventListener('click', () => this.show('menu'));
+    $('b-ties').addEventListener('click', () => this.layers.toggle());
+    document.querySelector('.date').addEventListener('click', () => this.goHome());
+    $('bar').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) this.show(b.dataset.open, b.dataset.open === 'power' ? 0 : undefined); });
+    addEventListener('resize', () => this.layout());
+    addEventListener('keydown', (e) => this.key(e));
+    for (const t of ['pointerup', 'keydown']) addEventListener(t, () => this.music.start(), { capture: true });
+    document.addEventListener('visibilitychange', () => { const c = this.core.ctx; if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
+  }
+  key(e) {
+    if (e.key === 'Escape') { if (this.dialog.isOpen) this.dialog.cancel(); else if (this.g) this.select(null); return; }
+    if (e.key === 'Enter' && this.g && !this.dialog.isOpen && !e.target.closest('button')) this.endTurn(1);
+  }
+  layout() {
+    const tall = innerHeight > innerWidth && innerWidth < 700, w = tall ? innerHeight : innerWidth, h = tall ? innerWidth : innerHeight, el = $('app');
+    el.classList.toggle('turn', tall); el.style.setProperty('--free', Math.round(w - Math.min(390, w * 0.46)) + 'px'); el.classList.toggle('slim', w < 740); el.classList.toggle('roomy', w > 1000 && h > 560);
+    this.view.turned = tall; this.view.resize();
+    if (this.editor.on) this.editor.draw(true); else if (this.menu.pick) this.menu.draw(true);
+  }
+  applySettings() {
+    const C = this.cfg; this.store.set('settings', C);
+    this.sound.level = C.sound; if (this.music.level !== C.music) this.music.setLevel(C.music);
+    this.view.fine = C.fine; this.view.resize(); $('b-skip').innerHTML = `${pic('skiptime')}<small>+${years(C.skip)}</small>`; $('b-skip').setAttribute('aria-label', `Skip ${years(C.skip)}`);
+    if (this.g) this.refresh();
+  }
+  show(name, tab) {
+    this.windows.techBack = this.windows.logBack = 0;
+    if (this.g && name === 'tech' && !this.g.open('tech')) return this.toast.show(`Research opens in ${years(this.g.waitFor('tech'))}.`);
+    if (this.g && !(this.g.s.watch && name === 'bank')) { this.sound.play(name === 'menu' ? 'tap' : name === 'bank' ? 'coins' : 'page'); this.toast.clear(); this.windows[name](tab); } }
+  buzz(ms) { if (this.cfg.buzz && navigator.vibrate) navigator.vibrate(ms); }
+  lived() { return this.g.year() - this.g.s.start; }
+  bestOn(map) { return Math.max(0, ...Object.keys(this.records).filter((k) => k.startsWith(map)).map((k) => this.records[k])); }
+  hasRecords() { return Object.keys(this.records).length > 0; }
+  record() {
+    if (this.g.s.watch || this.g.s.list || this.g.s.task || this.g.s.lesson || this.g.s.sand) return 0;
+    const s = this.g.s, key = s.map + s.era + s.me, best = this.records[key] || 0;
+    if (this.lived() > best) { this.records[key] = this.lived(); this.store.set('rec', this.records); }
+    return best;
+  }
+  home() {
+    this.coach.stop(); if (this.g) { this.save(); this.record(); }
+    this.auto(false); this.layers.set(null); this.toast.clear();
+    this.g = null; this.sel = null; this.march = null; this.view.game = null; this.view.clear();
+    for (const id of ['hud', 'bar', 'sheet', 'quest', 'b-ties']) $(id).hidden = true;
+    this.music.scene('menu', 'eu'); this.menu.home();
+  }
+  auto(on) {
+    clearTimeout(this.run); this.run = 0;
+    if (this.g && this.g.s.watch) $('b-end').textContent = on ? "Pause" : "Watch";
+    if (!on) return;
+    const step = () => {
+      const g = this.g; if (!g || g.s.over || !g.s.watch) return this.auto(false);
+      if (!this.dialog.isOpen && $('film').hidden && !document.hidden) this.endTurn(1);
+      if (this.g && !this.g.s.over) this.run = setTimeout(step, Math.max(650, (this.view.cost || 0) * 3));
+    };
+    this.run = setTimeout(step, 60);
+  }
+  play(game, fresh) {
+    this.coach.stop(); this.auto(false); this.undo = null; this.layers.set(null); $('film').hidden = true; $('app').classList.toggle('watch', !!game.s.watch); $('b-end').textContent = game.s.watch ? "Watch" : "End turn";
+    this.g = game; this.menu.pick = null; this.sel = null; this.march = null;
+    this.view.load(game.map); this.view.game = game; this.view.clear();
+    $('home').hidden = $('setup').hidden = $('sheet').hidden = true; $('hud').hidden = $('bar').hidden = $('b-ties').hidden = false;
+    this.view.resize(); this.toast.clear(); this.changed();
+    const cap = game.s.c[game.s.me].cap; this.view.pad = this.pad(); this.view.go(cap, this.view.zoomFor(cap));
+    if (game.s.watch) this.toast.show("You are a spectator: the countries live by themselves. Press “Watch”.", 4500);
+    else if (fresh) this.toast.show(game.s.task ? TASKS[game.s.task].t : "Tap your province: it has your flag in a golden frame.", 4500);
+    this.queue(); if (fresh && !this.dialog.isOpen && !game.s.task) this.coach.tour('play');
+  }
+  keepOld() { const old = this.saves.read('auto'); if (old && !old.over) this.saves.write('back', old); }
+  load(slot) {
+    const s = this.saves.read(slot);
+    if (s && slot !== 'auto') this.keepOld();
+    if (!s) { this.toast.show("This save is damaged and could not be opened."); if (!this.g) this.menu.home(); return; }
+    this.play(new Game(s)); this.toast.show(`Loaded: ${s.c[s.me].n}, ${ad(this.g.year())}.`);
+  }
+  save() {
+    if (this.g.s.lesson) return; 
+    if (this.g.s.over && !this.g.s.over.win) { this.saves.remove('auto'); return; }
+    if (!this.saves.write('auto', this.g.s) && !this.warned) { this.warned = true; this.toast.show("The browser storage is not available: the game will not be saved.", 6000); }
+  }
+  pad() { return { t: 60, b: 66, r: this.panel.width }; }
+  goHome() { if (!this.g) return; const c = this.g.s.c[this.g.s.me].cap; if (this.g.s.prov[c].o !== this.g.s.me) return; this.view.pad = this.pad(); this.view.go(c, this.view.zoomFor(c)); this.sound.play('tap'); }
+  undoMove() {
+    const U = this.undo, g = this.g; this.undo = null; if (!U || U.turn !== g.s.turn) return this.refresh();
+    const A = g.s.prov[U.from], B = g.s.prov[U.to]; if (A.o !== g.s.me || B.o !== g.s.me || U.army.some((v, i) => B.t[i] + (U.rail ? B.a[i] : 0) < v)) return this.refresh();
+    U.army.forEach((v, i) => { const t = Math.min(v, B.t[i]); B.t[i] -= t; B.a[i] -= v - t; A.a[i] += v; }); if (U.g && B.g === U.g && !A.g) { A.g = U.g; delete B.g; }
+    this.toast.show("The troops are back."); this.sel = this.view.sel = U.from; this.changed();
+  }
+  feat() {
+    const g = this.g; if (g.s.watch || g.s.lesson || g.s.sand) return;
+    if (!g.s.had) g.s.had = g.s.turn === 0 && !g.s.did.take ? Object.keys(FEATS).filter((k) => FEATS[k][2](g)) : [];
+    for (const k in FEATS) if (!this.feats[k] && !g.s.had.includes(k) && FEATS[k][2](g)) { this.feats[k] = Date.now(); this.store.set('feats', this.feats); this.toast.show(`🏅 Achievement: ${FEATS[k][0]}`, 4200); this.sound.play('win'); }
+  }
+  changed() { this.feat(); this.quests.check(); this.save(); this.refresh(); }
+  refresh() {
+    const g = this.g, me = g.s.c[g.s.me], inc = g.income(g.s.me);
+    $('res').innerHTML = RULES.RES.map((r, i) => `<div title="${RULES.RES_NAME[r]}: ${me.res[i]}">${ico(r)}<span>${much(me.res[i])}<small class="${inc[i] < 0 ? 'neg' : ''}">${inc[i] < 0 ? '−' : '+'}${Math.abs(inc[i])}</small></span></div>`).join('');
+    { const e = g.ecoMul(g.s.me); $('res').classList.toggle('boom', e > 1); $('res').classList.toggle('slump', e < 1); }
+    $('year').innerHTML = `${g.s.watch ? '' : flagOf(g, g.s.me)}${ad(g.year())}<i>, ${g.half()}</i>`;
+    $('who').textContent = g.s.watch ? `Countries on the map: ${g.alive().length}` : `${g.who(g.s.me)}, aged ${Math.floor(me.r.age)}. ${g.s.task ? `Left: ${years(Math.max(0, Math.ceil((TASKS[g.s.task].turns - g.s.turn) / 2)))}` : `In power: ${years(this.lived())}`}`;
+    $('b-power').innerHTML = `${ico('bal')}<b>${Math.round(me.st)}%</b><small>Order</small>`; $('b-power').className = me.st < 25 ? 'low' : me.st < 42 ? 'mid' : '';
+    const war = g.alive().some((o) => g.atWar(g.s.me, o));
+    this.music.scene(me.st < 30 ? 'crisis' : war ? 'war' : 'peace', me.reg, g.year(), g.far(g.s.me));
+    document.querySelector('[data-open=tech]').classList.toggle('shut', !g.s.watch && !g.open('tech')); document.querySelector('[data-open=tech]').classList.toggle('ready', !g.s.watch && g.open('tech') && g.canStudy(g.s.me));
+    document.querySelector('[data-open=power]').classList.toggle('ready', !g.s.watch && g.open('arch') && g.archReady(g.s.me));
+    this.panel.draw(); this.layers.draw(); this.fitHud(); this.view.draw(); this.quests.glow();
+  }
+  fitHud() {
+    const el = $('app'), free = el.clientWidth - this.panel.width;
+    el.style.setProperty('--sheet', this.panel.width + 'px');
+    el.classList.toggle('side', this.panel.width > 0); el.classList.toggle('mid', free < 760); el.classList.toggle('tight', free < 520); el.classList.toggle('tiny', free < 400);
+  }
+  did(what, sound) { if (what === 'hire') this.undo = null; const d = this.g.s.did; d[what] = (d[what] || 0) + 1; if (sound) this.sound.play(sound); }
+  tapMap(id) {
+    this.tapAt = performance.now();
+    if (this.g) this.select(id === this.sel && !this.march ? null : id); else if (this.menu.pick) this.menu.tapMap(id);
+  }
+  select(id) {
+    if (this.march) {
+      const M = this.march;
+      if (id && M.to.includes(id)) return this.attack(M.from, id, M.share);
+      if (id && id !== M.from) return this.sendFar(M.from, id, M.share);
+      this.march = null; this.view.targets.clear();
+    }
+    if (id && this.view.layer === 'ties' && this.g.s.prov[id].o && this.g.s.prov[id].o !== this.view.tieAt && this.g.seenP(id)) { this.sound.play('tap'); this.sel = this.view.sel = null; this.refresh(); this.layers.ties(this.g.s.prov[id].o); return; }
+    this.sel = this.view.sel = id; this.refresh(); this.view.pad = this.pad();
+    if (id) { this.sound.play('tap'); this.view.go(id); }
+  }
+  startMarch(from) {
+    const to = this.g.P[from].adj.filter((q) => this.g.canGo(from, q));
+    this.march = { from, share: this.g.s.c[this.g.s.me].cap === from && this.g.sum(this.g.s.prov[from].a) > 1 ? 1 : 0, to }; this.view.targets = new Set(to); this.panel.draw(); this.fitHud(); $('quest').hidden = true; this.toast.clear();
+    this.view.pad = this.pad(); this.view.frame([from, ...to]);
+  }
+  stopMarch() { this.march = null; this.view.targets.clear(); this.quests.check(); this.refresh(); }
+  sendFar(from, to, share) {
+    const g = this.g, no = g.wayNo(from, to), foe = g.s.prov[to].o;
+    if (no && foe && foe !== g.s.me && g.seenP(to) && !g.atWar(g.s.me, foe)) { this.march = null; this.view.targets.clear(); this.sel = this.view.sel = to; this.refresh(); if (g.hasPact(g.s.me, foe) || g.lordOf(g.s.me)) return this.toast.show(`${g.s.c[foe].n}: there is a peace treaty, you cannot attack.`, 4200); return this.windows.askWar(foe); }
+    if (no) { this.sound.play('lose'); return this.toast.show(no, 4200); }
+    const n = g.wayFind(from, to).length - 1, last = g.s.log[0];
+    this.march = null; this.undo = null; this.view.targets.clear(); g.waySend(from, to, g.split(from, share ? 0.5 : 1)); this.sound.play('tap');
+    const w = g.ways().find((x) => x.to === to), stop = g.s.log[0] !== last && !w;
+    this.toast.show(stop ? g.s.log[0].t : `The army is marching: ${g.P[to].name}. It will arrive in ${turns(n - 1)} unless it meets a strong enemy.`, 4500);
+    this.sel = this.view.sel = w ? w.at : from; g.checkEnd(); this.changed(); this.queue();
+  }
+  attack(from, to, share) {
+    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = g.move(from, to, army);
+    this.undo = r && r.moved ? { from, to, army, rail: r.rail, g: lead && !g.s.prov[from].g ? lead : null, turn: g.s.turn } : null;
+    this.march = null; this.view.targets.clear();
+    if (!r) return this.refresh();
+    const sea = g.seaPair(from, to), kinds = g.unitKinds(), who = sea ? g.shipKind('ship')[1] : kinds[army.indexOf(Math.max(...army))][1]; this.view.fly(from, to, who, null, r.moved ? null : { win: r.win, lostA: r.lostA, lostD: r.lostD, age: g.year(), foe: r.lostD > 0 ? foe : null });
+    if (r.moved) { this.sound.play(sea ? 'creak' : 'march'); this.toast.show(`The troops have arrived: ${name}.${r.rail ? " By rail: they can move on." : ''}`); }
+    else {
+      const y = g.year(); const hit = y < 1480 ? 'sword' : y < 1916 ? 'gun' : 'boom', wait = this.view.fxHold ? this.view.fxHold - performance.now() : 0;
+      if (wait > 900) { this.sound.play(sea ? 'creak' : 'march'); for (const t of [700, 1150]) setTimeout(() => this.sound.play(hit), t); if (r.win) this.view.fxFlag(to, this.view.flagPic(g.s.c[g.s.me].id || g.s.me, g.s.c[g.s.me], y), wait); } else this.sound.play(hit);
+      setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), wait > 900 ? wait : 900); this.buzz(r.win ? 30 : [40, 60, 40]);
+      this.fought = r.win ? 'won' : 'fail';
+      const say = (t, ms) => { if (this.view.fxHold) setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
+      say(r.win ? `Victory! ${name} is now yours. Losses: ${units(r.lostA)}.` : `Defeat: ${name}. You lost ${units(r.lostA)}, the enemy ${units(r.lostD)}. ${help ? `The enemy was helped by the militia (${help})${wall ? " and walls" : ''}. ` : ''}${k0 > 0 && isFinite(k0) ? `To win you need about ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : "Bring more troops."}`, 6500);
+      if (r.win) { this.did('take'); g.note(`You took the province ${name}.`, false, to); }
+    }
+    g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();
+  }
+  diplomat(what, o) {
+    const g = this.g, T = (t) => this.toast.show(t);
+    if (what === 'peace') { const early = g.warAge(o) <= 8; T(g.askPeace(o) ? "Peace is signed for 6 years." : early ? "The war has just begun, the enemy does not want peace." : "Peace rejected. Try again later."); }
+    if (what === 'trade') T(g.sinful(g.s.me) ? "After the nuclear strike nobody trades with you." : g.tradeFull() ? `All trade routes are taken: ${g.tradeMax(g.s.me)}. Build markets and ports.` : g.askTrade(o) ? "The treaty is signed: +5 gold per turn." : "The merchants did not agree. Try again later.");
+    if (what === 'ransom') T(g.payPeace(o) ? "The gold is paid and the enemy has left. Peace for 6 years." : "Not enough gold.");
+    if (what === 'gift') { const b = g.banOn(g.s.me); if (b && !g.sinful(g.s.me) && b.by.includes(o) && g.can(g.s.me, g.giftCost())) delete g.s.ban[g.s.me]; }
+    if (what === 'gift') T(g.sinful(g.s.me) ? "After the nuclear strike your gifts are not accepted." : g.gift(o) ? "Gifts accepted: peace for 5 years." : "Gifts not accepted.");
+    if (what === 'demand') T(g.demand(o) ? "The enemy surrendered. His lands are yours!" : "The enemy refused to surrender.");
+    if (what === 'plot') { const ok = g.plot(o); T(ok ? "The plot succeeded: the neighbour has a new ruler and order is collapsing." : "The plot was uncovered! This means war."); if (!ok) this.sound.play('war'); }
+  }
+  endTurn(n) {
+    const g = this.g;
+    if (!g || g.s.over || this.dialog.isOpen) return;
+    this.march = null; this.undo = null; this.view.targets.clear();
+    if (this.coach.light) this.coach.stop();
+    const last = g.s.log[0], t0 = g.s.turn, gold0 = g.s.c[g.s.me].res[3], land0 = g.owned(g.s.me).length;
+    const still = g.s.lesson ? JSON.stringify([Object.entries(g.s.prov).filter((x) => x[1].o !== g.s.me), g.s.war]) : '';
+    for (let i = 0; i < n; i++) { g.endTurn(); this.saves.ring(g.s); if (g.stop || g.s.over) break; }
+    if (g.s.lesson) { g.s.event = null; g.s.q = []; g.s.offer = null; const [P, war] = JSON.parse(still); for (const [id, x] of P) g.s.prov[id] = x; g.s.war = war; g.own = null; } 
+    if (!g.s.watch) this.sound.play('turn');
+    const fresh = g.s.log.slice(0, Math.max(0, g.s.log.indexOf(last) === -1 ? 3 : g.s.log.indexOf(last))).filter((l) => l.b);
+    if (fresh.some((l) => l.t.startsWith("Your province"))) { this.sound.play('lose'); this.buzz([60, 60, 60]); }
+    const rank = (t) => (/^(“|Your province|Siege|Disease|Sanctions|Naval blockade|Scouts|Uprising|A coalition|Coming to your aid|Joined the enemy|Revolution)|declared|surrender/.test(t) ? 0 : /^(Built|Researched)/.test(t) ? 3 : t.startsWith("Raid") ? 1 : 2);
+    fresh.sort((a, b) => rank(a.t) - rank(b.t)); (n > 1 ? fresh.filter((l) => !l.t.startsWith("Built")) : fresh).slice(0, n > 1 ? 1 : 2).reverse().forEach((l) => this.toast.show(l.t, 5200));
+    if (n > 1 && g.s.turn - t0 > 1 && !g.s.over && !g.s.watch) {
+      const all = fresh.filter((l) => l.t.startsWith("Built")), built = all.reduce((s, l) => s + l.t.split(';').length + (+(l.t.match(/and (\d+) more/) || [0, 0])[1]), 0), d = Math.round(g.s.c[g.s.me].res[3] - gold0), e = g.owned(g.s.me).length - land0;
+      this.toast.show(`Passed: ${years((g.s.turn - t0) / 2)}. ${[built ? `Buildings completed: ${built}` : '', `${built ? "g" : "G"}old ${d < 0 ? '−' : '+'}${Math.abs(d)}`, e ? `provinces ${e < 0 ? '−' : '+'}${Math.abs(e)}` : ''].filter(Boolean).join(', ')}.${g.stop ? '' : " All is calm."}`);
+    }
+    this.changed(); this.queue(); if (n === 1 && !this.dialog.isOpen && !g.s.lesson) this.view.clashes(g);
+  }
+  queue() {
+    const g = this.g; if (!g || this.dialog.isOpen) return;
+    const s = g.s;
+    if (s.lesson) { s.q = []; s.event = null; s.offer = null; if (!s.over) return; }
+    if (s.over && s.over.why === 'task') { const d = this.store.get('tasks', {}); d[s.task] = 1; this.store.set('tasks', d); }
+    if (s.over) return this.windows.finish(s.over, this.record());
+    if (s.q.length) return s.q[0].k === 'crown' ? this.windows.crown(s.q[0]) : s.q[0].k === 'rev' ? this.windows.revolution(s.q[0]) : this.windows.reply(s.q[0]);
+    if (s.event !== null) return this.windows.event();
+    if (s.offer) { const o = s.offer; s.offer = null; if (g.atWar(s.me, o)) this.windows.peaceOffer(o); }
+  }
+}
