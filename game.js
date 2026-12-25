@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.6.0',
+  VERSION: '5.6.1',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -3998,6 +3998,8 @@ class Renderer {
     ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
     SpriteCache.roundRect(ctx, 0, 0, L.boardSize + pad * 2, L.boardSize + pad * 2, L.cell * 0.3);
     ctx.fillStyle = this.colors.boardBg;
+    /* 5.6: своё фото видно сквозь пустые клетки; блоки остаются плотными */
+    ctx.globalAlpha = this.photo ? 0.3 : 1;
     ctx.fill();
     /* 3.1.0: клетки ровные и тёмные, щели тонкие — блоки выделяются сами */
     const inset = Math.max(0.75, L.cell * 0.022);
@@ -4005,6 +4007,7 @@ class Renderer {
       for (let c = 0; c < CONFIG.BOARD_SIZE; c++) {
         SpriteCache.roundRect(ctx, pad + c * L.cell + inset, pad + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.09);
         ctx.fillStyle = this.colors.cellEmpty;
+        ctx.globalAlpha = this.photo ? 0.3 : 1;
         ctx.fill();
       }
     }
@@ -11757,6 +11760,8 @@ class PhotoBack {
     const el = document.getElementById('photo-bg');
     el.style.backgroundImage = src ? 'url("' + src + '")' : '';
     document.getElementById('game').classList.toggle('has-photo', !!src);
+    this.app.renderer.photo = !!src;
+    this.app.renderer.rebuild();
   }
 
   render() {
