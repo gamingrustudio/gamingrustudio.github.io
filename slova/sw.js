@@ -1,7 +1,7 @@
 /* Word Hail — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'slova-3b70f32a';
+const NAME = 'slova-5b7d19b9';
 const FILES = [
   'ads.js',
   'audio.js',

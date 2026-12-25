@@ -6,16 +6,21 @@ const SKINS = [{ id: 'bone', n: 'Как на снимке', c: 0 }, { id: 'wood'
 class Store {
   constructor() {
     this.key = 'zhivyeslova';
-    this.d = { v: 1, open: 0, done: {}, now: null, nowDay: null, nowFree: null, free: 0, day: 0, days: 0, coins: 100, sound: true, music: true, buzz: true, book: '', skin: 'bone', skins: {}, seen: {}, told: {}, words: 0, rare: 0, best: 0, long: 0, streak: 0, clean: 0, got: {} };
+    this.d = { v: 1, open: 0, done: {}, now: null, nowDay: null, nowFree: null, free: 0, day: 0, days: 0, coins: 100, sound: true, music: true, buzz: true, book: '', skin: 'bone', skins: {}, seen: {}, told: {}, words: 0, rare: 0, best: 0, long: 0, streak: 0, clean: 0, got: {}, have: { hint: 0, hammer: 0, star: 0, hail: 0 }, jar: 0, stones: 0, cards: {}, cal: [], calGot: {} };
     try { const s = JSON.parse(localStorage.getItem(this.key) || 'null'); if (s && typeof s === 'object') this.d = Store.clean(this.d, s); } catch (e) { /* хранилище закрыто: играем без сохранений */ }
   }
   /* чужие и испорченные значения не пускаем */
   static clean(base, s) {
     const d = { ...base }; for (const k in base) if (k in s && (base[k] === null || typeof s[k] === typeof base[k])) d[k] = s[k];
-    for (const k of ['open', 'coins', 'words', 'rare', 'best', 'long', 'streak', 'clean', 'free', 'day', 'days']) if (!Number.isFinite(d[k]) || d[k] < 0) d[k] = base[k];
+    for (const k of ['open', 'coins', 'words', 'rare', 'best', 'long', 'streak', 'clean', 'free', 'day', 'days', 'jar', 'stones']) if (!Number.isFinite(d[k]) || d[k] < 0) d[k] = base[k];
     if (!/^[а-я ]*$/.test(d.book)) d.book = '';
     d.open = Math.min(Math.floor(d.open), PLACES.reduce((s, p) => s + p.levels.length, 0)); d.coins = Math.min(Math.floor(d.coins), 999999);
-    for (const k of ['done', 'seen', 'told', 'got', 'skins']) if (!d[k]) d[k] = {};
+    for (const k of ['done', 'seen', 'told', 'got', 'skins', 'cards', 'calGot']) if (!d[k]) d[k] = {};
+    const H = d.have || {}; d.have = {}; for (const k in base.have) d.have[k] = Number.isInteger(H[k]) && H[k] > 0 ? Math.min(H[k], 999) : 0;
+    /* календарь: номера дней, храним последние два месяца. Из старых сохранений берём дни подряд */
+    d.cal = Array.isArray(d.cal) ? d.cal.filter(Number.isInteger).slice(-62) : []; if (!('cal' in s) && d.day) for (let k = Math.min(d.days, 31) - 1; k >= 0; k--) d.cal.push(d.day - k);
+    /* кто играл до 1.4, у того старые помощники уже открыты */
+    if (!('have' in s) && (d.open || d.words)) for (const k of ['hint', 'star', 'hail']) d.seen['h_' + k] = 1;
     for (const k of ['now', 'nowDay', 'nowFree']) { const n = d[k]; if (n && !(Number.isInteger(n.i) && n.i >= 0 && Array.isArray(n.f) && n.f.every((w) => typeof w === 'string') && Number.isFinite(n.p))) d[k] = null; }
     if (d.now && d.now.i > d.open) d.now = null; d.free = Math.floor(d.free);
     if (!SKINS.some((s) => s.id === d.skin && (!s.c || d.skins[s.id]))) d.skin = 'bone';

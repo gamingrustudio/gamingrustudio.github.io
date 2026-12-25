@@ -1,7 +1,20 @@
 /* Word Hail — game.js: Photo (снимок), Dialog (окна), App (экраны и ход игры) */
 'use strict';
 
-const PRICE = { hint: 25, star: 40, hail: 90, level: 10, free: 5, day: 30 };
+const PRICE = { hint: 25, hammer: 50, star: 40, hail: 90, level: 10, free: 5, day: 30, past: 10 };
+/* помощники появляются по одному: at — после какого уровня. Первый раз бесплатно */
+const HELP = {
+  hint: { n: 'Лампочка', ic: 'bulb', t: 'Открывает одну букву.', at: 2 }, hammer: { n: 'Молоток', ic: 'hammer', t: 'Открывает клетку, которую ты выберешь сам.', at: 6 },
+  star: { n: 'Звёздочка', ic: 'star', t: 'Заменяет любую букву в слове.', at: 10 }, hail: { n: 'Град', ic: 'hail', t: 'Открывает сразу пять букв.', at: 15 }
+};
+/* банка бонусных слов: сколько слов нужно и сколько монет внутри */
+const JAR = { n: 10, c: 15 };
+/* подарки календаря: сколько дней за месяц и сколько монет */
+const CAL = [[5, 30], [10, 60], [20, 120]];
+const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const dayDate = (n) => new Date(n * 864e5);
+/* открытка места и помощник, который к ней приложен */
+const cardGift = (p) => { const k = PLACES.indexOf(p); return k % 5 === 4 ? 'hail' : ['hammer', 'star', 'hint'][k % 3]; };
 /* все уровни мест подряд: номер уровня не меняется, когда добавляются новые места */
 const ALL = PLACES.flatMap((p, k) => p.levels.map((l, j) => ({ l, p, j, k })));
 const startOf = (p) => ALL.findIndex((x) => x.p === p);
@@ -12,7 +25,7 @@ const poolLevel = (n) => {
   return { w, l, c: 'Слово из всех букв', k: (poolLevel.K || (poolLevel.K = KNOWN_TEXT.split(' '))).filter(fits).join(' '), s: [50, 45, 60, 60] };
 };
 const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-const ICON = { photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3 2 4-4 5 5"/>', loud: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 8a5 5 0 0 1 0 8"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500" fill="currentColor"/><circle cx="17.500" cy="16" r="2.500" fill="currentColor"/>', buzz: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.500 8v8M19.500 8v8"/>', talk: '<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/>',
+const ICON = { hammer: '<path d="M13.500 9.500L5 18a1.800 1.800 0 0 0 2.500 2.500L16 12"/><path d="M10.500 6.500L15 2.800l6.200 6.200-3.700 4.500z" fill="currentColor"/>', card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12.500 8.500v7M6 10h3.500M6 13.500h3.500"/><rect x="15.500" y="8" width="3" height="3.500"/>', gift: '<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C9 7.500 7 6.500 7.500 4.800S11 3.500 12 7.500c1-4 4-4.400 4.500-2.700S15 7.500 12 7.500z"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3 2 4-4 5 5"/>', loud: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 8a5 5 0 0 1 0 8"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500" fill="currentColor"/><circle cx="17.500" cy="16" r="2.500" fill="currentColor"/>', buzz: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.500 8v8M19.500 8v8"/>', talk: '<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l1.4 3 3.1.4-2.3 2.2.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.3-2.2 3.1-.4z"/>', bulb: '<path d="M9 17.5h6M10 20.5h4M8.8 14.5a6 6 0 1 1 6.4 0c-.5.5-.7 1-.7 1.7h-5c0-.7-.2-1.2-.7-1.7z"/>',
   hail: '<circle cx="7" cy="15" r="2.6"/><circle cx="13.5" cy="19" r="2.6"/><circle cx="18" cy="11.5" r="2.6"/><path d="M9.5 9.5L12 4M15 13.5l3-7M20 6l1-2.5"/>', jar: '<path d="M8 4h8M9 4v3.5C6.5 8.5 6 10 6 12v5.5A2.5 2.5 0 0 0 8.5 20h7a2.5 2.5 0 0 0 2.5-2.5V12c0-2-.5-3.5-3-4.5V4M6 13h12"/>',
@@ -80,36 +93,65 @@ class App {
     this.dlg.close(); const all = this.d.open >= this.N, gold = AWARDS.filter((a) => a.ok(this.d) && !this.d.got[a.id]).length, p = this.place, n = this.store.book.size;
     const s = this.draw('menu', `<div class="photo">${Photo.html(p, p.levels.length)}</div><div class="m-top">${this.coins()}</div>
       <h1 class="logo" aria-label="Word Hail"><span>Word</span><b>${[...'HAIL'].map((c, i) => `<i style="--n:${i}">${c}</i>`).join('')}</b></h1><button class="m-book" data-go="book">${pic('book')}<span><b>${rankOf(n).name}</b>${n ? `Собрано ${plural(n, 'слово', 'слова', 'слов')}` : `${Dictionary.size.toLocaleString('ru')} слов внутри`}</span></button>
-      <div class="m-low"><button class="btn" data-go="play">${all ? 'Все места' : `Уровень ${this.next + 1}`}<small>${all ? 'Снимки ожили' : p.name}</small></button><div class="pair"><button class="btn plain" data-go="day">Уровень дня<small>${this.dayReady ? `+${this.dayGift()} монет` : 'Завтра новый'}</small>${this.dayReady ? '<i class="dot">1</i>' : ''}</button><button class="btn plain" data-go="free">Без конца<small>Уровень ${this.d.free + 1}</small></button></div><nav class="dock"><button data-go="map" class="prog" style="--p:${Math.round(100 * this.lit(p) / p.levels.length)}%">${pic('photo')}Места</button><button data-go="aw">${pic('cup')}Награды${gold ? `<i class="dot">${gold}</i>` : ''}</button><button data-go="skins">${pic('tiles')}Цвета${SKINS.some((x) => x.c && x.c <= this.d.coins && !this.d.skins[x.id]) ? '<i class="dot spot"></i>' : ''}</button><button data-go="set">${pic('gear')}Настройки</button></nav></div>`, p);
-    s.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; this.sound.play('tap'); const k = b.dataset.go; if (k === 'play') all ? this.map() : this.play(this.next); else if (k === 'map') this.map(); else if (k === 'day') this.dayReady ? this.play(today() * 37, 'day') : this.dlg.open('Уровень дня', `<p>Сегодняшний уровень пройден. Новый появится завтра.</p><p>Дней подряд: ${this.d.days}. Чем длиннее цепочка, тем больше монет.</p>`); else if (k === 'free') this.play(this.d.free, 'free'); else if (k === 'aw') this.awards(); else if (k === 'book') this.notebook(); else if (k === 'skins') this.skins(); else this.settings(); });
+      <div class="m-low"><button class="btn" data-go="play">${all ? 'Все места' : `Уровень ${this.next + 1}`}<small>${all ? 'Снимки ожили' : p.name}</small></button><div class="pair"><button class="btn plain" data-go="day">Уровень дня<small>${this.dayReady ? `+${this.dayGift()} монет` : 'Завтра новый'}</small>${this.dayReady || this.calDue().length ? `<i class="dot">${(this.dayReady ? 1 : 0) + this.calDue().length}</i>` : ''}</button><button class="btn plain" data-go="free">Без конца<small>Уровень ${this.d.free + 1}</small></button></div><nav class="dock"><button data-go="map" class="prog" style="--p:${Math.round(100 * this.lit(p) / p.levels.length)}%">${pic('photo')}Места${this.cardDue().length ? `<i class="dot">${this.cardDue().length}</i>` : ''}</button><button data-go="aw">${pic('cup')}Награды${gold ? `<i class="dot">${gold}</i>` : ''}</button><button data-go="skins">${pic('tiles')}Цвета${SKINS.some((x) => x.c && x.c <= this.d.coins && !this.d.skins[x.id]) ? '<i class="dot spot"></i>' : ''}</button><button data-go="set">${pic('gear')}Настройки</button></nav></div>`, p);
+    s.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; this.sound.play('tap'); const k = b.dataset.go; if (k === 'play') all ? this.map() : this.play(this.next); else if (k === 'map') this.map(this.cardDue().length ? 'cards' : ''); else if (k === 'day') this.calendar(); else if (k === 'free') this.play(this.d.free, 'free'); else if (k === 'aw') this.awards(); else if (k === 'book') this.notebook(); else if (k === 'skins') this.skins(); else this.settings(); });
   }
   /* подарок дня растёт, если заходить подряд */
-  dayGift() { return PRICE.day + 5 * Math.min(6, today() - this.d.day === 1 ? this.d.days : 0); }
+  dayGift(n) { return PRICE.day + 5 * Math.min(6, (n || today()) - this.d.day === 1 ? this.d.days : 0); }
+  /* календарь: пройденные дни этого месяца и подарки за них */
+  calMonth() { const t = dayDate(today()), a = Math.floor(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) / 864e5), b = Math.floor(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5); return { a, b, m: t.getUTCMonth(), key: `${t.getUTCFullYear()}-${t.getUTCMonth() + 1}`, n: this.d.cal.filter((x) => x >= a && x < b).length }; }
+  calDue() { const M = this.calMonth(); return CAL.filter((g) => M.n >= g[0] && !this.d.calGot[`${M.key}:${g[0]}`]); }
+  calendar() {
+    const d = this.d, M = this.calMonth(), t = today(), pad = (dayDate(M.a).getUTCDay() + 6) % 7, cells = Array(pad).fill('<i></i>');
+    for (let n = M.a; n < M.b; n++) { const done = d.cal.includes(n), num = n - M.a + 1; cells.push(done ? `<b class="done ${n === t ? 'today' : ''}" aria-label="${num}: пройден">${num}</b>` : n > t ? `<b class="off">${num}</b>` : `<button class="${n === t ? 'today' : ''}" data-do="d${n}" aria-label="${num}: играть">${num}</button>`); }
+    this.dlg.open('Уровень дня', `<div class="cal-top"><b>${MONTHS[M.m]}</b><span>Дней подряд: ${d.days && t - d.day < 2 ? d.days : 0}</span></div><div class="cal">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((x) => `<em>${x}</em>`).join('')}${cells.join('')}</div>
+      ${this.dayReady ? `<button class="btn" data-do="d${t}">Играть<small>+${this.dayGift()} монет</small></button>` : '<p class="mid">Сегодняшний уровень пройден. Новый появится завтра.</p>'}
+      <div class="cal-g">${CAL.map(([n, c]) => { const got = d.calGot[`${M.key}:${n}`], ok = M.n >= n; return `<div class="${got ? 'got' : ok ? 'ok' : ''}">${pic(got ? 'check' : 'gift')}<b>${n} дней</b>${got ? '<span>Получено</span>' : ok ? `<button class="mini" data-do="g${n}">Забрать<small>+${c}</small></button>` : `<span>${M.n} из ${n}</span>`}</div>`; }).join('')}</div><p class="gap">Пропустил день? Нажми на него: за прошлые дни дают по ${PRICE.past} монет.</p>`,
+      (k) => { const n = +k.slice(1); if (k[0] === 'd') { this.sound.play('tap'); this.dlg.close(); return this.play(n * 37, 'day'); } const g = CAL.find((x) => x[0] === n), id = `${M.key}:${n}`; if (!g || M.n < n || d.calGot[id]) return; d.calGot[id] = 1; d.coins += g[1]; this.store.save(); this.sound.play('coin'); if (this.screen === 'menu') this.menu(); this.calendar(); });
+  }
+
+  /* ---------- Открытки: по одной за каждый оживший снимок ---------- */
+  cardDue() { return PLACES.filter((p) => !this.d.cards[p.id] && this.lit(p) >= p.levels.length); }
+  /* fresh — открытку забирают сейчас, next — что делать после */
+  card(p, fresh, next) {
+    const d = this.d; let gift = ''; if (fresh && !d.cards[p.id]) { gift = cardGift(p); d.cards[p.id] = today(); d.have[gift]++; d.seen['h_' + gift] = 1; this.store.save(); this.sound.play('win'); this.haptic.buzz([30, 60, 40]); }
+    const t = dayDate(d.cards[p.id] || today()), v = document.createElement('div'); v.className = 'view post'; v.style.setProperty('--ac', ACCENT[p.id] || '#2b74cf');
+    v.innerHTML = `<div class="pc"><img src="${p.img}" alt="${p.name}"><div class="mark" aria-hidden="true"><b>${t.getUTCDate()}</b><span>${MONTHS[t.getUTCMonth()].slice(0, 3)} ${t.getUTCFullYear()}</span></div><h2>${p.name}</h2><p>${p.levels.map((l) => yo(l.w)).join(', ')}</p></div>${gift ? `<div class="pc-gift">${pic(HELP[gift].ic)}<span>В подарок: ${HELP[gift].n.toLowerCase()}, 1 раз</span></div>` : ''}<button class="btn" data-x>${fresh ? 'Дальше' : 'Закрыть'}</button>`;
+    v.addEventListener('click', (e) => { if (!e.target.closest('[data-x]')) return; this.sound.play('tap'); this.dlg.close(); if (next) next(); }); this.dlg.close(); this.dlg.el = v; this.el.append(v);
+  }
+  cards() {
+    const due = this.cardDue(), got = PLACES.filter((p) => this.d.cards[p.id]), left = PLACES.length - due.length - got.length, one = (p, f) => `<button class="pc-s" data-card="${p.id}"><img loading="lazy" src="places/small/${p.id}.jpg" alt=""><b>${p.name}</b>${f ? '<em>Забрать</em>' : ''}</button>`;
+    return `${due.length || got.length ? `<div class="pcs">${due.map((p) => one(p, 1)).join('')}${got.map((p) => one(p, 0)).join('')}</div>` : '<p class="soon">Оживи первый снимок, и здесь появится открытка с подарком.</p>'}${left && (due.length || got.length) ? `<p class="soon">Впереди ещё ${plural(left, 'открытка', 'открытки', 'открыток')}. Каждая приходит, когда снимок оживает.</p>` : ''}`;
+  }
 
   /* ---------- Места ---------- */
-  map() {
+  map(tab) {
     const o = this.d.open, here = this.place;
     const card = (p) => { const a = startOf(p), n = this.lit(p), N = p.levels.length, shut = o < a; return `<article class="card ${shut ? 'shut' : ''} ${p === here ? 'open' : ''}" style="--ac:${this.color(p)}"><button class="c-pic" data-p="${p.id}" ${shut ? 'disabled' : ''}><img class="bw" loading="lazy" src="places/small/${p.id}.jpg" alt=""><img loading="lazy" src="places/small/${p.id}.jpg" alt="" style="clip-path:inset(0 ${100 - n * 100 / N}% 0 0)"><span><b>${p.name}</b><em>${shut ? pic('lock') : n >= N ? pic('check') + 'Ожил' : `${n} из ${N}`}</em></span></button>${shut ? '' : `<div class="c-lv">${p.levels.map((l, k) => { const i = a + k; return `<button data-i="${i}" class="${this.d.done[i] ? 'done' : i === o ? 'now' : ''}" ${i > o ? 'disabled' : ''}>${i + 1}</button>`; }).join('')}${n >= N ? `<button class="look" data-v="${p.id}">${pic('eye')}Смотреть снимок</button>` : ''}</div>`}</article>`; };
-    const s = this.draw('map', `<div class="bar"><button class="round" data-back aria-label="Назад">${pic('back')}</button><h2>Места</h2>${this.coins()}</div><div class="list">${PLACES.map(card).join('')}<p class="soon">Скоро будут новые места. А пока есть «Без конца» в меню.</p></div>`);
-    const c = s.querySelectorAll('.card')[PLACES.indexOf(here)]; s.querySelector('.list').scrollTop = Math.max(0, c.offsetTop - 80);
-    s.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) return this.menu(); const v = e.target.closest('[data-v]'), q = e.target.closest('[data-p]'), b = e.target.closest('[data-i]'); if (v) return this.view(PLACES.find((p) => p.id === v.dataset.v)); if (q) { this.sound.play('tap'); q.parentNode.classList.toggle('open'); } if (b) { this.sound.play('tap'); this.play(+b.dataset.i); } });
+    const s = this.draw('map', `<div class="bar"><button class="round" data-back aria-label="Назад">${pic('back')}</button><h2>Места</h2>${this.coins()}</div><div class="tabs"><button data-t="" class="${tab ? '' : 'on'}">Снимки</button><button data-t="cards" class="${tab ? 'on' : ''}">Открытки${this.cardDue().length ? `<i class="dot">${this.cardDue().length}</i>` : ''}</button></div><div class="list">${tab ? this.cards() : `${PLACES.map(card).join('')}<p class="soon">Скоро будут новые места. А пока есть «Без конца» в меню.</p>`}</div>`);
+    const c = s.querySelectorAll('.card')[PLACES.indexOf(here)]; if (c) s.querySelector('.list').scrollTop = Math.max(0, c.offsetTop - 130);
+    s.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) return this.menu(); const t = e.target.closest('[data-t]'), o1 = e.target.closest('[data-card]'); if (t) { this.sound.play('tap'); return this.map(t.dataset.t); } if (o1) { const p = PLACES.find((x) => x.id === o1.dataset.card), f = !this.d.cards[p.id]; return this.card(p, f, f ? () => this.map('cards') : null); } const v = e.target.closest('[data-v]'), q = e.target.closest('[data-p]'), b = e.target.closest('[data-i]'); if (v) return this.view(PLACES.find((p) => p.id === v.dataset.v)); if (q) { this.sound.play('tap'); q.parentNode.classList.toggle('open'); } if (b) { this.sound.play('tap'); this.play(+b.dataset.i); } });
   }
 
   /* ---------- Уровень ---------- */
-  /* сколько слов в кроссворде: первые уровни совсем короткие */
-  static want(i) { return i < 2 ? 3 : i < 7 ? 4 : i < 16 ? 5 : i < 35 ? 6 : i < 80 ? 7 : 8; }
+  /* сколько слов в кроссворде: от двух до десяти, на поздних уровнях каждый пятый короче, чтобы отдохнуть */
+  static want(i) { const n = i < 1 ? 2 : i < 3 ? 3 : i < 8 ? 4 : i < 18 ? 5 : i < 40 ? 6 : i < 80 ? 7 : i < 140 ? 8 : i < 220 ? 9 : 10; return i > 59 && i % 5 === 4 ? n - 2 : n; }
   /* mode: place — уровень места, day — уровень дня, free — без конца. У каждого своя недоигранная партия */
   play(i, mode) {
     this.mode = mode || 'place'; const own = this.mode === 'place', at = own ? ALL[i] : null, L = own ? at.l : poolLevel(i), p = own ? at.p : PLACES[((i % PLACES.length) + PLACES.length) % PLACES.length], n = this.d[this.slot]; this.i = i; this.at = at; this.p = p;
-    const grid = Cross.make(L.k.split(' '), L.w, own ? App.want(i) : this.mode === 'day' ? 7 : 6, i * 3 + (own ? 1 : 2), 9, 7); this.R = new Round(L, n && n.i === i ? n : null, grid); this.star = false;
+    const grid = Cross.make(L.k.split(' '), L.w, own ? App.want(i) : this.mode === 'day' ? 8 : 6, i * 3 + (own ? 1 : 2), 9, 7); const gem = own ? i > 10 && i % 3 === 2 && !this.d.done[i] : this.mode === 'day' || i % 3 === 2;
+    this.R = new Round(L, n && n.i === i ? n : null, grid, gem ? Round.stoneIn(grid, i + 1) : undefined); this.star = this.aim = false;
+    /* новый помощник: один за раз и сразу с бесплатной попыткой */
+    const nw = own && !this.R.done && Object.keys(HELP).find((k) => !this.d.seen['h_' + k] && this.d.open >= HELP[k].at); if (nw) { this.d.seen['h_' + nw] = 1; this.d.have[nw]++; this.store.save(); }
     const main = grid.words[0].c, side = (k, ic, t) => `<button class="side b-${k}" data-b="${k}" aria-label="${t}">${pic(ic)}<em>${PRICE[k] || ''}</em></button>`;
     const s = this.draw('game', `<div class="photo">${Photo.html(p, own ? at.j : 0, 0.15)}</div><div class="bar"><button class="round" data-back aria-label="Назад">${pic('back')}</button><div class="g-name"><b>${own ? `Уровень ${i + 1}` : this.mode === 'day' ? 'Уровень дня' : `Без конца ${i + 1}`}</b><span>${p.name}</span></div>${this.coins()}</div>
-      <div class="clue"><i>?</i><p>${own ? L.c : 'Длинное слово складывается из всех букв'}</p></div>
+      <div class="hint-row"><div class="clue"><i>?</i><p>${own ? L.c : 'Длинное слово складывается из всех букв'}</p></div><button class="side b-jar" data-b="jar" aria-label="Банка бонусных слов">${pic('jar')}<em></em></button></div>
       <div class="field"><div class="grid" style="--w:${grid.w};--h:${grid.h}">${Object.keys(grid.cells).map((k) => `<i data-k="${k}" class="${main.includes(+k) ? 'm' : ''}" style="grid-column:${k % grid.w + 1};grid-row:${Math.floor(k / grid.w) + 1}"></i>`).join('')}</div></div>
-      <div class="word"></div><div class="pad"><div class="ring"></div>${side('hail', 'hail', 'Град: открыть пять букв')}${side('star', 'star', 'Звёздочка: любая буква')}${side('hint', 'bulb', 'Открыть одну букву')}<button class="side b-jar" data-b="jar" aria-label="Бонусные слова">${pic('jar')}<em></em></button></div>`, p);
+      <div class="word"></div><div class="pad"><div class="ring"></div>${Object.keys(HELP).filter((k) => this.d.seen['h_' + k]).map((k) => side(k, HELP[k].ic, HELP[k].n)).join('')}</div>`, p);
     Photo.fit(s.querySelector('.photo'), L.s[0]); this.size();
     this.ring = new Ring(this.$('.ring'), { step: (k) => { this.sound.step(k); this.haptic.buzz(8); }, pick: (w, tap) => this.typing(w, tap), word: (w, sel) => this.word(w, sel) }); this.ring.set(L.l); this.ring.el.classList.add('hail');
-    s.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) return this.menu(); const b = e.target.closest('[data-b]'); if (b) this.boost(b.dataset.b); });
+    s.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) return this.menu(); const b = e.target.closest('[data-b]'); if (b) return this.boost(b.dataset.b); if (this.aim && e.target.closest('.field')) this.strike(e.clientX, e.clientY); });
+    this.ring.el.addEventListener('pointerdown', () => this.aimOff()); if (nw) setTimeout(() => { if (this.screen === 'game' && this.i === i && !this.dlg.el) this.meet(nw); }, 700);
     this.paint(); if (this.R.done) return this.end(); if (!this.d.seen.how && own) this.teach(); this.tick = setInterval(() => { if (this.R.streak && Date.now() - this.R.last > STREAK_MS) { this.R.streak = 0; this.streakLine(); } }, 1000);
   }
   get slot() { return { place: 'now', day: 'nowDay', free: 'nowFree' }[this.mode]; }
@@ -124,7 +166,7 @@ class App {
   }
   typing(w, tap) { const e = this.$('.word'); if (!e) return; if (!w && this.msgOn) return; clearTimeout(this.msgT); this.msgOn = false; e.className = 'word' + (w ? ' now' : ''); e.innerHTML = w ? `<b>${w.toUpperCase().replace('*', '★')}</b>${tap && w.length > 1 ? '<small>Нажми последнюю букву ещё раз</small>' : ''}` : this.idle(); }
   idle() {
-    const R = this.R; if (!R) return ''; if (R.streak >= 2 && !R.done) return `<em>Серия ${R.streak}${R.mul() > 1 ? `, очки ×${String(R.mul()).replace('.', ',')}` : ''}</em>`;
+    const R = this.R; if (!R) return ''; if (this.aim) return '<em>Нажми на клетку, которую открыть</em>'; if (R.stone !== null && !R.found.length && (this.d.seen.gem || 0) < 3) return '<em>Слово с градиной даёт помощника</em>'; if (R.streak >= 2 && !R.done) return `<em>Серия ${R.streak}${R.mul() > 1 ? `, очки ×${String(R.mul()).replace('.', ',')}` : ''}</em>`;
     if (R.done) return ''; if (!R.found.length) return `<em>${this.mode === 'place' && !this.i ? 'Веди пальцем: Д, О, М' : 'Веди пальцем по буквам'}</em>`; return R.left.length === 1 ? '<em>Осталось одно слово!</em>' : '';
   }
   streakLine() { this.msgOn = false; if (this.ring && !this.ring.sel.length) this.typing('', false); }
@@ -134,10 +176,10 @@ class App {
     if (x.r === 'short') return; if (x.r === 'again') { S.play('no'); this.haptic.buzz(20); const o = R.grid.words.find((q) => q.w === x.w); if (o) this.flash(o.c); return this.say(`<em>«${yo(x.w)}» уже есть</em>`, 'shake'); }
     if (x.r === 'no') { S.play('no'); this.haptic.buzz([20, 40, 20]); return this.say(raw.includes('*') ? '<em>Со звёздочкой такого слова нет</em>' : `<em>Слова «${yo(x.w)}» у меня нет</em>`, 'shake'); }
     if (this.star) { this.star = false; this.ring.set(R.level.l); }
-    const d = this.d, fresh = this.store.note(x.w), rk = rankOf(this.store.book.size), up = fresh && rk.from === this.store.book.size && rk.from; d.words++; d.long = Math.max(d.long, x.w.length); d.streak = Math.max(d.streak, R.streak); let c = 0; if (!x.cells) c += 1; if (x.rare) { d.rare++; c += 2; } if (x.w.length > 5) c += 3; if (up) c += 25; d.coins += c;
+    const d = this.d, fresh = this.store.note(x.w), rk = rankOf(this.store.book.size), up = fresh && rk.from === this.store.book.size && rk.from; d.words++; d.long = Math.max(d.long, x.w.length); d.streak = Math.max(d.streak, R.streak); let c = 0; if (!x.cells) d.jar += x.rare ? 3 : 1; if (x.rare) d.rare++; let gem = ''; if (x.gem) { gem = this.gem(); d.seen.gem = (d.seen.gem || 0) + 1; } if (x.w.length > 5) c += 3; if (up) c += 25; d.coins += c;
     if (x.cells) { S.play(x.main ? 'main' : 'good', R.streak); this.haptic.buzz(x.main ? [30, 60, 60] : 25); this.fly(x.w, from, x.cells); if (x.main && this.at) Photo.bloom(this.$('.photo'), this.at.l, this.p.img); } else { S.play(x.rare ? 'rare' : 'good', R.streak); this.haptic.buzz(25); this.fly(x.w, from, null); }
     x.more.forEach((w) => this.store.note(w));
-    this.say(`<b>${yo(x.w).toUpperCase()}</b><small>${up ? `Новое звание: ${rk.name}, +25 монет` : x.cells ? `+${x.p}${x.mul > 1 ? `, серия ×${String(x.mul).replace('.', ',')}` : ''}` : x.rare ? 'редкое слово, +3 монеты' : 'бонусное слово, +1 монета'}</small>`, x.cells ? 'good' : 'good bonus'); this.keep(); this.paint(x.cells); if (x.won) this.end();
+    this.say(`<b>${yo(x.w).toUpperCase()}</b><small>${up ? `Новое звание: ${rk.name}, +25 монет` : gem ? `Градина! ${HELP[gem].n} +1` : x.cells ? `+${x.p}${x.mul > 1 ? `, серия ×${String(x.mul).replace('.', ',')}` : ''}` : x.rare ? 'редкое слово, в банку +3' : 'бонусное слово, в банку +1'}</small>`, x.cells ? 'good' : 'good bonus'); this.keep(); this.paint(x.cells); if (x.won) this.end();
   }
   /* буквы летят из круга в клетки, а бонусное слово в банку */
   fly(w, from, cells) {
@@ -149,28 +191,50 @@ class App {
   keep() { this.d[this.slot] = this.R.save(this.i); this.store.save(); }
   paint(fresh) {
     const R = this.R, own = new Set(); R.grid.words.forEach((o) => { if (R.has(o.w)) o.c.forEach((k) => own.add(k)); });
-    this.el.querySelectorAll('.grid i').forEach((e) => { const k = +e.dataset.k, on = own.has(k), op = R.open.has(k), was = e.textContent; if (op && !was) { const n = fresh ? fresh.indexOf(k) : -1; e.style.setProperty('--n', Math.max(0, n)); e.classList.add(fresh ? 'land' : 'drop'); } e.textContent = op ? R.grid.cells[k].toUpperCase() : ''; e.classList.toggle('on', on); e.classList.toggle('open', op && !on); });
+    this.el.querySelectorAll('.grid i').forEach((e) => { const k = +e.dataset.k, on = own.has(k), op = R.open.has(k), was = e.textContent; if (op && !was) { const n = fresh ? fresh.indexOf(k) : -1; e.style.setProperty('--n', Math.max(0, n)); e.classList.add(fresh ? 'land' : 'drop'); } e.textContent = op ? R.grid.cells[k].toUpperCase() : ''; e.classList.toggle('on', on); e.classList.toggle('open', op && !on); e.classList.toggle('stone', k === R.stone && !op); });
     const q = R.got / R.grid.words.length; this.$('.photo .all').style.opacity = R.done ? 1 : 0.15 + 0.7 * q; const cl = this.$('.clue'); cl.classList.toggle('ok', R.main); if (R.main) cl.innerHTML = `${pic('check')}<p>${yo(R.level.w)}</p>`;
-    { const c = this.$('.coins b'), was = +c.dataset.n; c.dataset.n = this.d.coins; if (Number.isFinite(was) && c.dataset.on) Feel.roll(c, was, this.d.coins); else c.textContent = this.d.coins; c.dataset.on = 1; } this.isle(); this.$('.b-jar em').textContent = R.bonus.length; for (const k of ['hint', 'star', 'hail']) this.$('.b-' + k).disabled = this.d.coins < PRICE[k] || (k === 'star' && this.star) || !R.shut.length;
+    { const c = this.$('.coins b'), was = +c.dataset.n; c.dataset.n = this.d.coins; if (Number.isFinite(was) && c.dataset.on) Feel.roll(c, was, this.d.coins); else c.textContent = this.d.coins; c.dataset.on = 1; } this.isle(); { const j = this.$('.b-jar'), n = this.d.jar, full = n >= JAR.n; j.querySelector('em').textContent = full ? `+${JAR.c}` : `${n}/${JAR.n}`; j.style.setProperty('--p', Math.min(100, n * 100 / JAR.n) + '%'); j.classList.toggle('full', full); }
+    for (const k in HELP) { const b = this.$('.b-' + k), n = this.d.have[k]; if (!b) continue; b.disabled = (!n && this.d.coins < PRICE[k]) || (k === 'star' && this.star) || !R.shut.length; b.classList.toggle('free', n > 0); b.querySelector('em').textContent = n ? `×${n}` : PRICE[k]; }
   }
   boost(k) {
-    const R = this.R, d = this.d; if (k === 'jar') return this.dlg.open('Бонусные слова', R.bonus.length ? `<p>Их нет в кроссворде, но они настоящие. За каждое монета, за редкое три.</p><div class="words">${R.bonus.map((w) => `<span>${yo(w)}</span>`).join('')}</div>` : `<p>Сюда падают слова, которых нет в кроссворде. За каждое монета, за редкое три.</p><p>Из этих букв выходит ${plural(R.total, 'слово', 'слова', 'слов')}.</p>`);
-    if (R.done || d.coins < PRICE[k]) return;
-    if (k === 'star') { if (this.star) return; this.star = true; d.coins -= PRICE.star; this.ring.set(R.level.l + '*'); this.sound.play('coin'); this.store.save(); this.paint(); return this.say('<em>Звёздочка заменит любую букву</em>'); }
-    if (!R.shut.length) return; const main = R.main, x = R.reveal(k === 'hail' ? 5 : 1, Math.random); d.coins -= PRICE[k]; x.more.forEach((w) => this.store.note(w)); this.sound.play(k === 'hail' ? 'hail' : 'coin'); this.haptic.buzz(k === 'hail' ? [15, 30, 15, 30, 15] : 20);
+    const R = this.R, d = this.d; if (k === 'jar') return this.jar();
+    if (this.aim) { const was = k === 'hammer'; this.aimOff(); if (was) return; } if (R.done || !R.shut.length || (!d.have[k] && d.coins < PRICE[k])) return;
+    if (k === 'hammer') { this.aim = true; this.el.querySelector('.s-game').classList.add('aiming'); this.sound.play('tap'); this.ring.clear(); this.msgOn = false; return this.typing('', false); }
+    if (k === 'star') { if (this.star) return; this.star = true; this.pay('star'); this.ring.set(R.level.l + '*'); this.sound.play('coin'); this.store.save(); this.paint(); return this.say('<em>Звёздочка заменит любую букву</em>'); }
+    if (!R.shut.length) return; const main = R.main, x = R.reveal(k === 'hail' ? 5 : 1, Math.random); this.pay(k); x.more.forEach((w) => this.store.note(w)); this.sound.play(k === 'hail' ? 'hail' : 'coin'); this.haptic.buzz(k === 'hail' ? [15, 30, 15, 30, 15] : 20);
     if (!main && R.main && this.at) Photo.bloom(this.$('.photo'), this.at.l, this.p.img); this.keep(); this.paint(); if (R.done) this.end();
+  }
+  /* сначала тратятся подаренные помощники, потом монеты */
+  pay(k) { const d = this.d; if (d.have[k] > 0) d.have[k]--; else d.coins -= PRICE[k]; const b = this.$('.b-' + k); if (b) b.classList.remove('new'); }
+  aimOff() { if (!this.aim) return; this.aim = false; this.el.querySelector('.s-game').classList.remove('aiming'); this.streakLine(); }
+  /* молоток бьёт по ближайшей закрытой клетке: на маленьком экране пальцем трудно попасть точно */
+  strike(x, y) {
+    const R = this.R, c = parseFloat(getComputedStyle(this.$('.grid')).getPropertyValue('--c')); let best = null, m = c * 1.1;
+    this.el.querySelectorAll('.grid i').forEach((e) => { const k = +e.dataset.k; if (R.open.has(k)) return; const r = e.getBoundingClientRect(), q = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (q < m) { m = q; best = k; } }); if (best === null) return;
+    const main = R.main; this.aimOff(); this.pay('hammer'); R.hit(best).forEach((w) => this.store.note(w)); this.sound.play('coin'); this.haptic.buzz([10, 30, 30]);
+    if (!main && R.main && this.at) Photo.bloom(this.$('.photo'), this.at.l, this.p.img); this.keep(); this.paint(); if (R.done) this.end();
+  }
+  /* окно нового помощника */
+  meet(k) { const h = HELP[k], b = this.$('.b-' + k); this.dlg.open('Новый помощник', `<div class="meet b-${k}">${pic(h.ic)}</div><h3 class="mid">${h.n}</h3><p class="mid">${h.t} Первый раз бесплатно.</p><button class="btn" data-x>Понятно</button>`); this.sound.play('coin'); if (b) b.classList.add('new'); }
+  /* градина: помощник по очереди из уже открытых */
+  gem() { const d = this.d, L = ['hint', 'hammer', 'hint', 'star', 'hint'].filter((k) => d.seen['h_' + k]), k = L[d.stones % L.length] || 'hint'; d.stones++; d.seen['h_' + k] = 1; d.have[k]++; this.sound.play('hail'); const b = this.$('.b-' + k); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } return k; }
+  /* банка: шкала, слова этого уровня и монеты, которые забирает сам игрок */
+  jar() {
+    const d = this.d, R = this.R, full = d.jar >= JAR.n; this.dlg.open('Банка', `<div class="rank"><b>${Math.min(d.jar, JAR.n)} из ${JAR.n}</b><div class="bar"><i style="transform:scaleX(${Math.min(1, d.jar / JAR.n)})"></i></div></div>${full ? `<button class="btn" data-do="take">Забрать<small>+${JAR.c} монет</small></button>` : ''}<p class="${full ? 'gap' : ''}">Сюда падают настоящие слова, которых нет в кроссворде. Редкое слово считается за три.${full ? '' : ` Наполни банку и забери ${JAR.c} монет.`}</p>${R.bonus.length ? `<h3>На этом уровне</h3><div class="words">${R.bonus.map((w) => `<span>${yo(w)}</span>`).join('')}</div>` : `<p>Из этих букв выходит ${plural(R.total, 'слово', 'слова', 'слов')}.</p>`}`,
+      () => { if (d.jar < JAR.n) return; d.jar -= JAR.n; d.coins += JAR.c; this.store.save(); this.sound.play('coin'); this.paint(); this.jar(); });
   }
   /* все слова на месте: сетка уходит, снимок виден целиком, потом итог */
   end() { this.sound.play('win'); this.haptic.buzz([40, 60, 40]); this.$('.photo .all').style.opacity = 1; const s = this.el.querySelector('.screen'), w = this.R; this.endT = setTimeout(() => { s.classList.add('gone'); this.endT = setTimeout(() => { if (this.R === w && this.screen === 'game') this.finish(); }, 750); }, 700); }
   finish() {
     const R = this.R, i = this.i, d = this.d, m = this.mode, L = R.level; if (!R.done) return; const first = m !== 'place' || !d.done[i], nb = R.bonus.length;
-    let gain = 0; if (m === 'day') { if (!this.dayReady) return this.menu(); gain = this.dayGift(); d.days = today() - d.day === 1 ? d.days + 1 : 1; d.day = today(); d.nowDay = null; }
+    let gain = 0; const day = Math.round(i / 37);
+    if (m === 'day') { d.nowDay = null; if (d.cal.includes(day) || day <= d.day && day === today()) return this.menu(); /* сегодня и вчера идут в цепочку, остальные дни просто закрываются в календаре */ if (day > d.day && day >= today() - 1) { gain = this.dayGift(day); d.days = day - d.day === 1 ? d.days + 1 : 1; d.day = day; } else gain = PRICE.past; d.cal.push(day); }
     else if (m === 'free') { gain = PRICE.free; d.free++; d.nowFree = null; }
     else { gain = first ? PRICE.level : 0; const old = d.done[i]; d.done[i] = { p: Math.max(R.score, old ? old.p : 0), n: Math.max(R.found.length, old ? old.n : 0) }; d.open = Math.max(d.open, i + 1); d.now = null; d.seen.how = 1; }
     d.coins += gain; if (nb >= 10) d.clean = 1; d.best = Math.max(d.best, R.score); this.store.save(); setTimeout(() => this.isle(), 900);
-    const at = this.at, p = this.p, end = at && first && at.j === p.levels.length - 1, last = m === 'place' && i + 1 >= this.N, W = yo(L.w);
-    const s = this.draw('win', `<div class="photo">${Photo.html(p, p.levels.length)}</div><div class="w-card"><h2>${end ? 'Снимок ожил!' : ['Отлично!', 'Здорово!', 'Блестяще!', 'Так держать!'][i % 4]}</h2><p>${end ? `${p.name}: все предметы найдены` : m === 'day' ? `Уровень дня пройден. Дней подряд: ${d.days}` : m === 'free' ? `Пройдено без конца: ${d.free}` : `На снимке ${W}`}</p>${at ? `<div class="pips" aria-label="Уровни этого места">${p.levels.map((x, k) => `<i class="${k < this.lit(p) ? 'on' : ''} ${k === at.j ? 'me' : ''}"></i>`).join('')}</div>` : ''}<div class="nums"><div><b>${R.score}</b><span>очков</span></div><div><b>${nb}</b><span>${nb % 10 === 1 && nb % 100 !== 11 ? 'бонусное' : 'бонусных'}</span></div><div><b>+${gain}</b><span>монет</span></div></div><button class="btn" data-n>${m === 'day' ? 'В меню' : last ? 'К местам' : end ? `Дальше: ${ALL[i + 1].p.name}` : 'Дальше'}</button>${m === 'day' ? '' : '<button class="link" data-m>В меню</button>'}</div>`, p); if (at) Photo.fit(s.querySelector('.photo'), L.s[0], end ? undefined : L.s[1]);
-    s.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.menu(); else if (e.target.closest('[data-n]')) { this.sound.play('tap'); m === 'day' ? this.menu() : m === 'free' ? this.play(d.free, 'free') : last ? this.map() : this.play(i + 1); } });
+    const at = this.at, p = this.p, end = at && first && at.j === p.levels.length - 1 && !d.cards[p.id], last = m === 'place' && i + 1 >= this.N, W = yo(L.w);
+    const s = this.draw('win', `<div class="photo">${Photo.html(p, p.levels.length)}</div><div class="w-card"><h2>${end ? 'Снимок ожил!' : ['Отлично!', 'Здорово!', 'Блестяще!', 'Так держать!'][i % 4]}</h2><p>${end ? `${p.name}: все предметы найдены` : m === 'day' ? `Уровень дня пройден. Дней подряд: ${d.days}` : m === 'free' ? `Пройдено без конца: ${d.free}` : `На снимке ${W}`}</p>${at ? `<div class="pips" aria-label="Уровни этого места">${p.levels.map((x, k) => `<i class="${k < this.lit(p) ? 'on' : ''} ${k === at.j ? 'me' : ''}"></i>`).join('')}</div>` : ''}<div class="nums"><div><b>${R.score}</b><span>очков</span></div><div><b>${nb}</b><span>${nb % 10 === 1 && nb % 100 !== 11 ? 'бонусное' : 'бонусных'}</span></div><div><b>+${gain}</b><span>монет</span></div></div><button class="btn" data-n>${end ? 'Забрать открытку' : m === 'day' ? 'В меню' : last ? 'К местам' : 'Дальше'}</button>${m === 'day' ? '' : '<button class="link" data-m>В меню</button>'}</div>`, p); if (at) Photo.fit(s.querySelector('.photo'), L.s[0], end ? undefined : L.s[1]);
+    s.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.menu(); else if (e.target.closest('[data-n]')) { this.sound.play('tap'); if (end) return this.card(p, true, () => (last ? this.map() : this.play(i + 1))); m === 'day' ? this.menu() : m === 'free' ? this.play(d.free, 'free') : last ? this.map() : this.play(i + 1); } });
   }
 
   /* оживший снимок во весь экран: можно двигать пальцем в стороны */
@@ -187,19 +251,19 @@ class App {
       (id) => { const a = AWARDS.find((x) => x.id === id); if (!a || d.got[id] || !a.ok(d)) return; d.got[id] = 1; d.coins += a.c; this.store.save(); this.sound.play('coin'); this.awards(); if (this.screen === 'menu') { const b = this.$('.coins b'), g = AWARDS.filter((x) => x.ok(d) && !d.got[x.id]).length, o = this.$('.dot'); b.textContent = d.coins; if (o) g ? (o.textContent = g) : o.remove(); } });
   }
   skins() {
-    const d = this.d; this.dlg.open('Цвета букв', '<p>Меняют только вид. Монеты дают за уровни и бонусные слова.</p>' + SKINS.map((s) => { const own = !s.c || d.skins[s.id], on = d.skin === s.id; return `<div class="sk" data-skin="${s.id}" style="--ac:${SKIN_COLOR[s.id] || ACCENT[this.place.id]}"><div class="sk-t">${[...'Град'].map((c) => `<span>${c}</span>`).join('')}</div><b>${s.n}</b>${on ? `<em>${pic('check')}</em>` : `<button class="mini ${own || d.coins >= s.c ? '' : 'poor'}" data-do="${s.id}">${own ? 'Взять' : s.c}</button>`}</div>`; }).join(''),
+    const d = this.d; this.dlg.open('Цвета букв', '<p>Меняют только вид. Монеты дают за уровни, награды и полную банку.</p>' + SKINS.map((s) => { const own = !s.c || d.skins[s.id], on = d.skin === s.id; return `<div class="sk" data-skin="${s.id}" style="--ac:${SKIN_COLOR[s.id] || ACCENT[this.place.id]}"><div class="sk-t">${[...'Град'].map((c) => `<span>${c}</span>`).join('')}</div><b>${s.n}</b>${on ? `<em>${pic('check')}</em>` : `<button class="mini ${own || d.coins >= s.c ? '' : 'poor'}" data-do="${s.id}">${own ? 'Взять' : s.c}</button>`}</div>`; }).join(''),
       (id, b) => { const s = SKINS.find((x) => x.id === id); if (!s) return; if (s.c && !d.skins[id]) { if (d.coins < s.c) { this.sound.play('no'); b.textContent = `Ещё ${s.c - d.coins}`; return; } d.coins -= s.c; d.skins[id] = 1; this.sound.play('coin'); } else this.sound.play('tap'); d.skin = id; this.store.save(); if (this.screen === 'menu') this.menu(); this.skins(); });
   }
   /* общая форма студии: с ответом уходят версия игры и модель телефона */
   feedback(b) {
     if (navigator.onLine === false) { b.querySelector('span').textContent = 'Нужен интернет'; setTimeout(() => { b.querySelector('span').textContent = 'Отзыв или баг'; }, 2500); return; }
     const m = /Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent), a = document.createElement('a');
-    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.3&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
+    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.4&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
     a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
   }
   settings() {
     const d = this.d, T = { sound: ['loud', '#e0791f'], music: ['note', '#d8456b'], buzz: ['buzz', '#8a5bd6'], feedback: ['talk', '#2f9e6e'] }, tile = (k) => `<u style="--c:${T[k][1]}" aria-hidden="true">${pic(T[k][0])}</u>`, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${d[k]}" data-do="${k}">${tile(k)}<span>${t}</span><i></i></button>`;
-    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Это бонус, за него дают монеты.</p><p>Лампочка открывает одну букву, град сразу пять, звёздочка заменяет любую букву.</p><p>Редкие буквы дороже, длинные слова тоже. Три слова подряд запускают серию.</p><h3>Об игре</h3><p>Word Hail 1.3, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
+    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Оно падает в банку. Наполни её и забери монеты.</p><p>Лампочка открывает одну букву, молоток любую клетку на выбор, град сразу пять, звёздочка заменяет любую букву.</p><p>В клетке лежит градина? Отгадай это слово и получишь помощника.</p><p>Оживил снимок? Забери открытку, к ней приложен подарок.</p><p>Редкие буквы дороже, длинные слова тоже. Три слова подряд запускают серию.</p><h3>Об игре</h3><p>Word Hail 1.4, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
       (k, b) => { if (k === 'feedback') return this.feedback(b); d[k] = !d[k]; b.setAttribute('aria-checked', d[k]); if (k === 'music') { this.sound.ctx(); this.sound.music(d[k]); } this.store.save(); this.sound.play('tap'); this.haptic.buzz(20); });
   }
 }
@@ -208,10 +272,10 @@ const app = new App(document.getElementById('app'));
 app.glide = new Glide(document.getElementById('app'), [['.dock', 'button', '']]); app.glide.tick = () => app.haptic.buzz(6);
 /* звук у каждого вида кнопок свой, подсказка по долгому нажатию, окно закрывается вниз */
 app.sound.feel = app.feel = new Feel(document.getElementById('app'), {
-  kinds: [['.sw', 'flip'], ['.dock button, .abc button', 'tick'], ['.btn:not(.plain)', 'thud']], buzz: (n) => app.haptic.buzz(n),
+  kinds: [['.sw', 'flip'], ['.dock button, .abc button, .tabs button', 'tick'], ['.btn:not(.plain)', 'thud']], buzz: (n) => app.haptic.buzz(n),
   tips: [
-    ['[data-b=hint]', () => `Лампочка: откроет одну букву. Цена: ${PRICE.hint}`], ['[data-b=hail]', () => `Град: откроет сразу пять букв. Цена: ${PRICE.hail}`], ['[data-b=star]', () => `Звёздочка заменит любую букву. Цена: ${PRICE.star}`], ['[data-b=jar]', () => 'Банка: слова, которых нет в кроссворде'],
-    ['[data-go=map]', () => { const p = app.place; return `${p.name}: пройдено ${app.lit(p)} из ${p.levels.length}`; }], ['[data-go=aw]', () => 'Достижения и монеты за них'], ['[data-go=skins]', () => 'Цвет букв за монеты'], ['[data-go=set]', () => 'Звук, музыка, вибрация и как играть'], ['.coins', () => 'Монеты: их дают за уровни и бонусные слова']
+    ['[data-b=hint]', () => `Лампочка: откроет одну букву. Цена: ${PRICE.hint}`], ['[data-b=hail]', () => `Град: откроет сразу пять букв. Цена: ${PRICE.hail}`], ['[data-b=hammer]', () => `Молоток: откроет клетку, которую выберешь. Цена: ${PRICE.hammer}`], ['[data-b=star]', () => `Звёздочка заменит любую букву. Цена: ${PRICE.star}`], ['[data-b=jar]', () => `Банка: ${JAR.n} слов не из кроссворда дают ${JAR.c} монет`],
+    ['[data-go=map]', () => { const p = app.place; return `${p.name}: пройдено ${app.lit(p)} из ${p.levels.length}`; }], ['[data-go=aw]', () => 'Достижения и монеты за них'], ['[data-go=skins]', () => 'Цвет букв за монеты'], ['[data-go=set]', () => 'Звук, музыка, вибрация и как играть'], ['.coins', () => 'Монеты: их дают за уровни, награды и полную банку']
   ],
   sheet: () => { const d = app.dlg.el && app.dlg.el.querySelector('.dlg'); return d ? { el: d, head: 'header', close: () => app.dlg.close() } : null; }
 });
