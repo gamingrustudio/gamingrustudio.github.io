@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.9.2',
+  VERSION: '6.0.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8222,6 +8222,8 @@ class MiniGames {
       { id: 'cross', cls: MiniCross },
       { id: 'hens', cls: MiniHens },
       { id: 'maze', cls: MiniMaze },
+      { id: 'park', cls: MiniPark },
+      { id: 'vase', cls: MiniVase },
       { id: 'react', cls: MiniReact },
       { id: 'snake', cls: MiniSnake },
       { id: 'pixel', cls: MiniPixel },
@@ -14658,6 +14660,497 @@ class MiniReact extends MiniGameBase {
     g.drawImage(p.canvas, S * 0.46 - 115 * s, S * 0.56 - 134 * s, 230 * s, 214 * s);
   }
 }
+/* =========================================================
+   Put Block 6.0 — game_part2j_craft.js
+   Новые мини-игры, часть 2: «Паркинг» и «Ваза».
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  mg_park: 'Паркинг', mg_park_desc: 'Выведи красную машину со стоянки',
+  mh_park: 'Выведи красную машину через ворота справа.|Тяни машину пальцем: она ездит только вперёд и назад|Освободи дорогу красной машине|Чем меньше ходов, тем больше звёзд',
+  park_hint: 'Тяни машины пальцем', park_moves: 'Ходы: {n}', park_best: 'Ходы: {n}. Можно за {m}',
+  mg_vase: 'Ваза', mg_vase_desc: 'Вылепи вазу из глины',
+  mh_vase: 'Вылепи вазу по белому контуру.|Нажми на край глины и веди пальцем: внутрь станет уже, наружу шире|Когда форма похожа, нажми «Готово»|Похоже на 90% и больше: три звезды',
+  vase_hint: 'Тяни края глины к контуру', vase_like: 'Похоже на {n}%', vase_ready: 'Готово', vase_more: 'Пока похоже на {n}%. Подправь до 80%'
+});
+Object.assign(I18N.en, {
+  mg_park: 'Parking', mg_park_desc: 'Get the red car out',
+  mh_park: 'Drive the red car out through the gate on the right.|Drag a car: it only moves forward and back|Clear the way for the red car|Fewer moves give more stars',
+  park_hint: 'Drag the cars', park_moves: 'Moves: {n}', park_best: 'Moves: {n}. Possible in {m}',
+  mg_vase: 'Vase', mg_vase_desc: 'Shape a vase out of clay',
+  mh_vase: 'Shape the vase to fit the white outline.|Press the edge of the clay and drag: inward makes it thinner, outward wider|When the shape looks right, tap Done|A match of 90% or more gives three stars',
+  vase_hint: 'Drag the clay to the outline', vase_like: 'Match: {n}%', vase_ready: 'Done', vase_more: 'Match is {n}% so far. Get it to 80%'
+});
+
+/* ---------------------------------------------------------
+   MiniPark — «Паркинг». Поле 6×6, выезд справа в третьем ряду.
+   Уровень строкой: первый знак — меньше скольких ходов не бывает
+   (от 2 до i = 18), дальше по три знака на машину: x, y, вид
+   (2, 3 — лежит; 4, 5 — стоит, длина 2 или 3). Первая — наша.
+   --------------------------------------------------------- */
+class MiniPark extends MiniStage {
+  static get LEVELS() {
+    return [
+      '2322104144024302444514 2122112102424404042053 3022224004524352142 3022353135314232414432',
+      '3122442233412524014 3022035514134225544 4022325414514034304112134 4222124415524452',
+      '4022344514333013444224303312032 5122112412332252303014524314452134002 5122043033412524014112202335314052424 5022142412205232053',
+      '5022214233032452104343144202412524 6122103353432405514314 6022415524144203212324344 6222024524544412332304',
+      '6222235112203312032452425 7222334113452442405034 7122442012352402042424325304 7222435524414114402204',
+      '8122035505014432353112152002 8122525044104315024342234504424 8122243452404044314135424024505232 8122303424444204104315',
+      '9222235015402112102424444304412 9122253234324414052402304434204 9022052252514012405332214234 a122144404242132424442204024514044104',
+      'a022113404004442232344424134202 a022205412002535012132143 a222335515452012415144235204 b222405042124244002342332514535',
+      'b222024344424232404505044452142442 b022202153004434242314224042412402 c022035442224505404242324202104 c022405352134324442224242104432505034',
+      'c022215102414152344303004332 c022412324212235342134034302004104424 d022004315252104402242444412202144214 d122135412104303444014315204252035242',
+      'd122052402112544252042242024313004324 d022134035452525405224003013504344332 e122244104315515343202405015052 e222415033244343515452203',
+      'e222213302343114514134052024235424 f222204303544243424412012524125 f022212034525144004224203415244504452 f222134233052414244304013402102524342',
+      'f022534033514144004214404444252102332 g022032515103343402044004232424452144 g222125344524212442104202053415 g022414434205144242252452044',
+      'h122424524412232352135204305 h122113014235324352302415504032003524 h122244033402342212324415004104 h022305232252444135412102544044004402',
+      'i222152104204424143025402444 i022112003342244224525305504352332 i022514534202035142214324344132312 i022243424032205252525002452144412324',
+    ].join(' ').split(' ');
+  }
+
+  static parse(text) {
+    const cars = [];
+    for (let i = 1; i < text.length; i += 3) {
+      const v = Number(text[i + 2]);
+      cars.push({ x: Number(text[i]), y: Number(text[i + 1]), len: v > 3 ? v - 2 : v, up: v > 3 });
+    }
+    return { least: parseInt(text[0], 36), cars: cars };
+  }
+
+  start() {
+    this.open('park');
+    this.pitch = 0.92;
+    const k = Math.min((this.w - 8) / 7.3, (this.h - 90) / 6.4);
+    this.art = new CrossArt(k, this.dpr, this.season, 0, this.pitch);
+    this.ox = this.w / 2 - this.art.px(3.35, 3);
+    this.oy = this.h / 2 - this.art.py(3.35, 0, 3);
+    this.play(this.data.level);
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    const all = MiniPark.LEVELS, q = MiniPark.parse(all[(level - 1) % all.length]);
+    this.least = q.least;
+    this.cars = q.cars;
+    const paint = ['#3f8df0', '#ffc23d', '#3cc26c', '#a77bf0', '#ff8a3d', '#ff7eb0', '#35c3d6', '#e9ecff'];
+    this.cars.forEach((c, i) => { c.color = i ? paint[(i * 3 + level) % paint.length] : '#f2404f'; c.look = (i + level) % 2 ? 1 : -1; });
+    this.moves = 0;
+    this.grab = null;
+    this.leave = 0;
+    this.touched = false;
+    this.stat();
+    this.run();
+  }
+
+  stat() {
+    this.levelStat(I18N.t('park_moves', { n: this.moves }));
+  }
+
+  /* свободное место для машины: [от, до] вдоль её линии */
+  room(c) {
+    const busy = new Set();
+    this.cars.forEach((o) => {
+      if (o !== c) {
+        for (let i = 0; i < o.len; i++) {
+          busy.add((o.up ? o.y + i : o.y) * 6 + (o.up ? o.x : o.x + i));
+        }
+      }
+    });
+    const at = (v) => busy.has(c.up ? v * 6 + c.x : c.y * 6 + v), now = c.up ? c.y : c.x;
+    let a = now, b = now;
+    while (a > 0 && !at(a - 1)) {
+      a--;
+    }
+    while (b + c.len < 6 && !at(b + c.len)) {
+      b++;
+    }
+    return [a, b];
+  }
+
+  down(x, y) {
+    if (this.leave) {
+      return;
+    }
+    const X = (x - this.ox) / this.art.k, Z = (y - this.oy) / (this.art.k * this.art.sp) + 0.2;
+    const hit = (c) => { const w = c.up ? 1 : c.len, h = c.up ? c.len : 1; return Math.hypot(Math.max(c.x - X, 0, X - c.x - w), Math.max(c.y - Z, 0, Z - c.y - h)); };
+    const c = this.cars.slice().sort((a, b) => hit(a) - hit(b))[0];
+    if (hit(c) < 0.3) {
+      const r = this.room(c), first = c.up ? c.y : c.x;
+      this.grab = { c: c, from: c.up ? y : x, a: r[0], b: r[1], first: first, v: first, way: c === this.cars[0] && r[1] === 4 };
+      this.touched = true;
+      this.sound('pick');
+    }
+  }
+
+  move(x, y) {
+    const g = this.grab;
+    if (g) {
+      const d = ((g.c.up ? y : x) - g.from) / (this.art.k * (g.c.up ? this.art.sp : 1));
+      g.v = Math.max(g.a, Math.min(g.b + (g.way ? 1.2 : 0), g.first + d));
+    }
+  }
+
+  up() {
+    const g = this.grab;
+    this.grab = null;
+    if (!g) {
+      return;
+    }
+    const v = Math.max(g.a, Math.min(g.b, Math.round(g.v))), c = g.c;
+    if (g.way && (g.v > 4.25 || v === 4)) {
+      c.x = 4;
+      this.moves += 1;
+      this.leave = Math.max(0.01, g.v - 4);
+      this.stat();
+      this.sound('win');
+      this.vibrate('reward');
+      const over = this.moves - this.least, stars = over <= 1 ? 3 : over <= Math.max(4, this.least * 0.6) ? 2 : 1;
+      this.later(() => {
+        this.halt();
+        this.won(stars, I18N.t('park_best', { n: this.moves, m: this.least }), () => this.play(this.level + 1), () => this.play(this.level));
+      }, 750);
+      return;
+    }
+    if (v !== g.first) {
+      c[c.up ? 'y' : 'x'] = v;
+      this.moves += 1;
+      this.stat();
+      this.sound('place');
+      this.vibrate('tap');
+    }
+  }
+
+  tick(dt) {
+    if (this.leave) {
+      this.leave += dt * (2 + this.leave * 4);
+    }
+  }
+
+  /* машина вдоль x или вдоль z (к зрителю), нарисована от своего угла клетки */
+  static auto(art, len, up, color, look, mine) {
+    const L = len - 0.16, B = [];
+    const add = (f, s, y, fl, sl, h, c, top) => {
+      const F = look > 0 ? f : L - f - fl, p = 0.08;
+      B.push(up ? [s + p, y, F + p, sl, h, fl, c, top] : [F + p, y, s + p, fl, h, sl, c, top]);
+    };
+    const dark = '#1c1a38', glass = '#bfe0ff';
+    [0.22, L - 0.5].forEach((f) => { add(f, 0.02, 0, 0.28, 0.8, 0.2, dark); });
+    add(0, 0.07, 0.1, L, 0.7, 0.26, color);
+    if (len === 3 && !mine) {
+      add(0.05, 0.05, 0.36, L - 0.75, 0.74, 0.34, color);
+      add(L - 0.62, 0.12, 0.36, 0.4, 0.6, 0.22, glass, '#f3f1ff');
+    } else {
+      add(L * 0.18, 0.13, 0.36, L * 0.5, 0.58, 0.2, glass, color);
+    }
+    add(L - 0.03, 0.12, 0.2, 0.05, 0.14, 0.09, '#fff3b0');
+    add(L - 0.03, 0.58, 0.2, 0.05, 0.14, 0.09, '#fff3b0');
+    add(-0.02, 0.12, 0.2, 0.05, 0.14, 0.09, '#c22840');
+    add(-0.02, 0.58, 0.2, 0.05, 0.14, 0.09, '#c22840');
+    B.sort((a, b) => a[1] - b[1] || a[2] + a[5] - (b[2] + b[5]) || a[0] - b[0]);
+    return art.make('auto' + len + (up ? 'z' : 'x') + color + look, B, up ? [0.12, 0.08, 0.7, L] : [0.08, 0.12, L, 0.7]);
+  }
+
+  draw(c) {
+    const art = this.art, P = art.ground().grass, wall = '#8f8bd0';
+    c.fillStyle = P[1];
+    c.fillRect(0, 0, this.w, this.h);
+    this.rect(-0.12, -0.12, 6.12, 6.12, 0, '#3d3a68');
+    this.rect(6, 2, 9, 3, 0, '#3d3a68');
+    for (let i = 1; i < 6; i++) {
+      this.rect(i - 0.012, 0.1, i + 0.012, 5.9, 0, 'rgba(255, 255, 255, 0.13)');
+      this.rect(0.1, i - 0.016, 5.9, i + 0.016, 0, 'rgba(255, 255, 255, 0.13)');
+    }
+    [6.15, 6.6, 7.05].forEach((x) => this.rect(x, 2.46, x + 0.25, 2.54, 0, '#ffc23d'));
+    this.put(art.make('wt', [[-0.24, 0, -0.24, 6.48, 0.26, 0.14, wall]]), 0, 0, 0);
+    this.put(art.make('wl', [[-0.24, 0, -0.1, 0.14, 0.26, 6.2, wall]]), 0, 0, 0);
+    const L = this.cars.map((q) => {
+      const v = this.grab && this.grab.c === q ? this.grab.v : null, x = (!q.up && v !== null ? v : q.x) + (q === this.cars[0] ? this.leave : 0), y = q.up && v !== null ? v : q.y;
+      return [y + (q.up ? q.len : 1), x, () => this.put(MiniPark.auto(art, q.len, q.up, q.color, q === this.cars[0] ? 1 : q.look, q === this.cars[0]), x, v === null ? 0 : 0.05, y)];
+    });
+    L.push([2, 6, () => this.put(art.make('wr1', [[6.1, 0, -0.1, 0.14, 0.26, 2.04, wall]]), 0, 0, 0)]);
+    L.push([6, 6, () => this.put(art.make('wr2', [[6.1, 0, 3.06, 0.14, 0.26, 3.04, wall]]), 0, 0, 0)]);
+    L.push([2.01, 7, () => this.put(art.make('gp', [[6.08, 0, 1.86, 0.18, 0.5, 0.18, '#ffc23d']]), 0, 0, 0)]);
+    L.push([3.2, 7, () => this.put(art.make('gp2', [[6.08, 0, 3, 0.18, 0.5, 0.18, '#ffc23d']]), 0, 0, 0)]);
+    L.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((q) => q[2]());
+    this.put(art.make('wb', [[-0.24, 0, 6.1, 6.48, 0.26, 0.14, wall]]), 0, 0, 0);
+    if (!this.touched) {
+      this.write(I18N.t('park_hint'), this.w / 2, this.oy + art.py(0, 0, 6) + Math.min(56, (this.h - this.oy - art.py(0, 0, 6)) / 2 + 10), 24);
+    }
+  }
+
+  static icon(g, S) {
+    const a = new CrossArt(S * 0.4, 1, 'summer', -0.25, 0.8), put = (s, x, z) => g.drawImage(s.c, S * 0.5 + a.px(x, z) + s.x, S * 0.5 + a.py(x, 0, z) + s.y, s.w, s.h);
+    g.fillStyle = '#3d3a68';
+    g.fillRect(0, 0, S, S);
+    put(MiniPark.auto(a, 2, false, '#3f8df0', -1), -1.5, -1.3);
+    put(MiniPark.auto(a, 2, false, '#f2404f', 1, true), -0.75, -0.25);
+    put(MiniPark.auto(a, 2, false, '#ffc23d', 1), -1.4, 0.85);
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniVase — «Ваза»: глина крутится на круге. Форма — радиусы
+   по высоте (снизу вверх), палец двигает ближайшие радиусы.
+   --------------------------------------------------------- */
+class MiniVase extends MiniStage {
+  static get N() { return 40; }
+
+  start() {
+    this.open('vase', 76);
+    const b = this.go = this.el('button', 'menu-btn primary vase-go', I18N.t('vase_ready'));
+    b.type = 'button';
+    b.addEventListener('click', () => this.done());
+    this.root.appendChild(b);
+    this.H = Math.min(this.h * 0.66, this.w * 1.05);
+    this.top = (this.h - this.H) * 0.46;
+    this.cx = this.w / 2;
+    this.R = Math.min(this.w * 0.42, this.H * 0.44);
+    this.play(Math.min(this.data.level, 999));
+  }
+
+  /* форма-образец: гладкая линия через 6 случайных точек */
+  static shape(level) {
+    const N = MiniVase.N, rng = new SeededRandom('vase-' + level), wild = Math.min(1, 0.35 + level * 0.05), P = [];
+    const base = [[0.5, 0.72, 0.9, 0.7, 0.42, 0.55], [0.42, 0.8, 0.95, 0.6, 0.3, 0.4], [0.6, 0.62, 0.5, 0.45, 0.6, 0.85], [0.35, 0.45, 0.75, 0.95, 0.75, 0.6], [0.7, 0.9, 0.62, 0.36, 0.34, 0.6], [0.5, 0.35, 0.6, 0.9, 0.55, 0.7]][(level - 1) % 6];
+    base.forEach((v) => P.push(Math.max(0.24, Math.min(0.98, v + (rng.next() - 0.5) * 0.36 * wild))));
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1) * 5, k = Math.min(4, Math.floor(t)), f = t - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(5, k + 2)];
+      out.push(Math.max(0.2, Math.min(1, 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f))));
+    }
+    return out;
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    this.goalShape = MiniVase.shape(level);
+    this.clay = this.goalShape.map(() => 0.62);
+    this.spin = 0;
+    this.time = 0;
+    this.baked = 0;
+    this.touched = false;
+    this.hold = null;
+    this.say = null;
+    this.go.disabled = false;
+    this.skin();
+    this.stat();
+    this.run();
+  }
+
+  /* похоже в процентах: средняя ошибка против плохой заготовки */
+  match() {
+    const err = this.clay.reduce((s, r, i) => s + Math.abs(r - this.goalShape[i]), 0) / MiniVase.N;
+    return Math.max(0, Math.min(100, Math.round(100 - err * 200)));
+  }
+
+  stat() {
+    this.levelStat(I18N.t('vase_like', { n: this.match() }));
+  }
+
+  down(x, y) {
+    if (this.baked) {
+      return;
+    }
+    this.touched = true;
+    this.say = null;
+    this.hold = { x: x, y: y, side: x < this.cx ? -1 : 1 };
+  }
+
+  move(x, y) {
+    if (this.hold) {
+      this.hold.x = x;
+      this.hold.y = y;
+    }
+  }
+
+  up() {
+    this.hold = null;
+    this.stat();
+  }
+
+  tick(dt) {
+    this.time += dt;
+    this.spin += dt * (this.baked ? 1.6 : 5);
+    if (this.baked) {
+      this.baked = Math.min(1, this.baked + dt * 1.6);
+      return;
+    }
+    const h = this.hold, N = MiniVase.N;
+    if (!h) {
+      return;
+    }
+    const at = (1 - (h.y - this.top) / this.H) * (N - 1), want = Math.max(0.2, Math.min(1, (h.x - this.cx) * h.side / this.R));
+    if (at < -4 || at > N + 3) {
+      return;
+    }
+    const pull = 1 - Math.exp(-dt * 14);
+    for (let i = 0; i < N; i++) {
+      const d = (i - at) / 1.9, w = Math.exp(-d * d / 2);
+      this.clay[i] += (want - this.clay[i]) * pull * w;
+    }
+    this.tock = (this.tock || 0) + dt;
+    if (this.tock > 0.15) {
+      this.tock = 0;
+      this.stat();
+    }
+  }
+
+  done() {
+    if (this.baked || this.overlayNode || !this.running) {
+      return;
+    }
+    const m = this.match();
+    this.touched = true;
+    if (m < 80) {
+      this.say = I18N.t('vase_more', { n: m });
+      this.sound('almost');
+      return;
+    }
+    this.hold = null;
+    this.baked = 0.01;
+    this.go.disabled = true;
+    this.sound('reward');
+    this.skin(true);
+    this.later(() => {
+      this.halt();
+      this.won(m >= 90 ? 3 : m >= 85 ? 2 : 1, I18N.t('vase_like', { n: m }), () => this.play(this.level + 1), () => this.play(this.level));
+    }, 1900);
+  }
+
+  /* полоска света и тени на круглом боку; у готовой вазы ещё и узор */
+  skin(ready) {
+    const make = (color) => {
+      const c = SpriteCache.createCanvas(256, 1), g = c.getContext('2d'), G = g.createLinearGradient(0, 0, 256, 0);
+      [[0, -0.42], [0.1, -0.22], [0.3, 0.3], [0.42, 0.12], [0.68, -0.08], [0.9, -0.36], [1, -0.5]].forEach((q) => G.addColorStop(q[0], ColorUtil.shade(color, q[1])));
+      g.fillStyle = G;
+      g.fillRect(0, 0, 256, 1);
+      return c;
+    };
+    if (!ready) {
+      this.mud = make('#c4764a');
+      return;
+    }
+    const sets = [['#2f6fd6', '#f3f1ff', '#ffc23d'], ['#23936b', '#ffe59a', '#f3f1ff'], ['#c93a4b', '#ffc23d', '#f3f1ff'], ['#6a4bd0', '#8fe6ff', '#ffc23d'], ['#e2742e', '#fff0d0', '#7a2e4d'], ['#1f7f95', '#ffd0dd', '#fff3b0']][(this.level * 5) % 6];
+    this.glaze = sets.map(make);
+    this.dots = sets[2];
+  }
+
+  draw(c) {
+    const N = MiniVase.N, cx = this.cx, R = this.R, light = this.app.profile.getSetting('theme') === 'light', S = 0.2;
+    const Y = (i) => this.top + this.H * (1 - i / (N - 1));
+    c.fillStyle = light ? '#e4dcfa' : '#1d1846';
+    c.fillRect(0, 0, this.w, this.h);
+    c.fillStyle = light ? '#cfc4f2' : '#272058';
+    c.fillRect(0, Y(0) - 6, this.w, this.h);
+    const oval = (x, y, rx, ry, color) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, 0, 0, 7);
+      c.fill();
+    };
+    /* гончарный круг */
+    const wy = Y(0) + 6;
+    c.fillStyle = '#4a4274';
+    c.fillRect(cx - R * 0.2, wy, R * 0.4, this.h - wy);
+    oval(cx, wy + 16, R * 1.12, R * 0.27, '#4e4887');
+    c.fillStyle = '#4e4887';
+    c.fillRect(cx - R * 1.12, wy, R * 2.24, 16);
+    oval(cx, wy, R * 1.12, R * 0.27, '#7d77bd');
+    c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(cx, wy, R * 0.98, R * 0.23, 0, this.spin, this.spin + 0.9);
+    c.stroke();
+    /* бок: тонкие дуги снизу вверх, поэтому видно, что ваза круглая */
+    const steps = Math.min(150, Math.round(this.H / 2.4)), radius = (t) => { const q = t * (N - 1), i = Math.min(N - 2, Math.floor(q)); return this.clay[i] + (this.clay[i + 1] - this.clay[i]) * (q - i); };
+    const strip = (t) => (this.baked ? this.glaze[t < 0.1 || t > 0.93 ? 2 : (t > 0.4 && t < 0.62) || (t > 0.8 && t < 0.84) || (t > 0.2 && t < 0.24) ? 1 : 0] : this.mud);
+    const bottom = radius(0) * R;
+    oval(cx, Y(0), bottom, bottom * S, ColorUtil.shade('#c4764a', -0.3));
+    const dy = this.H / steps;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, r = radius(t) * R, y = this.top + this.H * (1 - t);
+      c.drawImage(this.mud, 0, 0, 256, 1, cx - r, y - dy, r * 2, dy + 1.5);
+      if (this.baked) {
+        c.globalAlpha = this.baked;
+        c.drawImage(strip(t), 0, 0, 256, 1, cx - r, y - dy, r * 2, dy + 1.5);
+        c.globalAlpha = 1;
+      }
+    }
+    /* низ закругляем, чтобы ваза стояла, а не висела */
+    c.save();
+    c.beginPath();
+    c.ellipse(cx, Y(0), bottom, bottom * S, 0, 0, Math.PI);
+    c.clip();
+    c.drawImage(this.mud, 0, 0, 256, 1, cx - bottom, Y(0) - 1, bottom * 2, bottom * S + 2);
+    if (this.baked) {
+      c.globalAlpha = this.baked;
+      c.drawImage(this.glaze[2], 0, 0, 256, 1, cx - bottom, Y(0) - 1, bottom * 2, bottom * S + 2);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+    /* следы пальцев на глине, у готовой вазы — горошины: они едут по кругу */
+    for (let n = 0; n < (this.baked ? 12 : 9); n++) {
+      const a = this.spin + n * (this.baked ? Math.PI / 6 : 2.4), s = Math.sin(a), z = Math.cos(a), t = this.baked ? 0.51 : 0.08 + n * 0.1;
+      if (z > 0.05) {
+        const r = radius(t) * R, y = this.top + this.H * (1 - t) + r * S * z * 0.6;
+        if (this.baked) {
+          c.globalAlpha = this.baked;
+          oval(cx + r * s * 0.97, y, R * 0.085 * z, R * 0.085, this.dots);
+          c.globalAlpha = 1;
+        } else {
+          c.strokeStyle = 'rgba(92, 44, 22, ' + (z * 0.4).toFixed(2) + ')';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.ellipse(cx, this.top + this.H * (1 - t), r * 0.985, r * S * 0.6, 0, Math.PI / 2 - a - 0.25, Math.PI / 2 - a + 0.25);
+          c.stroke();
+        }
+      }
+    }
+    const rim = radius(1) * R;
+    oval(cx, this.top - dy, rim, rim * S, this.baked > 0.5 ? this.dots : '#dd9468');
+    oval(cx, this.top - dy + 2, rim * 0.82, rim * S * 0.74, '#4a2418');
+    /* образец */
+    if (!this.baked) {
+      c.setLineDash([9, 8]);
+      [['rgba(20, 14, 50, 0.55)', 6], ['#ffffff', 3]].forEach((q) => {
+        c.strokeStyle = q[0];
+        c.lineWidth = q[1];
+        [-1, 1].forEach((side) => {
+          c.beginPath();
+          this.goalShape.forEach((r, i) => c[i ? 'lineTo' : 'moveTo'](cx + side * r * R, Y(i)));
+          c.stroke();
+        });
+      });
+      c.setLineDash([]);
+    }
+    const note = this.say || (!this.touched ? I18N.t('vase_hint') : '');
+    if (note) {
+      this.write(note, cx, Math.max(24, (this.top - rim * S) / 2), 21);
+    }
+  }
+
+  static icon(g, S) {
+    g.fillStyle = '#3f8df0';
+    g.fillRect(0, 0, S, S);
+    const shape = MiniVase.shape(1), N = shape.length, col = ['#c93a4b', '#ffc23d', '#f3f1ff'];
+    for (let y = 0; y < 100; y++) {
+      const t = 1 - y / 99, r = shape[Math.round(t * (N - 1))] * S * 0.31, G = g.createLinearGradient(S / 2 - r, 0, S / 2 + r, 0), k = col[t < 0.1 || t > 0.92 ? 1 : t > 0.42 && t < 0.62 ? 2 : 0];
+      [[0, -0.35], [0.3, 0.25], [1, -0.4]].forEach((q) => G.addColorStop(q[0], ColorUtil.shade(k, q[1])));
+      g.fillStyle = G;
+      g.fillRect(S / 2 - r, S * 0.16 + y * S * 0.0068, r * 2, S * 0.0068 + 1);
+    }
+    const r = shape[N - 1] * S * 0.31;
+    [[1, '#ffd77a'], [0.78, '#4a1420']].forEach((q) => { g.fillStyle = q[1]; g.beginPath(); g.ellipse(S / 2, S * 0.16, r * q[0], r * 0.24 * q[0], 0, 0, 7); g.fill(); });
+  }
+}
+
 
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3

@@ -7897,3 +7897,6 @@ body.theme-light .react-cell { background: #cfd8f3; }
 
 /* 5.9.1 — логотип не сплющивается на низких экранах */
 .game-title .logo { object-fit: contain; }
+
+/* 6.0 — «Ваза»: кнопка под холстом */
+.vase-go { flex: none; width: min(100%, 360px); margin: 10px auto 0; min-height: 56px; }
