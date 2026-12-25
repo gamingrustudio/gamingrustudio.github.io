@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.7.0',
+  VERSION: '5.8.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8219,6 +8219,7 @@ class MiniGames {
 
   static get LIST() {
     return [
+      { id: 'cross', cls: MiniCross },
       { id: 'snake', cls: MiniSnake },
       { id: 'pixel', cls: MiniPixel },
       { id: 'ttt', cls: MiniTicTacToe },
@@ -8328,7 +8329,8 @@ class MiniGames {
     const goal = this.dailyGoal();
     const dot = document.getElementById('games-dot');
     if (dot) {
-      dot.hidden = !(goal.done && !goal.claimed);
+      const cross = this.store().cross;
+      dot.hidden = !(goal.done && !goal.claimed) && !(cross && cross.bag > 0);
     }
   }
 
@@ -8409,6 +8411,7 @@ class MiniGames {
 
   static bestText(id, s) {
     switch (id) {
+      case 'cross': return s.cross && s.cross.best ? I18N.t('hub_record', { n: s.cross.best }) : I18N.t('mg_new');
       case 'snake': return s.snake ? I18N.t('hub_record', { n: s.snake }) : I18N.t('mg_new');
       case 'pixel': return I18N.t('mg_pixel_done_count', { n: s.pixelDone.length, t: PIXEL_PICTURES.length });
       case 'ttt': return s.ttt.w + s.ttt.d + s.ttt.l ? I18N.t('mg_ttt_score', { w: s.ttt.w, d: s.ttt.d, l: s.ttt.l }) : I18N.t('mg_new');
@@ -8442,6 +8445,14 @@ class MiniGames {
     SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
     ctx.fillStyle = '#1b2452';
     ctx.fill();
+    if (id === 'cross') {
+      ctx.save();
+      SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
+      ctx.clip();
+      MiniCross.icon(ctx, S);
+      ctx.restore();
+      return;
+    }
     if (id === 'onemove') {
       /* рисуем кодом: почти полный ряд и фигура, которая его закроет */
       const b = 36;
@@ -12265,10 +12276,12 @@ class Pet3D {
     this.sy = Math.sin(this.yaw);
     this.cp = Math.cos(this.pitch);
     this.sp = Math.sin(this.pitch);
-    c.fillStyle = 'rgba(0,0,0,' + (0.28 - up * 0.006) + ')';
-    c.beginPath();
-    c.ellipse(this.W / 2, 199, 54 - up * 0.7, 7, 0, 0, 7);
-    c.fill();
+    if (!this.bare) {
+      c.fillStyle = 'rgba(0,0,0,' + (0.28 - up * 0.006) + ')';
+      c.beginPath();
+      c.ellipse(this.W / 2, 199, 54 - up * 0.7, 7, 0, 0, 7);
+      c.fill();
+    }
     const S = Pet3D.parts(w);
     /* что по эту сторону грани — рисуется после кубика, остальное до него */
     const seen = { top: this.sp > 0, front: this.cy * this.cp > 0, left: this.sy * this.cp > 0, right: -this.sy * this.cp > 0 };
@@ -12690,6 +12703,915 @@ class PetTouch {
       el._home = undefined;
       el._mood = '';
     }, 1300);
+  }
+}
+
+/* =========================================================
+   Put Block 5.8 — game_part2h_cross.js
+   «Кубик в пути»: кубик прыгает через дороги, реки и рельсы.
+   Вид 2.5D: камера под одним углом, поэтому все предметы один
+   раз рисуются в картинки, а в кадре только drawImage.
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  mg_cross: 'Кубик в пути', mg_cross_desc: 'Прыгай через дорогу и реку',
+  mh_cross: 'Уйди как можно дальше.|Нажми: кубик прыгнет вперёд. Проведи пальцем: вбок или назад|Не попади под машину и поезд. На реке прыгай на плывущие блоки|Не стой долго: дорога сама уезжает назад',
+  cross_stat: 'Пройдено: {n} · Рекорд: {b}', cross_go: 'Нажми, чтобы прыгнуть', cross_on: 'Нажми, чтобы продолжить', cross_best: 'Рекорд',
+  cross_hit: 'Осторожно, машина!', cross_train: 'Это был поезд!', cross_wet: 'Плюх!', cross_late: 'Кубик отстал', cross_take: 'Забрать +{n}'
+});
+Object.assign(I18N.en, {
+  mg_cross: 'Cube on the Go', mg_cross_desc: 'Hop across roads and rivers',
+  mh_cross: 'Get as far as you can.|Tap to hop forward. Swipe to hop sideways or back|Watch out for cars and trains. On a river, hop onto the floating blocks|Do not wait too long: the road keeps moving back',
+  cross_stat: 'Distance: {n} · Best: {b}', cross_go: 'Tap to hop', cross_on: 'Tap to continue', cross_best: 'Best',
+  cross_hit: 'Watch out, a car!', cross_train: 'That was a train!', cross_wet: 'Splash!', cross_late: 'The cube fell behind', cross_take: 'Collect +{n}'
+});
+
+/* ---------------------------------------------------------
+   CrossArt — объёмные предметы из коробок. Камера не крутится,
+   поэтому каждая коробка — это верх, перед и правый бок.
+   Оси: x вправо, y вверх, z к зрителю; единица — одна клетка.
+   --------------------------------------------------------- */
+class CrossArt {
+  constructor(cell, dpr, season) {
+    this.k = cell;
+    this.dpr = dpr;
+    this.season = season;
+    this.memo = {};
+    this.cy = Math.cos(CrossArt.YAW);
+    this.sy = Math.sin(CrossArt.YAW);
+    this.cp = Math.cos(CrossArt.PITCH);
+    this.sp = Math.sin(CrossArt.PITCH);
+  }
+
+  static get YAW() { return -0.3; }
+  static get PITCH() { return 0.82; }
+
+  /* точка мира → сдвиг на экране */
+  px(x, z) { return this.k * (x * this.cy + z * this.sy); }
+  py(x, y, z) { return -this.k * (y * this.cp - (z * this.cy - x * this.sy) * this.sp); }
+
+  static get COLORS() { return ['#f2574d', '#ffc23d', '#3cc26c', '#3f8df0', '#a77bf0', '#ff8a3d', '#ff7eb0']; }
+
+  /* коробки → картинка. b: [x, y, z, ширина, высота, глубина, цвет, цвет верха] */
+  make(key, boxes, shadow) {
+    if (this.memo[key]) {
+      return this.memo[key];
+    }
+    let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+    const eat = (x, y, z) => {
+      const X = this.px(x, z), Y = this.py(x, y, z);
+      l = Math.min(l, X);
+      r = Math.max(r, X);
+      t = Math.min(t, Y);
+      b = Math.max(b, Y);
+    };
+    boxes.concat(shadow ? [[shadow[0] + 0.12, 0, shadow[1], shadow[2], 0, shadow[3]]] : []).forEach((q) => {
+      for (let i = 0; i < 8; i++) {
+        eat(q[0] + (i & 1 ? q[3] : 0), q[1] + (i & 2 ? q[4] : 0), q[2] + (i & 4 ? q[5] : 0));
+      }
+    });
+    const pad = 2, w = r - l + pad * 2, h = b - t + pad * 2;
+    const c = SpriteCache.createCanvas(w * this.dpr, h * this.dpr), g = c.getContext('2d');
+    g.scale(this.dpr, this.dpr);
+    g.translate(pad - l, pad - t);
+    g.lineJoin = 'round';
+    if (shadow) {
+      g.fillStyle = 'rgba(18, 12, 48, 0.26)';
+      this.quad(g, [[shadow[0] + 0.12, 0, shadow[1]], [shadow[0] + 0.12 + shadow[2], 0, shadow[1]], [shadow[0] + 0.12 + shadow[2], 0, shadow[1] + shadow[3]], [shadow[0] + 0.12, 0, shadow[1] + shadow[3]]]);
+    }
+    boxes.forEach((q) => this.box(g, q));
+    return (this.memo[key] = { c: c, x: l - pad, y: t - pad, w: w, h: h });
+  }
+
+  quad(g, P) {
+    g.beginPath();
+    P.forEach((q, i) => {
+      const X = this.px(q[0], q[2]), Y = this.py(q[0], q[1], q[2]);
+      if (i) {
+        g.lineTo(X, Y);
+      } else {
+        g.moveTo(X, Y);
+      }
+    });
+    g.closePath();
+    g.fill();
+  }
+
+  box(g, q) {
+    const [x, y, z, w, h, d, color, top] = q, X = x + w, Y = y + h, Z = z + d;
+    const face = (P, c) => {
+      g.fillStyle = g.strokeStyle = c;
+      g.lineWidth = 0.6;
+      this.quad(g, P);
+      g.stroke();
+    };
+    face([[X, y, z], [X, y, Z], [X, Y, Z], [X, Y, z]], ColorUtil.shade(color, -0.3));
+    face([[x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z]], ColorUtil.shade(color, -0.1));
+    face([[x, Y, z], [X, Y, z], [X, Y, Z], [x, Y, Z]], top || ColorUtil.shade(color, 0.16));
+  }
+
+  /* ---------- Предметы ---------- */
+  /* дерево: ствол и крона из игровых блоков */
+  tree(kind) {
+    const snow = this.season === 'winter' ? '#ffffff' : 0;
+    const leaf = { winter: ['#2f9e7a', '#3aa88a'], spring: ['#ff9ec4', '#6cc65a'], summer: ['#3fae55', '#58bd5f'], autumn: ['#f08a34', '#e0653a'] }[this.season] || ['#3fae7a', '#58bd8f'];
+    const c = leaf[kind % 2], B = [[-0.12, 0, -0.12, 0.24, 0.3, 0.24, '#7a4b32']];
+    if (kind < 2) {
+      B.push([-0.36, 0.28, -0.36, 0.72, 0.5, 0.72, c], [-0.25, 0.78, -0.25, 0.5, 0.42, 0.5, c, snow]);
+    } else if (kind === 2) {
+      B.push([-0.34, 0.28, -0.34, 0.68, 0.46, 0.68, c, snow]);
+    } else {
+      /* камень */
+      return this.make('stone', [[-0.36, 0, -0.32, 0.72, 0.34, 0.64, '#8c90b8', snow], [-0.2, 0.34, -0.2, 0.42, 0.2, 0.4, '#a2a6cc', snow]], [-0.36, -0.32, 0.72, 0.64]);
+    }
+    return this.make('tree' + kind, B, [-0.36, -0.36, 0.72, 0.72]);
+  }
+
+  /* машина: dir — куда едет, len 1 или 2 */
+  car(color, len, dir) {
+    const L = len === 1 ? 1.24 : 2.2, x = -L / 2, glass = '#cfe6ff', B = [];
+    const at = (from, w) => (dir > 0 ? x + from : x + L - from - w);
+    [[0.16, 0.26], [L - 0.42, 0.26]].forEach((w) => B.push([at(w[0], w[1]), 0, -0.4, w[1], 0.2, 0.8, '#1c1a38']));
+    if (len === 1) {
+      B.push([x, 0.13, -0.35, L, 0.27, 0.7, color]);
+      B.push([at(0.2, 0.62), 0.4, -0.29, 0.62, 0.25, 0.58, glass, ColorUtil.shade(color, 0.16)]);
+    } else {
+      B.push([at(L - 0.6, 0.6), 0.13, -0.35, 0.6, 0.62, 0.7, '#f3f1ff']);
+      B.push([at(L - 0.16, 0.17), 0.44, -0.29, 0.17, 0.24, 0.58, '#3a3f78']);
+      B.push([at(0, L - 0.66), 0.13, -0.38, L - 0.66, 0.86, 0.76, color]);
+    }
+    /* фары и стоп-сигналы */
+    B.push([at(L - 0.03, 0.05), 0.2, 0.12, 0.05, 0.12, 0.18, '#fff3b0'], [at(-0.02, 0.05), 0.2, 0.12, 0.05, 0.12, 0.18, '#ff5470']);
+    if (dir < 0) {
+      B.reverse();
+      const glassy = B.filter((q) => q[1] >= 0.4), low = B.filter((q) => q[1] < 0.4);
+      return this.make('car' + color + len + dir, low.sort((a, b) => a[1] - b[1] || a[0] - b[0]).concat(glassy), [x, -0.36, L, 0.72]);
+    }
+    return this.make('car' + color + len + dir, B, [x, -0.36, L, 0.72]);
+  }
+
+  /* плывущая фигура: блоки в ряд */
+  log(len, color) {
+    const B = [];
+    for (let i = 0; i < len; i++) {
+      B.push([-len / 2 + i + 0.03, 0, -0.38, 0.94, 0.24, 0.76, color], [-len / 2 + i + 0.24, 0.24, -0.17, 0.52, 0.03, 0.34, color, ColorUtil.shade(color, 0.42)]);
+    }
+    return this.make('log' + len + color, B);
+  }
+
+  wagon(first) {
+    const B = [[-1.45, 0.1, -0.4, 2.9, 0.86, 0.8, '#5a55d6'], [-1.45, 0.34, 0.4, 2.9, 0.16, 0.02, '#ffc23d']];
+    for (let i = 0; i < 4; i++) {
+      B.push([-1.24 + i * 0.68, 0.58, 0.4, 0.44, 0.24, 0.02, first ? '#fff3b0' : '#cfe6ff']);
+    }
+    return this.make('wagon' + first, B, [-1.45, -0.4, 2.9, 0.8]);
+  }
+
+  signal(on) {
+    return this.make('signal' + on, [[-0.05, 0, -0.05, 0.1, 0.9, 0.1, '#d8d6f0'], [-0.2, 0.86, -0.06, 0.4, 0.28, 0.12, '#2a2850'], [-0.1, 0.92, 0.06, 0.2, 0.16, 0.03, on ? '#ff3d4f' : '#6a3a5a']]);
+  }
+
+  coin() {
+    return this.make('coin', [[-0.17, 0.12, -0.05, 0.34, 0.36, 0.1, '#ffc23d'], [-0.08, 0.21, 0.05, 0.16, 0.18, 0.015, '#fff0a8']], [-0.17, -0.08, 0.34, 0.16]);
+  }
+
+  ground() {
+    const grass = { winter: ['#dbe6fa', '#cad8f3'], spring: ['#86d077', '#78c46a'], summer: ['#6cc65a', '#5fb84f'], autumn: ['#d9b25a', '#cda44d'] }[this.season] || ['#7ac6a0', '#6cba93'];
+    return { grass: grass, road: '#3d3a68', line: '#8380bd', river: '#3f8df0', foam: '#8cc4ff', rail: '#6a5f96', steel: '#cfd2f0', wood: '#4a4274' };
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniCross — сама игра. Ряд 0 — старт, дальше ряды придумываются
+   по ходу: трава, дороги, реки, рельсы. Машины и блоки на реке
+   едут по формуле от времени, поэтому ничего не накапливается.
+   --------------------------------------------------------- */
+class MiniCross extends MiniGameBase {
+  static get COLS() { return 9; }
+  static get HOP() { return 0.13; }
+  static get SPAN() { return 34; }
+  static get DAY_MAX() { return 20; }
+
+  start() {
+    const wrap = this.wrap = this.el('div', 'cross-wrap');
+    this.canvas = this.el('canvas', 'mg-canvas mg-touch cross-canvas');
+    wrap.appendChild(this.canvas);
+    this.bagButton = this.el('button', 'small-btn cross-bag');
+    this.bagButton.type = 'button';
+    this.bagButton.addEventListener('click', () => this.takeBag());
+    wrap.appendChild(this.bagButton);
+    this.root.appendChild(wrap);
+    this.root.classList.add('is-cross');
+    if (!Profile.isPlainObject(this.store.cross)) {
+      this.store.cross = { best: 0, day: '', got: 0, bag: 0 };
+    }
+    this.w = Math.max(200, this.root.clientWidth - 16);
+    this.h = Math.max(240, this.root.clientHeight - 12);
+    this.cell = Math.max(38, Math.min(this.w / 6.8, this.h / 11.5, 92));
+    /* планшет: точек много, хватит меньшей чёткости */
+    const dpr = Math.min(this.app.weakDevice ? 1.25 : 2, window.devicePixelRatio || 1, 1500 / this.h);
+    this.canvas.width = Math.round(this.w * dpr);
+    this.canvas.height = Math.round(this.h * dpr);
+    this.canvas.style.width = this.w + 'px';
+    this.canvas.style.height = this.h + 'px';
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.dpr = dpr;
+    this.art = new CrossArt(this.cell, dpr, document.body.getAttribute('data-season') || 'summer');
+    this.paint = this.art.ground();
+    this.pet = new Pet3D(this.app);
+    this.pet.bare = true;
+    this.pet.wear = Object.assign({}, this.app.profile.section('mascot').on);
+    this.listen();
+    this.reset();
+  }
+
+  /* ---------- Управление: нажал — вперёд, провёл — в сторону ---------- */
+  listen() {
+    const c = this.canvas;
+    let from = null;
+    c.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      from = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!from || from.id !== e.pointerId) {
+        return;
+      }
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
+        from = null;
+        this.press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+      }
+    });
+    c.addEventListener('pointerup', (e) => {
+      if (from && from.id === e.pointerId) {
+        from = null;
+        this.press('up');
+      }
+    });
+    c.addEventListener('pointercancel', () => { from = null; });
+    this.keys = (e) => {
+      const d = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'up' }[e.key];
+      if (d && !this.overlayNode && !document.getElementById('mini-help')) {
+        e.preventDefault();
+        this.press(d);
+      }
+    };
+    window.addEventListener('keydown', this.keys);
+  }
+
+  press(dir) {
+    if (this.overlayNode || this.dead) {
+      return;
+    }
+    if (!this.running) {
+      this.go();
+      if (this.paused) {
+        this.paused = false;
+        return;
+      }
+    }
+    if (this.hop) {
+      this.next = dir;
+    } else {
+      this.move(dir);
+    }
+  }
+
+  stop() {
+    this.halt();
+    window.removeEventListener('keydown', this.keys);
+    this.root.classList.remove('is-cross');
+    super.stop();
+  }
+
+  pause() {
+    if (this.running) {
+      this.halt();
+      this.paused = true;
+      this.draw();
+    }
+  }
+
+  halt() {
+    this.running = false;
+    cancelAnimationFrame(this.frame);
+  }
+
+  reset() {
+    this.clearTimers();
+    this.halt();
+    this.rows = new Map();
+    this.made = -9;
+    this.plan = [];
+    this.kind = 'grass';
+    this.time = 0;
+    this.me = { x: 4, row: 0 };
+    this.look = 0;
+    this.turn = 0;
+    this.hop = null;
+    this.next = '';
+    this.dead = null;
+    this.far = 0;
+    this.still = 0;
+    this.paused = false;
+    this.cam = { x: 4, row: 0, push: 0 };
+    this.petKey = '';
+    this.bag();
+    this.showStat();
+    this.draw();
+  }
+
+  showStat() {
+    this.setStat(I18N.t('cross_stat', { n: this.far, b: Math.max(this.far, this.store.cross.best) }));
+  }
+
+  go() {
+    if (this.running) {
+      return;
+    }
+    this.running = true;
+    this.last = performance.now();
+    this.bag();
+    const loop = (now) => {
+      if (!this.running) {
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+      this.last = now;
+      this.watch(dt);
+      this.step(dt);
+      this.draw();
+      if (this.running) {
+        this.frame = requestAnimationFrame(loop);
+      }
+    };
+    this.frame = requestAnimationFrame(loop);
+  }
+
+  /* телефон не успевает (полсекунды подряд ниже 40 кадров) — рисуем чуть менее чётко */
+  watch(dt) {
+    this.slow = dt > 0.025 ? (this.slow || 0) + dt : Math.max(0, (this.slow || 0) - dt * 2);
+    if (this.slow > 0.5 && this.dpr > 1) {
+      this.slow = 0;
+      this.dpr = Math.max(1, this.dpr * 0.7);
+      this.canvas.width = Math.round(this.w * this.dpr);
+      this.canvas.height = Math.round(this.h * this.dpr);
+      this.art.dpr = this.dpr;
+      this.art.memo = {};
+    }
+  }
+
+  /* ---------- Дорога ---------- */
+  row(n) {
+    while (this.made < n + 1) {
+      this.made += 1;
+      this.rows.set(this.made, this.build(this.made));
+    }
+    return this.rows.get(n);
+  }
+
+  static pick(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  build(n) {
+    if (!this.plan.length) {
+      /* до двадцатого ряда просто, потом полос подряд больше */
+      const hard = Math.min(1, n / 90), many = (a, b) => a + Math.floor(Math.random() * (b - a + 1 + hard * 2));
+      let kind = 'grass';
+      if (n > 3 && this.kind === 'grass') {
+        const r = Math.random();
+        kind = n < 7 ? 'road' : r < 0.52 ? 'road' : r < 0.82 ? 'river' : 'rail';
+      }
+      this.kind = kind;
+      const len = kind === 'grass' ? (n > 3 ? 1 + Math.floor(Math.random() * 2) : 1) : kind === 'road' ? many(1, 3) : kind === 'river' ? many(1, 2) : 1;
+      this.plan = new Array(len).fill(kind);
+    }
+    const kind = this.plan.pop(), row = { kind: kind, n: n, trees: [], tone: ((n % 2) + 2) % 2 };
+    const prev = this.rows.get(n - 1), fast = 0.78 + Math.min(1, Math.max(0, n) / 120);
+    if (kind === 'grass') {
+      /* за краем поля всегда лес; внутри не больше трёх препятствий на ряд */
+      for (let x = -8; x < 18; x++) {
+        const inside = x >= 0 && x < MiniCross.COLS;
+        if (!inside ? x === -1 || x === MiniCross.COLS || Math.random() < 0.45 : n < -2 || (n > 0 && !(x === 4 && n < 3) && row.trees.filter((t) => t.x >= 0).length < 3 && Math.random() < 0.24)) {
+          row.trees.push({ x: x, kind: Math.floor(Math.random() * 4) });
+        }
+      }
+    } else if (kind === 'rail') {
+      row.dir = Math.random() < 0.5 ? -1 : 1;
+      row.every = 5.5 + Math.random() * 3.5;
+      row.shift = Math.random() * row.every;
+      row.wagons = 4 + Math.floor(Math.random() * 3);
+    } else {
+      row.dir = prev && prev.kind === kind && kind === 'river' ? -prev.dir : Math.random() < 0.5 ? -1 : 1;
+      row.speed = (kind === 'road' ? 1.5 + Math.random() * 1.7 : 0.9 + Math.random() * 0.8) * fast;
+      row.items = [];
+      let x = Math.random() * 3;
+      while (x < MiniCross.SPAN - 4) {
+        if (kind === 'road') {
+          const len = Math.random() < 0.28 ? 2 : 1, L = len === 1 ? 1.24 : 2.2;
+          row.items.push({ at: x + L / 2, len: len, half: L / 2, color: MiniCross.pick(CrossArt.COLORS) });
+          x += L + 3.5 - Math.min(1, n / 60) + Math.random() * 3.8;
+        } else {
+          const len = 2 + Math.floor(Math.random() * 3);
+          row.items.push({ at: x + len / 2, len: len, half: len / 2, color: MiniCross.pick(CrossArt.COLORS) });
+          x += len + 1.1 + Math.random() * 1.1;
+        }
+      }
+    }
+    if (n > 2 && kind !== 'river' && Math.random() < 0.24) {
+      const free = [];
+      for (let x = 0; x < MiniCross.COLS; x++) {
+        if (!row.trees.some((t) => t.x === x)) {
+          free.push(x);
+        }
+      }
+      row.coin = MiniCross.pick(free);
+    }
+    return row;
+  }
+
+  /* где сейчас середина машины или блока: лента шириной SPAN ездит по кругу */
+  at(row, item) {
+    const S = MiniCross.SPAN, v = item.at + row.dir * row.speed * this.time;
+    return ((v % S) + S) % S - 12;
+  }
+
+  /* поезд: x носа или null, warn — пора мигать */
+  train(row) {
+    const t = (this.time + row.shift) % row.every, start = row.every - 1.5, long = row.wagons * 2.9;
+    const run = t - (start + 0.0);
+    const go = t < 1.4 ? t : -1;
+    return { warn: run > 0, x: go < 0 ? null : (row.dir > 0 ? -11 + go * 30 : 19 - go * 30), long: long };
+  }
+
+  /* ---------- Прыжок ---------- */
+  move(dir) {
+    const v = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
+    this.look = { up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 }[dir];
+    this.still = 0;
+    const to = this.row(this.me.row + v[1]), river = to.kind === 'river';
+    /* на реке остаёмся там, куда прыгнули; на твёрдой земле встаём ровно в клетку */
+    let x = this.me.x + v[0];
+    if (!river) {
+      x = Math.max(0, Math.min(MiniCross.COLS - 1, Math.round(x)));
+    }
+    const wall = !river && to.trees.some((t) => t.x === x);
+    if (wall || (dir === 'down' && this.me.row <= -1) || (!river && Math.abs(x - this.me.x) < 0.3 && v[0])) {
+      this.hop = { t: 0, x0: this.me.x, r0: this.me.row, x1: this.me.x, r1: this.me.row, low: true };
+      this.sound('return');
+      return;
+    }
+    this.hop = { t: 0, x0: this.me.x, r0: this.me.row, x1: x, r1: this.me.row + v[1] };
+    this.me.row += v[1];
+    this.sound('place');
+    if (this.me.row > this.far) {
+      this.far = this.me.row;
+      this.showStat();
+      if (this.far === this.store.cross.best + 1 && this.store.cross.best > 4) {
+        this.sound('record');
+        this.vibrate('reward');
+      }
+    }
+  }
+
+  step(dt) {
+    this.time += dt;
+    const d = (((this.look - this.turn) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    this.turn += d * Math.min(1, dt * 18);
+    if (this.dead) {
+      this.dead.t += dt;
+      if (this.dead.t > 0.75) {
+        this.halt();
+        this.finish();
+      }
+      return;
+    }
+    const row = this.row(this.me.row), hop = this.hop;
+    if (hop) {
+      hop.t += dt / MiniCross.HOP;
+      this.me.x = hop.x0 + (hop.x1 - hop.x0) * Math.min(1, hop.t);
+      if (hop.t >= 1) {
+        this.hop = null;
+        this.land(row);
+        if (this.dead) {
+          return;
+        }
+        if (this.next) {
+          const dir = this.next;
+          this.next = '';
+          this.move(dir);
+        }
+      }
+    } else {
+      this.still += dt;
+      /* постоял — повернулся лицом к игроку */
+      if (this.still > 1.6) {
+        this.look = 0.25;
+      }
+      if (row.kind === 'river') {
+        this.me.x += row.dir * row.speed * dt;
+        if (!this.onLog(row)) {
+          this.die('wet');
+          return;
+        }
+        if (this.me.x < -1.6 || this.me.x > MiniCross.COLS + 0.6) {
+          this.die('late');
+          return;
+        }
+      }
+    }
+    if (row.kind === 'road' && row.items.some((q) => Math.abs(this.at(row, q) - this.me.x) < q.half + 0.2)) {
+      this.die('hit');
+      return;
+    }
+    if (row.kind === 'rail') {
+      const T = this.train(row);
+      if (T.x !== null) {
+        const tail = T.x - row.dir * T.long, a = Math.min(T.x, tail), b = Math.max(T.x, tail);
+        if (this.me.x > a - 0.3 && this.me.x < b + 0.3) {
+          this.die('train');
+          return;
+        }
+      }
+    }
+    /* дорога сама уезжает назад, чем дальше, тем быстрее */
+    if (this.far > 0) {
+      this.cam.push += dt * (0.24 + Math.min(0.56, this.far / 150));
+    }
+    this.cam.push = Math.max(this.cam.push, this.me.row - 1.5);
+    const goal = Math.max(this.cam.push, this.me.row - 0.5);
+    this.cam.row += (goal - this.cam.row) * Math.min(1, dt * 5);
+    this.cam.x += (Math.max(2.4, Math.min(5.6, this.me.x)) - this.cam.x) * Math.min(1, dt * 4);
+    if (this.me.row < this.cam.push - 4.3) {
+      this.die('late');
+    }
+    /* звоночек у рельсов, если они рядом */
+    const beat = Math.floor(this.time * 4);
+    if (beat !== this.beat) {
+      this.beat = beat;
+      for (let n = this.me.row - 1; n < this.me.row + 5; n++) {
+        const q = this.row(n);
+        if (q.kind === 'rail' && this.train(q).warn) {
+          this.sound('tick');
+          break;
+        }
+      }
+    }
+    this.rows.forEach((q, n) => {
+      if (n < this.cam.row - 14) {
+        this.rows.delete(n);
+      }
+    });
+  }
+
+  onLog(row) {
+    return row.items.some((q) => Math.abs(this.at(row, q) - this.me.x) < q.half + 0.12);
+  }
+
+  land(row) {
+    if (row.kind === 'river') {
+      if (!this.onLog(row)) {
+        this.die('wet');
+      }
+      return;
+    }
+    if (row.coin !== undefined && Math.abs(row.coin - this.me.x) < 0.5) {
+      row.coin = undefined;
+      this.sound('coin');
+      this.vibrate('tap');
+      this.earn();
+    }
+  }
+
+  /* ---------- Монеты: копятся в мешочке, забирает их игрок ---------- */
+  earn() {
+    const s = this.store.cross, today = DateUtil.localKey();
+    /* часы назад: дневной предел не обнуляется */
+    if (today > s.day) {
+      s.day = today;
+      s.got = 0;
+    }
+    this.plus = { t: this.time, n: s.got < MiniCross.DAY_MAX ? 1 : 0, x: this.me.x, row: this.me.row };
+    if (s.got < MiniCross.DAY_MAX) {
+      s.got += 1;
+      s.bag += 1;
+      this.save();
+    }
+  }
+
+  bag() {
+    const n = this.store.cross.bag;
+    this.bagButton.hidden = this.running || !n;
+    this.bagButton.textContent = I18N.t('cross_take', { n: n }) + ' ';
+    this.bagButton.appendChild(UIController.coinIcon('mini'));
+    this.host.updateDot();
+  }
+
+  takeBag() {
+    const s = this.store.cross, n = s.bag;
+    if (!n || this.running) {
+      return;
+    }
+    s.bag = 0;
+    this.app.profile.addCoins(n, 'minigame');
+    this.app.profile.saveNow();
+    this.sound('coin');
+    this.vibrate('reward');
+    this.app.ui.flyCoins(this.bagButton.getBoundingClientRect());
+    this.bag();
+  }
+
+  die(how) {
+    this.dead = { how: how, t: 0 };
+    this.hop = null;
+    this.next = '';
+    this.sound(how === 'wet' ? 'stash' : 'bomb');
+    this.vibrate('fail');
+  }
+
+  finish() {
+    const s = this.store.cross, record = this.far > s.best;
+    if (record) {
+      s.best = this.far;
+      this.save();
+    }
+    this.showStat();
+    this.sound(record ? 'record' : 'gameover');
+    this.overlay(I18N.t(record && this.far > 3 ? 'new_record' : 'cross_' + this.dead.how), I18N.t('cross_stat', { n: this.far, b: s.best }), I18N.t('play_again'), () => this.reset());
+    this.bag();
+    /* мешочек остаётся доступным поверх окна */
+    this.wrap.classList.toggle('over', true);
+  }
+
+  closeOverlay() {
+    super.closeOverlay();
+    if (this.wrap) {
+      this.wrap.classList.remove('over');
+    }
+  }
+
+  /* ---------- Рисование ---------- */
+  sx(x, row) { return this.w / 2 + this.art.px(x - this.cam.x, this.cam.row - row); }
+  sy(x, y, row) { return this.h * 0.68 + this.art.py(x - this.cam.x, y, this.cam.row - row); }
+
+  put(sprite, x, y, row) {
+    const X = this.sx(x, row) + sprite.x, Y = this.sy(x, y, row) + sprite.y;
+    if (X < this.w && X + sprite.w > 0 && Y < this.h && Y + sprite.h > 0) {
+      this.ctx.drawImage(sprite.c, X, Y, sprite.w, sprite.h);
+    }
+  }
+
+  static level(kind) {
+    return kind === 'grass' ? 0.16 : kind === 'river' ? -0.14 : 0;
+  }
+
+  /* полоса земли во всю ширину экрана на высоте y */
+  band(r0, r1, y, color) {
+    const c = this.ctx, a = this.cam.x - 12, b = this.cam.x + 12;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(this.sx(a, r0), this.sy(a, y, r0));
+    c.lineTo(this.sx(b, r0), this.sy(b, y, r0));
+    c.lineTo(this.sx(b, r1), this.sy(b, y, r1));
+    c.lineTo(this.sx(a, r1), this.sy(a, y, r1));
+    c.closePath();
+    c.fill();
+  }
+
+  /* куски полосы через равные промежутки: разметка, шпалы, блики. Рисуются одной заливкой,
+     те, что за краем экрана, пропускаются */
+  tiles(from, to, gap, len, r0, r1, y, color) {
+    const c = this.ctx;
+    c.fillStyle = color;
+    c.beginPath();
+    for (let x = from; x < to; x += gap) {
+      const X = this.sx(x, r0);
+      if (X > this.w + this.cell || X < -this.cell * 2) {
+        continue;
+      }
+      c.moveTo(X, this.sy(x, y, r0));
+      c.lineTo(this.sx(x + len, r0), this.sy(x + len, y, r0));
+      c.lineTo(this.sx(x + len, r1), this.sy(x + len, y, r1));
+      c.lineTo(this.sx(x, r1), this.sy(x, y, r1));
+      c.closePath();
+    }
+    c.fill();
+  }
+
+  groundRow(q, below) {
+    const P = this.paint, n = q.n, y = MiniCross.level(q.kind), a = Math.floor(this.cam.x) - 9, b = a + 19;
+    const color = q.kind === 'grass' ? P.grass[q.tone] : P[q.kind];
+    this.band(n - 0.51, n + 0.51, y, color);
+    /* край берега или травы, если ряд ближе к нам ниже */
+    const low = below ? MiniCross.level(below.kind) : y;
+    if (low < y) {
+      const c = this.ctx, l = this.cam.x - 12, r = this.cam.x + 12;
+      c.fillStyle = ColorUtil.shade(color, -0.24);
+      c.beginPath();
+      c.moveTo(this.sx(l, n - 0.5), this.sy(l, y, n - 0.5));
+      c.lineTo(this.sx(r, n - 0.5), this.sy(r, y, n - 0.5));
+      c.lineTo(this.sx(r, n - 0.5), this.sy(r, low, n - 0.5));
+      c.lineTo(this.sx(l, n - 0.5), this.sy(l, low, n - 0.5));
+      c.closePath();
+      c.fill();
+    }
+    if (q.kind === 'road') {
+      if (below && below.kind === 'road') {
+        this.tiles(a, b, 2, 0.9, n - 0.54, n - 0.46, y, P.line);
+      }
+    } else if (q.kind === 'rail') {
+      this.tiles(a, b, 1, 0.4, n - 0.42, n + 0.42, y, P.wood);
+      this.band(n - 0.3, n - 0.21, y + 0.05, P.steel);
+      this.band(n + 0.21, n + 0.3, y + 0.05, P.steel);
+    } else if (q.kind === 'river') {
+      const drift = (q.dir * q.speed * this.time * 0.6) % 3;
+      this.tiles(a - 3 + drift, b + 3, 3, 0.7, n + 0.1, n + 0.16, y, P.foam);
+      this.tiles(a - 1.5 + drift, b + 3, 3, 0.4, n - 0.26, n - 0.2, y, P.foam);
+    }
+  }
+
+  drawMe() {
+    const c = this.ctx, hop = this.hop, dead = this.dead, k = this.cell, me = this.me;
+    const t = hop ? Math.min(1, hop.t) : 1, row = hop ? hop.r0 + (hop.r1 - hop.r0) * t : me.row;
+    const base = (n) => { const q = this.row(n); return q.kind === 'river' ? 0.1 : MiniCross.level(q.kind); };
+    const floor = hop ? base(hop.r0) + (base(hop.r1) - base(hop.r0)) * t : base(me.row);
+    let up = hop ? Math.sin(t * Math.PI) * (hop.low ? 0.16 : 0.42) : 0, wide = 1, tall = 1, fade = 1;
+    if (dead && dead.how === 'wet') {
+      up = -Math.min(1, dead.t * 2.6);
+      fade = Math.max(0, 1 - dead.t * 2);
+    } else if (dead && dead.how !== 'late') {
+      const q = Math.min(1, dead.t * 9);
+      wide = 1 + 0.35 * q;
+      tall = 1 - 0.76 * q;
+    } else if (hop) {
+      tall = 1 + 0.1 * Math.sin(t * Math.PI);
+    }
+    const X = this.sx(me.x, row), Y = this.sy(me.x, floor, row);
+    if (!dead || dead.how !== 'wet') {
+      c.fillStyle = 'rgba(18, 12, 48, 0.3)';
+      c.beginPath();
+      c.ellipse(X + k * 0.05, Y, k * 0.4 * (1 - up * 0.3), k * 0.25 * (1 - up * 0.3), -0.1, 0, 7);
+      c.fill();
+    } else {
+      const r = 0.25 + dead.t * 1.1;
+      c.strokeStyle = 'rgba(255, 255, 255, ' + Math.max(0, 0.9 - dead.t * 1.3).toFixed(2) + ')';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(X, Y, k * r, k * r * 0.62, 0, 0, 7);
+      c.stroke();
+    }
+    /* кубик перерисовывается, только когда повернулся */
+    const p = this.pet, yaw = CrossArt.YAW + this.turn, mood = dead ? 'surprised' : '';
+    const key = yaw.toFixed(2) + mood;
+    if (key !== this.petKey) {
+      this.petKey = key;
+      p.yaw = yaw;
+      p.pitch = CrossArt.PITCH;
+      p.mood = mood;
+      p.draw();
+    }
+    const s = k * 0.7 / 91, W = p.W * s * wide, H = p.H * s * tall;
+    /* низ кубика стоит на земле: центр холста питомца — середина кубика */
+    const foot = 0.35 * k * this.art.cp;
+    c.globalAlpha = fade;
+    c.drawImage(p.canvas, X - W / 2, Y - (up * k * this.art.cp) - foot * tall - 134 * s * tall, W, H);
+    c.globalAlpha = 1;
+  }
+
+  draw() {
+    const c = this.ctx, art = this.art;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.lineJoin = 'round';
+    const step = this.cell * art.cy * art.sp, side = Math.abs(art.sy * art.sp) * this.cell * 5;
+    const top = Math.ceil(this.cam.row + (this.h * 0.68 + side) / step) + 1, bottom = Math.floor(this.cam.row - (this.h * 0.32 + side) / step) - 2;
+    for (let n = Math.max(-9, bottom); n <= top; n++) {
+      this.row(n);
+    }
+    const get = (n) => this.rows.get(n) || this.edge || (this.edge = { kind: 'grass', n: n, tone: 0, trees: [] });
+    c.fillStyle = this.paint.grass[0];
+    c.fillRect(0, 0, this.w, this.h);
+    for (let n = top; n >= bottom; n--) {
+      const q = this.rows.get(n);
+      if (q) {
+        this.groundRow(q, get(n - 1));
+      }
+    }
+    const best = this.store.cross.best;
+    if (best > 3 && best + 1 <= top && best + 1 >= bottom) {
+      this.bestLine(best);
+    }
+    const mine = this.hop ? Math.min(this.hop.r0, this.hop.r1) : this.me.row;
+    for (let n = top; n >= bottom; n--) {
+      const q = this.rows.get(n);
+      if (q) {
+        this.objects(q, n === mine);
+      }
+    }
+    this.labels();
+  }
+
+  /* предметы ряда слева направо: правый ближе к нам */
+  objects(q, withMe) {
+    const y = MiniCross.level(q.kind), art = this.art, L = [];
+    q.trees.forEach((t) => L.push([t.x, () => this.put(art.tree(t.kind), t.x, y, q.n)]));
+    if (q.coin !== undefined) {
+      L.push([q.coin, () => this.put(art.coin(), q.coin, y + 0.05 + 0.05 * Math.sin(this.time * 4), q.n)]);
+    }
+    if (q.kind === 'road') {
+      q.items.forEach((i) => { const x = this.at(q, i); L.push([x, () => this.put(art.car(i.color, i.len, q.dir), x, y, q.n)]); });
+    } else if (q.kind === 'river') {
+      q.items.forEach((i) => { const x = this.at(q, i); L.push([x - 40, () => this.put(art.log(i.len, i.color), x, y, q.n)]); });
+    } else if (q.kind === 'rail') {
+      const T = this.train(q);
+      [-0.75, MiniCross.COLS - 0.25].forEach((x) => L.push([x, () => this.put(art.signal(T.warn && Math.floor(this.time * 8) % 2 ? 1 : 0), x, y, q.n - 0.55)]));
+      if (T.x !== null) {
+        for (let i = 0; i < q.wagons; i++) {
+          const x = T.x - q.dir * (i + 0.5) * 2.9;
+          L.push([x, () => this.put(art.wagon(i === 0), x, y, q.n)]);
+        }
+      }
+    }
+    if (withMe) {
+      /* сбитый кубик лежит под машиной, на реке он всегда над блоком */
+      L.push([this.dead && this.dead.how !== 'late' ? this.me.x - 3 : this.me.x, () => this.drawMe()]);
+    }
+    L.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]());
+  }
+
+  bestLine(best) {
+    const c = this.ctx, n = best + 0.5, y = 0.17;
+    this.tiles(-4, 14, 1, 0.55, n - 0.05, n + 0.05, y, '#ffc23d');
+    c.font = '800 ' + Math.round(this.cell * 0.27) + 'px Rubik, system-ui, sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const text = I18N.t('cross_best') + ' ' + best, W = c.measureText(text).width + this.cell * 0.3, H = this.cell * 0.42;
+    const X = Math.max(8, Math.min(this.w - W - 8, this.sx(-0.4, n))), Y = this.sy(-0.4, y, n) - H * 0.5;
+    c.fillStyle = '#ffc23d';
+    SpriteCache.roundRect(c, X, Y, W, H, H / 2);
+    c.fill();
+    c.fillStyle = '#3a1d00';
+    c.fillText(text, X + this.cell * 0.15, Y + H / 2 + 1);
+  }
+
+  labels() {
+    const c = this.ctx, write = (text, x, y, size, color) => {
+      c.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineWidth = Math.max(4, size * 0.16);
+      c.strokeStyle = 'rgba(23, 18, 46, 0.85)';
+      c.strokeText(text, x, y);
+      c.fillStyle = color;
+      c.fillText(text, x, y);
+    };
+    if (this.running || this.dead) {
+      write(String(this.far), this.w / 2, 40, 46, '#ffffff');
+    }
+    const p = this.plus;
+    if (p && this.time - p.t < 0.8 && this.time >= p.t) {
+      write(p.n ? '+1' : '+0', this.sx(p.x, p.row), this.sy(p.x, 1.1 + (this.time - p.t), p.row), 22, '#ffd15c');
+    }
+    if (!this.running && !this.dead) {
+      let size = 24;
+      const text = I18N.t(this.paused ? 'cross_on' : 'cross_go');
+      c.font = '900 ' + size + 'px Rubik, system-ui, sans-serif';
+      size = Math.min(size, size * (this.w - 40) / Math.max(1, c.measureText(text).width));
+      write(text, this.w / 2, this.h * 0.36, size, '#ffffff');
+    }
+  }
+
+  /* картинка для списка мини-игр: тот же рисунок в маленьком окне */
+  static icon(g, S) {
+    const a = new CrossArt(S * 0.36, 1, 'summer'), P = a.ground();
+    const X = (x, z) => S * 0.44 + a.px(x, z), Y = (x, y, z) => S * 0.56 + a.py(x, y, z);
+    const strip = (z0, z1, y, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      [[-5, z0], [5, z0], [5, z1], [-5, z1]].forEach((q, i) => (i ? g.lineTo(X(q[0], q[1]), Y(q[0], y, q[1])) : g.moveTo(X(q[0], q[1]), Y(q[0], y, q[1]))));
+      g.fill();
+    };
+    const put = (s, x, y, z) => g.drawImage(s.c, X(x, z) + s.x, Y(x, y, z) + s.y, s.w, s.h);
+    strip(-6, -1.5, 0, P.grass[0]);
+    strip(-1.5, 0.5, 0, P.road);
+    strip(0.5, 4, 0, P.grass[1]);
+    for (let x = -4; x < 4; x += 1.4) {
+      g.fillStyle = P.line;
+      g.fillRect(X(x, -0.5), Y(x, 0, -0.5), S * 0.2, S * 0.025);
+    }
+    put(a.tree(0), -0.5, 0, -2);
+    put(a.tree(2), 1.1, 0, -2);
+    put(a.car('#f2574d', 1, 1), 0.75, 0, -1);
+    put(a.car('#ffc23d', 1, -1), -0.95, 0, 0);
+    const pet = new Pet3D({ audio: null, haptics: null });
+    pet.bare = true;
+    pet.yaw = CrossArt.YAW + 0.1;
+    pet.pitch = 0.6;
+    pet.mood = 'happy';
+    pet.draw();
+    const s = S * 0.4 / 91;
+    g.drawImage(pet.canvas, S * 0.6 - pet.W * s / 2, S * 0.7 - 134 * s, pet.W * s, pet.H * s);
   }
 }
 

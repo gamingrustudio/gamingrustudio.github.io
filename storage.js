@@ -1863,7 +1863,7 @@ class Profile {
       collection: { stars: 0, frame: 0 },
       skill: { rating: 40, games: 0, dropDay: '', dropTs: 0, dropped: 0, best: 40 },
       ratePrompt: { positives: 0, shown: 0, nextAt: 3, done: false },
-      minigames: { gate: 0, help: {}, snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
+      minigames: { gate: 0, help: {}, cross: { best: 0, day: '', got: 0, bag: 0 }, snake: 0, g2048: 0, memory: 0, ttt: { w: 0, d: 0, l: 0 }, tttMode: 'bot', pixel: {}, pixelDone: [], daily: { date: '', progress: 0, claimed: false }, oneline: 1, sudoku: 1, sudokuBest: 0, match: 1, mines: 0, fifteen: 0, flood: 1, bricks: 0, duel: { a: 0, b: 0 }, checkers: { w: 0, d: 0, l: 0 }, checkersMode: 'bot', chess: { w: 0, d: 0, l: 0 }, chessMode: 'bot' },
       stats: {
         gamesPlayed: 0,
         gamesByMode: { classic: 0, blitz: 0, tide: 0, grow: 0, adventure: 0, daily: 0 },
@@ -2020,6 +2020,8 @@ class Profile {
     ['mines', 'fifteen', 'bricks'].forEach((k) => {
       extra[k] = Math.min(MAX_SCORE, Profile.toCount(extra[k]));
     });
+    const road = Profile.isPlainObject(extra.cross) ? extra.cross : {};
+    extra.cross = { best: Math.min(99999, Profile.toCount(road.best)), day: typeof road.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(road.day) ? road.day : '', got: Math.min(20, Profile.toCount(road.got)), bag: Math.min(400, Profile.toCount(road.bag)) };
     extra.flood = Math.max(1, Math.min(999, Profile.toCount(extra.flood)));
     extra.duel = { a: Profile.toCount(extra.duel && extra.duel.a), b: Profile.toCount(extra.duel && extra.duel.b) };
     const one = Profile.isPlainObject(extra.onemove) ? extra.onemove : {};

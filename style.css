@@ -7861,3 +7861,12 @@ body.theme-light .photo-look.active { box-shadow: inset 0 0 0 3px #e08a00; }
 .photo-text { margin: 0; font-size: 14px; line-height: 1.4; text-align: center; }
 .photo-text.small { font-size: 13px; opacity: 0.8; }
 .photo-card.on { box-shadow: inset 0 0 0 2px #ffbd3c; }
+
+/* =========================================================
+   5.8 — мини-игра «Кубик в пути»
+   ========================================================= */
+.mini-root.is-cross { padding: 0 8px calc(8px + var(--safe-bottom)); overflow: hidden; touch-action: none; }
+.cross-wrap { position: relative; }
+.cross-canvas { touch-action: none; border-radius: 20px; }
+.cross-bag { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; }
+.cross-wrap.over .cross-bag { z-index: 30; }
