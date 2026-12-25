@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '5.6.1',
+  VERSION: '5.7.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -3986,6 +3986,7 @@ class Renderer {
       return;
     }
     this.sprites.build(this.skin, this.layout.cell * this.layout.dpr, this.theme);
+    this.photo = this.photoOf ? this.photoOf(this.sprites.pixelSize) : null;
     this.buildBoardLayer();
     this.dirty = true;
   }
@@ -3998,8 +3999,6 @@ class Renderer {
     ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
     SpriteCache.roundRect(ctx, 0, 0, L.boardSize + pad * 2, L.boardSize + pad * 2, L.cell * 0.3);
     ctx.fillStyle = this.colors.boardBg;
-    /* 5.6: своё фото видно сквозь пустые клетки; блоки остаются плотными */
-    ctx.globalAlpha = this.photo ? 0.3 : 1;
     ctx.fill();
     /* 3.1.0: клетки ровные и тёмные, щели тонкие — блоки выделяются сами */
     const inset = Math.max(0.75, L.cell * 0.022);
@@ -4007,7 +4006,6 @@ class Renderer {
       for (let c = 0; c < CONFIG.BOARD_SIZE; c++) {
         SpriteCache.roundRect(ctx, pad + c * L.cell + inset, pad + r * L.cell + inset, L.cell - inset * 2, L.cell - inset * 2, L.cell * 0.09);
         ctx.fillStyle = this.colors.cellEmpty;
-        ctx.globalAlpha = this.photo ? 0.3 : 1;
         ctx.fill();
       }
     }
@@ -4303,7 +4301,8 @@ class Renderer {
   }
 
   /* ---------- Кадр ---------- */
-  drawSprite(key, x, y, size, alpha) {
+  /* at — номер клетки поля: какой кусочек своего фото показать на блоке */
+  drawSprite(key, x, y, size, alpha, at) {
     const sprite = this.sprites.get(key);
     if (!sprite) {
       return;
@@ -4311,18 +4310,35 @@ class Renderer {
     if (alpha !== undefined && alpha < 1) {
       this.ctx.globalAlpha = alpha;
       this.ctx.drawImage(sprite, x, y, size, size);
+      this.drawPhoto(key, x, y, size, at);
       this.ctx.globalAlpha = 1;
     } else {
       this.ctx.drawImage(sprite, x, y, size, size);
+      this.drawPhoto(key, x, y, size, at);
     }
   }
 
-  /* sp — особая клетка фигуры (взрывной блок или звезда) */
-  drawShape(shape, color, x, y, size, alpha, sp) {
+  /* 5.7: своё фото на обычных блоках: готовая картинка поверх спрайта, один drawImage */
+  drawPhoto(key, x, y, size, at) {
+    const p = this.photo;
+    if (!p || key.length !== 2 || key.charAt(0) !== 'b') {
+      return;
+    }
+    const n = CONFIG.BOARD_SIZE;
+    const i = p.each ? 0 : at === undefined ? n * 3 + 3 : at;
+    this.ctx.drawImage(p.sheet, (i % n) * p.px, Math.floor(i / n) * p.px, p.px, p.px, x, y, size, size);
+  }
+
+  /* sp — особая клетка фигуры (взрывной блок или звезда);
+     at — клетка поля под фигурой (для кусочков фото), без неё берётся середина */
+  drawShape(shape, color, x, y, size, alpha, sp, at) {
     const key = 'b' + color;
+    const n = CONFIG.BOARD_SIZE;
+    const r0 = at ? at.row : Math.floor((n - shape.h) / 2);
+    const c0 = at ? at.col : Math.floor((n - shape.w) / 2);
     for (let i = 0; i < shape.cells.length; i++) {
       const k = sp && sp.i === i ? sp.t : key;
-      this.drawSprite(k, x + shape.cells[i][1] * size, y + shape.cells[i][0] * size, size, alpha);
+      this.drawSprite(k, x + shape.cells[i][1] * size, y + shape.cells[i][0] * size, size, alpha, (r0 + shape.cells[i][0]) * n + c0 + shape.cells[i][1]);
     }
   }
 
@@ -4475,7 +4491,7 @@ class Renderer {
              фигуры в руке; камни и кристаллы остаются собой */
           const plain = cell.k === 'b' && !cell.x && !cell.st;
           const key = hint && hint[idx] && plain ? 'b' + dragPiece.color : SpriteCache.keyFor(cell);
-          this.drawSprite(key, L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff + dropY, L.cell);
+          this.drawSprite(key, L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff + dropY, L.cell, undefined, idx);
           if (cell.i) {
             this.drawSprite('ice', L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff + dropY, L.cell);
           }
@@ -4510,7 +4526,7 @@ class Renderer {
     this.drawEffects(now, board);
 
     if (dragPiece && drag.target) {
-      this.drawShape(session.shapeOf(dragPiece), dragPiece.color, L.boardX + drag.target.col * L.cell, L.boardY + drag.target.row * L.cell, L.cell, hint ? 0.6 : 0.35, dragPiece.sp);
+      this.drawShape(session.shapeOf(dragPiece), dragPiece.color, L.boardX + drag.target.col * L.cell, L.boardY + drag.target.row * L.cell, L.cell, hint ? 0.6 : 0.35, dragPiece.sp, drag.target);
     }
 
     this.drawTray(session, input, now);
@@ -4528,7 +4544,7 @@ class Renderer {
         const size = (from + (L.cell - from) * k) * (1 + 0.06 * Math.sin(Math.PI * dt));
         const cx = this.dragX(shape, drag.x);
         const cy = drag.y - this.dragLift(shape) * k;
-        this.drawShape(shape, piece.color, cx - (shape.w * size) / 2, cy - (shape.h * size) / 2, size, 1, piece.sp);
+        this.drawShape(shape, piece.color, cx - (shape.w * size) / 2, cy - (shape.h * size) / 2, size, 1, piece.sp, drag.target);
         if (dt < 1) {
           this.dirty = true;
         }
@@ -4837,7 +4853,7 @@ class Renderer {
           continue;
         }
         if (!e.blast && !e.shard && !e.flash && !e.land) {
-          this.drawSprite(e.key, L.boardX + e.c * L.cell, L.boardY + e.r * L.cell, L.cell);
+          this.drawSprite(e.key, L.boardX + e.c * L.cell, L.boardY + e.r * L.cell, L.cell, undefined, e.r * CONFIG.BOARD_SIZE + e.c);
         }
         continue;
       }
@@ -4880,7 +4896,7 @@ class Renderer {
           if (s2 > 1.001) {
             const size = L.cell * s2;
             const lift = L.cell * 0.1 * (t < 0.55 ? k : 0);
-            this.drawSprite(SpriteCache.keyFor(cell), L.boardX + e.c * L.cell + (L.cell - size) / 2, L.boardY + e.r * L.cell + (L.cell - size) / 2 - lift, size);
+            this.drawSprite(SpriteCache.keyFor(cell), L.boardX + e.c * L.cell + (L.cell - size) / 2, L.boardY + e.r * L.cell + (L.cell - size) / 2 - lift, size, undefined, e.r * CONFIG.BOARD_SIZE + e.c);
           }
         }
         if (e.wave) {
@@ -4899,7 +4915,7 @@ class Renderer {
         const size = L.cell * e.s * (1 - t * 0.5);
         const x = L.boardX + (e.c + 0.5 + e.vx * t) * L.cell - size / 2;
         const y = L.boardY + (e.r + 0.5 + e.vy * t + 2.2 * t * t) * L.cell - size / 2;
-        this.drawSprite(e.key, x, y, size, 1 - t);
+        this.drawSprite(e.key, x, y, size, 1 - t, e.r * CONFIG.BOARD_SIZE + e.c);
         continue;
       }
       /* Блок: короткий «поп» (чуть больше) и исчезает */
@@ -4907,7 +4923,7 @@ class Renderer {
       const size = L.cell * Math.max(0.05, scale);
       const x = L.boardX + e.c * L.cell + (L.cell - size) / 2;
       const y = L.boardY + e.r * L.cell + (L.cell - size) / 2;
-      this.drawSprite(e.key, x, y, size, t < 0.25 ? 1 : 1 - (t - 0.25) / 0.75);
+      this.drawSprite(e.key, x, y, size, t < 0.25 ? 1 : 1 - (t - 0.25) / 0.75, e.r * CONFIG.BOARD_SIZE + e.c);
     }
   }
 
@@ -11454,14 +11470,14 @@ Object.assign(I18N.ru, {
   week_now: 'Эта неделя', week_was: 'Прошлая', week_lines: 'линии', week_best: 'лучший счёт', week_more: 'Ты обогнал себя на {n}!', week_less: 'До прошлой недели: {n}', week_same: 'Ровно как на прошлой неделе', week_first: 'Со следующей недели сможешь сравнить',
   week_done: 'Цель недели готова!', week_done_d: 'Забери награду в «Заданиях»', week_owed: 'Награда за прошлую неделю',
   way_go: 'Перейти', way_claim: 'Награда готова: нажми на неё', way_none: 'Помощников нет. Их можно купить здесь', way_helpers: 'Помощники под этой кнопкой', way_gems: 'На этом этапе есть кристаллы', way_coins: 'Монеты дают за задания и подарки', way_style: 'Выбери и купи любой стиль',
-  photo_title: 'Своё фото на фон', photo_text: 'Фото будет за полем во время игры. Оно хранится только на этом телефоне и никуда не отправляется.', photo_pick: 'Выбрать фото', photo_change: 'Другое фото', photo_off: 'Убрать фото', photo_ok: 'Фон готов', photo_bad: 'Это фото не открылось', photo_bad_d: 'Попробуй другое', photo_full: 'Не хватило памяти телефона', photo_empty: 'Здесь появится твоё фото', photo_wait: 'Готовим фото…'
+photo_title: 'Своё фото на блоках', photo_text: 'Фото хранится только на этом телефоне и никуда не отправляется.', photo_pick: 'Выбрать фото', photo_change: 'Другое фото', photo_off: 'Убрать фото', photo_hint: 'Подвинь фото пальцем и приблизь лицо', photo_zoom: 'Приблизить', photo_done: 'Готово', photo_each: 'На каждом блоке', photo_part: 'Одна картинка', photo_card: 'Своё фото', photo_bad: 'Это фото не открылось', photo_bad_d: 'Попробуй другое', photo_full: 'Не хватило памяти телефона'
 });
 Object.assign(I18N.en, {
   week_title: 'Goal of the week', week_text: 'Clear {n} lines', week_left: 'Days left: {n}', week_last_day: 'Last day',
   week_now: 'This week', week_was: 'Last week', week_lines: 'lines', week_best: 'best score', week_more: 'You beat yourself by {n}!', week_less: 'To match last week: {n}', week_same: 'Same as last week', week_first: 'You can compare from next week',
   week_done: 'Weekly goal complete!', week_done_d: 'Take the reward in Quests', week_owed: 'Reward for last week',
   way_go: 'Go', way_claim: 'The reward is ready: tap it', way_none: 'No helpers left. You can buy them here', way_helpers: 'Helpers are under this button', way_gems: 'This stage has crystals', way_coins: 'Quests and gifts give coins', way_style: 'Pick and buy any style',
-  photo_title: 'Your photo as background', photo_text: 'The photo is shown behind the board while you play. It stays only on this phone and is never sent anywhere.', photo_pick: 'Choose a photo', photo_change: 'Another photo', photo_off: 'Remove photo', photo_ok: 'Background is ready', photo_bad: 'This photo did not open', photo_bad_d: 'Try another one', photo_full: 'Not enough phone storage', photo_empty: 'Your photo will be here', photo_wait: 'Preparing the photo…'
+photo_title: 'Your photo on the blocks', photo_text: 'The photo stays only on this phone and is never sent anywhere.', photo_pick: 'Choose a photo', photo_change: 'Another photo', photo_off: 'Remove photo', photo_hint: 'Drag the photo and zoom in on the face', photo_zoom: 'Zoom', photo_done: 'Done', photo_each: 'On every block', photo_part: 'One big picture', photo_card: 'Your photo', photo_bad: 'This photo did not open', photo_bad_d: 'Try another one', photo_full: 'Not enough phone storage'
 });
 
 /* ---------------------------------------------------------
@@ -11713,14 +11729,18 @@ class QuestWay {
 }
 
 /* ---------------------------------------------------------
-   PhotoBack — своё фото за игровым полем. Фото уменьшается
-   до 720×1280 и лежит в памяти телефона отдельно от профиля:
-   в код переноса и на сервер оно не попадает.
+   BlockPhoto — своё фото на блоках (5.7; раньше было фоном и
+   спорило с рисунком игры). Два вида: лицо на каждом блоке или
+   одна большая картинка, которая собирается на поле по кусочкам.
+   Фото — квадрат 512×512 в памяти телефона, отдельно от профиля:
+   в код переноса, в «Поделиться» и на сервер оно не попадает.
    --------------------------------------------------------- */
-class PhotoBack {
+class BlockPhoto {
   constructor(app) {
     this.app = app;
-    this.busy = false;
+    this.pic = null;
+    this.crop = null;
+    this.touches = new Map();
     const input = this.input = document.getElementById('photo-file');
     input.addEventListener('change', () => {
       const file = input.files && input.files[0];
@@ -11731,23 +11751,22 @@ class PhotoBack {
     });
     document.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('[data-photo]');
-      if (!b) {
-        return;
-      }
-      app.audio.play('ui');
-      const what = b.getAttribute('data-photo');
-      if (what === 'open') {
-        this.render();
-        app.ui.openModal('modal-photo');
-      } else if (what === 'pick' && !this.busy) {
-        input.click();
-      } else if (what === 'off') {
-        app.storage.remove('photo');
-        this.apply();
-        this.render();
+      if (b) {
+        app.audio.play('ui');
+        this.run(b.getAttribute('data-photo'));
       }
     });
-    this.apply();
+    const view = this.view = document.getElementById('photo-crop');
+    view.addEventListener('pointerdown', (e) => this.down(e));
+    view.addEventListener('pointermove', (e) => this.move(e));
+    ['pointerup', 'pointercancel'].forEach((n) => view.addEventListener(n, (e) => this.touches.delete(e.pointerId)));
+    document.getElementById('photo-zoom').addEventListener('input', (e) => {
+      if (this.crop) {
+        this.zoom(Number(e.target.value) / 100);
+      }
+    });
+    app.renderer.photoOf = (px) => (this.pic ? { px: px, each: this.look === 'each', sheet: BlockPhoto.sheet(this.pic, this.look, px) } : null);
+    this.load();
   }
 
   get data() {
@@ -11755,23 +11774,71 @@ class PhotoBack {
     return typeof s === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
   }
 
-  apply() {
-    const src = this.data;
-    const el = document.getElementById('photo-bg');
-    el.style.backgroundImage = src ? 'url("' + src + '")' : '';
-    document.getElementById('game').classList.toggle('has-photo', !!src);
-    this.app.renderer.photo = !!src;
-    this.app.renderer.rebuild();
+  get look() {
+    return this.app.storage.getRaw('photo-look') === 'part' ? 'part' : 'each';
   }
 
-  render() {
+  run(what) {
+    const app = this.app;
+    if (what === 'open') {
+      this.crop = null;
+      this.render();
+      app.ui.openModal('modal-photo');
+    } else if (what === 'pick') {
+      this.input.click();
+    } else if (what === 'done') {
+      this.save();
+    } else if (what === 'off') {
+      app.storage.remove('photo');
+      this.load();
+    } else if (what === 'each' || what === 'part') {
+      app.storage.setRaw('photo-look', what);
+      app.haptics.vibrate('tap');
+      app.renderer.rebuild();
+      this.render();
+    }
+  }
+
+  /* сохранённое фото → квадратный холст; снимок старой версии обрезается по центру */
+  load() {
     const src = this.data;
-    const view = document.getElementById('photo-view');
-    view.style.backgroundImage = src ? 'url("' + src + '")' : '';
-    view.classList.toggle('empty', !src);
-    view.setAttribute('data-note', this.busy ? I18N.t('photo_wait') : src ? '' : I18N.t('photo_empty'));
-    document.getElementById('photo-pick').textContent = I18N.t(src ? 'photo_change' : 'photo_pick');
-    document.getElementById('photo-off').hidden = !src;
+    const ready = (pic) => {
+      this.pic = pic;
+      this.app.renderer.rebuild();
+      this.render();
+      this.app.refreshOpenLists();
+    };
+    if (!src) {
+      ready(null);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+      const c = SpriteCache.createCanvas(512, 512);
+      c.getContext('2d').drawImage(img, (w - side) / 2, (h - side) * 0.4, side, side, 0, 0, 512, 512);
+      ready(c);
+    };
+    img.onerror = () => ready(null);
+    img.src = src;
+  }
+
+  /* ---------- Окно ---------- */
+  render() {
+    const step = this.crop ? 'crop' : this.pic ? 'ready' : 'empty';
+    document.getElementById('photo-body').setAttribute('data-step', step);
+    document.getElementById('photo-pick').textContent = I18N.t(this.pic || this.crop ? 'photo_change' : 'photo_pick');
+    if (this.crop) {
+      this.drawCrop();
+      return;
+    }
+    const theme = this.app.profile.getSetting('theme'), skin = this.app.profile.getSelectedSkin();
+    ['each', 'part'].forEach((look) => {
+      const b = document.querySelector('[data-photo="' + look + '"]');
+      b.classList.toggle('active', !!this.pic && this.look === look);
+      b.setAttribute('aria-pressed', this.look === look ? 'true' : 'false');
+      BlockPhoto.sample(b.querySelector('canvas'), this.pic || BlockPhoto.demo(), look, skin, theme);
+    });
   }
 
   note(title, text) {
@@ -11780,87 +11847,232 @@ class PhotoBack {
     this.app.ui.toast('🖼️', I18N.t(title), text ? I18N.t(text) : '', 0, 3200);
   }
 
-  async take(file) {
-    this.busy = true;
-    this.render();
-    let small = '';
-    try {
-      small = await PhotoBack.shrink(file);
-    } catch (e) {
-      small = '';
-    }
-    this.busy = false;
-    if (!small) {
-      this.render();
-      this.note('photo_bad', 'photo_bad_d');
+  take(file) {
+    const bad = () => this.note('photo_bad', 'photo_bad_d');
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      bad();
       return;
     }
-    const old = this.data;
-    /* памяти нет: возвращаем прежнее фото, прогресс важнее */
-    const fail = this.app.storage.onFail;
-    this.app.storage.onFail = null;
-    const saved = this.app.storage.setRaw('photo', small);
-    this.app.storage.onFail = fail;
-    if (!saved) {
-      this.app.storage.remove('photo');
-      if (old) {
-        this.app.storage.setRaw('photo', old);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) {
+        URL.revokeObjectURL(url);
+        bad();
+        return;
       }
-      this.apply();
+      /* большое фото сразу уменьшаем: двигать его должно быть легко */
+      const k = Math.min(1, 1400 / Math.max(w, h));
+      const pic = SpriteCache.createCanvas(w * k, h * k);
+      pic.getContext('2d').drawImage(img, 0, 0, pic.width, pic.height);
+      URL.revokeObjectURL(url);
+      const side = Math.min(pic.width, pic.height);
+      this.crop = { pic: pic, side: side, k: 1, x: pic.width / 2, y: pic.height > pic.width ? side / 2 + (pic.height - side) * 0.35 : pic.height / 2 };
+      this.touches.clear();
+      document.getElementById('photo-zoom').value = '100';
+      this.render();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      bad();
+    };
+    img.src = url;
+  }
+
+  /* ---------- Подвинуть и приблизить ---------- */
+  fit() {
+    const c = this.crop, half = c.side / c.k / 2;
+    c.x = Math.max(half, Math.min(c.pic.width - half, c.x));
+    c.y = Math.max(half, Math.min(c.pic.height - half, c.y));
+  }
+
+  zoom(k) {
+    this.crop.k = Math.max(1, Math.min(4, k));
+    this.fit();
+    this.drawCrop();
+  }
+
+  down(e) {
+    if (!this.crop) {
+      return;
+    }
+    e.preventDefault();
+    this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      this.view.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* без захвата тоже работает */
+    }
+  }
+
+  move(e) {
+    const c = this.crop, t = this.touches.get(e.pointerId);
+    if (!c || !t) {
+      return;
+    }
+    const other = [...this.touches.entries()].find((x) => x[0] !== e.pointerId);
+    const unit = c.side / c.k / (this.view.clientWidth || 1);
+    if (other) {
+      const o = other[1], was = Math.hypot(t.x - o.x, t.y - o.y), now = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      if (was > 10) {
+        c.k = Math.max(1, Math.min(4, c.k * now / was));
+        document.getElementById('photo-zoom').value = String(Math.round(c.k * 100));
+      }
+    }
+    const part = other ? 0.5 : 1;
+    c.x -= (e.clientX - t.x) * unit * part;
+    c.y -= (e.clientY - t.y) * unit * part;
+    t.x = e.clientX;
+    t.y = e.clientY;
+    this.fit();
+    this.drawCrop();
+  }
+
+  cut(ctx, size) {
+    const c = this.crop, s = c.side / c.k;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(c.pic, c.x - s / 2, c.y - s / 2, s, s, 0, 0, size, size);
+  }
+
+  drawCrop() {
+    const v = this.view, S = 480;
+    if (v.width !== S) {
+      v.width = v.height = S;
+    }
+    const ctx = v.getContext('2d');
+    this.cut(ctx, S);
+    /* сетка поля: видно, как фото ляжет на блоки */
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 1; i < 8; i++) {
+      ctx.moveTo(i * S / 8, 0);
+      ctx.lineTo(i * S / 8, S);
+      ctx.moveTo(0, i * S / 8);
+      ctx.lineTo(S, i * S / 8);
+    }
+    ctx.stroke();
+  }
+
+  save() {
+    if (!this.crop) {
+      return;
+    }
+    const c = SpriteCache.createCanvas(512, 512), app = this.app, old = this.data;
+    this.cut(c.getContext('2d'), 512);
+    let out = '';
+    for (const q of [0.86, 0.7, 0.5]) {
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length < 200000) {
+        break;
+      }
+    }
+    /* памяти нет: возвращаем прежнее фото, прогресс важнее */
+    const fail = app.storage.onFail;
+    app.storage.onFail = null;
+    const saved = app.storage.setRaw('photo', out);
+    app.storage.onFail = fail;
+    this.crop = null;
+    if (!saved) {
+      app.storage.remove('photo');
+      if (old) {
+        app.storage.setRaw('photo', old);
+      }
       this.render();
       this.note('photo_full');
       return;
     }
-    this.apply();
+    this.pic = c;
+    app.renderer.rebuild();
     this.render();
-    this.app.audio.play('reward');
-    document.getElementById('photo-view').setAttribute('data-note', '');
+    app.refreshOpenLists();
+    app.audio.play('reward');
+    app.haptics.vibrate('reward');
   }
 
-  static shrink(file) {
-    return new Promise((resolve, reject) => {
-      if (file.type && file.type.indexOf('image/') !== 0) {
-        reject(new Error('type'));
-        return;
+  /* ---------- Рисунок ---------- */
+  /* Прозрачный лист клеток: в каждой фото внутри рамки блока, со светом сверху
+     и тенью снизу, чтобы оно выглядело частью блока. Цвет фигуры остаётся рамкой */
+  static sheet(pic, look, px) {
+    const n = look === 'each' ? 1 : CONFIG.BOARD_SIZE, W = pic.width / n;
+    const out = SpriteCache.createCanvas(px * n, px * n), ctx = out.getContext('2d');
+    const x0 = px * 0.115, y0 = px * 0.105, w = px * 0.77, h = px * 0.71, r = px * 0.1;
+    for (let i = 0; i < n * n; i++) {
+      const cx = (i % n) * px, cy = Math.floor(i / n) * px;
+      ctx.save();
+      SpriteCache.roundRect(ctx, cx + x0, cy + y0, w, h, r);
+      ctx.clip();
+      if (look === 'each') {
+        /* лицо обычно в середине: края чуть подрезаем, чтобы его было видно на маленьком блоке */
+        ctx.drawImage(pic, W * 0.04, W * 0.075, W * 0.92, W * 0.85, cx + x0, cy + y0, w, h);
+      } else {
+        ctx.drawImage(pic, (i % n) * W, Math.floor(i / n) * W, W, W, cx + x0, cy + y0, w, h);
       }
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const w = img.naturalWidth, h = img.naturalHeight;
-          if (!w || !h) {
-            throw new Error('size');
-          }
-          const k = Math.min(1, Math.max(720 / w, 1280 / h));
-          const cw = Math.min(720, Math.round(w * k)), ch = Math.min(1280, Math.round(h * k));
-          const canvas = document.createElement('canvas');
-          canvas.width = cw;
-          canvas.height = ch;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#14102e';
-          ctx.fillRect(0, 0, cw, ch);
-          ctx.drawImage(img, (cw - w * k) / 2, (ch - h * k) / 2, w * k, h * k);
-          let out = '';
-          for (const q of [0.82, 0.66, 0.5, 0.34]) {
-            out = canvas.toDataURL('image/jpeg', q);
-            if (out.length < 420000) {
-              break;
-            }
-          }
-          canvas.width = canvas.height = 0;
-          resolve(out);
-        } catch (e) {
-          reject(e);
-        } finally {
-          URL.revokeObjectURL(url);
+      const light = ctx.createLinearGradient(0, cy + y0, 0, cy + y0 + h);
+      light.addColorStop(0, 'rgba(255,255,255,0.26)');
+      light.addColorStop(0.28, 'rgba(255,255,255,0)');
+      light.addColorStop(0.72, 'rgba(20,10,50,0)');
+      light.addColorStop(1, 'rgba(20,10,50,0.3)');
+      ctx.fillStyle = light;
+      ctx.fillRect(cx + x0, cy + y0, w, h);
+      ctx.restore();
+      SpriteCache.roundRect(ctx, cx + x0, cy + y0, w, h, r);
+      ctx.lineWidth = Math.max(1, px * 0.03);
+      ctx.strokeStyle = 'rgba(20, 12, 46, 0.5)';
+      ctx.stroke();
+    }
+    return out;
+  }
+
+  /* маленькое поле для выбора вида */
+  static sample(canvas, pic, look, skin, theme) {
+    const px = 40, rows = look === 'each' ? ['....', '.33.', '1355', '1155'] : ['44441177', '64411772', '66335522', '66335522', '11335544', '11722544', '77722366', '77111366'];
+    const n = rows.length, S = 320, k = S / n;
+    canvas.width = canvas.height = S;
+    const ctx = canvas.getContext('2d'), own = CONFIG.SKIN_BOARDS[skin];
+    ctx.fillStyle = own ? own.bg : theme === 'light' ? '#c4b8ee' : '#14122e';
+    ctx.fillRect(0, 0, S, S);
+    const size = look === 'each' ? 80 : px, sheet = BlockPhoto.sheet(pic, look, size), blocks = {};
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const ch = rows[r][c];
+        ctx.fillStyle = own ? own.cell : theme === 'light' ? '#e6e0f6' : '#1b1d42';
+        SpriteCache.roundRect(ctx, c * k + 2, r * k + 2, k - 4, k - 4, 5);
+        ctx.fill();
+        if (ch === '.') {
+          continue;
         }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('open'));
-      };
-      img.src = url;
-    });
+        blocks[ch] = blocks[ch] || SpriteCache.renderCell({ k: 'b', c: Number(ch) - 1 }, skin, size, theme);
+        ctx.drawImage(blocks[ch], c * k, r * k, k, k);
+        ctx.drawImage(sheet, look === 'each' ? 0 : c * size, look === 'each' ? 0 : r * size, size, size, c * k, r * k, k, k);
+      }
+    }
+  }
+
+  /* пока своего фото нет, в примере показываем наш кубик */
+  static demo() {
+    const c = SpriteCache.createCanvas(512, 512), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#6fc3ff');
+    g.addColorStop(1, '#7ee0a0');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 512, 512);
+    x.fillStyle = '#17122e';
+    SpriteCache.roundRect(x, 96, 96, 320, 320, 60);
+    x.fill();
+    x.fillStyle = '#222c62';
+    SpriteCache.roundRect(x, 110, 110, 292, 292, 50);
+    x.fill();
+    x.strokeStyle = '#46d9ff';
+    x.lineWidth = 14;
+    SpriteCache.roundRect(x, 136, 136, 240, 240, 34);
+    x.stroke();
+    x.translate(256, 262);
+    x.scale(4, 4);
+    Pet3D.mug(x, 'happy');
+    return c;
   }
 }
 
@@ -13452,6 +13664,20 @@ class UIController {
   renderShopSkins(profile, theme) {
     const grid = this.el('shop-skin-grid');
     UIController.clear(grid);
+    /* 5.7: первая карточка — своё фото на блоках, бесплатно */
+    const own = this.app && this.app.photo;
+    if (own) {
+      const card = UIController.make('div', 'skin-card photo-card' + (own.pic ? ' on' : ''));
+      const pic = UIController.make('canvas', 'skin-preview');
+      BlockPhoto.sample(pic, own.pic || BlockPhoto.demo(), own.look, profile.getSelectedSkin(), theme);
+      card.appendChild(pic);
+      card.appendChild(UIController.make('div', 'skin-name', I18N.t('photo_card')));
+      const open = UIController.make('button', 'small-btn' + (own.pic ? ' secondary' : ''), I18N.t(own.pic ? 'season_pick' : 'photo_pick'));
+      open.type = 'button';
+      open.setAttribute('data-photo', 'open');
+      card.appendChild(open);
+      grid.appendChild(card);
+    }
     for (let i = 0; i < CONFIG.SKINS.length; i++) {
       const skin = CONFIG.SKINS[i];
       const owned = profile.isSkinOwned(skin.id);
@@ -15312,7 +15538,7 @@ class App {
     this.calendar = new DailyCalendar(this.profile);
     this.weekCard = new WeekCard(this);
     this.way = new QuestWay(this);
-    this.photo = new PhotoBack(this);
+    this.photo = new BlockPhoto(this);
     this.petTouch = new PetTouch(this);
 
     this.lastResult = null;

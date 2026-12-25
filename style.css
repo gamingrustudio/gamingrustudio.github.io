@@ -7823,17 +7823,6 @@ body.theme-light .way-go { color: #7a4a00; }
 .mg-goal[data-way-mini] .mg-goal-count { display: inline-flex; align-items: center; gap: 7px; }
 .here { animation: here-pulse 0.9s ease-in-out infinite alternate; outline: 3px solid #ffbd3c; outline-offset: 3px; }
 @keyframes here-pulse { to { outline-color: rgba(255, 189, 60, 0.35); } }
-.photo-bg { display: none; position: absolute; inset: 0; background-size: cover; background-position: center; }
-.has-photo .photo-bg { display: block; }
-.has-photo .photo-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(12, 9, 36, 0.62), rgba(12, 9, 36, 0.34) 26%, rgba(12, 9, 36, 0.34) 78%, rgba(12, 9, 36, 0.6)); }
-body.theme-light .has-photo .photo-bg::after { background: linear-gradient(rgba(244, 240, 255, 0.88), rgba(244, 240, 255, 0.55) 26%, rgba(244, 240, 255, 0.55) 70%, rgba(244, 240, 255, 0.82)); }
-.has-photo .game-bg .glow-a, .has-photo .game-bg .glow-b, .has-photo .game-bg .screen-glow { display: none; }
-.photo-body { display: flex; flex-direction: column; gap: 12px; }
-.photo-view { position: relative; align-self: center; width: 132px; height: 234px; border-radius: 18px; background: #1b1642 center / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); overflow: hidden; }
-.photo-view::before { content: attr(data-note); position: absolute; left: 8px; right: 8px; bottom: 12px; z-index: 1; font-size: 12px; line-height: 1.3; text-align: center; color: #d9d3ff; }
-.photo-board { position: absolute; left: 14px; right: 14px; top: 62px; aspect-ratio: 1; border-radius: 6px; background: repeating-linear-gradient(0deg, transparent 0 12px, rgba(150, 140, 230, 0.35) 12px 13px), repeating-linear-gradient(90deg, transparent 0 12px, rgba(150, 140, 230, 0.35) 12px 13px), rgba(20, 16, 46, 0.6); }
-.photo-text { margin: 0; font-size: 14px; line-height: 1.45; text-align: center; }
-@media (max-height: 600px) { .photo-view { width: 96px; height: 170px; } .photo-board { left: 10px; right: 10px; top: 44px; } }
 @media (prefers-reduced-motion: reduce) { .here { animation: none; } }
 
 /* =========================================================
@@ -7849,3 +7838,26 @@ body.theme-light .acc-hint.trying { color: #7a4a00; }
 .acc-card { cursor: pointer; }
 .acc-card.trying { outline: 2px dashed #ffbd3c; outline-offset: -2px; }
 @media (max-height: 610px) { .pet3d { width: 184px; height: 171px; } }
+
+/* =========================================================
+   5.7 — своё фото на блоках
+   ========================================================= */
+.photo-body { display: flex; flex-direction: column; gap: 12px; }
+.photo-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.photo-look { padding: 8px 8px 10px; border: 0; border-radius: 20px; background: rgba(150, 170, 255, 0.12); color: inherit; font: inherit; text-align: center; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.photo-look canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; }
+.photo-look b { display: block; margin-top: 8px; font-size: 14px; line-height: 1.2; }
+.photo-look.active { box-shadow: inset 0 0 0 3px #ffbd3c; }
+body.theme-light .photo-look { background: #f3effd; box-shadow: inset 0 0 0 1px #dcd3f5; }
+body.theme-light .photo-look.active { box-shadow: inset 0 0 0 3px #e08a00; }
+[data-step="empty"] .photo-looks { pointer-events: none; }
+.photo-cut { display: none; flex-direction: column; gap: 12px; }
+[data-step="crop"] .photo-cut { display: flex; }
+[data-step="crop"] .photo-looks, [data-step="crop"] #photo-off, [data-step="empty"] #photo-off { display: none; }
+#photo-crop { align-self: center; width: min(100%, 300px, 44vh); aspect-ratio: 1; border-radius: 18px; touch-action: none; cursor: grab; }
+[data-step="crop"] #photo-pick, [data-step="ready"] #photo-pick { background: none !important; box-shadow: inset 0 0 0 1px rgba(150, 170, 255, 0.4) !important; color: inherit !important; text-shadow: none !important; }
+.photo-zoom { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.photo-zoom input { flex: 1; min-width: 0; height: 32px; accent-color: #ffbd3c; }
+.photo-text { margin: 0; font-size: 14px; line-height: 1.4; text-align: center; }
+.photo-text.small { font-size: 13px; opacity: 0.8; }
+.photo-card.on { box-shadow: inset 0 0 0 2px #ffbd3c; }
