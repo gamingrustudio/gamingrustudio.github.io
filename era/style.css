@@ -384,3 +384,13 @@ button:not(.x):not(.act):not([aria-pressed=true]):not(.knot):not(.back){box-shad
 .sw[aria-checked=true]::before{background:#3fa75a}.sw[aria-checked=true] i{transform:translateX(24px)}
 @media (prefers-reduced-motion:reduce){.sw i,.gl-drag>.pill{transition:none}}
 .set .seg button{justify-content:center;min-height:42px;padding:4px;font-size:14px;gap:4px;border:0;text-align:center}#dlg{scrollbar-color:var(--line) transparent}
+
+/* ---------- 3.4: островок, отмена, подсказка, кольцо ---------- */
+#isle{position:absolute;z-index:7;top:max(8px,env(safe-area-inset-top));left:calc((100% - var(--sheet,0px))/2);transform:translateX(-50%) scaleX(.3) scaleY(.7);opacity:0;min-height:44px;max-width:min(430px,calc(100% - var(--sheet,0px) - 24px));padding:8px 20px;border-radius:26px;background:#0c1113;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)!important;font-size:14px;line-height:1.25;transition:transform .34s cubic-bezier(.3,1.35,.5,1),opacity .18s}
+#isle.on{transform:translateX(-50%);opacity:1}#isle span{display:block;opacity:0;transition:opacity .2s .12s}#isle.on span{opacity:1}#isle pic-i{width:26px;height:26px;margin:-6px 4px -6px -6px}
+#oops{position:absolute;z-index:5;left:calc((100% - var(--sheet,0px))/2);bottom:84px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;background:#0c1113;color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.12)!important}#oops[hidden]{display:none}#oops svg{width:18px;height:18px}#oops:active{transform:translateX(-50%) scale(.96)}
+.feel-tip{position:fixed;z-index:60;max-width:min(300px,calc(100vw - 16px));padding:10px 15px;border-radius:18px;background:#0c1113;color:#f1eee4;font:600 14px/1.35 "Golos Text",system-ui,sans-serif;white-space:pre-line;box-shadow:0 5px 18px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14);pointer-events:none;animation:feel-in .18s cubic-bezier(.3,1.4,.5,1)}
+@keyframes feel-in{from{opacity:0;transform:scale(.85)}}
+#dlg .top,#dlg .top .tabs button{touch-action:none}#dlg:has(.top .x) .top::before{content:"";position:absolute;left:50%;top:5px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:var(--line)}
+#bar .ring::before{content:"";position:absolute;left:50%;top:0;width:35px;height:35px;margin-left:-17.5px;border-radius:50%;background:conic-gradient(var(--gold) var(--p,0%),rgba(255,255,255,.13) 0);-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%);mask:radial-gradient(closest-side,transparent 86%,#000 88%)}
+@media (prefers-reduced-motion:reduce){#isle{transition:opacity .15s;transform:translateX(-50%)}.feel-tip{animation:none}}

@@ -13,6 +13,10 @@
   "categories": [
     "games"
   ],
+  "shortcuts": [
+    { "name": "Продолжить / Continue", "short_name": "Продолжить", "url": "./index.html?go=continue", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Новая игра / New game", "short_name": "Новая игра", "url": "./index.html?go=new", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     {
       "src": "assets/icon-192.png",

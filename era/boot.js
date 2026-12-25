@@ -1,9 +1,10 @@
 /* Запуск. Если страница обновилась посреди партии, возвращаемся в неё. */
 {
-  const app = new App(), hot = window.claude && window.claude.hot;
+  const app = new App(); Nice.start(app); const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ on: !!app.g }));
   const boot = (d) => { app.home(); if (d && d.on && app.saves.info('auto')) app.load('auto'); };
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+  if (!document.documentElement.classList.contains('first')) Nice.quick(app);
   if (document.fonts) document.fonts.ready.then(() => app.view.draw());
   /* заставка нужна при запуске, а не после обновления страницы посреди партии */
   app.splash = document.documentElement.classList.contains('first') ? { end() {} } : new Splash(app); if (app.g) app.splash.end(true);
