@@ -161,6 +161,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .aw i, .aw em { font-style: normal; display: grid; }
 .aw svg { width: 26px; height: 26px; color: var(--gold); }
 .aw b, .aw span { display: block; }
+.aw .mini { white-space: nowrap; line-height: 1.15; font-size: 15px; }
+.aw .mini small { display: block; font-size: 13px; }
+.aw-h { margin: 20px 0 2px; font-size: 15px; color: var(--ink2); }
+.aw.got { opacity: 0.62; }
 .aw span, .aw em { font-size: 14px; color: var(--ink2); }
 .aw:not(.ok) b { color: #dbe5fb; }
 .aw:not(.ok) svg { color: #7f96c9; }
