@@ -8,6 +8,7 @@
   /* заставка нужна при запуске, а не после обновления страницы посреди партии */
   app.splash = document.documentElement.classList.contains('first') ? { end() {} } : new Splash(app); if (app.g) app.splash.end(true);
   window.epoha = app;
+  app.glide = new Glide(document.getElementById('app'), [['.seg', 'button', '[aria-pressed=true]'], ['#bar', '[data-open]:not(.shut)', '']]); app.glide.tick = () => app.buzz(6);
   /* кнопка «Назад» на телефоне: сначала закрывает окно, потом спрашивает о выходе */
   const step = () => {
     if (app.dialog.isOpen) { if (!app.dialog.must) { if (app.dialog.back) app.dialog.back(); else app.dialog.cancel(); } return true; }
@@ -21,3 +22,9 @@
   addEventListener('popstate', () => { if (step()) hold(); });
   addEventListener('pointerup', () => { if (!history.state || !history.state.epoha) hold(); }, { capture: true });
 }
+
+/* другой язык: это соседняя страница, сохранения у них общие */
+$('b-lang').addEventListener('click', (e) => {
+  const L = e.currentTarget.dataset.lang; try { localStorage.setItem('epoha.lang', L); } catch (x) { /* память закрыта: просто откроем страницу */ }
+  location.href = L === 'en' ? 'en.html' : 'index.html';
+});

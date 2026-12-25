@@ -31,6 +31,10 @@ const btn = (attr, text, off, cls) => `<button ${attr} class="${cls || ''}" ${of
 /* переключатель из нескольких кнопок */
 const seg = (attr, names, now) => `<div class="seg" role="group">${names.map((t, i) => `<button data-${attr}="${i}" aria-pressed="${i === now}">${t}</button>`).join('')}</div>`;
 
+/* цветной значок в списке и выключатель, как в настройках телефона */
+const tile = (name, color) => `<i class="tile" style="--c:${color}" aria-hidden="true">${ico(name)}</i>`;
+const sw = (attr, on, name) => `<button class="sw" role="switch" data-${attr}="${on ? 0 : 1}" aria-checked="${!!on}" aria-label="${name}"><i></i></button>`;
+
 /* вкладки окна: стоят в заголовке и видны всегда */
 const tabs = (attr, names, now) => seg(attr, names, now).replace('class="seg"', 'class="seg tabs"');
 

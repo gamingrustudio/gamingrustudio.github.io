@@ -1,5 +1,5 @@
 /* Окна «Меню» и «Об игре», форма отзыва и ссылки на студию. */
-const VERSION = '3.2', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
+const VERSION = '3.3', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
 
 /* модель телефона новый Chrome отдаёт только по запросу */
 let DEVICE = '';
@@ -16,8 +16,8 @@ Object.assign(Windows.prototype, {
   /* шестерёнка: всё, что не нужно каждый раз */
   more() {
     this.root = null;
-    const row = (k, t, note) => `<button data-x="${k}" id="b-${k}"><span>${t}${note ? `<small>${note}</small>` : ''}</span>${ico('go')}</button>`, web = (t, h) => `<a href="${h}" target="_blank" rel="noopener"><span>${t}</span>${ico('go')}</a>`;
-    this.dlg.open('Меню', `<div class="more"><div><div class="group">${row('set', 'Настройки', 'музыка, звуки, голос')}${this.app.saves.any() ? row('load', 'Сохранения') : ''}${row('help', 'Как играть')}${row('editor', 'Редактор мира')}</div></div><div><div class="group">${row('bug', 'Отзыв или баг')}${row('about', 'Об игре', `версия ${VERSION}`)}</div><div class="group">${web('Сайт студии: все наши игры', STUDIO)}</div><div class="group two">${web('YouTube', 'https://www.youtube.com/@gamingru_studio')}${web('TikTok', 'https://www.tiktok.com/@gamingrustudio')}</div></div></div>`, (d) => {
+    const T = { set: ['gear', '#7b8488'], load: ['disk', '#2b8fc2'], help: ['book', '#e0791f'], editor: ['pen', '#8a5bd6'], bug: ['bug', '#d8456b'], about: ['info', '#3f7fe0'] }, row = (k, t, note) => `<button data-x="${k}" id="b-${k}">${tile(...T[k])}<span>${t}${note ? `<small>${note}</small>` : ''}</span>${ico('go')}</button>`, web = (t, h, i, c) => `<a href="${h}" target="_blank" rel="noopener">${tile(i, c)}<span>${t}</span>${ico('go')}</a>`;
+    this.dlg.open('Меню', `<div class="more"><div><div class="group">${row('set', 'Настройки', 'музыка, звуки, голос')}${this.app.saves.any() ? row('load', 'Сохранения') : ''}${row('help', 'Как играть')}${row('editor', 'Редактор мира')}</div></div><div><div class="group">${row('bug', 'Отзыв или баг')}${row('about', 'Об игре', `версия ${VERSION}`)}</div><div class="group">${web('Сайт студии: все наши игры', STUDIO, 'globe', '#4b8f3a')}</div><div class="group two">${web('YouTube', 'https://www.youtube.com/@gamingru_studio', 'play', '#d23c3c')}${web('TikTok', 'https://www.tiktok.com/@gamingrustudio', 'note', '#4a5560')}</div></div></div>`, (d) => {
       const go = { set: () => this.settings(), load: () => this.saves(), help: () => this.help(), editor: () => { this.dlg.close(); this.app.editor.open(); }, bug: () => this.feedback(), about: () => this.about() }[d.x]; if (go) { this.root = () => this.more(); this.app.sound.play('tap'); go(); }
     });
   },

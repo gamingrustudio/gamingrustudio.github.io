@@ -119,10 +119,14 @@ class Windows {
   }
   static when(t) { return new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
   settings() {
-    const A = this.app, C = A.cfg, vol = ['Нет', 'Тихо', 'Средне', 'Громко'], yes = ['Нет', 'Да'];
-    this.dlg.open('Настройки', `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Простой режим: открыть всё сразу')}</div>` : ''}<div class="two-col"><div>
-      <p class="part">🎵 Музыка</p>${seg('music', vol, C.music)}<p class="part">🔊 Звуки</p>${seg('sound', vol, C.sound)}<p class="part">:mask: Голос</p>${seg('voice', yes, +(C.voice !== false))}<p class="part">📳 Вибрация</p>${seg('buzz', yes, +C.buzz)}</div><div>
-      <p class="part">⏩ Кнопка «Пропустить»</p>${seg('skip', SKIPS.map((n) => years(n)), SKIPS.indexOf(C.skip))}<p class="part">📜 Задания советника</p>${seg('quests', yes, +C.quests)}<p class="part">🛡️ Подсказки воина</p>${seg('guide', yes, +C.guide)}</div></div>`, (d) => {
+    const A = this.app, C = A.cfg, vol = ['Нет', 'Тихо', 'Средне', 'Громко'];
+    const line = (i, c, t, end) => `<div class="set"><b>${tile(i, c)}${t}</b>${end}</div>`, flat = (i, c, t, k, on) => `<div class="set flat"><b>${tile(i, c)}${t}</b>${sw(k, on, t)}</div>`;
+    this.dlg.open('Настройки', `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Простой режим: открыть всё сразу')}</div>` : ''}<div class="more"><div>
+      <div class="group">${line('note', '#d8456b', 'Музыка', seg('music', vol, C.music))}${line('loud', '#e0791f', 'Звуки', seg('sound', vol, C.sound))}${line('skip', '#3f7fe0', 'Кнопка «Пропустить»', seg('skip', SKIPS.map((n) => years(n)), SKIPS.indexOf(C.skip)))}</div></div><div><div class="group">
+      ${flat('talk', '#2f9e6e', 'Голос', 'voice', C.voice !== false)}
+      ${flat('buzz', '#8a5bd6', 'Вибрация', 'buzz', C.buzz)}${flat('task', '#b98a1d', 'Задания советника', 'quests', C.quests)}${flat('shield', '#4b8f3a', 'Подсказки воина', 'guide', C.guide)}</div>
+      <div class="group"><button data-lang="1">${tile('globe', '#2b8fc2')}<span>${'Язык'}<small>${'Русский'}</small></span>${ico('go')}</button></div></div></div>`, (d) => {
+      if (d.lang) return $('b-lang').click();
       if ('dl' in d) { A.sound.play('tap'); return A.offline.begin(); }
       if ('all' in d) { this.g.openAll(); A.changed(); }
       if (d.music) C.music = +d.music; if (d.sound) C.sound = +d.sound; if (d.voice) { C.voice = d.voice === '1'; if (!C.voice) A.voice.stop(); } if (d.buzz) C.buzz = d.buzz === '1';

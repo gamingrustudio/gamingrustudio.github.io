@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Era of Provinces</title>
+<meta name="claude:search" content="Era of Provinces: a turn-based history strategy game on a real map of the world. Choose a continent, a time from antiquity to 2026 and a country, then build, recruit troops, take provinces, trade and make peace. Genre: grand strategy, turn-based 4X, map conquest.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a3336">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" as="image" href="assets/splash/hero.webp"><link rel="preload" as="image" href="assets/splash/map-0.webp"><link rel="preload" as="image" href="assets/splash/menu.webp">
+<link rel="stylesheet" href="style.css">
+<script>
+
+if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)) {
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.gsBip = e; });
+  addEventListener('load', function () { var s = document.createElement('script'); s.src = '/studio/install.js'; document.body.appendChild(s); });
+}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-f" viewBox="0 0 24 24"><path d="M12 22V8" stroke="#b9770e" stroke-width="2" fill="none"/><g fill="#f5c23e"><ellipse cx="12" cy="4.5" rx="2.2" ry="3.5"/><ellipse cx="7.8" cy="8.5" rx="2" ry="3.6" transform="rotate(-35 7.8 8.5)"/><ellipse cx="16.2" cy="8.5" rx="2" ry="3.6" transform="rotate(35 16.2 8.5)"/><ellipse cx="7.8" cy="14" rx="2" ry="3.6" transform="rotate(-35 7.8 14)"/><ellipse cx="16.2" cy="14" rx="2" ry="3.6" transform="rotate(35 16.2 14)"/></g></symbol>
+<symbol id="i-w" viewBox="0 0 24 24"><rect x="2" y="12" width="17" height="8" rx="4" fill="#8a5226"/><rect x="5" y="4" width="17" height="8" rx="4" fill="#a9672f"/><circle cx="18" cy="8" r="4" fill="#ecc48a"/><circle cx="18" cy="8" r="1.8" fill="#c08a4c"/><circle cx="15" cy="16" r="4" fill="#ecc48a"/><circle cx="15" cy="16" r="1.8" fill="#c08a4c"/></symbol>
+<symbol id="i-s" viewBox="0 0 24 24"><path d="M2 19 6 9l7-4 7 5 2 9z" fill="#93a5ab"/><path d="m6 9 7-4 7 5-8 3z" fill="#c9d5d8"/><path d="m12 13 8-3 2 9H11z" fill="#758a91"/></symbol>
+<symbol id="i-g" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9" fill="#b9770e"/><circle cx="12" cy="11.5" r="9" fill="#ffc93c"/><circle cx="12" cy="11.5" r="6" fill="none" stroke="#d9940f" stroke-width="1.8"/></symbol>
+<symbol id="i-u0" viewBox="0 0 24 24"><path d="M4 21 16 8" stroke="#ecc48a" stroke-width="2.4" stroke-linecap="round"/><path d="m21 3-2 8-6-6z" fill="#e8f1f2"/></symbol>
+<symbol id="i-u1" viewBox="0 0 24 24"><path d="M6 3c11 2 13 9 15 15" stroke="#ecc48a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M6 3 21 18M3 21 15 9" stroke="#e8f1f2" stroke-width="1.6"/><path d="m18 6-1.5 5L13 7.500z" fill="#e8f1f2"/></symbol>
+<symbol id="i-u2" viewBox="0 0 24 24"><path d="M3 5h5l5 7-5 7H3l5-7zM12 5h5l5 7-5 7h-5l5-7z" fill="#ffb27a"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><path d="M20 3 9 14l1 1L21 4zM5 13l6 6M4 20l4-4" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h13l-3 4 3 4H6z" fill="currentColor"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 18V7l5 4 4-7 4 7 5-4v11zM3 21h18" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-bal" viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z" fill="currentColor"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zm0 0v14" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linejoin="round"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 15a7 7 0 1 1 8 0z" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.600 7 .8-5.200 4.800 1.400 7-6.200-3.500-6.200 3.500 1.400-7L2 9.400l7-.8z" fill="currentColor"/></symbol>
+<symbol id="i-bug" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5v3a5 5 0 0 1-10 0v-3a5 5 0 0 1 5-5zM9 7a3 3 0 0 1 6 0M7 12H2M7 16l-4 3M17 12h5M17 16l4 3M8 9 4 6M16 9l4-3M12 8v12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 11h-3" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linejoin="round"/><ellipse cx="6.500" cy="18" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="16" rx="3.200" ry="2.600" fill="currentColor"/></symbol>
+<symbol id="i-loud" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.500 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-buzz" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2" stroke="currentColor" stroke-width="2.200" fill="none"/><path d="M4.500 8v8M1.500 10v4M19.500 8v8M22.500 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M10.300 3h3.400l.6 2.600 1.900 1.100 2.500-.8 1.700 3-1.900 1.800v2.600l1.900 1.800-1.700 3-2.500-.8-1.900 1.100-.6 2.600h-3.400l-.6-2.600-1.900-1.100-2.500.8-1.700-3 1.900-1.800v-2.600L3.600 8.900l1.700-3 2.500.8 1.900-1.100z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></g></symbol>
+<symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1.500 1.500L7 5M3 12l1.500 1.500L7 11M3 18l1.500 1.500L7 17" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.500 3.500 9 8 11 4.500-2 8-5.500 8-11V5z" fill="currentColor"/></symbol>
+<symbol id="i-disk" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19z" fill="currentColor"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2" fill="currentColor"/><path d="M9.500 11H12v8M9 19h6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+
+<div id="load" role="status">
+  <img src="assets/icon-192.png" alt="" width="96" height="96">
+  <h1 lang="en">Era of Provinces</h1>
+  <p id="load-t">Downloading the game</p>
+  <div class="bar"><i id="load-b"></i></div>
+  <p class="small" id="load-n">This is needed only once. After that you can play without the internet.</p>
+  <button class="act" id="load-go" hidden>Play</button>
+  <button id="load-skip">Skip</button>
+</div>
+<script>
+  
+  { let old = 1; try { old = localStorage.getItem('epoha.offline') || localStorage.getItem('epoha.later'); } catch (e) {  }
+    if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && !old && !/claude/.test(location.hostname) && !(window.claude && window.claude.hot)) document.documentElement.classList.add('first'); }
+</script>
+
+<div id="app">
+<div id="splash" aria-hidden="true"></div>
+<canvas id="map" aria-label="Map of provinces"></canvas>
+<div id="fx" aria-hidden="true"></div>
+
+<header id="hud" hidden>
+  <button id="b-menu"><svg><use href="#i-menu"/></svg><small>Menu</small></button>
+  <button class="res" id="res" title="Treasury: supplies and exchange"></button>
+  <button id="b-power"></button>
+  <div class="date"><p><b id="year"></b><span id="who"></span></p></div>
+</header>
+<button id="quest" hidden></button>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="film" hidden></div>
+<div id="shade" hidden></div>
+<div id="talk" role="status" aria-live="polite" hidden></div>
+<section id="sheet" hidden aria-label="Province"></section>
+<section id="layers" hidden aria-label="Map layers"></section>
+<button id="b-ties" hidden aria-pressed="false" aria-label="Map layers and statistics"></button>
+<nav id="bar" hidden>
+  <button data-open="power"><svg><use href="#i-crown"/></svg>State</button>
+  <button data-open="states"><svg><use href="#i-flag"/></svg>Countries</button>
+  <button data-open="tech"><svg><use href="#i-bulb"/></svg>Research</button>
+  <button data-open="log"><svg><use href="#i-book"/></svg>Chronicle</button>
+  <button id="b-end">End turn</button>
+  <button id="b-skip"></button>
+</nav>
+
+<main id="home">
+  <section id="pg-main">
+    <div class="back"><i class="shadow"></i><img class="face" src="assets/splash/hero.webp" alt="" width="720" height="699"></div>
+    <small id="ver"></small>
+    <button id="b-lang" lang="ru" data-lang="ru">Русский</button>
+    <button id="b-gear" aria-label="Settings and more"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+    <div class="side">
+      <h1 lang="en">Era of Provinces</h1>
+      <div class="big"><button id="b-continue" class="act" hidden></button><button id="b-new" data-page="lands">New game</button></div>
+      <div class="mid3"><button id="b-learn">Tutorial</button><button data-page="tasks">Short games</button><button id="b-museum">Museum</button></div>
+    </div>
+  </section>
+  <section id="pg-lands" class="page" hidden>
+    <div class="head"><button data-page="main">‹ Back</button><h2>New game: choose a map</h2></div>
+    <div class="lands" id="lands"></div>
+    <p class="small">The coastlines are real (Natural Earth). The province borders are approximate: they were invented for the game and do not show the exact borders of the past or present.</p>
+  </section>
+  <section id="pg-tasks" class="page" hidden>
+    <div class="head"><button data-page="main">‹ Back</button><h2>Short games</h2><p id="tasks-n"></p></div>
+    <div class="tasks" id="tasks"></div>
+  </section>
+</main>
+
+<section id="setup" hidden aria-label="Choice of country"></section>
+<div id="veil" hidden></div>
+<div id="dlg" role="dialog" aria-modal="true" hidden></div>
+</div>
+
+<script>const MAPS = {};</script>
+<script src="en/maps/na.js"></script>
+<script src="en/maps/sa.js"></script>
+<script src="en/maps/oc.js"></script>
+<script src="en/maps/af.js"></script>
+<script src="en/maps/as.js"></script>
+<script src="en/maps/eu.js"></script>
+<script src="en/maps/world.js"></script>
+<script src="en/maps/now.js"></script>
+<script src="en/history.js"></script>
+<script src="en/events.js"></script>
+<script src="en/engine.js"></script>
+<script src="en/realm.js"></script>
+<script src="en/power.js"></script>
+<script src="en/faith.js"></script>
+<script src="en/union.js"></script>
+<script src="en/court.js"></script>
+<script src="en/riches.js"></script>
+<script src="en/fate.js"></script>
+<script src="en/state.js"></script>
+<script src="en/way.js"></script>
+<script src="world.js"></script>
+<script src="en/chapters.js"></script>
+<script src="en/starts.js"></script>
+<script src="en/ages.js"></script>
+<script src="en/modern.js"></script>
+<script src="grow.js"></script>
+<script src="en/borders.js"></script>
+<script src="en/arms.js"></script>
+<script src="en/bloc.js"></script>
+<script src="en/extra.js"></script>
+<script src="en/saga.js"></script>
+<script src="samples.js"></script>
+<script src="en/storage.js"></script>
+<script src="audio.js"></script>
+<script src="view.js"></script>
+<script src="glide.js"></script>
+<script src="art.js"></script>
+<script src="en/ui.js"></script>
+<script src="en/menu.js"></script>
+<script src="en/panel.js"></script>
+<script src="en/quests.js"></script>
+<script src="en/windows.js"></script>
+<script src="en/talks.js"></script>
+<script src="en/courtui.js"></script>
+<script src="en/richesui.js"></script>
+<script src="en/fateui.js"></script>
+<script src="en/stateui.js"></script>
+<script src="en/treeui.js"></script>
+<script src="en/letters.js"></script>
+<script src="en/editor.js"></script>
+<script src="en/flags.js"></script>
+<script src="en/layers.js"></script>
+<script src="en/links.js"></script>
+<script src="en/ease.js"></script>
+<script src="en/armsui.js"></script>
+<script src="en/regent.js"></script>
+<script src="en/deeds.js"></script>
+<script src="en/finale.js"></script>
+<script src="en/battle.js"></script>
+<script src="en/polish.js"></script>
+<script src="en/film.js"></script>
+<script src="en/coach.js"></script>
+<script src="intro.js"></script>
+<script src="en/splash.js"></script>
+<script src="en/game.js"></script>
+<script src="en/extraui.js"></script>
+<script src="en/quick.js"></script>
+<script src="en/voice.js"></script>
+<script src="boot.js"></script>
+<script src="en/offline.js"></script>
+</body>
+</html>
