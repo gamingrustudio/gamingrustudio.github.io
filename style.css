@@ -7900,3 +7900,9 @@ body.theme-light .react-cell { background: #cfd8f3; }
 
 /* 6.0 — «Ваза»: кнопка под холстом */
 .vase-go { flex: none; width: min(100%, 360px); margin: 10px auto 0; min-height: 56px; }
+
+/* 6.1 — «Рыбалка»: две покупки под холстом */
+.fish-shop { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 10px auto 0; }
+.fish-shop .menu-btn { min-height: 58px; margin: 0; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15; }
+.fish-shop b { font-size: 17px; }
+.fish-shop small { font-size: 13px; font-weight: 700; opacity: 0.85; }

@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.0.0',
+  VERSION: '6.1.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8220,6 +8220,9 @@ class MiniGames {
   static get LIST() {
     return [
       { id: 'cross', cls: MiniCross },
+      { id: 'fish', cls: MiniFish },
+      { id: 'diff', cls: MiniDiff },
+      { id: 'clean', cls: MiniClean },
       { id: 'hens', cls: MiniHens },
       { id: 'maze', cls: MiniMaze },
       { id: 'park', cls: MiniPark },
@@ -15151,6 +15154,904 @@ class MiniVase extends MiniStage {
   }
 }
 
+/* =========================================================
+   Put Block 6.1 — game_part2k_pics.js
+   Мини-игры с картинками автора: «Чистка», «Найди отличия», «Рыбалка».
+   Картинки лежат в assets/img/mini.
+   ========================================================= */
+
+Object.assign(I18N.ru, {
+  pic_wait: 'Загрузка…', pic_fail: 'Картинка не загрузилась. Проверь интернет и зайди ещё раз',
+  mg_clean: 'Чистка', mg_clean_desc: 'Отмой грязную вещь до блеска',
+  mh_clean: 'Отмой вещь до блеска.|Веди губкой по грязи, пока вся не станет пеной|Потом смой пену душем|Чем быстрее, тем больше звёзд',
+  clean_scrub: 'Три губкой', clean_rinse: 'Смой пену', clean_left: 'Чисто: {n}%',
+  mg_diff: 'Найди отличия', mg_diff_desc: 'Две картинки, пять отличий',
+  mh_diff: 'Найди пять отличий между картинками.|Нажми на отличие на любой из двух картинок|Две ошибки и больше забирают звезду|Подсказка покажет одно отличие, но считается за две ошибки',
+  diff_left: 'Найдено: {n} из 5', diff_hint: 'Подсказка', diff_miss: 'Ошибок: {n}',
+  mg_fish: 'Рыбалка', mg_fish_desc: 'Опусти крючок и вытащи улов',
+  mh_fish: 'Поймай как можно больше рыбы.|Нажми на воду: крючок пойдёт вниз. Веди пальцем и обходи рыб|Коснулся рыбы или дна: крючок идёт вверх. Теперь лови всех подряд|За очки удлиняй леску и бери больше рыбы. Сапог только занимает место',
+  fish_go: 'Нажми, чтобы забросить', fish_line: 'Леска {n} м', fish_hook: 'Рыб: {n}', fish_cash: 'Очки: {n}', fish_best: 'Лучший улов: {n}', fish_m: '{n} м', fish_dodge: 'Обходи рыб!', fish_catch: 'Лови!', fish_got: 'Улов: +{n}', fish_none: 'Пусто. Попробуй ещё!', fish_max: 'Максимум'
+});
+Object.assign(I18N.en, {
+  pic_wait: 'Loading…', pic_fail: 'The picture did not load. Check the internet and try again',
+  mg_clean: 'Clean Up', mg_clean_desc: 'Wash the dirty thing until it shines',
+  mh_clean: 'Wash the thing until it shines.|Rub the dirt with the sponge until it turns to foam|Then rinse the foam off|The faster you are, the more stars you get',
+  clean_scrub: 'Rub with the sponge', clean_rinse: 'Rinse the foam', clean_left: 'Clean: {n}%',
+  mg_diff: 'Spot the Difference', mg_diff_desc: 'Two pictures, five differences',
+  mh_diff: 'Find five differences between the pictures.|Tap a difference on either picture|Two or more mistakes take a star away|A hint shows one difference but counts as two mistakes',
+  diff_left: 'Found: {n} of 5', diff_hint: 'Hint', diff_miss: 'Mistakes: {n}',
+  mg_fish: 'Fishing', mg_fish_desc: 'Drop the hook and pull up a catch',
+  mh_fish: 'Catch as many fish as you can.|Tap the water to drop the hook. Drag and dodge the fish|Touch a fish or the bottom and the hook goes up. Now catch them all|Spend points on a longer line and more fish. The boot only takes up space',
+  fish_go: 'Tap to cast', fish_line: 'Line {n} m', fish_hook: 'Fish: {n}', fish_cash: 'Points: {n}', fish_best: 'Best catch: {n}', fish_m: '{n} m', fish_dodge: 'Dodge the fish!', fish_catch: 'Catch!', fish_got: 'Catch: +{n}', fish_none: 'Nothing. Try again!', fish_max: 'Maximum'
+});
+
+/* картинки мини-игр: каждая загружается один раз */
+class MiniPics {
+  static load(names) {
+    MiniPics.all = MiniPics.all || {};
+    return Promise.all(names.map((n) => MiniPics.all[n] || (MiniPics.all[n] = new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.onerror = () => {
+        delete MiniPics.all[n];
+        no(new Error(n));
+      };
+      im.src = 'assets/img/mini/' + n + '.webp';
+    }))));
+  }
+}
+
+/* сцена, которой нужны картинки: ждёт их и только потом зовёт ready() */
+class MiniPicStage extends MiniStage {
+  need(names, ready) {
+    const turn = this.turn = (this.turn || 0) + 1;
+    this.pics = null;
+    this.halt();
+    this.paint();
+    MiniPics.load(names).then((L) => {
+      if (turn === this.turn && !this.closed) {
+        this.pics = {};
+        names.forEach((n, i) => { this.pics[n] = L[i]; });
+        ready();
+      }
+    }).catch(() => {
+      if (turn === this.turn && !this.closed) {
+        this.trouble = true;
+        this.paint();
+      }
+    });
+  }
+
+  draw(c) {
+    if (this.pics) {
+      this.scene(c);
+      return;
+    }
+    c.fillStyle = '#1d1846';
+    c.fillRect(0, 0, this.w, this.h);
+    this.write(I18N.t(this.trouble ? 'pic_fail' : 'pic_wait'), this.w / 2, this.h / 2, 20);
+  }
+
+  stop() {
+    this.closed = true;
+    super.stop();
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniClean — «Чистка»: губка стирает слой грязи и оставляет пену,
+   потом душ смывает пену. Слои — отдельные холсты.
+   --------------------------------------------------------- */
+class MiniClean extends MiniPicStage {
+  /* имя, ширина, высота, где на сетке 26×26 есть предмет (ряд — 7 знаков) */
+  static get ITEMS() {
+    return [
+      ['shoe', 520, 380, '0000e0c0000f0e0001fbe0003ffc0007ffc0007ffe000fffe001fffe001fffe003fffe007fffe007fffe00ffffe01fffff03fffff0ffffff1ffffff1ffffff1ffffff3fffffe3fffffc3fffff03ffff800ffff0003ffc00007e000'],
+      ['car', 520, 355, '0003e00000ffc0001ffe0001ffe0003fff0003fff0007fff000ffff8007fff803ffffc0fffffe1fffffe1fffffe3fffffe1ffffff1ffffff1fffffe1fffffe3fffffe3fffffe1fffffe0fffff81ffff0000fff00003fe000003c00'],
+      ['kettle', 464, 520, '0001f80000fff0001fff8003c038006000c006000c00e0f0c00e0e0c0067fdc007fffc1c7fff83e7fffc0e7fffc0fffffe07ffffe07fffff07fffff07fffff03fffff03fffff01fffff01fffff00ffffe00ffffe003fffc0007fc0'],
+      ['crown', 520, 390, '00030000003000060301807030180603018164301a3bc78f73bc78f31bcfcf61befdfe0fffffc0fffffc0fffffc0fffffc0fffffc0fffffc0fffffc07ffff807ffff807ffff807ffff807ffff807ffff807ffff803ffff0003ff80'],
+      ['bear', 437, 520, '01c7ce003ffff007ffff807ffff807ffff803ffff001fffe001fffe001fffe001fffe000fffc0007ff8001fffe007ffff80fffffc1fffffe1fffffe3ffffff3ffffff1fffffe1fffffe1fffffe1fffffe0fffffc0fffffc07c01f8'],
+      ['bag', 423, 520, '00038000006400001f7f8003fffc00fff9c03fffde07ffffe0ffffee0ffffee0fffffe0ffffff1ffffff1ffffff1fffff71fffff73fffff33fffffe3fffffe3fffffe3fffffe3fffffe1fffffa1fffff80fffff003fffc00007f00'],
+      ['scooter', 420, 520, '000c0001e0fc001fffc0000e0000004000000c000000c000000c000000c0000008000001800000180000018000003800000380000038000003c000003e001e077003e0fb807f1ffffff3ffffff3fdfe1e3f800001f800000e00000'],
+      ['guitar', 209, 520, '000f800001fc00001fc00001fe000003c000003c000003c000003c000003c000003c000003e000003e000007e0001fffe007ffff807ffff803ffff003ffff007ffff80fffffc1fffffe3ffffff3fffffe1fffffe0fffff8007ff80'],
+      ['clock', 368, 520, '000c00000ffc0001fffc003fffe007ffff83ffffff1fffffe0fffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc07ffffc0fffffc1fffffe1fffffe1fffffc00000f0'],
+      ['vase', 322, 520, '000038000f23c000fffc00fffffc1fffffe1ffbffe3ffffff18fffca07ffff0007ff8000fff80007ff80007ff8000fffc003ffff007ffff807ffff80fffff807ffff807ffff807ffff003ffff001fffe000fffc0007ff80003ff00'],
+      ['bike', 520, 420, '00000c00003ce00003fe00000380000020000f830000f830000707000023f00003f38003387800ff05f01ff0dfc1df9bfc3dff3ce3bff7e63ffe6e737fe6e33ffc67338fc6631d687071ddc3070fc038e07801fe00000fc0000070'],
+      ['helmet', 297, 520, '00007c00003ff80007ffc0007ffe000fffe0007efe001f87c007fc1801fff8007fffc00ffffe00fffff01fffff03fffff01ffffe01ffffe00ffffc00ffffc007fffc003ffff01fffffe1fffffe1fffffc1ffffe007ff80001f8000']
+    ];
+  }
+
+  static get DIRT() { return [['#5b3f22', '#6e4d2a', '#453018'], ['#5f6b2a', '#75823a', '#48521f'], ['#4a4650', '#5d5865', '#38343e'], ['#7a5a36', '#8c6a42', '#5d4327']]; }
+
+  start() {
+    this.open('clean');
+    this.play(this.data.level);
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    this.time = 0;
+    this.phase = 0;
+    this.shine = 0;
+    this.touched = false;
+    this.pct = 0;
+    this.tool = null;
+    this.drops = [];
+    this.item = MiniClean.ITEMS[(level - 1) % MiniClean.ITEMS.length];
+    this.levelStat(I18N.t('clean_left', { n: 0 }));
+    this.need([this.item[0]], () => this.dirty());
+  }
+
+  dirty() {
+    const q = this.item, s = Math.min((this.w - 44) / q[1], (this.h - 150) / q[2], 1.1), W = this.iw = q[1] * s, H = this.ih = q[2] * s;
+    this.ix = (this.w - W) / 2;
+    this.iy = (this.h - H) / 2 + 8;
+    this.r = Math.max(26, Math.min(44, (W + H) * 0.055));
+    /* сколько раз провести по месту: на первых уровнях меньше */
+    this.hits = Math.min(4, 2 + Math.floor(this.level / 3));
+    const k = this.lk = Math.min(1.5, this.dpr), layer = (p) => { const c = SpriteCache.createCanvas(Math.round((W + p * 2) * k), Math.round((H + p * 2) * k)), t = c.getContext('2d'); t.scale(k, k); t.translate(p, p); return c; };
+    this.mud = layer(0);
+    /* пена вылезает за края предмета */
+    this.foam = layer(this.r);
+    const g = this.mud.getContext('2d'), rng = new SeededRandom('clean-' + this.level), tone = MiniClean.DIRT[(this.level - 1) % 4], R = (a, b) => a + rng.next() * (b - a);
+    g.globalAlpha = 0.86;
+    g.fillStyle = tone[0];
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {
+      g.globalAlpha = R(0.25, 0.75);
+      g.fillStyle = tone[1 + (i % 2)];
+      const x = R(0, W), y = R(0, H), r = R(4, this.r * 0.9);
+      g.beginPath();
+      for (let a = 0; a < 7; a++) {
+        const d = r * R(0.65, 1.2), t = a / 7 * Math.PI * 2;
+        g[a ? 'lineTo' : 'moveTo'](x + Math.cos(t) * d, y + Math.sin(t) * d);
+      }
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    /* грязь только на самом предмете */
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(this.pics[q[0]], 0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+    this.cells = [];
+    for (let y = 0; y < 26; y++) {
+      const row = parseInt(q[3].substr(y * 7, 7), 16);
+      for (let x = 0; x < 26; x++) {
+        if (row & (1 << (25 - x))) {
+          this.cells.push({ x: (x + 0.5) / 26 * W, y: (y + 0.5) / 26 * H, n: 0 });
+        }
+      }
+    }
+    this.run();
+  }
+
+  share() {
+    return this.cells.filter((c) => c.n >= (this.phase ? 2 : this.hits)).length / this.cells.length;
+  }
+
+  down(x, y) {
+    if (!this.pics || this.phase > 1) {
+      return;
+    }
+    this.touched = true;
+    this.tool = [x, y];
+    this.rub(x, y);
+  }
+
+  move(x, y) {
+    if (!this.tool || this.phase > 1) {
+      return;
+    }
+    const a = this.tool, d = Math.hypot(x - a[0], y - a[1]), step = this.r * 0.4, n = Math.min(40, Math.floor(d / step));
+    if (!n) {
+      return;
+    }
+    for (let i = 1; i <= n; i++) {
+      this.rub(a[0] + (x - a[0]) * i / n, a[1] + (y - a[1]) * i / n);
+    }
+    this.tool = [x, y];
+  }
+
+  up() {
+    this.tool = null;
+  }
+
+  rub(X, Y) {
+    if (this.phase > 1) {
+      return;
+    }
+    const x = X - this.ix, y = Y - this.iy, r = this.r * (this.phase ? 1.25 : 1), c = (this.phase ? this.foam : this.mud).getContext('2d');
+    c.globalCompositeOperation = 'destination-out';
+    c.globalAlpha = this.phase ? 0.75 : 1 - Math.pow(0.1, 1 / this.hits);
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    let near = 0;
+    this.cells.forEach((q) => {
+      if (Math.hypot(q.x - x, q.y - y) < r) {
+        q.n += 1;
+        near += 1;
+      }
+    });
+    if (!this.phase && near) {
+      const f = this.foam.getContext('2d');
+      for (let i = 0; i < 2; i++) {
+        const a = Math.random() * 7, d = Math.random() * r * 0.85, b = 3 + Math.random() * r * 0.26, bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d;
+        f.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        f.beginPath();
+        f.arc(bx, by, b, 0, 7);
+        f.fill();
+        f.fillStyle = 'rgba(160, 205, 255, 0.55)';
+        f.beginPath();
+        f.arc(bx + b * 0.2, by + b * 0.2, b * 0.62, 0, 7);
+        f.fill();
+        f.fillStyle = '#ffffff';
+        f.beginPath();
+        f.arc(bx - b * 0.3, by - b * 0.35, b * 0.24, 0, 7);
+        f.fill();
+      }
+    }
+    if (this.phase) {
+      for (let i = 0; i < 2 && this.drops.length < 60; i++) {
+        this.drops.push({ x: X + (Math.random() - 0.5) * r * 1.4, y: Y + r * 0.3, v: 120 + Math.random() * 160, t: 0 });
+      }
+    }
+    this.swish = (this.swish || 0) + 1;
+    if (this.swish % 14 === 1) {
+      this.sound(this.phase ? 'tick' : 'preview');
+    }
+    const done = this.share(), pct = Math.min(100, Math.round((this.phase ? 50 + done * 50 : done * 50) / 0.97));
+    if (pct !== this.pct) {
+      this.pct = pct;
+      this.levelStat(I18N.t('clean_left', { n: pct }));
+    }
+    if (done >= 0.95) {
+      this.next();
+    }
+  }
+
+  next() {
+    this.phase += 1;
+    this.fade = 1;
+    this.tool = null;
+    this.vibrate('reward');
+    this.cells.forEach((q) => { q.n = 0; });
+    if (this.phase === 1) {
+      this.sound('clear', 1);
+      return;
+    }
+    this.levelStat(I18N.t('clean_left', { n: 100 }));
+    this.sound('reward');
+    const t = this.time, stars = t < 26 ? 3 : t < 50 ? 2 : 1;
+    this.later(() => {
+      this.halt();
+      this.won(stars, I18N.t('st_time', { t: DateUtil.formatMS(t) }), () => this.play(this.level + 1), () => this.play(this.level));
+    }, 1500);
+  }
+
+  tick(dt) {
+    if (this.touched && this.phase < 2) {
+      this.time += dt;
+    }
+    if (this.phase > 1) {
+      this.shine += dt;
+    }
+    this.fade = Math.max(0, (this.fade || 0) - dt * 2.5);
+    this.drops = this.drops.filter((d) => { d.t += dt; d.y += d.v * dt; d.v += 500 * dt; return d.t < 0.55; });
+    this.wave = (this.wave || 0) + dt;
+  }
+
+  scene(c) {
+    const W = this.w, H = this.h, G = c.createLinearGradient(0, 0, 0, H);
+    G.addColorStop(0, '#bfe4fb');
+    G.addColorStop(1, '#7fbdf0');
+    c.fillStyle = G;
+    c.fillRect(0, 0, W, H);
+    /* кафель */
+    c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    c.lineWidth = 2;
+    const s = Math.max(52, W / 7);
+    c.beginPath();
+    for (let x = s / 2; x < W; x += s) {
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
+    }
+    for (let y = s / 2; y < H; y += s) {
+      c.moveTo(0, y);
+      c.lineTo(W, y);
+    }
+    c.stroke();
+    const x = this.ix, y = this.iy, w = this.iw, h = this.ih;
+    c.fillStyle = 'rgba(24, 50, 96, 0.25)';
+    c.beginPath();
+    c.ellipse(W / 2, y + h - 2, w * 0.46, 14, 0, 0, 7);
+    c.fill();
+    const pop = this.phase > 1 ? 1 + Math.sin(Math.min(1, this.shine * 2.2) * Math.PI) * 0.06 : 1;
+    c.save();
+    c.translate(W / 2, y + h);
+    c.scale(pop, pop);
+    c.translate(-W / 2, -y - h);
+    c.drawImage(this.pics[this.item[0]], x, y, w, h);
+    if (!this.phase || (this.phase === 1 && this.fade)) {
+      c.globalAlpha = this.phase ? this.fade : 1;
+      c.drawImage(this.mud, x, y, w, h);
+      c.globalAlpha = 1;
+    }
+    if (this.phase < 2 || this.fade) {
+      c.globalAlpha = this.phase > 1 ? this.fade : 1;
+      c.drawImage(this.foam, x - this.r, y - this.r, w + this.r * 2, h + this.r * 2);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+    c.fillStyle = 'rgba(40, 120, 230, 0.8)';
+    this.drops.forEach((d) => {
+      c.beginPath();
+      c.ellipse(d.x, d.y, 2.5, 6, 0, 0, 7);
+      c.fill();
+    });
+    if (this.phase > 1) {
+      for (let i = 0; i < 7; i++) {
+        const t = this.shine * 1.6 - i * 0.16, a = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 22;
+        const px = x + w * (0.12 + (i * 0.37) % 0.8), py = y + h * (0.1 + (i * 0.53) % 0.78);
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        [[0, -a], [a * 0.2, -a * 0.2], [a, 0], [a * 0.2, a * 0.2], [0, a], [-a * 0.2, a * 0.2], [-a, 0], [-a * 0.2, -a * 0.2]].forEach((q, k) => c[k ? 'lineTo' : 'moveTo'](px + q[0], py + q[1]));
+        c.fill();
+      }
+    }
+    if (this.phase < 2) {
+      const bar = Math.min(W - 60, 300), done = (this.pct || 0) / 100;
+      c.fillStyle = 'rgba(22, 36, 88, 0.35)';
+      SpriteCache.roundRect(c, (W - bar) / 2, 52, bar, 14, 7);
+      c.fill();
+      c.fillStyle = '#ffc23d';
+      SpriteCache.roundRect(c, (W - bar) / 2, 52, Math.max(14, bar * done), 14, 7);
+      c.fill();
+      this.write(I18N.t(this.phase ? 'clean_rinse' : 'clean_scrub'), W / 2, 28, 24);
+    }
+    /* инструмент под пальцем; пока не трогали — показывает движение */
+    let t = this.tool;
+    if (!t && !this.touched) {
+      t = [W / 2 + Math.sin(this.wave * 3) * w * 0.22, y + h * 0.45 + Math.sin(this.wave * 6) * 10];
+    }
+    if (t && this.phase < 2) {
+      this.hand(c, t[0], t[1] - 10);
+    }
+  }
+
+  hand(c, x, y) {
+    const r = this.r;
+    c.save();
+    c.translate(x, y);
+    if (this.phase) {
+      c.rotate(0.35);
+      c.fillStyle = '#dfe7ff';
+      SpriteCache.roundRect(c, -7, -r * 2.6, 14, r * 1.7, 7);
+      c.fill();
+      c.fillStyle = '#6f86d6';
+      SpriteCache.roundRect(c, -r * 0.8, -r * 1.05, r * 1.6, r * 0.55, 9);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      for (let i = -2; i < 3; i++) {
+        c.fillRect(i * r * 0.28 - 2, -r * 0.5, 4, 5);
+      }
+    } else {
+      c.rotate(-0.14);
+      c.fillStyle = '#e0a51f';
+      SpriteCache.roundRect(c, -r, -r * 0.62, r * 2, r * 1.3, 12);
+      c.fill();
+      c.fillStyle = '#ffd24d';
+      SpriteCache.roundRect(c, -r, -r * 0.72, r * 2, r * 1.1, 12);
+      c.fill();
+      c.fillStyle = '#e0a51f';
+      [[-0.55, -0.3, 5], [0.1, -0.42, 4], [0.55, -0.1, 6], [-0.15, 0.05, 5], [-0.65, 0.12, 3], [0.38, -0.5, 3]].forEach((q) => {
+        c.beginPath();
+        c.arc(q[0] * r, q[1] * r, q[2], 0, 7);
+        c.fill();
+      });
+    }
+    c.restore();
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniDiff — «Найди отличия»: у каждой сцены два снимка, a и b.
+   Прямоугольники — места, где они разные. На уровень берём пять.
+   --------------------------------------------------------- */
+class MiniDiff extends MiniPicStage {
+  static get SCENES() {
+    return {
+      nursery: [[73,90,153,154],[599,76,143,168],[265,233,183,146],[460,58,74,43],[68,378,133,172],[424,410,104,108],[566,378,192,167],[481,244,108,124],[43,258,193,108]],
+      sea: [[233,90,146,112],[406,78,173,124],[582,115,175,123],[59,247,158,142],[425,243,135,108],[229,385,160,156],[559,396,197,135],[56,415,131,123],[411,375,138,192]],
+      winter: [[247,154,170,111],[432,136,107,103],[625,290,82,111],[276,268,110,142],[453,251,97,149],[508,501,36,40],[162,157,32,25]],
+      garage: [[57,147,188,165],[59,375,106,108],[444,118,119,142],[603,198,128,108],[208,321,103,97],[379,286,112,111],[492,306,101,85],[461,415,140,112],[321,471,58,47]],
+      camp: [[58,96,282,207],[342,94,138,103],[643,179,101,97],[517,104,67,88],[512,256,111,125],[72,306,103,101],[660,336,62,62],[428,401,178,143],[607,439,112,88]],
+      beach: [[132,68,90,106],[250,133,106,133],[419,143,101,104],[567,144,146,147],[78,289,89,100],[192,318,132,85],[360,283,112,128],[503,311,139,94],[229,417,153,119],[450,432,117,61],[83,411,108,101]],
+      farm: [[72,157,135,117],[208,82,169,140],[403,90,133,125],[538,69,210,188],[258,231,176,189],[453,265,126,114],[660,258,94,125],[75,444,126,100],[250,436,117,78],[417,439,122,62]],
+      kitchen: [[299,83,114,117],[233,72,51,67],[64,331,178,161],[275,390,106,146],[467,308,62,42],[421,411,182,122],[472,90,126,96],[351,201,157,94]]
+    };
+  }
+
+  start() {
+    this.open('diff', 70);
+    const b = this.tip = this.el('button', 'menu-btn vase-go', I18N.t('diff_hint'));
+    b.type = 'button';
+    b.addEventListener('click', () => this.hint());
+    this.root.appendChild(b);
+    const wide = this.w > this.h * 1.15, gap = 10, W = wide ? (this.w - gap) / 2 : this.w, H = wide ? this.h : (this.h - gap) / 2;
+    this.pw = Math.min(W, H / 0.75);
+    this.ph = this.pw * 0.75;
+    const px = (this.w - this.pw * (wide ? 2 : 1) - (wide ? gap : 0)) / 2, py = (this.h - this.ph * (wide ? 1 : 2) - (wide ? 0 : gap)) / 2;
+    this.at = [[px, py], wide ? [px + this.pw + gap, py] : [px, py + this.ph + gap]];
+    this.play(this.data.level);
+  }
+
+  static pick(level) {
+    const names = Object.keys(MiniDiff.SCENES), rng = new SeededRandom('diff-' + level), name = names[(level - 1) % names.length];
+    return { name: name, spots: rng.shuffle(MiniDiff.SCENES[name]).slice(0, 5), flip: rng.next() < 0.5 };
+  }
+
+  play(level) {
+    this.clearTimers();
+    this.halt();
+    this.level = level;
+    this.paused = false;
+    const q = MiniDiff.pick(level);
+    this.name = q.name;
+    this.flip = q.flip;
+    this.spots = q.spots.map((r) => ({ r: r, found: 0 }));
+    this.miss = 0;
+    this.crosses = [];
+    this.clock = 0;
+    this.tip.disabled = false;
+    this.stat();
+    this.need(['d-' + this.name + '-a', 'd-' + this.name + '-b'], () => this.run());
+  }
+
+  stat() {
+    this.levelStat(I18N.t('diff_left', { n: this.spots.filter((s) => s.found).length }) + (this.miss ? ' · ' + I18N.t('diff_miss', { n: this.miss }) : ''));
+  }
+
+  down(x, y) {
+    const k = this.at.findIndex((a) => x >= a[0] && x <= a[0] + this.pw && y >= a[1] && y <= a[1] + this.ph);
+    if (k < 0 || !this.pics || !this.running) {
+      return;
+    }
+    const s = 800 / this.pw, X = (x - this.at[k][0]) * s, Y = (y - this.at[k][1]) * s;
+    /* промах до 14 точек мимо края прощается */
+    const pad = 14 * s, out = (r) => Math.hypot(Math.max(r[0] - X, 0, X - r[0] - r[2]), Math.max(r[1] - Y, 0, Y - r[1] - r[3]));
+    const hit = this.spots.filter((q) => out(q.r) <= pad).sort((a, b) => out(a.r) - out(b.r))[0];
+    if (hit) {
+      if (!hit.found) {
+        this.find(hit);
+      }
+      return;
+    }
+    if (this.spots.every((q) => q.found)) {
+      return;
+    }
+    this.miss += 1;
+    this.crosses.push({ x: x, y: y, t: 0 });
+    this.sound('bomb_fail');
+    this.vibrate('fail');
+    this.stat();
+  }
+
+  hint() {
+    const s = this.running && this.pics && this.spots.find((q) => !q.found);
+    if (s) {
+      this.miss += 2;
+      this.find(s);
+    }
+  }
+
+  find(s) {
+    s.found = 0.01;
+    const n = this.spots.filter((q) => q.found).length;
+    this.sound('note', n);
+    this.vibrate('tap');
+    this.stat();
+    if (n === 5) {
+      this.tip.disabled = true;
+      const stars = this.miss < 2 ? 3 : this.miss < 5 ? 2 : 1;
+      this.later(() => {
+        this.halt();
+        this.won(stars, I18N.t('diff_miss', { n: this.miss }), () => this.play(this.level + 1), () => this.play(this.level));
+      }, 1000);
+    }
+  }
+
+  tick(dt) {
+    this.clock += dt;
+    this.spots.forEach((s) => { s.found = s.found ? Math.min(1, s.found + dt * 4) : 0; });
+    this.crosses = this.crosses.filter((q) => (q.t += dt) < 0.8);
+  }
+
+  scene(c) {
+    const a = this.pics['d-' + this.name + '-a'], b = this.pics['d-' + this.name + '-b'], k = this.pw / 800, light = this.app.profile.getSetting('theme') === 'light';
+    c.fillStyle = light ? '#e4dcfa' : '#1d1846';
+    c.fillRect(0, 0, this.w, this.h);
+    this.at.forEach((o, i) => {
+      c.save();
+      SpriteCache.roundRect(c, o[0], o[1], this.pw, this.ph, 16);
+      c.clip();
+      c.drawImage(a, o[0], o[1], this.pw, this.ph);
+      if ((i === 1) !== this.flip) {
+        this.spots.forEach((s) => {
+          const r = s.r;
+          c.drawImage(b, r[0], r[1], r[2], r[3], o[0] + r[0] * k, o[1] + r[1] * k, r[2] * k, r[3] * k);
+        });
+      }
+      c.restore();
+      this.spots.forEach((s) => {
+        if (s.found) {
+          const r = s.r, x = o[0] + (r[0] + r[2] / 2) * k, y = o[1] + (r[1] + r[3] / 2) * k, R = Math.max(18, Math.hypot(r[2], r[3]) * k * 0.46);
+          [['rgba(20, 14, 50, 0.75)', 8], ['#ffc23d', 4.5]].forEach((q) => {
+            c.strokeStyle = q[0];
+            c.lineWidth = q[1];
+            c.beginPath();
+            c.arc(x, y, R, -1.6, -1.6 + Math.PI * 2 * s.found);
+            c.stroke();
+          });
+        }
+      });
+    });
+    this.crosses.forEach((q) => {
+      const r = 13;
+      c.globalAlpha = Math.min(1, (0.8 - q.t) * 3);
+      [['#ffffff', 10], ['#e8364a', 6]].forEach((z) => {
+        c.strokeStyle = z[0];
+        c.lineWidth = z[1];
+        c.beginPath();
+        c.moveTo(q.x - r, q.y - r);
+        c.lineTo(q.x + r, q.y + r);
+        c.moveTo(q.x + r, q.y - r);
+        c.lineTo(q.x - r, q.y + r);
+        c.stroke();
+      });
+      c.globalAlpha = 1;
+    });
+  }
+}
+
+/* ---------------------------------------------------------
+   MiniFish — «Рыбалка»: вниз крючок обходит рыб, вверх собирает.
+   Глубина в метрах, 1 м = this.k точек. Очки тратятся здесь же.
+   --------------------------------------------------------- */
+class MiniFish extends MiniPicStage {
+  /* имя: с какой глубины, до какой, очки, ширина в метрах, скорость, сколько на 10 м, пропорция */
+  static get KINDS() {
+    return {
+      silver: [2, 34, 2, 1.1, 0.8, 3, 0.64], stripe: [5, 44, 4, 1.15, 0.9, 2.2, 0.68], perch: [10, 58, 7, 1.5, 1.1, 2, 0.63], salmon: [18, 72, 11, 1.9, 1.5, 1.8, 0.51],
+      puffer: [27, 86, 16, 1.6, 0.7, 1.6, 0.81], ray: [38, 120, 24, 2.3, 1, 1.4, 0.61], tuna: [48, 120, 32, 2.6, 2, 1.3, 0.51], sword: [60, 120, 46, 3.1, 2.4, 1.1, 0.39],
+      gold: [70, 120, 75, 1.4, 1.7, 0.6, 0.77], lamp: [80, 120, 100, 2.2, 0.9, 1, 0.74], boot: [3, 120, 0, 1.1, 0.25, 0.55, 0.77], chest: [30, 120, 150, 1.7, 0, 0.16, 1.07]
+    };
+  }
+
+  static get MAX() { return 12; }
+
+  start() {
+    this.open('fish', 74);
+    ['line', 'hook', 'cash'].forEach((k) => { this.data[k] = this.data[k] || 0; });
+    const row = this.el('div', 'fish-shop');
+    this.shop = ['line', 'hook'].map((k) => {
+      const b = this.el('button', 'menu-btn');
+      b.type = 'button';
+      b.addEventListener('click', () => this.buy(k));
+      row.appendChild(b);
+      return b;
+    });
+    this.root.appendChild(row);
+    this.k = Math.max(24, Math.min(this.w / 9.5, this.h / 13));
+    this.W = this.w / this.k;
+    this.art = new CrossArt(this.k * 0.9, this.dpr, this.season, 0, 0.35);
+    this.clock = 0;
+    this.stat();
+    this.need(Object.keys(MiniFish.KINDS), () => this.home());
+  }
+
+  get depth() { return 14 + this.data.line * 8; }
+  get room() { return 3 + this.data.hook; }
+
+  price(k) {
+    const n = this.data[k];
+    return n >= MiniFish.MAX ? 0 : Math.round((k === 'line' ? 15 : 20) * Math.pow(1.62, n) / 5) * 5;
+  }
+
+  stat() {
+    const d = this.data;
+    this.setStat(I18N.t('fish_cash', { n: d.cash }) + ' · ' + I18N.t('fish_best', { n: d.best }));
+    ['line', 'hook'].forEach((k, i) => {
+      const b = this.shop[i], p = this.price(k), can = p && d.cash >= p && (!this.mode || this.mode === 'home');
+      b.innerHTML = '';
+      b.appendChild(this.el('b', '', k === 'line' ? I18N.t('fish_line', { n: this.depth }) : I18N.t('fish_hook', { n: this.room })));
+      b.appendChild(this.el('small', '', p ? (k === 'line' ? '+8' : '+1') + ' · ' + I18N.t('fish_cash', { n: p }) : I18N.t('fish_max')));
+      b.disabled = !can;
+      b.classList.toggle('primary', !!can);
+    });
+  }
+
+  buy(k) {
+    const p = this.price(k);
+    if (!p || this.data.cash < p || this.mode !== 'home') {
+      return;
+    }
+    this.data.cash -= p;
+    this.data[k] += 1;
+    this.save();
+    this.sound('coin');
+    this.vibrate('reward');
+    this.stat();
+    this.stock();
+  }
+
+  home() {
+    this.mode = 'home';
+    this.hook = { x: this.W / 2 + 0.9, y: 0.6 };
+    this.cam = 0;
+    this.caught = [];
+    this.stock();
+    this.stat();
+    this.run();
+  }
+
+  /* рыбы на всю длину лески */
+  stock() {
+    const D = this.depth, L = this.fish = [], K = MiniFish.KINDS;
+    Object.keys(K).forEach((n) => {
+      const q = K[n], to = Math.min(q[1], D);
+      let count = Math.max(0, to - q[0]) / 10 * q[5];
+      count = Math.floor(count) + (Math.random() < count % 1 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        L.push({ kind: n, x: 0.6 + Math.random() * (this.W - 1.2), y: q[0] + Math.random() * (to - q[0]), way: side, v: q[4] * (0.75 + Math.random() * 0.5), w: q[3], t: Math.random() * 7 });
+      }
+    });
+  }
+
+  down(x, y) {
+    if (!this.pics) {
+      return;
+    }
+    if (this.mode === 'home') {
+      this.mode = 'down';
+      this.speed = 0;
+      this.goal = x / this.k;
+      this.say = 1.4;
+      this.sound('place');
+      this.stat();
+      return;
+    }
+    this.move(x, y);
+  }
+
+  move(x) {
+    this.goal = x / this.k;
+  }
+
+  tick(dt) {
+    this.clock += dt;
+    this.say = Math.max(0, (this.say || 0) - dt);
+    const H = this.hook, D = this.depth;
+    this.fish.forEach((f) => {
+      f.t += dt;
+      f.x += f.way * f.v * dt;
+      if (f.x < f.w * 0.4 && f.way < 0) {
+        f.way = 1;
+      } else if (f.x > this.W - f.w * 0.4 && f.way > 0) {
+        f.way = -1;
+      }
+    });
+    if (this.mode === 'down' || this.mode === 'up') {
+      const goal = Math.max(0.3, Math.min(this.W - 0.3, this.goal === undefined ? H.x : this.goal));
+      H.x += Math.max(-15 * dt, Math.min(15 * dt, (goal - H.x) * Math.min(1, dt * 12)));
+      const top = this.mode === 'down' ? 5.2 + D * 0.035 : -(5 + D * 0.03);
+      this.speed += Math.max(-26 * dt, Math.min(26 * dt, top - this.speed));
+      H.y += this.speed * dt;
+      const hit = this.fish.find((f) => Math.abs(f.x - H.x) < f.w * 0.36 + 0.12 && Math.abs(f.y - H.y) < f.w * MiniFish.KINDS[f.kind][6] * 0.34 + 0.12);
+      if (this.mode === 'down') {
+        if (hit || H.y >= D) {
+          H.y = Math.min(D, H.y);
+          this.mode = 'up';
+          this.say = 1;
+          this.sound('almost');
+          this.vibrate('tap');
+          if (hit) {
+            this.take(hit);
+          }
+        }
+      } else {
+        if (hit && this.caught.length < this.room) {
+          this.take(hit);
+        }
+        if (H.y <= 0.6) {
+          this.land();
+        }
+      }
+    }
+    const cam = Math.max(0, H.y - this.h / this.k * (this.mode === 'up' ? 0.62 : 0.4));
+    this.cam += (cam - this.cam) * Math.min(1, dt * 7);
+  }
+
+  take(f) {
+    this.fish.splice(this.fish.indexOf(f), 1);
+    this.caught.push(f);
+    this.sound(f.kind === 'boot' ? 'bomb_fail' : 'note', Math.min(8, this.caught.length));
+    this.vibrate('tap');
+  }
+
+  land() {
+    const sum = this.caught.reduce((s, f) => s + MiniFish.KINDS[f.kind][2], 0), d = this.data, record = sum > d.best;
+    this.mode = 'land';
+    this.hook.y = 0.6;
+    this.speed = 0;
+    d.cash = Math.min(999999, d.cash + sum);
+    d.best = Math.max(d.best, sum);
+    this.save();
+    this.sum = sum;
+    this.sound(record ? 'record' : sum ? 'coin' : 'gameover');
+    this.vibrate(sum ? 'reward' : 'fail');
+    this.stat();
+    this.later(() => {
+      if (!this.closed) {
+        this.home();
+      }
+    }, 1700);
+  }
+
+  pause() {
+    super.pause();
+    /* пауза на берегу: улов уже посчитан, сразу к новому забросу */
+    if (this.mode === 'land') {
+      this.clearTimers();
+      this.mode = 'home';
+      this.caught = [];
+      this.stock();
+      this.stat();
+    }
+  }
+
+  pic(c, f, x, y, turn) {
+    const w = f.w * this.k, h = w * MiniFish.KINDS[f.kind][6];
+    c.save();
+    c.translate(x, y);
+    if (turn !== undefined) {
+      c.rotate(turn);
+    } else if (f.way < 0 && f.kind !== 'chest') {
+      c.scale(-1, 1);
+    }
+    c.drawImage(this.pics[f.kind], -w / 2, -h / 2, w, h);
+    c.restore();
+  }
+
+  scene(c) {
+    const k = this.k, W = this.w, H = this.h, sea = 3.6 * k, Y = (m) => sea + (m - this.cam) * k, cam = this.cam;
+    /* вода темнеет с глубиной */
+    const mix = (m) => { const t = Math.min(1, m / 105), a = [[46, 160, 224], [22, 74, 158], [10, 18, 60]], i = t < 0.5 ? 0 : 1, f = t * 2 - i; return 'rgb(' + a[i].map((v, n) => Math.round(v + (a[i + 1][n] - v) * f)).join(',') + ')'; };
+    const G = c.createLinearGradient(0, 0, 0, H);
+    G.addColorStop(0, mix(cam));
+    G.addColorStop(1, mix(cam + H / k));
+    c.fillStyle = G;
+    c.fillRect(0, 0, W, H);
+    const top = Y(0);
+    if (top > 0) {
+      const S = c.createLinearGradient(0, 0, 0, top);
+      S.addColorStop(0, '#8fd0ff');
+      S.addColorStop(1, '#e6f6ff');
+      c.fillStyle = S;
+      c.fillRect(0, 0, W, top);
+      c.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      [[0.18, 0.3, 1], [0.74, 0.22, 0.8]].forEach((q) => {
+        const x = ((q[0] * W + this.clock * 5) % (W + 120)) - 40, y = top - sea + sea * q[1], r = k * 0.42 * q[2];
+        c.beginPath();
+        c.arc(x, y, r, 0, 7);
+        c.arc(x + r * 1.1, y - r * 0.5, r * 1.2, 0, 7);
+        c.arc(x + r * 2.3, y, r, 0, 7);
+        c.fill();
+      });
+    }
+    /* пузыри */
+    c.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    for (let i = 0; i < 16; i++) {
+      const y = H - ((this.clock * (18 + i * 3) + i * 97 - cam * k * -1) % (H + 40)), x = (i * 137.5) % W + Math.sin(this.clock + i) * 6;
+      if (y > top + 6) {
+        c.beginPath();
+        c.arc(x, y, 2 + i % 5, 0, 7);
+        c.fill();
+      }
+    }
+    /* дно лески */
+    const bottom = Y(this.depth + 0.9);
+    if (bottom < H + 40) {
+      c.fillStyle = 'rgba(8, 10, 40, 0.55)';
+      c.fillRect(0, bottom, W, H);
+      c.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      c.lineWidth = 3;
+      c.setLineDash([12, 10]);
+      c.beginPath();
+      c.moveTo(0, bottom);
+      c.lineTo(W, bottom);
+      c.stroke();
+      c.setLineDash([]);
+      if (bottom < H - 24) {
+        this.write(I18N.t('fish_m', { n: this.depth }), W / 2, bottom + 22, 18);
+      }
+    }
+    this.fish.forEach((f) => {
+      const y = Y(f.y) + Math.sin(f.t * 2) * 3;
+      if (y > -90 && y < H + 90) {
+        if (f.kind === 'lamp') {
+          const g = c.createRadialGradient(f.x * k + f.way * k * 0.85, y - k * 0.45, 2, f.x * k + f.way * k * 0.85, y - k * 0.45, k * 1.5);
+          g.addColorStop(0, 'rgba(255, 226, 130, 0.65)');
+          g.addColorStop(1, 'rgba(255, 226, 130, 0)');
+          c.fillStyle = g;
+          c.fillRect(f.x * k - k * 3, y - k * 2.2, k * 6, k * 4);
+        }
+        this.pic(c, f, f.x * k, y);
+      }
+    });
+    /* лодка: 2.5D-коробки и наш кубик с удочкой */
+    const bx = W / 2 - k * 0.5, by = top + Math.sin(this.clock * 1.8) * 3, tipX = bx + k * 1.75, tipY = by - k * 1.75;
+    if (by > -k * 3) {
+      const boat = this.art.make('boat', [[-1.5, -0.25, -0.5, 3, 0.55, 1, '#b8693a', '#7a4526'], [-1.62, 0.3, -0.56, 3.24, 0.14, 1.12, '#e2a35f', '#8a5230'], [1.5, -0.05, -0.35, 0.34, 0.35, 0.7, '#b8693a']]);
+      c.drawImage(boat.c, bx + boat.x, by + boat.y - k * 0.05, boat.w, boat.h);
+      this.drawPet(bx - k * 0.35, by - k * 0.32, k * 1.05, 0.45, 0.2, this.mode === 'land' ? (this.sum ? 'star' : 'surprised') : this.mode === 'up' ? 'happy' : '');
+      c.strokeStyle = '#6a3f22';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(bx + k * 0.35, by - k * 0.55);
+      c.quadraticCurveTo(bx + k * 1.1, by - k * 1.5, tipX, tipY);
+      c.stroke();
+    }
+    /* волна поверх борта */
+    if (top > -20) {
+      c.fillStyle = 'rgba(46, 160, 224, 0.75)';
+      c.beginPath();
+      c.moveTo(0, top + 14);
+      for (let x = 0; x <= W; x += 12) {
+        c.lineTo(x, top + Math.sin(x * 0.035 + this.clock * 2) * 4);
+      }
+      c.lineTo(W, top + 14);
+      c.fill();
+    }
+    /* леска, крючок и улов на нём */
+    const hx = this.hook.x * k, hy = Y(this.hook.y);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(tipX, Math.max(-10, tipY));
+    c.quadraticCurveTo((tipX + hx) / 2, Math.max(0, (tipY + hy) / 2 + 20), hx, hy - 12);
+    c.stroke();
+    this.caught.forEach((f, i) => {
+      const a = (i % 2 ? 1 : -1) * (0.2 + (i % 5) * 0.2);
+      this.pic(c, f, hx + Math.sin(a) * k * 0.5, hy + k * (0.45 + (i % 3) * 0.22), -Math.PI / 2 + a + Math.sin(this.clock * 9 + i) * 0.08);
+    });
+    c.lineWidth = 7;
+    c.strokeStyle = '#1b2350';
+    const hookPath = () => { c.beginPath(); c.moveTo(hx, hy - 13); c.lineTo(hx, hy + 5); c.arc(hx - 7, hy + 5, 7, 0, Math.PI * 0.95); c.lineTo(hx - 13, hy); c.stroke(); };
+    hookPath();
+    c.lineWidth = 3.5;
+    c.strokeStyle = '#ffffff';
+    hookPath();
+    if (this.mode === 'down' || this.mode === 'up') {
+      this.write(I18N.t('fish_m', { n: Math.max(0, Math.round(this.hook.y)) }), W - 14, 28, 24, '#ffffff', 'right');
+      this.write(this.caught.length + '/' + this.room, 14, 28, 24, this.caught.length >= this.room ? '#ffc23d' : '#ffffff', 'left');
+      if (this.say) {
+        this.write(I18N.t(this.mode === 'down' ? 'fish_dodge' : 'fish_catch'), W / 2, H * 0.2, 28, '#ffd15c');
+      }
+    } else if (this.mode === 'home') {
+      this.write(I18N.t('fish_go'), W / 2, Math.min(H - 40, top + k * 2.4), 24);
+    } else if (this.mode === 'land') {
+      this.write(this.sum ? I18N.t('fish_got', { n: this.sum }) : I18N.t('fish_none'), W / 2, Math.min(H - 40, top + k * 3.4), 30, '#ffd15c');
+    }
+  }
+}
 
 /* =========================================================
    Put Block — game.js — ЧАСТЬ 3/3
