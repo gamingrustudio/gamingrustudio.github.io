@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.1.0',
+  VERSION: '6.1.1',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -8472,11 +8472,17 @@ class MiniGames {
     }
     if (id === 'onemove') {
       /* рисуем кодом: почти полный ряд и фигура, которая его закроет */
+      const sky = ctx.createLinearGradient(0, 0, 0, S);
+      sky.addColorStop(0, '#ffb3d4');
+      sky.addColorStop(1, '#ef6aa6');
+      SpriteCache.roundRect(ctx, 0, 0, S, S, 30);
+      ctx.fillStyle = sky;
+      ctx.fill();
       const b = 36;
       ['1101', '1101', '0001'].forEach((row, r) => [...row].forEach((v, c) => {
         const x = 8 + c * b;
         const y = 44 + r * b;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.fillStyle = 'rgba(80, 20, 70, 0.22)';
         ctx.fillRect(x + 2, y + 2, b - 4, b - 4);
         if (v === '1') {
           ctx.drawImage(SpriteCache.renderBlock('classic', CONFIG.COLORS[c === 3 ? 4 : 3], b, 'dark'), x, y);
