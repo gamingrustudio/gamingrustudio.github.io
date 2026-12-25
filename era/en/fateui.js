@@ -10,14 +10,14 @@ Object.assign(Windows.prototype, {
   goalList(g) {
     if (g.s.watch) return "<p>A spectator needs no goals: just watch how the world changes.</p>";
     const n = g.s.nem, task = g.s.task && TASKS[g.s.task], id = g.s.me;
-    const L = g.goals().map((q) => `<div class="man"><b class="${q.done ? 'up' : ''}">${q.done ? '✅' : '🎯'} ${AIMS[q.k].t(q)}</b><span class="small">${q.done ? `Reached, ${ad(q.done)}` : AIMS[q.k].how(q, g)}.</span></div>`).join('');
+    const L = g.goals().slice().sort((a, b) => !!a.done - !!b.done).map((q) => `<div class="man"><b class="${q.done ? 'up' : ''}">${q.done ? '✅' : '🎯'} ${AIMS[q.k].t(q)}</b><span class="small">${q.done ? `Reached, ${ad(q.done)}` : AIMS[q.k].how(q, g)}.</span></div>`).join('');
     const foe = n && g.owned(n.c).length ? `<div class="man"><b class="down">🔥 “${n.nick}”: ${g.who(n.c)}</b><span class="small">Country: ${g.s.c[n.c].n}. ${g.s.diff ? `His troops are ${Math.round(NEM_UP[g.s.diff] * 100) + 2 * n.lv}% stronger against you. ` : ''}Before a strike a red arrow will appear on the map. The grudge cools after 25 years of peace, and an alliance ends it at once.</span></div>` : "<p class=\"small\">There is no sworn enemy. One appears if you fight the same country twice.</p>";
     const dark = g.dark(), no = dark.length && g.tripNo();
     const trip = g.world ? `<h3>Unknown lands</h3>${dark.length ? row(`Still to discover: ${dark.length}`, no || "Six turns of travel. It succeeds three times out of four", no ? '' : costs(g.tripCost, this.me.res), btn('data-trip', g.s.trip ? "On the way" : "Send", !!no || !g.can(id, g.tripCost))) : "<p class=\"small\">The whole world is already on your map.</p>"}` : '';
     return `${task ? `<div class="hint"><b>${task.n}.</b> ${task.t} Left: ${years(Math.max(0, Math.ceil((task.turns - g.s.turn) / 2)))}.</div>` : ''}<div class="two-col"><div><h3>Country goals</h3><p class="small">Each gives order +12% and 90 of each resource.</p>${L}</div><div><h3>Sworn enemy</h3>${foe}${trip}<h3>Council of nations</h3><p class="small">Meets once in 25 years. Large countries have more votes.</p></div></div>`;
   },
   featList() {
-    const have = this.app.feats, all = Object.keys(FEATS), n = all.filter((k) => have[k]).length;
+    const have = this.app.feats, keys = Object.keys(FEATS), n = keys.filter((k) => have[k]).length, all = keys.filter((k) => !have[k]).concat(keys.filter((k) => have[k])); 
     return `<p>Unlocked: <b>${n} of ${all.length}</b>. Achievements are shared by all your games.</p><div class="feats">${all.map((k) => `<div class="man ${have[k] ? '' : 'off'}"><b>${have[k] ? '🏅' : '🔒'} ${FEATS[k][0]}</b><span class="small">${FEATS[k][1]}</span></div>`).join('')}</div>`;
   },
   council4(q) {

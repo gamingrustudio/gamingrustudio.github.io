@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = '4042d9d7';
+const NAME = 'epoha-files', BUILD = 'b782a200';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -64,7 +64,7 @@ const CORE = [
   ['extraui.js', 'e1442f6458', 16857],
   ['faith.js', '43db161d70', 8805],
   ['fate.js', 'daddfe1739', 21864],
-  ['fateui.js', '58468bbea2', 6459],
+  ['fateui.js', '73815f004a', 6615],
   ['feel.js', '3474cf7411', 5248],
   ['film.js', '783ed0a195', 3428],
   ['finale.js', '2272749de8', 10688],
@@ -76,7 +76,7 @@ const CORE = [
   ['index.html', '7249f93c41', 16499],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', '17e6a23693', 5162],
+  ['letters.js', '48bbcb82e9', 5164],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', '3c45aa57e1', 1288],
   ['maps/af.js', '616700c839', 47715],
@@ -228,14 +228,14 @@ const REST = [
   ['en/extraui.js', '1e5f059704', 14664],
   ['en/faith.js', 'a0f10c980a', 7242],
   ['en/fate.js', 'bea9391ab4', 18075],
-  ['en/fateui.js', '0bb1fd97c1', 5401],
+  ['en/fateui.js', '0979480c6e', 5520],
   ['en/film.js', '86a3bf41d7', 2995],
   ['en/finale.js', '8b59cb3b89', 8759],
   ['en/flags.js', '7191b01f3b', 33734],
   ['en/game.js', 'd1ee84e62d', 20172],
   ['en/history.js', '4a1470560d', 35120],
   ['en/layers.js', '9b9e2d948c', 8318],
-  ['en/letters.js', '524bfa99c8', 3991],
+  ['en/letters.js', 'a1e8eae21b', 3993],
   ['en/links.js', '801327cda9', 5862],
   ['en/maps/af.js', '85f2f1d77c', 47042],
   ['en/maps/as.js', '77f7a5bc79', 85976],
