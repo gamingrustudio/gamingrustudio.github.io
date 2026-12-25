@@ -1,5 +1,5 @@
 /* English version of letters.js. Built by a script: edit the Russian file instead. */
-const VERSION = '3.7', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
+const VERSION = '3.8', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
 let DEVICE = '';
 if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => { DEVICE = `${v.model || ''} ${v.platform} ${v.platformVersion}`.trim().slice(0, 60); }).catch(() => {});
 Object.assign(Windows.prototype, {

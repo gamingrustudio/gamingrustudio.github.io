@@ -77,7 +77,7 @@ const DEEDS = {
       gate.call(this); const g = this.app.g, q = g.s.deed; this.deedOn = !!(q && !g.s.watch && !g.s.over && !this.hungry && this.app.cfg.quests && (!this.now() || g.s.quest >= 5)); if (!this.deedOn) return;
       const D = DEEDS[q.k], n = g.deedNow(q); this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Дело</b> ${D.t(q, g)} <small>(${D.less ? `сейчас ${n}-е` : D.run ? `${Math.floor(q.r / 2)} из ${q.v / 2}` : `${much(n - (q.b || 0))} из ${much(q.v - (q.b || 0))}`})</small></span>`;
     };
-    document.addEventListener('click', (e) => { const A = window.epoha; if (A && A.quests && A.quests.deedOn && e.target.closest('#quest')) { e.stopPropagation(); A.sound.play('tap'); A.windows.deedInfo(); } }, true);
+    document.addEventListener('click', (e) => { const A = window.epoha; if (A && A.quests && A.quests.deedOn && e.target.closest('#quest')) { e.stopPropagation(); A.sound.play('tap'); Way.deed(A); } }, true);
     W.finish = function (o, best) { fin.call(this, o, best); const n = this.g.s.deeds; if (n) { const p = this.dlg.el.querySelector('.go'); if (p) p.insertAdjacentHTML('beforebegin', `<p>Завершено дел эпохи: <b class="gold">${n}</b>.</p>`); } };
   }
 }

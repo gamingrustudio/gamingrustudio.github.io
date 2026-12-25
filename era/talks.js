@@ -37,7 +37,7 @@ Object.assign(Windows.prototype, {
       L.push(A('ally', full ? 'Союз: у вас уже два союзника' : g.lordOf(c) ? 'Союз: страна подчиняется другой' : g.like(me, c) >= 50 ? 'Заключить союз' : 'Союз: нужно отношение 50', full || lord || g.lordOf(c) || g.like(me, c) < 50 || g.allies(c).length >= MAX_ALLY || g.askedNow(c, 'a'), 'act'));
       if (g.canVassal(c)) L.push(A('vassal', 'Предложить защиту: станет вассалом', g.askedNow(c, 'v')));
     }
-    if (!deal) L.push(A('trade', 'Предложить торговлю', g.askedNow(c, 't')));
+    L.push(A('trade', deal ? 'Уже торгуем' : 'Предложить торговлю', !!deal || g.askedNow(c, 't'))); /* место кнопки не меняется: рядом «Объявить войну» */
     if (g.open('talks') && !friend && !pact) L.push(A('gift', `Дары: ${g.giftCost()[3]} золота, мир на 5 лет`, gold(g.giftCost())));
     if (g.open('sly') && !friend && !pact && !lord && !g.reason(me, c)) L.push(A('claim', `Искать повод к войне: ${CLAIM_COST[3]} золота`, g.askedNow(c, 'c') || gold(CLAIM_COST)));
     if (g.open('sly')) L.push(A('ban', g.banOn(c) ? 'Санкции уже действуют' : `Санкции на 10 лет: ${g.banCost[3]} золота`, g.banOn(c) || friend || gold(g.banCost)));

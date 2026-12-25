@@ -101,6 +101,7 @@ class Panel {
     return { text: "Most likely a defeat", good: false };
   }
   click(d) {
+    if (!this.app.sel) return; 
     const A = this.app, g = A.g, id = A.sel, me = g.s.me, o = g.s.prov[id].o;
     if ('shut' in d) return A.select(null);
     if ('stop' in d) return A.stopMarch();

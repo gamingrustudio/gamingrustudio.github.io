@@ -45,7 +45,7 @@ ${row("Wonder", s.c[s.me].wonder ? RULES.WONDER_TURNS - s.c[s.me].wonder : 0, RU
       const g = this.app.g, s = g.s, wasOpen = s.opening; check.call(this); this.goalOn = false; this.openOn = false;
       if (s.watch || s.over || s.task || s.lesson || !this.app.cfg.quests) return;
       if (s.opening) {
-        if (s.did.take > 0 || s.turn > 6 || s.prov[s.opening.to].o === s.me) { s.opening = null; if (wasOpen && s.did.take > 0) setTimeout(() => { if (this.app.g === g && !this.app.dialog.isOpen) this.app.coach.tour('play'); }, 3400); } else { this.openOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Battle</b> Take the province ${g.P[s.opening.to].name}</span>`; return; }
+        if (s.did.take > 0 || s.turn > 6 || s.prov[s.opening.to].o === s.me) { s.opening = null; if (wasOpen && s.did.take > 0) {  const say = (n) => { if (this.app.g !== g || n > 6) return; if (this.app.dialog.isOpen || performance.now() - (this.app.tapped || 0) < 4000) return void setTimeout(() => say(n + 1), 3000); this.app.coach.tour('play'); }; setTimeout(() => say(0), 2600); } } else { this.openOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Battle</b> Take the province ${g.P[s.opening.to].name}</span>`; return; }
       }
       if (this.hungry || s.free) return;
       if (s.hold > 0) { this.goalOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>The last war</b> ${years(Math.floor(s.hold / 2))} of ${RULES.HOLD / 2}</span>`; } else if (this.el.hidden && !this.deedOn && !this.now()) { this.goalOn = true; this.el.hidden = false; this.el.innerHTML = `${ADVISER}<span><b>Goal</b> Lands: ${g.owned(s.me).length} of ${g.need()}</span>`; }

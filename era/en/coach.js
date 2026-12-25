@@ -102,7 +102,10 @@ class Coach {
   }
   tour(k) {
     const g = this.app.g; if (this.on || !this.app.cfg.guide || this.seen()[k] || (g && (g.s.watch || g.s.lesson))) return;
-    this.mark(k); this.run(TOURS[k].slice());
+    const now = performance.now(), calm = !['play', 'setup', 'editor'].includes(k); if (calm && this.lastTour && now - this.lastTour < 60000) return;
+    if (calm) this.lastTour = now;
+    const S = TOURS[k], one = { play: [2, 3], setup: [0], 'Держава|Страна': [2], 'Держава|Порядок': [2], "Countries": [1], country: [1], ties: [1] }[k] || (k === 'editor' ? [0, 1] : [0]);
+    this.mark(k); this.run(one.map((i) => S[i]));
   }
   again(k) { if (this.on) return; this.app.sound.play('tap'); this.run(TOURS[k].slice()); }
   tip(text) { if (this.on) return; this.run([{ say: text, who: 'adviser' }], { light: 1 }); this.bye = setTimeout(() => this.light && this.stop(), 9000); }

@@ -34,7 +34,7 @@ Object.assign(Windows.prototype, {
       L.push(A('ally', full ? "Alliance: you already have two allies" : g.lordOf(c) ? "Alliance: this country has an overlord" : g.like(me, c) >= 50 ? "Sign an alliance" : "Alliance: needs relations of 50", full || lord || g.lordOf(c) || g.like(me, c) < 50 || g.allies(c).length >= MAX_ALLY || g.askedNow(c, 'a'), 'act'));
       if (g.canVassal(c)) L.push(A('vassal', "Offer protection: becomes your vassal", g.askedNow(c, 'v')));
     }
-    if (!deal) L.push(A('trade', "Offer trade", g.askedNow(c, 't')));
+    L.push(A('trade', deal ? "Already trading" : "Offer trade", !!deal || g.askedNow(c, 't'))); 
     if (g.open('talks') && !friend && !pact) L.push(A('gift', `Gifts: ${g.giftCost()[3]} gold, peace for 5 years`, gold(g.giftCost())));
     if (g.open('sly') && !friend && !pact && !lord && !g.reason(me, c)) L.push(A('claim', `Look for a cause for war: ${CLAIM_COST[3]} gold`, g.askedNow(c, 'c') || gold(CLAIM_COST)));
     if (g.open('sly')) L.push(A('ban', g.banOn(c) ? "Sanctions are already in force" : `Sanctions for 10 years: ${g.banCost[3]} gold`, g.banOn(c) || friend || gold(g.banCost)));

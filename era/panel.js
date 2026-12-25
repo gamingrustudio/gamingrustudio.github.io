@@ -113,6 +113,7 @@ class Panel {
   }
 
   click(d) {
+    if (!this.app.sel) return; /* окно земли уже закрывается */
     const A = this.app, g = A.g, id = A.sel, me = g.s.me, o = g.s.prov[id].o;
     if ('shut' in d) return A.select(null);
     if ('stop' in d) return A.stopMarch();
