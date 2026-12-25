@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = 'cc66ecf8';
+const NAME = 'epoha-files', BUILD = '12893291';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -16,7 +16,7 @@ const CORE = [
   ['assets/faces/just.webp', '5dbe190bb5', 7610],
   ['assets/faces/war.webp', '714b740cec', 8008],
   ['assets/faces/wise.webp', 'b377cee844', 11414],
-  ['assets/flags.webp', '5c8ebd0faf', 141390],
+  ['assets/flags.webp', '11ba8c0b1c', 187030],
   ['assets/fonts/golos-text-cyrillic-400-normal.woff2', '15a5cbadfc', 6960],
   ['assets/fonts/golos-text-cyrillic-700-normal.woff2', '42db867ddf', 7108],
   ['assets/fonts/golos-text-latin-400-normal.woff2', 'c8246f55db', 11992],
@@ -68,7 +68,7 @@ const CORE = [
   ['feel.js', '3474cf7411', 5248],
   ['film.js', '783ed0a195', 3428],
   ['finale.js', '2272749de8', 10688],
-  ['flags.js', '2a4f02544a', 31536],
+  ['flags.js', 'd2f7c372e1', 38212],
   ['game.js', '4c33c369ce', 24034],
   ['glide.js', '2353928b6c', 5781],
   ['grow.js', '2c3bd8d81d', 6053],
@@ -76,7 +76,7 @@ const CORE = [
   ['index.html', '7249f93c41', 16499],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', 'd9f4bc95b9', 5162],
+  ['letters.js', 'b1808db579', 5162],
   ['links.js', '7b180ac226', 6825],
   ['manifest.json', '3c45aa57e1', 1288],
   ['maps/af.js', '616700c839', 47715],
@@ -88,7 +88,7 @@ const CORE = [
   ['maps/sa.js', '5828292a98', 40048],
   ['maps/world.js', 'e8d92f42ba', 402843],
   ['menu.js', '431eec1118', 13701],
-  ['modern.js', '2e6e1bd786', 39257],
+  ['modern.js', '28073706bd', 39370],
   ['nice.js', '2885c75cb6', 8158],
   ['offline.js', '1c26f9086f', 7384],
   ['panel.js', 'c409b55a57', 15810],
@@ -101,7 +101,7 @@ const CORE = [
   ['regent.js', 'f0a4ec5634', 7344],
   ['riches.js', 'b85ecf07bb', 19783],
   ['richesui.js', '399820b483', 7035],
-  ['saga.js', 'e894d26181', 34623],
+  ['saga.js', 'bac4b63c57', 45783],
   ['samples.js', '180861de05', 161854],
   ['send.html', 'fc6f6f184b', 3072],
   ['splash.js', '93507a8f10', 4647],
@@ -115,7 +115,7 @@ const CORE = [
   ['ui.js', '11c8268078', 6047],
   ['union.js', '839d1cda82', 17207],
   ['view.js', '7f0fe98dd3', 25697],
-  ['voice.js', '6149bf06e7', 9257],
+  ['voice.js', '614971b5e5', 9538],
   ['way.js', '9aa34c99d5', 4115],
   ['windows.js', '2e13d91187', 28488],
   ['world.js', '6550c2f2c5', 1925]
@@ -195,6 +195,11 @@ const REST = [
   ['assets/voice/saga10.js', 'c67b9b19c8', 331085],
   ['assets/voice/saga11.js', '0206212e65', 348222],
   ['assets/voice/saga12.js', '73d744b480', 304804],
+  ['assets/voice/saga13.js', '7e6ff0f75e', 331684],
+  ['assets/voice/saga14.js', 'f6d8f58157', 340157],
+  ['assets/voice/saga15.js', '322cfd6f7a', 369800],
+  ['assets/voice/saga16.js', '84eeec6251', 363751],
+  ['assets/voice/saga17.js', '110953ade3', 283298],
   ['assets/voice/saga2.js', '961ed90906', 355279],
   ['assets/voice/saga3.js', '7356316d91', 375509],
   ['assets/voice/saga4.js', '6b0f7f2e3b', 361998],
@@ -226,11 +231,11 @@ const REST = [
   ['en/fateui.js', '0bb1fd97c1', 5401],
   ['en/film.js', '86a3bf41d7', 2995],
   ['en/finale.js', '8b59cb3b89', 8759],
-  ['en/flags.js', '84e962cc0f', 26658],
+  ['en/flags.js', '9ae33304f5', 32538],
   ['en/game.js', 'd1ee84e62d', 20172],
   ['en/history.js', '4a1470560d', 35120],
   ['en/layers.js', '9b9e2d948c', 8318],
-  ['en/letters.js', 'ef8818fd59', 4003],
+  ['en/letters.js', 'e1242b42f0', 3991],
   ['en/links.js', '801327cda9', 5862],
   ['en/maps/af.js', '85f2f1d77c', 47042],
   ['en/maps/as.js', '77f7a5bc79', 85976],
@@ -241,7 +246,7 @@ const REST = [
   ['en/maps/sa.js', '7d588eccff', 39579],
   ['en/maps/world.js', 'b603fc26d8', 399729],
   ['en/menu.js', 'de9949dbc1', 12326],
-  ['en/modern.js', 'bbbe96bf6b', 26872],
+  ['en/modern.js', '0e74a0b089', 26927],
   ['en/nice.js', 'a228485f94', 6637],
   ['en/offline.js', '75f6ff7c21', 5527],
   ['en/panel.js', 'd64e77e8b7', 13225],
@@ -253,7 +258,7 @@ const REST = [
   ['en/regent.js', 'b29878ed6f', 5814],
   ['en/riches.js', '767962aab7', 16638],
   ['en/richesui.js', '6565c26080', 6036],
-  ['en/saga.js', 'd8dc40a1d7', 25835],
+  ['en/saga.js', '67eb3a20cf', 34067],
   ['en/splash.js', 'a7dc5c21f0', 3614],
   ['en/starts.js', '7237ec7cfb', 57591],
   ['en/state.js', '6f31e4b76f', 7029],
@@ -263,9 +268,9 @@ const REST = [
   ['en/treeui.js', '8bbca89ca8', 6532],
   ['en/ui.js', '2946f8c1bf', 4698],
   ['en/union.js', '83cc3be761', 14331],
-  ['en/voice.js', '00c51162ac', 7665],
+  ['en/voice.js', 'a55337a1c5', 7990],
   ['en/way.js', '4f995b46eb', 3247],
-  ['en/windows.js', '12a7a17304', 21789]
+  ['en/windows.js', '3db55bd207', 21859]
 ];
 const ALL = CORE.concat(REST), key = (r) => new URL(r[0] + '?v=' + r[1], self.registration.scope).href, KEYS = new Map(ALL.map((r) => [new URL(r[0], self.registration.scope).href, key(r)]));
 

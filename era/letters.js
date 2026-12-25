@@ -1,5 +1,5 @@
 /* Окна «Меню» и «Об игре», форма отзыва и ссылки на студию. */
-const VERSION = '3.4', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
+const VERSION = '3.5', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
 
 /* модель телефона новый Chrome отдаёт только по запросу */
 let DEVICE = '';

@@ -108,6 +108,7 @@ class Windows {
     const line = (i, c, t, end) => `<div class="set"><b>${tile(i, c)}${t}</b>${end}</div>`, flat = (i, c, t, k, on) => `<div class="set flat"><b>${tile(i, c)}${t}</b>${sw(k, on, t)}</div>`;
     this.dlg.open("Settings", `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', "Simple mode: open everything at once")}</div>` : ''}<div class="more"><div>
       <div class="group">${line('note', '#d8456b', "Music", seg('music', vol, C.music))}${line('loud', '#e0791f', "Sounds", seg('sound', vol, C.sound))}${line('skip', '#3f7fe0', "“Skip” button", seg('skip', SKIPS.map((n) => years(n)), SKIPS.indexOf(C.skip)))}</div></div><div><div class="group">
+      ${flat('talk', '#2f9e6e', "Voice", 'voice', C.voice !== false)}
       ${flat('buzz', '#8a5bd6', "Vibration", 'buzz', C.buzz)}${flat('task', '#b98a1d', "Adviser's tasks", 'quests', C.quests)}${flat('shield', '#4b8f3a', "Warrior's tips", 'guide', C.guide)}</div>
       <div class="group"><button data-lang="1">${tile('globe', '#2b8fc2')}<span>${"Language"}<small>${"English"}</small></span>${ico('go')}</button></div></div></div>`, (d) => {
       if (d.lang) return $('b-lang').click();

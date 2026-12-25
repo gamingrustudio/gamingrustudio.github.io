@@ -1,5 +1,5 @@
 /* English version of letters.js. Built by a script: edit the Russian file instead. */
-const VERSION = '3.4', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
+const VERSION = '3.5', SITE = 'https://gamingrustudio.github.io/era/', STUDIO = 'https://gamingrustudio.github.io/studio/';
 let DEVICE = '';
 if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => { DEVICE = `${v.model || ''} ${v.platform} ${v.platformVersion}`.trim().slice(0, 60); }).catch(() => {});
 Object.assign(Windows.prototype, {
@@ -20,7 +20,7 @@ Object.assign(Windows.prototype, {
     this.dlg.open("About", `<div class="about"><p><b>Era of Provinces ${VERSION}</b>, Gamingru Studio.</p>
 ${this.app.offline && this.app.offline.text() ? `<p>Game ${this.app.offline.text().replace(/^downloaded/, "downloaded")}.</p>` : ''}<h3>Personal data</h3><p>Games, settings and records are stored only on this device. To erase them, uninstall the game or clear its data. The game itself collects nothing about you. The “Feedback or bug” button opens a Tally form: it receives what you wrote, the game version and the phone model.</p><p><a href="${STUDIO}privacy.html" target="_blank" rel="noopener">Privacy</a>, <a href="${STUDIO}terms.html" target="_blank" rel="noopener">terms</a>, <a href="${STUDIO}" target="_blank" rel="noopener">studio website</a>. Email: gamingrustudio@gmail.com</p>
 <h3>Music</h3><p>RandomMind, Spring Spring, Tozan, yd, Indieteur and JamMusix, author of the tune Yoiyami Core Theme. CC0 license.</p>
-<h3>Sounds and voice</h3><p>Sounds: Kenney, CC0. The Russian version is voiced by Denis with the program Piper; the voice recordings are CC0.</p>
+<h3>Sounds and voice</h3><p>Sounds: Kenney, CC0. Voice: John, made with the program Piper from public-domain LibriVox recordings.</p>
 <h3>Maps, flags, font</h3><p>Coastlines: Natural Earth, public domain. Flags: MIT license. Font Golos Text: OFL license. The pictures were drawn by artificial intelligence from our descriptions.</p>
 <h3>History</h3><p>The game shows the past in a simplified way and takes no sides. Province borders are approximate and express no opinion about disputed lands.</p></div>`, () => {});
   }
