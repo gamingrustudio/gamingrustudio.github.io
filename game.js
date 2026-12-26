@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.1.1',
+  VERSION: '6.1.2',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -1279,6 +1279,15 @@ class SpriteCache {
   }
 
   get(key) {
+    /* 6.1.2: 'g:ruby:3' — кристалл на блоке цвета фигуры, для подсказки
+       о полной линии. Рисуется один раз, когда впервые понадобился */
+    if (!this.sprites[key] && key.charAt(0) === 'g' && this.skin) {
+      const part = key.split(':');
+      if (part.length === 3 && CONFIG.GEMS[part[1]] && CONFIG.COLORS[+part[2]]) {
+        const lit = SpriteCache.renderCrystal(this.skin, part[1], this.pixelSize, this.theme, CONFIG.COLORS[+part[2]]);
+        this.sprites[key] = this.skin === 'pixel' ? SpriteCache.pixelate(lit, this.pixelSize) : lit;
+      }
+    }
     return this.sprites[key] || null;
   }
 
@@ -2077,8 +2086,8 @@ class SpriteCache {
   }
 
   /* Кристалл: блок скина нейтрального цвета + ромб цвета камня */
-  static renderCrystal(skin, gem, px, theme) {
-    const base = theme === 'light' ? '#b3b9c4' : '#4a5060';
+  static renderCrystal(skin, gem, px, theme, lit) {
+    const base = lit || (theme === 'light' ? '#b3b9c4' : '#4a5060');
     const canvas = SpriteCache.renderBlock(skin, base, px, theme);
     const ctx = canvas.getContext('2d');
     const color = CONFIG.GEMS[gem];
@@ -2092,6 +2101,13 @@ class SpriteCache {
     ctx.lineTo(cx, cy + ry);
     ctx.lineTo(cx - rx, cy);
     ctx.closePath();
+    if (lit) {
+      /* белая кайма: красный камень виден и на красном блоке */
+      ctx.lineWidth = Math.max(2, px * 0.13);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
     ctx.fillStyle = color;
     ctx.fill();
     ctx.lineWidth = Math.max(1, px * 0.04);
@@ -4488,9 +4504,9 @@ class Renderer {
         if (cell) {
           const dropY = fallK && this.fallMap[idx] ? -this.fallMap[idx] * L.cell * fallK : 0;
           /* Обычные блоки в сгорающих линиях перекрашиваются в цвет
-             фигуры в руке; камни и кристаллы остаются собой */
+             фигуры в руке; у кристалла меняется блок, сам камень прежний */
           const plain = cell.k === 'b' && !cell.x && !cell.st;
-          const key = hint && hint[idx] && plain ? 'b' + dragPiece.color : SpriteCache.keyFor(cell);
+          const key = hint && hint[idx] && plain ? 'b' + dragPiece.color : SpriteCache.keyFor(cell) + (hint && hint[idx] && cell.k === 'g' ? ':' + dragPiece.color : '');
           this.drawSprite(key, L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff + dropY, L.cell, undefined, idx);
           if (cell.i) {
             this.drawSprite('ice', L.boardX + c * L.cell, L.boardY + r * L.cell + tideOff + dropY, L.cell);
