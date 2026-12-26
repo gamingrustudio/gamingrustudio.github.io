@@ -191,7 +191,7 @@ function reel() {
 
 /* ---------- Окна, форма, поделиться ---------- */
 function dialogs() {
-  const GAMES = { put: ['Put Block', ''], era: ['Era of Provinces', 'era/'], word: ['Word Hail', 'slova/'] };
+  const GAMES = { put: ['Put Block', ''], era: ['Era of Provinces', 'era/'], word: ['Word Hail', 'slova/'], snake: ['Змейка', 'zmeika/'] };
   const show = (d) => (d.showModal ? d.showModal() : d.setAttribute('open', ''));
   /* модель телефона помогает чинить ошибки, форма об этом предупреждает */
   if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => {

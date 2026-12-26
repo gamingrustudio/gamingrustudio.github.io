@@ -1,0 +1,31 @@
+/* Змейка — awards.js: Awards — награды за всю игру. Готовые сверху, забирает их сам игрок, полученные внизу */
+'use strict';
+
+const AWARDS = [
+  { id: 'first', n: 'Первый ползок', t: 'Сыграй одну партию', c: 5, v: (d) => [d.games, 1] },
+  { id: 'horn', n: 'С рожками', t: 'Вырасти до 150', c: 10, v: (d) => [d.best, 150] },
+  { id: 'crest', n: 'С гребнем', t: 'Вырасти до 400', c: 20, v: (d) => [d.best, 400] },
+  { id: 'hood', n: 'С капюшоном', t: 'Вырасти до 900', c: 40, v: (d) => [d.best, 900] },
+  { id: 'dragon', n: 'Дракон', t: 'Вырасти до 2000', c: 100, v: (d) => [d.best, 2000] },
+  { id: 'top', n: 'Первый на поляне', t: 'Займи первое место в обычной игре', c: 20, v: (d) => [d.lead, 1] },
+  { id: 'k10', n: 'Крепкий бок', t: 'Останови 10 соперников', c: 10, v: (d) => [d.kills, 10] },
+  { id: 'k50', n: 'Живая изгородь', t: 'Останови 50 соперников', c: 30, v: (d) => [d.kills, 50] },
+  { id: 'k200', n: 'Гроза поляны', t: 'Останови 200 соперников', c: 80, v: (d) => [d.kills, 200] },
+  { id: 'e1', n: 'Сладкоежка', t: 'Съешь 1000 ягод', c: 20, v: (d) => [d.eaten, 1000] },
+  { id: 'e10', n: 'Ягодный король', t: 'Съешь 10 000 ягод', c: 80, v: (d) => [d.eaten, 10000] },
+  { id: 'rev', n: 'Всё помню', t: 'Отомсти обидчикам 5 раз', c: 25, v: (d) => [d.rev, 5] },
+  { id: 'boss', n: 'Охотник', t: 'Победи одного хозяина', c: 15, v: (d) => [d.won.filter(Boolean).length, 1] },
+  { id: 'all', n: 'Хозяин хозяев', t: 'Победи всех четырёх хозяев', c: 120, v: (d) => [d.won.filter(Boolean).length, 4] },
+  { id: 'week', n: 'Каждый день', t: 'Забери подарок 7 дней подряд', c: 40, v: (d) => [d.days, 7] },
+  { id: 'up', n: 'Всё прокачано', t: 'Открой все ступени прокачки', c: 100, v: (d) => [Object.values(d.up).reduce((a, b) => a + b, 0), UP_COST.length * Object.keys(UPS).length] },
+  { id: 'wear', n: 'Модник', t: 'Купи 3 облика за жёлуди', c: 40, v: (d) => [d.own.length, 3] },
+  { id: 'g100', n: 'Старый знакомый', t: 'Сыграй 100 партий', c: 60, v: (d) => [d.games, 100] }
+];
+
+class Awards {
+  constructor(store) { this.store = store; this.d = store.d; }
+  ok(a) { const [x, n] = a.v(this.d); return x >= n; }
+  get ready() { return AWARDS.filter((a) => !this.d.got[a.id] && this.ok(a)).length; }
+  get list() { const r = (a) => (this.d.got[a.id] ? 2 : this.ok(a) ? 0 : 1); return AWARDS.slice().sort((a, b) => r(a) - r(b)); }
+  take(id) { const a = AWARDS.find((x) => x.id === id); if (!a || this.d.got[id] || !this.ok(a)) return 0; this.d.got[id] = 1; this.d.acorns += a.c; this.store.save(); return a.c; }
+}

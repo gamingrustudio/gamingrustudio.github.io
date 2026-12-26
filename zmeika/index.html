@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#97c26f">
+<title>Змейка</title>
+<meta name="description" content="Ешь ягоды, расти и побеждай хозяев полян. Работает без интернета.">
+<meta property="og:title" content="Змейка">
+<meta property="og:description" content="Ешь ягоды, расти и побеждай хозяев полян.">
+<meta property="og:image" content="https://gamingrustudio.github.io/zmeika/icons/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="config.js"></script>
+<script defer src="world.js"></script>
+<script defer src="bots.js"></script>
+<script defer src="boss.js"></script>
+<script defer src="awards.js"></script>
+<script defer src="storage.js"></script>
+<script defer src="tasks.js"></script>
+<script defer src="sounds.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="music.js"></script>
+<script defer src="coach.js"></script>
+<script defer src="ads.js"></script>
+<script defer src="view.js"></script>
+<script defer src="input.js"></script>
+<script defer src="dock.js"></script>
+<script defer src="game.js"></script>
+<script>
+/* открыли с сайта кнопкой «Установить»: ловим разрешение браузера и показываем окно установки */
+if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)) {
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.gsBip = e; });
+  addEventListener('load', function () { var s = document.createElement('script'); s.src = '/studio/install.js'; document.body.appendChild(s); });
+}
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="field"></canvas>
+  <div id="stick" hidden><i></i></div>
+
+  <div id="home">
+    <canvas id="logo" role="img" aria-label="Змейка"></canvas>
+    <p id="best"></p>
+    <p id="purse" aria-label="Жёлуди"></p>
+    <nav id="dock">
+      <button data-tab="" aria-label="Поляна"><svg viewBox="0 0 24 24"><path d="M4 20c0-6 3-9 8-9s8 3 8 9M12 11V5M12 7c-3 0-4-2-4-3 3 0 4 1 4 3zM12 9c3 0 4-2 4-3-3 0-4 1-4 3z"/></svg>Поляна</button>
+      <button data-tab="tasks" aria-label="Задания"><svg viewBox="0 0 24 24"><path d="M4 6.500l1.500 1.500L8 5M4 13.500l1.500 1.500L8 12M12 7h8M12 14h8M12 20h5"/></svg>Задания</button>
+      <button data-tab="skins" aria-label="Змея"><svg viewBox="0 0 24 24"><path d="M5 18c0-3 3-3 6-4s3-5 0-5-4 2-4 2M16 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 9c3 4 1 10-5 11"/></svg>Змея</button>
+      <button data-tab="records" aria-label="Рекорды"><svg viewBox="0 0 24 24"><path d="M4 20v-7h5v7M9 20V6h6v14M15 20v-9h5v9M3 20h18"/></svg>Рекорды</button>
+      <button data-tab="settings" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Настройки</button>
+    </nav>
+    <button id="hunt" data-do="go:hunt">Режимы</button>
+    <button id="go" data-do="play">Играть</button>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="me"><b id="mass">20</b><span id="place"></span></div>
+    <div id="fx"></div>
+    <ol id="top"></ol>
+    <div id="boss" hidden></div>
+    <button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+    <canvas id="map" width="150" height="150" aria-hidden="true"></canvas>
+    <button id="dash" aria-label="Рывок"><svg viewBox="0 0 24 24"><path d="M13 2L5 13.500h6L10 22l9-12.500h-6.500z"/></svg></button>
+  </div>
+  <div id="coach" hidden></div>
+  <div id="news" role="status"></div>
+
+  <aside id="sheet" aria-hidden="true"><header><h2></h2><button data-do="shut" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="body"></div></aside>
+  <section id="end" hidden></section>
+</div>
+</body>
+</html>
