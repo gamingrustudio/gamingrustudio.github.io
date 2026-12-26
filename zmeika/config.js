@@ -1,7 +1,7 @@
 /* Змейка — config.js: все числа игры в одном месте. Баланс меняем здесь */
 'use strict';
 
-const VERSION = '1.5';
+const VERSION = '1.6';
 const TUNE = {
   speed: 205 /* скорость */,
   turn: 5.5 /* поворот */,

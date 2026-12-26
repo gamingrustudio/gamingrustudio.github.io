@@ -47,7 +47,7 @@ class World {
   /* calm — первые партии: почти нет охотников */
   constructor(rnd, calm, hunt, heat) {
     /* hunt — номер поляны для «Охоты»: сначала время подрасти, потом выходит хозяин */
-    this.calm = !!calm; /* heat 0–1: чем лучше рекорд, тем злее поляна */ this.heat = calm ? 0 : heat === undefined ? 0.3 : heat; this.hunt = hunt ? { ...hunt, left: hunt.prep, boss: null } : null; this.rnd = rnd || Math.random; this.W = Math.ceil(2 * ARENA / CELL); this.food = new Food(this.W); this.snakes = []; this.me = null; this.t = 0; this.tick = 0; this.wait = []; this.on = () => {}; this.items = []; this.shots = []; this.pools = []; this.rares = []; this.nextRare = 5; this.sore = 0; this.boom = 1; this.rain = null; this.nextRain = this.hunt ? 16 : 45; this.nextGold = GOLD.first; /* еды и усилителей столько, чтобы на поляне любого размера было одинаково густо */ this.thick = this.hunt ? 1 : (ARENA / WIDE) ** 2; this.meals = this.hunt ? 520 : Math.round(TUNE.food * this.thick);
+    this.calm = !!calm; /* heat 0–1: чем лучше рекорд, тем злее поляна */ this.heat = calm ? 0 : heat === undefined ? 0.3 : heat; this.hunt = hunt ? { ...hunt, left: hunt.prep, boss: null } : null; this.rnd = rnd || Math.random; this.W = Math.ceil(2 * ARENA / CELL); this.food = new Food(this.W); this.snakes = []; this.me = null; this.t = 0; this.tick = 0; this.wait = []; this.on = () => {}; this.items = []; this.shots = []; this.pools = []; this.gone = []; this.rares = []; this.nextRare = 5; this.sore = 0; this.boom = 1; this.rain = null; this.nextRain = this.hunt ? 16 : 45; this.nextGold = GOLD.first; /* еды и усилителей столько, чтобы на поляне любого размера было одинаково густо */ this.thick = this.hunt ? 1 : (ARENA / WIDE) ** 2; this.meals = this.hunt ? 520 : Math.round(TUNE.food * this.thick);
     /* тела всех змей в клетках: пересобираем каждый шаг, без мусора в памяти */
     const M = this.M = 12000; this.head = new Int32Array(this.W * this.W); this.next = new Int32Array(M); this.bx = new Float32Array(M); this.by = new Float32Array(M); this.br = new Float32Array(M); this.bo = new Array(M); this.bd = new Float32Array(M); this.bn = 0;
     while (this.food.n < this.meals) this.berry(); for (let i = 0; i < this.many; i++) this.bot(true); this.goods = this.hunt ? 24 : Math.round((POWER_COUNT + ACORNS) * this.thick); while (this.items.length < this.goods) this.item(); this.index();
@@ -62,16 +62,21 @@ class World {
   clear(x, y, d) { let m = d; for (let i = 0; i < this.bn; i++) { const q = Math.hypot(this.bx[i] - x, this.by[i] - y) - this.br[i]; if (q < m) m = q; } return m; }
   join(o) { const [x, y] = this.place(!o.me), a = Math.atan2(-y, -x) + (this.rnd() - 0.5) * 1.5, s = new Snake({ x, y, a, shield: o.me ? SHIELD : 1.5, ...o }); this.snakes.push(s); if (s.me) this.me = s; return s; }
   bot(first) {
-    const used = new Set(this.snakes.map((s) => s.name)), N = NAMES.filter((n) => !used.has(n)), top = this.me && this.me.alive ? this.me.mass : 200;
-    /* соперники разные: малыши, средние и редкие крупные, но не больше игрока втрое */
-    const q = this.rnd(), mass = this.hunt ? 20 + q * 35 : q < (this.calm ? 0.6 : 0.5) ? 20 + this.rnd() * 60 : q < (this.calm ? 0.92 : 0.88 - this.heat * 0.08) ? 80 + this.rnd() * 160 : first ? (380 + this.heat * 320) * (0.6 + this.rnd() * 0.4) : Math.min(900, 150 + top * 1.2);
-    return this.join({ name: N[Math.floor(this.rnd() * N.length)] || 'Змей', skin: Math.floor(this.rnd() * SKINS.length), mass, wear: Wear.bot(this.rnd), brain: new Brain(this) });
+    const used = new Set([...this.snakes.map((s) => s.name), ...this.gone]), N = NAMES.filter((n) => !used.has(n));
+    /* соперники разные: малыши, средние и редкие крупные */
+    const q = this.rnd(), mass = this.hunt ? 20 + q * 35 : q < (this.calm ? 0.6 : 0.5) ? 20 + this.rnd() * 60 : q < (this.calm ? 0.92 : 0.88 - this.heat * 0.08) ? 80 + this.rnd() * 160 : first ? (380 + this.heat * 320) * (0.6 + this.rnd() * 0.4) : /* новички не вползают сразу великанами */ 120 + this.rnd() * 140;
+    return this.join({ name: N[Math.floor(this.rnd() * N.length)] || 'Змей', ...this.dress(), mass, brain: new Brain(this) });
   }
   /* рассадить соперников так, чтобы игрок начал ровно с нужного места: остальные чуть меньше него */
   seat(place) {
+    this.recolor();
     const m = this.me.mass, B = this.snakes.filter((s) => s !== this.me).sort((a, b) => b.mass - a.mass);
     B.forEach((s, i) => { if (i < place - 1) s.mass = Math.max(s.mass, m * 1.1 + this.rnd() * 25); else s.mass = m * (0.35 + this.rnd() * 0.5); s.len = s.goal; s.stage = stageOf(s.mass); }); this.index();
   }
+  /* соперник не должен выглядеть как игрок */
+  dress() { const mine = this.me ? Wear.of(this.me).base : ''; let o; for (let i = 0; i < 6; i++) { o = { skin: Math.floor(this.rnd() * SKINS.length), wear: Wear.bot(this.rnd) }; if (Wear.of(o).base !== mine) break; } return { skin: o.skin, wear: o.wear }; }
+  /* игрок вошёл на готовую поляну: кто выглядит так же, переодевается */
+  recolor() { const mine = Wear.of(this.me).base; for (const s of this.snakes) if (!s.me && !s.boss && Wear.of(s).base === mine) Object.assign(s, this.dress()); }
   index() {
     this.head.fill(-1); let n = 0; const o = World.P, W = this.W;
     for (const s of this.snakes) { if (!s.alive) continue; const r = s.r, g = Math.max(8, r * 0.8); for (let d = 0; d < s.len && n < this.M; d += g) { s.at(d, o); const cx = Math.floor((o.x + ARENA) / CELL), cy = Math.floor((o.y + ARENA) / CELL); if (cx < 0 || cy < 0 || cx >= W || cy >= W) continue; const left = (s.len - d) / (r * 7), k = cy * W + cx; this.bx[n] = o.x; this.by[n] = o.y; this.br[n] = r * Math.min(1, 0.25 + left); this.bo[n] = s; this.bd[n] = d; this.next[n] = this.head[k]; this.head[k] = n++; } }
@@ -106,14 +111,14 @@ class World {
     const F = this.food, r = s.r, d = (r * 1.5 + 24) * (1 + 0.12 * (s.up.magnet || 0)) * (s.fx.magnet > 0 ? 2.8 : 1), L = []; F.near(s.x, s.y, d, (i) => { const q = Math.hypot(F.x[i] - s.x, F.y[i] - s.y); if (q < d) L.push(i); });
     /* еда не исчезает сразу, а летит в пасть */
     for (const i of L) { s.fly.push({ x: F.x[i], y: F.y[i], v: F.v[i], k: F.k[i], t: 0 }); F.take(i); }
-    if (s.fly.length) s.fly = s.fly.filter((f) => { f.t += dt * 7; const k = Math.min(1, f.t); f.x += (s.x - f.x) * k; f.y += (s.y - f.y) * k; if (f.t < 1) return true; /* в «Охоте» соперники почти не растут: ягоды для игрока */ s.mass += f.v * TUNE.grow * (s.fx.feast > 0 ? 2 : 1) * (this.hunt ? (s.me ? 1 : 0.1) : /* кто мельче игрока, растёт медленнее: иначе с 25 места сразу падаешь на 40 */ !s.me && this.me && this.me.alive && s.mass < this.me.mass * 1.05 ? 0.35 : 1) * this.boom /* маленьким игрок растёт быстрее: место должно расти с первых ягод */ * (s.me && !this.hunt && s.mass < 160 ? 1.7 : 1); s.ate++; { const G = s.gulps; if (G.length < 7 && (!G.length || G[G.length - 1] > s.r * 2.2)) G.push(0); } this.on('eat', s, f); return false; });
+    if (s.fly.length) s.fly = s.fly.filter((f) => { f.t += dt * 7; const k = Math.min(1, f.t); f.x += (s.x - f.x) * k; f.y += (s.y - f.y) * k; if (f.t < 1) return true; /* в «Охоте» соперники почти не растут: ягоды для игрока */ s.mass += f.v * TUNE.grow * (s.fx.feast > 0 ? 2 : 1) * (this.hunt ? (s.me ? 1 : 0.1) : /* кто мельче игрока, растёт медленнее: иначе с 25 места сразу падаешь на 40 */ !s.me && this.me && this.me.alive && s.mass < this.me.mass * 1.05 ? 0.35 : 1) * this.boom /* маленьким игрок растёт быстрее: место должно расти с первых ягод */ * (s.me && !this.hunt ? (s.mass < 160 ? 1.7 : /* у большой змеи ягода весит больше, иначе после 500 рост не чувствуется */ Math.max(1, Math.sqrt(s.mass / 350))) : 1) * (this.race && !s.me ? 0.45 : 1); s.ate++; { const G = s.gulps; if (G.length < 7 && (!G.length || G[G.length - 1] > s.r * 2.2)) G.push(0); } this.on('eat', s, f); return false; });
   }
   /* цвет рассыпанных кусочков такой же, как у самой змеи */
   static hue(s) { const i = s.wear ? WEAR.tint.findIndex((x) => x.id === s.wear.tint) : 0; return i > 0 ? 40 + i : 10 + s.skin; }
   /* рывок тратит размер, потраченное остаётся ягодами позади */
   burn(s, dt) { const c = Math.min(s.mass - START_MASS, (5 + s.mass * 0.018) * (1 - 0.12 * (s.up.boost || 0)) * dt); s.mass -= c; s.drip += c; if (s.drip > 3) { const p = s.at(s.len * 0.98, World.P); this.food.add(p.x, p.y, s.drip * 0.6, World.hue(s)); s.drip = 0; } }
   kill(s, by) {
-    if (!s.alive) return; s.alive = false; if (by) by.kills++; const n = Math.min(70, Math.max(6, Math.floor(s.len / 24))), v = s.mass * 0.55 / n / TUNE.grow, p = World.P, j = s.r * 0.9;
+    if (!s.alive) return; s.alive = false; /* это имя вернётся не скоро: только что побеждённый не должен сразу появиться снова */ if (!s.me) { this.gone.push(s.name); if (this.gone.length > 12) this.gone.shift(); } if (by) by.kills++; const n = Math.min(70, Math.max(6, Math.floor(s.len / 24))), v = s.mass * 0.55 / n / TUNE.grow, p = World.P, j = s.r * 0.9;
     for (let k = 0; k < n; k++) { s.at(s.len * k / n, p); const x = p.x + (this.rnd() - 0.5) * j, y = p.y + (this.rnd() - 0.5) * j; if (Math.hypot(x, y) < ARENA - 20) this.food.add(x, y, v, World.hue(s)); }
     /* золотая рассыпается ещё и желудями */ if (s.gold) for (let k = 0; k < GOLD.drop; k++) { s.at(s.len * k / GOLD.drop, p); if (Math.hypot(p.x, p.y) < ARENA - 30) this.items.push({ k: 'acorn', x: p.x, y: p.y, b: k }); }
     this.on('dead', s, by);
@@ -126,7 +131,7 @@ class World {
   /* голова хозяина: чужих он давит, об игрока ранится, у изгороди разворачивается */
   bite(s) {
     const d = Math.hypot(s.x, s.y); if (d > ARENA - s.r) { const q = (ARENA - s.r - 2) / d; s.x *= q; s.y *= q; s.a = s.want = Math.atan2(-s.y, -s.x) + 0.3; if (s.brain.st === 'dash') { s.brain.line = null; s.brain.rest(); this.on('bump', s); } }
-    if (s.inv > 0) return; const n = this.hit(s, s.x, s.y, s.r * 0.6); if (n < 0) return; const o = this.bo[n]; if (!o.me) { this.kill(o, s); return; } /* ранит только бросок, и не шея рядом с головой */ if (s.brain.st !== 'dash' || this.bd[n] < o.r * 2.2) return;
+    if (s.inv > 0) return; const n = this.hit(s, s.x, s.y, s.r * 0.6); if (n < 0) return; const o = this.bo[n]; if (!o.me) { this.kill(o, s); return; } /* въехал шагом: объясняем, почему удар не засчитан */ if (s.brain.st !== 'dash' && s.brain.st !== 'stun' && this.t > (this.told || 0)) { this.told = this.t + 12; this.on('soft', o); } /* ранит только бросок, и не шея рядом с головой */ if (s.brain.st !== 'dash' || this.bd[n] < o.r * 2.2) return;
     /* хвост без брони: хозяин его откусывает и летит дальше */ if (this.bd[n] > Math.max(o.r * 5, o.len * ARMOR)) { if (this.sore <= this.t && o.shield <= 0) { this.sore = this.t + 1.1; const q = o.mass * 0.15; if (o.mass > 40) { o.mass -= q; this.food.add(this.bx[n], this.by[n], q / 5, World.hue(o)); } this.on('tail', o); } return; }
     s.brain.hurt(s); const p = World.P; for (let k = 0; k < 12; k++) { s.at(s.r * 2 + k * 22, p); this.food.add(p.x + (this.rnd() - 0.5) * 120, p.y + (this.rnd() - 0.5) * 120, 3, 10 + s.skin); }
     if (s.brain.life > 0) { this.on('hurt', s); return; } this.hunt.won = true; this.hunt.boss = null; this.kill(s, o); for (let k = 0; k < LOOT; k++) { const a = k / LOOT * 7, r = 70 + this.rnd() * 110; this.items.push({ k: 'acorn', x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, b: k, loot: true }); } this.on('won', s);
@@ -149,7 +154,7 @@ class World {
   save(s) { if (s.fx.guard <= 0) return false; s.fx.guard = 0; s.shield = 2.2; this.on('save', s); return true; }
   pick(dt) {
     for (const s of this.snakes) { const g = stageOf(s.mass); if (g > s.stage) this.on('stage', s, g); s.stage = g; }
-    if (this.tick % 2 || dt === 0) this.items = this.items.filter((i) => { for (const s of this.snakes) { if (Math.abs(s.x - i.x) > 90 || Math.abs(s.y - i.y) > 90 || Math.hypot(s.x - i.x, s.y - i.y) > s.r + 24) continue; if (i.k === 'acorn') { if (!s.me) continue; } else s.fx[i.k] = POWERS[i.k].s; this.on('take', s, i.k); return false; } return true; });
+    if (this.tick % 2 || dt === 0) this.items = this.items.filter((i) => { for (const s of this.snakes) { if (s.boss || Math.abs(s.x - i.x) > 90 || Math.abs(s.y - i.y) > 90 || Math.hypot(s.x - i.x, s.y - i.y) > s.r + 24) continue; if (i.k === 'acorn') { if (!s.me) continue; } else s.fx[i.k] = POWERS[i.k].s; this.on('take', s, i.k); return false; } return true; });
     if (this.items.length < this.goods && this.rnd() < dt * 0.5) this.item();
   }
   /* золотая змея: пугливая, живёт недолго. За ней можно гнаться */
