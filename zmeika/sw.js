@@ -1,7 +1,7 @@
 /* Змейка — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'zmeika-e45453a8';
+const NAME = 'zmeika-4271171c';
 const FILES = [
   'ads.js',
   'audio.js',
@@ -20,8 +20,10 @@ const FILES = [
   'icons/icon-512.png',
   'index.html',
   'input.js',
+  'intro.js',
   'manifest.json',
   'music.js',
+  'record.js',
   'sounds.js',
   'storage.js',
   'style.css',

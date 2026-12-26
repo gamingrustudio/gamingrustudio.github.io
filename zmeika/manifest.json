@@ -1,5 +1,5 @@
 {
-  "name": "Змейка", "short_name": "Змейка", "description": "Ешь ягоды, расти и побеждай хозяев полян. Работает без интернета.",
+  "name": "Snake: Glade Masters", "short_name": "Glade Masters", "description": "Ешь ягоды, расти и побеждай хозяев полян. Работает без интернета.",
   "lang": "ru", "id": "./", "start_url": "./index.html", "scope": "./", "display": "fullscreen", "orientation": "landscape",
   "background_color": "#97c26f", "theme_color": "#97c26f", "categories": ["games"],
   "icons": [

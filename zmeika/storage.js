@@ -5,7 +5,7 @@ class Store {
   constructor() {
     this.key = 'gs.zmeika'; this.d = { v: 1, best: 0, games: 0, kills: 0, skin: 0, sound: true, buzz: true, hand: 'right', ctrl: 'stick', tn: {}, top: [], acorns: 0, up: { start: 0, magnet: 0, boost: 0 }, tasks: [], steps: {}, gift: 0, days: 0, foe: null, seen: {}, vol: 50, snd: 'live', nature: true, music: true, own: [], got: {}, eaten: 0, rev: 0, lead: 0, race: 0, cup: 0, glade: 0, won: [0, 0, 0, 0], met: [0, 0, 0, 0], prizes: [] };
     try { const s = JSON.parse(localStorage.getItem(this.key) || 'null'); if (s && typeof s === 'object') this.d = Store.clean(this.d, s); } catch (e) { /* играем без сохранений */ }
-    for (const [k, , a, b] of TUNE_DEF) { const v = this.d.tn[k]; if (Number.isFinite(v) && v >= a && v <= b) TUNE[k] = v; } TUNE.self = this.d.tn.self ? 1 : 0;
+    delete this.d.tn; /* старые числа «Мастерской» больше не действуют */
   }
   static clean(base, s) {
     const d = { ...base }; for (const k in base) if (typeof s[k] === typeof base[k] && s[k] !== null) d[k] = s[k];

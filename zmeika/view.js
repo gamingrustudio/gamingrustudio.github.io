@@ -144,11 +144,19 @@ class View {
   }
   /* карта поля в углу */
   map(el, world) { const c = el.getContext('2d'), n = el.width, k = n / 2 / ARENA; c.clearRect(0, 0, n, n); c.fillStyle = 'rgba(255,255,255,.88)'; c.beginPath(); c.arc(n / 2, n / 2, n / 2, 0, 7); c.fill(); if (world.rain) { c.fillStyle = '#ff9417'; c.beginPath(); c.arc(n / 2 + world.rain.x * k, n / 2 + world.rain.y * k, 13, 0, 7); c.fill(); } for (const s of world.snakes) { if (s.foe || s.boss) { c.strokeStyle = '#c4102f'; c.lineWidth = 3; c.beginPath(); c.arc(n / 2 + s.x * k, n / 2 + s.y * k, 9, 0, 7); c.stroke(); } c.fillStyle = s.me ? '#17301f' : SKINS[s.skin].base; c.beginPath(); c.arc(n / 2 + s.x * k, n / 2 + s.y * k, s.me ? 5 : Math.min(7, 2 + s.r / 11), 0, 7); c.fill(); } }
-  /* заглавная «З» — это сама змея, нарисованная той же кистью */
-  logo(el, skin) {
-    const q = 3, H = 104, c = el.getContext('2d'), L = []; for (let i = 0; i <= 90; i++) { const u = i / 90; let x, y; if (u < 0.5) { const a = -2.55 + u * 2 * 4.0; x = 31 + Math.cos(a) * 23; y = 33 + Math.sin(a) * 19; } else { const a = -1.42 + (u - 0.5) * 2 * 4.05; x = 31 + Math.cos(a) * 27; y = 74 + Math.sin(a) * 21; } L.push([x, y]); }
-    const D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const s = new Snake({ skin, x: L[0][0], y: L[0][1], name: 'logo' }); Object.defineProperty(s, 'r', { value: 9.2 }); s.len = D[90]; s.a = s.want = Math.atan2(L[0][1] - L[1][1], L[0][0] - L[1][0]);
+  /* заглавная «S» — это сама змея, нарисованная той же кистью */
+  letter(skin) {
+    /* след считаем вчетверо крупнее и уменьшаем: так тело гладкое, без углов */
+    const K = 4, L = []; for (let i = 0; i <= 90; i++) { const u = i / 90, a = u < 0.5 ? -0.5 - u * 8.42 : -1.57 + (u - 0.5) * 8.3; L.push(u < 0.5 ? [(41 + Math.cos(a) * 24) * K, (33 + Math.sin(a) * 19) * K] : [(41 + Math.cos(a) * 26) * K, (74 + Math.sin(a) * 21) * K]); }
+    const D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const s = new Snake({ skin, x: L[0][0], y: L[0][1], name: 'logo' }); Object.defineProperty(s, 'r', { value: 9.2 * K }); s.len = D[90]; s.a = s.want = Math.atan2(L[0][1] - L[1][1], L[0][0] - L[1][0]);
     s.at = (d, o) => { let i = 1; while (i < 90 && D[i] < d) i++; const t = Math.min(1, (d - D[i - 1]) / (D[i] - D[i - 1])); o.x = L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t; o.y = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t; return o; };
-    el.width = 330 * q; el.height = H * q; c.setTransform(q, 0, 0, q, 0, 0); c.font = '900 104px Sofia, sans-serif'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.strokeStyle = '#fffdf2'; c.lineWidth = 9; c.strokeText('мейка', 66, 94); c.fillStyle = '#17301f'; c.fillText('мейка', 66, 94); this.snake(c, s, () => true, 0.2);
+    return { s, L, K };
+  }
+  logo(el, skin, big) {
+    const q = big || 3, H = 136, W = 274, c = el.getContext('2d'), { s, K } = this.letter(skin);
+    /* змея отдельно, чтобы обвести её той же светлой каймой, что и буквы */
+    const A = document.createElement('canvas'), B = document.createElement('canvas'); A.width = B.width = el.width = W * q; A.height = B.height = el.height = H * q; const a = A.getContext('2d'), b = B.getContext('2d'); a.setTransform(q / K, 0, 0, q / K, 0, 0); this.snake(a, s, () => true, 0.2); b.drawImage(A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fffdf2'; b.fillRect(0, 0, B.width, B.height);
+    for (let i = 0; i < 24; i++) c.drawImage(B, Math.cos(i * Math.PI / 12) * 4 * q, Math.sin(i * Math.PI / 12) * 4 * q); c.setTransform(q, 0, 0, q, 0, 0); c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.strokeStyle = '#fffdf2';
+    const T = [['nake', 104, 76, 94, 9, '#17301f'], ['Glade Masters', 37, 78, 128, 8, '#dd2447']]; for (const [t, z, x, y, w] of T) { c.font = `900 ${z}px Sofia, sans-serif`; c.lineWidth = w; c.strokeText(t, x, y); } for (const [t, z, x, y, , f] of T) { c.font = `900 ${z}px Sofia, sans-serif`; c.fillStyle = f; c.fillText(t, x, y); } c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(A, 0, 0);
   }
 }

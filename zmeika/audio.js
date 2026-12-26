@@ -9,7 +9,7 @@ class Sound {
   /* одна волна: мягко появляется за сотую секунды и плавно тает */
   tone(f, to, len, vol, type, at) { const c = this.d.sound && this.ctx(); if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + len); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0006, t + len); o.connect(g).connect(this.out(c)); o.start(t); o.stop(t + len + 0.02); }
   /* мягкий долгий звук для музыки */
-  pad(f, len, vol, at) { const c = this.c, t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + len); o.connect(g).connect(this.out(c)); o.start(t); o.stop(t + len + 0.02); }
+  pad(f, len, vol, at) { const c = this.d.sound && this.c; if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + len); o.connect(g).connect(this.out(c)); o.start(t); o.stop(t + len + 0.02); }
   /* набор «Живые»: записи раскладываем один раз. Пока не готовы, звучат капли */
   load() { const c = this.c; if (c && !this.clips) { this.clips = {}; for (const n in CLIPS) { const s = atob(CLIPS[n]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); c.decodeAudioData(a.buffer, (b) => { this.clips[n] = b;}, () => {}); } } }
   clip(k, vol, rate, at) {
@@ -54,6 +54,8 @@ class Sound {
   no() { if (this.live && this.clip('no', 0.14)) return; this.row([247, 208], 0.09, 0.09); }
   lose() { if (this.live && this.clip('lose', 0.2, 0.8)) return; this.row([392, 311, 233], 0.11, 0.13, 1.6); this.tone(130, 55, 0.6, 0.12, 'sine', 0.3); }
   tap() { if (this.live && this.clip('tap', 0.14)) return; this.note(523, 0.04); }
+  /* касание на заставке: мягкий аккорд вверх */
+  start() { this.row([262, 330, 392, 523, 659], 0.09, 0.075, 1.8); this.pad(196, 1.6, 0.05, 0); this.pad(262, 1.6, 0.04, 0.05); }
   sample() { this.row([330, 370, 415, 494, 554], 0.08, 0.13); }
   buzz(p) { if (this.d.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* нельзя */ } }
 }

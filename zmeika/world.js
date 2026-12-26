@@ -25,7 +25,7 @@ class Snake {
     o.x = ax + (bx - ax) * t; o.y = ay + (by - ay) * t; return o;
   }
   move(dt) {
-    const v = this.speed, m = TUNE.turn * (this.boss ? 1.1 : 0.5 + 0.5 * v / TUNE.speed) / (0.82 + this.r / 45) * dt, d = wrap(this.want - this.a), q = Math.min(m, Math.abs(d) * 9 * dt); /* у самой цели поворот мягче, голова не дёргается */ this.a = wrap(this.a + Math.sign(d) * q);
+    const v = this.speed, m = TUNE.turn * (this.boss ? 1.1 : 1) /* на рывке поворот тот же, поэтому дуга шире */ / (0.82 + this.r / 45) * dt, d = wrap(this.want - this.a), q = Math.min(m, Math.abs(d) * 16 * dt); /* у самой цели поворот мягче, голова не дёргается */ this.a = wrap(this.a + Math.sign(d) * q);
     const c = Math.cos(this.a), s = Math.sin(this.a); this.x += c * v * dt; this.y += s * v * dt; this.acc += v * dt;
     while (this.acc >= STEP) { this.acc -= STEP; this.i = (this.i + 1) % TRAIL; this.tx[this.i] = this.x - c * this.acc; this.ty[this.i] = this.y - s * this.acc; }
     /* пасть открывается к ягоде, проглоченное комком едет по телу */ this.jaw += ((this.fly.length ? 1 : 0) - this.jaw) * Math.min(1, dt * (this.fly.length ? 22 : 9)); if (this.gulps.length) { for (let k = 0; k < this.gulps.length; k++) this.gulps[k] += dt * 340; if (this.gulps[0] > this.len * 0.75) this.gulps.shift(); }
