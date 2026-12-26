@@ -19,6 +19,8 @@ const AWARDS = [
   { id: 'week', n: 'Каждый день', t: 'Забери подарок 7 дней подряд', c: 40, v: (d) => [d.days, 7] },
   { id: 'up', n: 'Всё прокачано', t: 'Открой все ступени прокачки', c: 100, v: (d) => [Object.values(d.up).reduce((a, b) => a + b, 0), UP_COST.length * Object.keys(UPS).length] },
   { id: 'wear', n: 'Модник', t: 'Купи 3 облика за жёлуди', c: 40, v: (d) => [d.own.length, 3] },
+  { id: 'hats', n: 'Шляпный мастер', t: 'Собери 5 шапок', c: 50, v: (d) => [WEAR.hat.filter((x) => x.id !== 'own' && Wear.has(d, 'hat', x.id)).length, 5] },
+  { id: 'closet', n: 'Полный шкаф', t: 'Купи 20 вещей в гардеробе', c: 120, v: (d) => [d.has.length, 20] },
   { id: 'g100', n: 'Старый знакомый', t: 'Сыграй 100 партий', c: 60, v: (d) => [d.games, 100] }
 ];
 

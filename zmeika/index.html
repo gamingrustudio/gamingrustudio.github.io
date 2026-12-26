@@ -13,6 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script defer src="config.js"></script>
+<script defer src="wear.js"></script>
 <script defer src="world.js"></script>
 <script defer src="bots.js"></script>
 <script defer src="boss.js"></script>
@@ -25,6 +26,7 @@
 <script defer src="coach.js"></script>
 <script defer src="intro.js"></script>
 <script defer src="record.js"></script>
+<script defer src="quest.js"></script>
 <script defer src="ads.js"></script>
 <script defer src="view.js"></script>
 <script defer src="input.js"></script>
@@ -61,6 +63,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
   <div id="hud" hidden>
     <div id="me"><b id="mass">20</b><span id="place"></span></div>
     <div id="fx"></div>
+    <div id="quest" hidden></div>
     <ol id="top"></ol>
     <div id="boss" hidden></div>
     <button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
@@ -72,7 +75,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 
   <aside id="sheet" aria-hidden="true"><header><h2></h2><button data-do="shut" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="body"></div></aside>
   <section id="end" hidden></section>
-  <div id="intro" hidden><canvas aria-label="Snake: Glade Masters"></canvas><small>Gamingru Studio</small><button>Нажми, чтобы продолжить</button></div>
+  <div id="intro" hidden><canvas aria-label="Snake: Glade Masters"></canvas><div class="hi"><img src="icons/icon-192.png" alt="" width="112" height="112"><small>Gamingru Studio</small></div><button>Нажми, чтобы продолжить</button></div>
 </div>
 </body>
 </html>

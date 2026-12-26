@@ -14,7 +14,7 @@ class Tasks {
   /* add — прибавить к счётчику, best — лучший результат одной партии */
   add(k, n) { const t = this.d.tasks.find((x) => x.k === k); if (!t || this.done(t)) return null; t.h += n; return this.done(t) ? t : null; }
   best(k, n) { const t = this.d.tasks.find((x) => x.k === k); if (!t || this.done(t)) return null; t.h = TASKS[k].down ? (t.h ? Math.min(t.h, n) : n) : Math.max(t.h, n); return this.done(t) ? t : null; }
-  claim(i) { const d = this.d, t = d.tasks[i]; if (!t || !this.done(t)) return 0; const p = this.prize(t); d.acorns += p; d.steps[t.k] = Math.min(4, t.s + 1); this.last = t.k; d.tasks.splice(i, 1); this.fill(); this.store.save(); return p; }
+  claim(i) { const d = this.d, t = d.tasks[i]; if (!t || !this.done(t)) return 0; const p = this.prize(t); d.acorns += p; d.steps[t.k] = Math.min(4, t.s + 1); this.last = t.k; d.tasks.splice(i, 1); this.fill(); /* новое задание встаёт на место старого: список не прыгает под пальцем */ d.tasks.splice(i, 0, d.tasks.pop()); this.store.save(); return p; }
   get giftReady() { return todayN() > this.d.gift; }
   get giftDay() { return todayN() - this.d.gift === 1 ? this.d.days % 7 : 0; }
   takeGift() { if (!this.giftReady) return 0; const k = this.giftDay, p = GIFTS[k]; this.d.days = k + 1; this.d.gift = todayN(); this.d.acorns += p; this.store.save(); return p; }

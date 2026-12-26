@@ -1,7 +1,7 @@
 /* Змейка — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'zmeika-4271171c';
+const NAME = 'zmeika-ac87b921';
 const FILES = [
   'ads.js',
   'audio.js',
@@ -23,12 +23,14 @@ const FILES = [
   'intro.js',
   'manifest.json',
   'music.js',
+  'quest.js',
   'record.js',
   'sounds.js',
   'storage.js',
   'style.css',
   'tasks.js',
   'view.js',
+  'wear.js',
   'world.js'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(['./'].concat(FILES).map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

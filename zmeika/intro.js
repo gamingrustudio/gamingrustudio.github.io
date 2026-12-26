@@ -1,11 +1,11 @@
-/* Змейка — intro.js: Intro — заставка. Змея вползает и сворачивается в «S», буквы выпрыгивают, по касанию логотип улетает на своё место */
+/* Змейка — intro.js: Intro — заставка. Змея вползает и сворачивается в «S», буквы выпрыгивают, потом логотип улетает на своё место. Начинается по кнопке: до касания телефон не даёт включить звук */
 'use strict';
 
 class Intro {
   constructor(el, app) {
-    this.el = el; this.app = app; this.t = 0; this.c = el.querySelector('canvas'); this.over = false; el.hidden = false; $('#stage').classList.add('hush');
-    const go = (e) => { e.preventDefault(); e.stopPropagation(); this.leave(); }; el.addEventListener('click', go); this.key = (e) => { if (/Enter|Space/.test(e.code)) this.leave(); }; window.addEventListener('keydown', this.key);
-    this.fit(); this.last = performance.now(); const step = (n) => { if (!this.el.isConnected) return; this.t += Math.min(0.05, (n - this.last) / 1000); this.last = n; if (!this.over) { this.draw(this.t); requestAnimationFrame(step); } }; document.fonts.load('900 40px Sofia', 'nake').catch(() => {}).then(() => { this.fit(); requestAnimationFrame(step); });
+    this.el = el; this.app = app; this.t = 0; this.on = false; this.c = el.querySelector('canvas'); this.over = false; el.hidden = false; $('#stage').classList.add('hush');
+    const go = (e) => { e.preventDefault(); e.stopPropagation(); this.touch(); }; el.addEventListener('click', go); this.key = (e) => { if (/Enter|Space/.test(e.code)) this.touch(); }; window.addEventListener('keydown', this.key);
+    this.fit(); this.last = performance.now(); const step = (n) => { if (!this.el.isConnected) return; if (this.on) this.t += Math.min(0.05, (n - this.last) / 1000); this.last = n; if (!this.over) { if (this.on) { this.draw(this.t); if (this.t > 3.5) this.leave(); } requestAnimationFrame(step); } }; document.fonts.load('900 40px Sofia', 'nake').catch(() => {}).then(() => { this.fit(); requestAnimationFrame(step); });
   }
   fit() {
     const V = this.app.view, q = Math.min(2, window.devicePixelRatio || 1); this.w = Stage.w; this.h = Stage.h; this.c.width = this.w * q; this.c.height = this.h * q; this.q = q; this.z = Math.min(this.w * 0.56 / 274, this.h * 0.56 / 136); this.x = (this.w - 274 * this.z) / 2; this.y = this.h * 0.42 - 68 * this.z;
@@ -27,11 +27,13 @@ class Intro {
       const h = this.at(H), b = this.at(H - 14); s.x = h[0]; s.y = h[1]; s.a = s.want = Math.atan2(h[1] - b[1], h[0] - b[0]); s.jaw = u > 0.86 && u < 1 ? 1 : 0; s.at = (d, o) => { const r = this.at(H - d); o.x = r[0]; o.y = r[1]; return o; }; c.save(); c.scale(1 / S.K, 1 / S.K); this.app.view.snake(c, s, () => true, t); c.restore();
     }
     if (done > 0) { c.globalAlpha = done; c.drawImage(this.full, 0, 0, 274, 136); c.globalAlpha = 1; }
-    if (t > 2.3 && !this.ready) { this.ready = true; this.el.classList.add('ready'); } if (t > 2.8) this.still = true;
+    /* звук под картинку: шипит, пока ползёт, и щёлкает на каждой букве */ if (this.on && !this.over) { const A = this.app.sound; [[0.05, () => A.hiss(0.12, 0.9, -0.5)], [1.38, () => A.note(392, 0.06)], [1.5, () => A.note(494, 0.06)], [1.62, () => A.note(587, 0.06)], [1.74, () => A.note(659, 0.06)], [2.0, () => A.start()]].forEach(([a, f], i) => { if (t >= a && i >= this.cue) { this.cue = i + 1; f(); } }); }
   }
+  /* первое касание запускает заставку, второе её пропускает */
+  touch() { if (this.over) return; if (this.on) return this.leave(); this.on = true; this.cue = 0; this.el.classList.add('run'); const A = this.app; A.sound.ctx(); A.sound.load(); A.sound.buzz(20); }
   leave() {
-    if (this.over) return; if (!this.ready) { this.t = Math.max(this.t, 2.7); this.draw(this.t); }
-    this.over = true; window.removeEventListener('keydown', this.key); this.draw(9); const A = this.app; A.sound.ctx(); A.sound.start(); A.sound.buzz(20);
+    if (this.over) return;
+    this.over = true; window.removeEventListener('keydown', this.key); this.draw(9); if (this.cue < 6) this.app.sound.start();
     /* логотип летит точно туда, где он стоит в меню */
     const L = $('#logo'), k = L.offsetWidth / (274 * this.z); this.c.style.transform = `translate(${L.offsetLeft - this.x * k}px,${L.offsetTop - this.y * k}px) scale(${k})`; this.el.classList.add('out'); setTimeout(() => { $('#stage').classList.remove('hush'); $('#stage').classList.add('enter'); }, 330); setTimeout(() => this.el.remove(), 560); setTimeout(() => $('#stage').classList.remove('enter'), 1300);
   }
