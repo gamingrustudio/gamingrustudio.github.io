@@ -13,7 +13,9 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script defer src="config.js"></script>
+<script defer src="lang.js"></script>
 <script defer src="wear.js"></script>
+<script defer src="fruit.js"></script>
 <script defer src="world.js"></script>
 <script defer src="bots.js"></script>
 <script defer src="boss.js"></script>
@@ -64,6 +66,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <div id="me"><b id="mass">20</b><span id="place"></span></div>
     <div id="fx"></div>
     <div id="quest" hidden></div>
+    <div id="pop" aria-live="polite"></div>
     <ol id="top"></ol>
     <div id="boss" hidden></div>
     <button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>

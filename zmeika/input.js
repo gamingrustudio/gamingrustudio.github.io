@@ -21,8 +21,10 @@ class Input {
   steers(x) { return this.d.hand === 'left' ? x > Stage.w / 2 : x < Stage.w / 2; }
   /* джойстик ждёт в углу; коснулся рядом — переедет под палец */
   idle() { if (this.main !== null || !this.knob.hidden || this.d.ctrl !== 'stick' || !this.coarse) return; this.x0 = this.d.hand === 'left' ? Stage.w - 100 : 100; this.y0 = Stage.h - 88; this.show(0, 0); this.knob.classList.add('rest'); this.knob.hidden = false; }
+  /* джойстик живёт только в партии: в меню и на паузе касание поляны его не вызывает */
+  live() { return !document.getElementById('hud').hidden; }
   down(e) {
-    if (this.main !== null) { this.fast.add(e.pointerId); return; } if (e.pointerType !== 'mouse' && this.d.ctrl !== 'finger' && !this.steers(Stage.at(e)[0])) { this.fast.add(e.pointerId); return; } this.knob.classList.remove('rest'); this.main = e.pointerId; [this.x0, this.y0] = Stage.at(e); /* в режиме «Указать» рывок ещё и двойным касанием с удержанием */ const n = performance.now(), T = this.tap; this.t0 = n; if (this.d.ctrl === 'finger' && e.pointerType !== 'mouse' && T && n - T[2] < 300 && Math.hypot(T[0] - this.x0, T[1] - this.y0) < 70) this.fast.add('d'); this.tap = null; try { this.el.setPointerCapture(e.pointerId); } catch (x) { /* поддельное касание */ }
+    if (!this.live()) return; if (this.main !== null) { this.fast.add(e.pointerId); return; } if (e.pointerType !== 'mouse' && this.d.ctrl !== 'finger' && !this.steers(Stage.at(e)[0])) { this.fast.add(e.pointerId); return; } this.knob.classList.remove('rest'); this.main = e.pointerId; [this.x0, this.y0] = Stage.at(e); /* в режиме «Указать» рывок ещё и двойным касанием с удержанием */ const n = performance.now(), T = this.tap; this.t0 = n; if (this.d.ctrl === 'finger' && e.pointerType !== 'mouse' && T && n - T[2] < 300 && Math.hypot(T[0] - this.x0, T[1] - this.y0) < 70) this.fast.add('d'); this.tap = null; try { this.el.setPointerCapture(e.pointerId); } catch (x) { /* поддельное касание */ }
     if (this.d.ctrl === 'finger' || e.pointerType === 'mouse') this.aim(e); else { this.knob.hidden = this.d.ctrl === 'arrow'; this.show(0, 0); } if (e.pointerType === 'mouse') this.fast.add('m');
   }
   move(e) {
