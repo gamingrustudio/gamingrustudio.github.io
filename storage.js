@@ -392,7 +392,7 @@ const I18N = new Localization({
     calendar_streak: 'Серия: {n}',
     calendar_best: 'Лучшая серия: {n}',
     calendar_month: 'Пройдено в этом месяце: {n} из {m}',
-    calendar_hint: 'Каждые 7 дней подряд — +50, полный месяц — +100!',
+    calendar_hint: 'Каждые 7 дней подряд — +50, полный месяц — +200!',
     calendar_bonus_streak: '🔥 {n} дней подряд: +{c}',
     calendar_bonus_month: '📅 Полный месяц: +{c}',
     calendar_series_btn: '📅 Серия: {n}',
@@ -1024,7 +1024,7 @@ const I18N = new Localization({
     calendar_streak: 'Streak: {n}',
     calendar_best: 'Best streak: {n}',
     calendar_month: 'Done this month: {n} of {m}',
-    calendar_hint: 'Every 7 days in a row — +50, a full month — +100!',
+    calendar_hint: 'Every 7 days in a row — +50, a full month — +200!',
     calendar_bonus_streak: '🔥 {n} days in a row: +{c}',
     calendar_bonus_month: '📅 Full month: +{c}',
     calendar_series_btn: '📅 Streak: {n}',
@@ -1657,9 +1657,9 @@ class ProgressRule {
    Определения заданий и достижений
    --------------------------------------------------------- */
 /* Серия ежедневной награды: дни 1…7 подряд */
-const DAILY_STREAK_REWARDS = [15, 20, 25, 30, 35, 40, 50];
+const DAILY_STREAK_REWARDS = [20, 25, 30, 35, 40, 50, 80];
 
-const QUEST_REWARD = 10;
+const QUEST_REWARD = 20;
 const QUESTS_PER_DAY = 3;
 
 const QUEST_POOL = [
@@ -1675,18 +1675,18 @@ const QUEST_POOL = [
   { id: 'q_blitz_score', textKey: 'quest_blitz_score', event: 'game_end', gameMode: 'blitz', rule: 'max', target: 800 }
 ];
 
-/* Итого наград: 5+10+15+5+15+10+15+5+10+10 = 100 монет */
+/* Итого наград: 10+20+50+10+30+20+30+10+40+30 = 250 монет */
 const ACHIEVEMENTS = [
-  { id: 'first_line', icon: '▬', event: 'lines_cleared', rule: 'sum', target: 1, reward: 5 },
-  { id: 'lines_100', icon: '▤', event: 'lines_cleared', rule: 'sum', target: 100, reward: 10 },
-  { id: 'lines_500', icon: '▦', event: 'lines_cleared', rule: 'sum', target: 500, reward: 15 },
-  { id: 'combo_3', icon: '✦', event: 'combo', rule: 'max', target: 3, reward: 5 },
-  { id: 'combo_5', icon: '✸', event: 'combo', rule: 'max', target: 5, reward: 15 },
-  { id: 'sniper', icon: '◎', event: 'lines_cleared', rule: 'max', target: 3, reward: 10 },
-  { id: 'collector', icon: '●', event: 'coins_changed', rule: 'max', target: 200, reward: 15 },
-  { id: 'stylish', icon: '◧', event: 'skin_bought', rule: 'count', target: 1, reward: 5 },
-  { id: 'adventurer', icon: '◆', event: 'stage_passed', rule: 'max', target: 10, reward: 10 },
-  { id: 'sprinter', icon: '⏱', event: 'game_end', gameMode: 'blitz', rule: 'max', target: 1500, reward: 10 }
+  { id: 'first_line', icon: '▬', event: 'lines_cleared', rule: 'sum', target: 1, reward: 10 },
+  { id: 'lines_100', icon: '▤', event: 'lines_cleared', rule: 'sum', target: 100, reward: 20 },
+  { id: 'lines_500', icon: '▦', event: 'lines_cleared', rule: 'sum', target: 500, reward: 50 },
+  { id: 'combo_3', icon: '✦', event: 'combo', rule: 'max', target: 3, reward: 10 },
+  { id: 'combo_5', icon: '✸', event: 'combo', rule: 'max', target: 5, reward: 30 },
+  { id: 'sniper', icon: '◎', event: 'lines_cleared', rule: 'max', target: 3, reward: 20 },
+  { id: 'collector', icon: '●', event: 'coins_changed', rule: 'max', target: 200, reward: 30 },
+  { id: 'stylish', icon: '◧', event: 'skin_bought', rule: 'count', target: 1, reward: 10 },
+  { id: 'adventurer', icon: '◆', event: 'stage_passed', rule: 'max', target: 10, reward: 40 },
+  { id: 'sprinter', icon: '⏱', event: 'game_end', gameMode: 'blitz', rule: 'max', target: 1500, reward: 30 }
 ];
 
 const BOOSTER_TYPES = ['shuffle', 'time', 'undo', 'bomb', 'rotate'];
@@ -1778,6 +1778,9 @@ const BOT_MODE = (function detectBot() {
 })();
 /* Число этапов (2.9.0: 150). Профиль и игра берут его отсюда */
 const STAGE_LIMIT = 180;
+/* Монеты за первое прохождение этапа: 10 на этапах 1–10, дальше +5 за каждый
+   десяток (не больше 50), и ещё по 5 за собранную звезду (не больше трёх) */
+const stageReward = (stage, stars) => Math.min(50, 10 + 5 * Math.floor((stage - 1) / 10)) + 5 * Math.min(3, stars || 0);
 const GAME_MODES = ['classic', 'blitz', 'tide', 'grow', 'adventure', 'daily'];
 
 /* Альбом звёзд: рамки аватара открываются за собранные звёзды */
@@ -2700,7 +2703,7 @@ class Profile {
 
 /* ---------------------------------------------------------
    DailyReward — ежедневная награда с серией дней.
-   День 1…7 подряд: +15, +20, +25, +30, +35, +40, +50.
+   День 1…7 подряд: +20, +25, +30, +35, +40, +50, +80.
    После 7-го дня серия начинается с 1-го дня заново.
    Пропуск хотя бы одного локального дня — серия с 1-го дня.
    Защита от перевода часов назад: если текущее время меньше
@@ -2939,7 +2942,7 @@ class QuestManager {
    в первый раз 100). Сравнение только с собой, без сервера.
    Незабранная награда не сгорает, её можно взять позже.
    --------------------------------------------------------- */
-const WEEK_REWARD = 60;
+const WEEK_REWARD = 100;
 
 class WeekGoal {
   constructor(profile, bus) {
@@ -3264,7 +3267,7 @@ class StatsTracker {
 /* ---------------------------------------------------------
    PlayerLevel — уровень игрока и сундуки за уровни
    Опыт: +10 за каждую линию, +20 за сыгранную партию,
-   +50 за победу (этап или вызов дня).
+   +50 за первую победу (этап или вызов дня; повтор — без них).
    Нужно опыта на уровень: 100 + 40 × (уровень − 1).
    Сундук за уровень: 20 + 5 × уровень монет (не больше 100),
    на каждом 5-м уровне ещё один бустер (по кругу).
@@ -3279,7 +3282,7 @@ class PlayerLevel {
     /* Опыт за текущую партию — для экрана результата */
     this.sessionXp = 0;
     bus.on('lines_cleared', (d) => this.addXp(10 * Profile.toCount(d.value)));
-    bus.on('game_end', (d) => this.addXp(20 + (d.win ? 50 : 0)));
+    bus.on('game_end', (d) => this.addXp(20 + (d.win && !d.repeat ? 50 : 0)));
   }
 
   static xpNeeded(level) {
@@ -3287,7 +3290,7 @@ class PlayerLevel {
   }
 
   static rewardFor(level) {
-    const coins = Math.min(60, 20 + 3 * level);
+    const coins = Math.min(100, 20 + 5 * level);
     const booster = level % 5 === 0 ? BOOSTER_TYPES[(level / 5 - 1) % BOOSTER_TYPES.length] : '';
     return { level: level, coins: coins, booster: booster };
   }
@@ -3321,13 +3324,13 @@ class PlayerLevel {
   }
 
   /* Престиж (3.0): с 35 уровня можно начать уровни заново и получить
-     звезду к имени и 300 монет. Скины, рекорды и этапы остаются */
+     звезду к имени и 500 монет. Скины, рекорды и этапы остаются */
   static get PRESTIGE_LEVEL() {
     return 35;
   }
 
   static get PRESTIGE_COINS() {
-    return 300;
+    return 500;
   }
 
   canPrestige() {
@@ -3496,7 +3499,7 @@ class PlayerSkill {
 const PLAYER_NAME_MAX = 20;
 /* Награды календаря вызовов: каждые 7 дней серии и полный месяц */
 const DAILY_STREAK_BONUS = 50;
-const DAILY_MONTH_BONUS = 100;
+const DAILY_MONTH_BONUS = 200;
 
 const PLAYER_RANKS = [
   { level: 1, key: 'rank_1' },

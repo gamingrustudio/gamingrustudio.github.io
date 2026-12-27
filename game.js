@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.1.3',
+  VERSION: '6.2.0',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -39,10 +39,10 @@ const CONFIG = Object.freeze({
   SCORE_PER_CELL: 10,
   LINE_SCORES: [0, 100, 300, 600, 1000],
   COMBO_BONUS: 50,
-  COINS_PER_LINE: 1,
+  COINS_PER_LINE: 2,
   /* «Ещё шанс» (один раз за партию): цена в монетах и область,
      которая освобождается (центр 4×4) */
-  SECOND_CHANCE_PRICE: 100,
+  SECOND_CHANCE_PRICE: 60,
   SECOND_CHANCE_AREA: 4,
   /* «Чистое поле!»: бонус очков и монет за полностью пустое поле */
   ALL_CLEAR_SCORE: 300,
@@ -61,7 +61,7 @@ const CONFIG = Object.freeze({
   BLITZ_COMPLEX: 25,
   DAILY_COMPLEX: 30,
 
-  DAILY_CHALLENGE_REWARD: 25,
+  DAILY_CHALLENGE_REWARD: 40,
   DAILY_TARGET_SCORE: 1200,
   /* true, когда в assets/audio/voice/ появятся записи фраз (good, great,
      super, amazing, combo, clear .mp3); до этого говорит голос телефона */
@@ -75,11 +75,11 @@ const CONFIG = Object.freeze({
   CRYSTAL_SPAWN_EVERY: 3,
 
   BOOSTERS: {
-    shuffle: { price: 25, icon: '⚡' },
-    time: { price: 40, icon: '⏱' },
-    undo: { price: 55, icon: '↩' },
-    bomb: { price: 70, icon: '💣' },
-    rotate: { price: 40, icon: '🔄' }
+    shuffle: { price: 40, icon: '⚡' },
+    time: { price: 25, icon: '⏱' },
+    undo: { price: 25, icon: '↩' },
+    bomb: { price: 50, icon: '💣' },
+    rotate: { price: 30, icon: '🔄' }
   },
   BOOSTER_ORDER: ['shuffle', 'time', 'undo', 'bomb', 'rotate'],
 
@@ -118,23 +118,21 @@ const CONFIG = Object.freeze({
   HELP_FILL: 0.55,
   HELP_COMPLEX_DROP: 15,
 
-  /* Цены утверждены 17.12.2026: все скины ~за 10 дней при 60 мин/день
-     и ~за 15 дней при 30 мин/день (средний доход ~150–225 монет в день) */
   SKINS: [
     /* 4.7: порядок в магазине — от дешёвых к дорогим.
-       Цены 18.12.2026 — по замеру ботом (средний игрок ~450 монет за
-       30 мин в 1-й день, ~5000 за 12 дней); дорогие стили — долгие цели */
+       Цены 27.12.2026 — по расчёту: обычный игрок (30 мин в день) собирает
+       все стили и аксессуары примерно за 4–5 недель */
     { id: 'classic', price: 0 },
-    { id: 'neon', price: 250 },
-    { id: 'candy', price: 400 },
-    { id: 'crystal', price: 550 },
-    { id: 'remix', price: 650 },
-    { id: 'retro', price: 800 },
-    { id: 'block2', price: 900 },
-    { id: 'snow', price: 1200 },
-    { id: 'gold', price: 1600 },
-    { id: 'neon2', price: 2000 },
-    { id: 'wood', price: 2200 },
+    { id: 'neon', price: 150 },
+    { id: 'candy', price: 250 },
+    { id: 'crystal', price: 350 },
+    { id: 'remix', price: 450 },
+    { id: 'retro', price: 600 },
+    { id: 'block2', price: 750 },
+    { id: 'snow', price: 950 },
+    { id: 'gold', price: 1300 },
+    { id: 'neon2', price: 1700 },
+    { id: 'wood', price: 2000 },
     { id: 'pixel', price: 3000 }
   ],
 
@@ -3797,9 +3795,18 @@ class GameSession {
       result.best = this.profile.getRecord(this.mode);
     }
 
-    this.bus.emit('game_end', { value: this.score, mode: this.mode, win: win });
+    /* Повтор пройденного этапа или вызова: опыт за победу второй раз не даётся */
+    const repeat = win && (this.mode === 'adventure' ? this.stage <= this.profile.getMaxPassedStage()
+      : this.mode === 'daily' && this.profile.isDailyChallengeClaimed(this.dailyKey));
+    this.bus.emit('game_end', { value: this.score, mode: this.mode, win: win, repeat: repeat });
 
     if (this.mode === 'adventure' && win) {
+      /* Награда за этап — только за первое прохождение */
+      if (!repeat) {
+        const prize = stageReward(this.stage, this.starsEarned);
+        this.profile.addCoins(prize, 'stage');
+        result.coins += prize;
+      }
       this.profile.passStage(this.stage);
       /* Финал: пройден 150-й этап — праздничный экран и награда (один раз) */
       if (this.stage === CONFIG.FINALE_STAGE && this.profile.claimFinale(CONFIG.FINALE_REWARD)) {
@@ -9988,12 +9995,12 @@ class Mascot {
 
   static get ITEMS() {
     return [
-      { id: 'bow', slot: 'neck', price: 150 },
-      { id: 'glasses', slot: 'eyes', price: 300 },
-      { id: 'cap', slot: 'head', price: 450 },
-      { id: 'phones', slot: 'head', price: 700 },
-      { id: 'winter', slot: 'head', price: 900 },
-      { id: 'crown', slot: 'head', price: 1500 }
+      { id: 'bow', slot: 'neck', price: 50 },
+      { id: 'glasses', slot: 'eyes', price: 120 },
+      { id: 'cap', slot: 'head', price: 200 },
+      { id: 'phones', slot: 'head', price: 350 },
+      { id: 'winter', slot: 'head', price: 500 },
+      { id: 'crown', slot: 'head', price: 1200 }
     ];
   }
 
