@@ -6,7 +6,7 @@ const Kit = {
   light: { value: 0 }, boxes: [], roofs: [], lands: [], grid: new Map(), P: [],
   geo: {}, dirt: [], hash(a, b) { const s = Math.sin(a * 91.7 + b * 47.3) * 24634.6345; return s - Math.floor(s); },
   /* дом: место, размеры, цвет, вид окон. 0 обычные, 1 лентой, 2 сплошное стекло, 3 с балконами, 4 витрина, 9 без окон */
-  box(x, y, z, w, h, d, c, st, rot, ghost) { this.boxes.push([x, y, z, w, h, d, c, st === undefined ? 9 : st, rot || 0]); if (!ghost && y + h > 6) this.block(x, z, rot ? Math.max(w, d) : w, rot ? Math.max(w, d) : d, y + h); },
+  box(x, y, z, w, h, d, c, st, rot, ghost) { this.boxes.push([x, y, z, w, h, d, c, st === undefined ? 9 : st, rot || 0]); if (!ghost && y + h > 6) this.block(x, z, rot ? Math.max(w, d) : w, rot ? Math.max(w, d) : d, y + h, y > 2.5 ? y : 0); },
   /* двускатная крыша, конёк вдоль z */
   roof(x, y, z, w, h, d, c, rot) { this.roofs.push([x, y, z, w, h, d, c, rot || 0]); },
   /* рисунок на земле: слой решает, что поверх чего */
@@ -17,11 +17,12 @@ const Kit = {
     const o = new THREE.Object3D(), blob = (R, sand) => { const P = [], A = [], I = [], n = 40; for (const [k, d] of R) for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, r = (0.5 + 0.045 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 5)) * k; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); A.push(d); } P.push(0, 0, 0); A.push(R[R.length - 1][1]); const c = P.length / 3 - 1; for (let r = 0; r < R.length; r++) for (let i = 0; i < n; i++) { const a = r * (n + 1) + i, b = a + n + 1; if (r < R.length - 1) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, a + 1, c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); return g; }, put = (g, m, L, order, k) => { if (!L.length) return; const q = new THREE.InstancedMesh(g, m, L.length); L.forEach(([x, z, w, l, r], i) => { o.position.set(x, 0, z); o.scale.set(w * k, 1, l * k); o.rotation.set(0, r, 0); o.updateMatrix(); q.setMatrixAt(i, o.matrix); }); q.frustumCulled = false; q.renderOrder = order; scene.add(q); };
     const F = new THREE.PlaneGeometry(1, 1); F.rotateX(-Math.PI / 2); F.setAttribute('aD', new THREE.Float32BufferAttribute([0.2, 0.2, 0.2, 0.2], 1)); const A = this.ponds.filter((q) => q[5] === 1), B = this.ponds.filter((q) => q[5] === 2); put(blob([[1, 0]]), this.shore || (this.shore = Paint.flat(new THREE.MeshLambertMaterial({ color: 0xb3a684, depthTest: false, depthWrite: false }))), A, 7.4, 1.08); put(blob([[1, 0.045], [0.93, 0.10], [0.82, 0.25], [0.6, 0.55]]), mat, A, 7.5, 1); put(F, mat, B, 7.5, 1); this.ponds = [];
   },
-  block(x, z, w, d, top) { const s = 80; for (let a = Math.floor((x - w / 2) / s); a <= Math.floor((x + w / 2) / s); a++) for (let b = Math.floor((z - d / 2) / s); b <= Math.floor((z + d / 2) / s); b++) { const k = a * 1000 + b; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, top]); } },
+  /* bottom — откуда начинается: под навесом и крышей ангара пройти можно */
+  block(x, z, w, d, top, bottom) { const s = 80; for (let a = Math.floor((x - w / 2) / s); a <= Math.floor((x + w / 2) / s); a++) for (let b = Math.floor((z - d / 2) / s); b <= Math.floor((z + d / 2) / s); b++) { const k = a * 1000 + b; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, top, bottom || 0]); } },
   /* самолёт уехал со стоянки: место снова свободно */
   unblock(x, z) { const L = this.grid.get(Math.floor(x / 80) * 1000 + Math.floor(z / 80)); if (L) for (const q of L) if (q[4] === 8 && Math.abs((q[0] + q[1]) / 2 - x) < 1 && Math.abs((q[2] + q[3]) / 2 - z) < 1) q[4] = 0; },
   /* какой высоты дом в этой точке */
-  at(x, z) { const L = this.grid.get(Math.floor(x / 80) * 1000 + Math.floor(z / 80)); let h = 0; if (L) for (const q of L) if (x > q[0] && x < q[1] && z > q[2] && z < q[3] && q[4] > h) h = q[4]; return h; },
+  at(x, z, y) { const L = this.grid.get(Math.floor(x / 80) * 1000 + Math.floor(z / 80)); let h = 0; if (L) for (const q of L) if (x > q[0] && x < q[1] && z > q[2] && z < q[3] && q[4] > h && (y === undefined || q[5] <= y)) h = q[4]; return h; },
   mat() { return this.m || (this.m = Paint.snowy(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0.55, 'kit')); },
   /* несколько простых фигур в одну сетку. Часть: [фигура, цвет, x, y, z, sx, sy, sz, rx, ry, rz] */
   merge(parts) {
@@ -83,5 +84,5 @@ const Kit = {
   },
   /* мелкие детали видно только вблизи */
   eco: 0,
-  thin(p) { const e = 1 + this.eco; for (const q of this.parts) { if (q.land !== undefined) { if (q.land >= 5 || q.land === 3.1) q.m.visible = p.z < 3200; continue; } /* с большой высоты показываем и маленькие дома, иначе город пустой */ q.m.small = p.y > 1100 ? 0.0019 : 0.0029; const d = Math.max(0, Math.hypot(q.x - p.x, q.z - p.z) - 900); q.m.count = d * e > 2600 ? q.big : d * e > 900 ? q.mid : q.n; if (q.sh) { q.sh.visible = Paint.u.uK.value > 0 && d * e < 500; q.sh.count = q.mid; } } }
+  thin(p) { const e = 1 + this.eco; for (const q of this.parts) { if (q.land !== undefined) { if (q.land >= 5 || q.land === 3.1) q.m.visible = p.z < 3200 || p.z > 6500; continue; } /* с большой высоты показываем и маленькие дома, иначе город пустой */ q.m.small = p.y > 1100 ? 0.0019 : 0.0029; const d = Math.max(0, Math.hypot(q.x - p.x, q.z - p.z) - 900); q.m.count = d * e > 2600 ? q.big : d * e > 900 ? q.mid : q.n; if (q.sh) { q.sh.visible = Paint.u.uK.value > 0 && d * e < 500; q.sh.count = q.mid; } } }
 };

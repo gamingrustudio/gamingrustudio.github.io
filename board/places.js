@@ -4,7 +4,7 @@
 
 /* какой квартал стоит в клетке города: центр, старые дома, панельные, новые башни, таунхаусы, домики */
 const Quarter = (T, i, j) => {
-  if (T.low) return ['homes', 9]; if (T.lux) { const a = Math.abs(i - T.lux[0]), b = Math.abs(j - T.lux[1]); if (a < 2.5 && b < 2.5) return ['prem', Math.hypot(a, b)]; } const C = T.core0, S = T.sub, k = T.wide || 1, d = Math.hypot((i - C[0]) * 1.2, (j - C[1]) * 0.62) * k, side = T.east ? i >= T.east : T.west ? i < T.west : false;
+  if (T.q) return LANDS.kind(T, i, j); if (T.low) return ['homes', 9]; if (T.lux) { const a = Math.abs(i - T.lux[0]), b = Math.abs(j - T.lux[1]); if (a < 2.5 && b < 2.5) return ['prem', Math.hypot(a, b)]; } const C = T.core0, S = T.sub, k = T.wide || 1, d = Math.hypot((i - C[0]) * 1.2, (j - C[1]) * 0.62) * k, side = T.east ? i >= T.east : T.west ? i < T.west : false;
   if (S && side) { const e = Math.hypot((i - S[0]) * 1.1, (j - S[1]) * 0.55) * Math.min(k, 1.15); if (T.east) return e < 2.2 ? ['core', e] : e < 5.6 ? ['newer', e] : e < 8.4 ? ['rowh', e] : ['homes', 9]; return e < 5 ? ['mid', 2.8 + e * 0.4] : e < 7.4 ? ['rowh', e] : ['homes', 9]; }
   return d < 2.6 ? ['core', d] : d < 5.2 ? ['mid', d] : d < 8.6 ? ['slabs', d] : ['homes', d];
 };
@@ -94,4 +94,4 @@ const Places = {
   /* обсерватория: купол со щелью и телескоп */
   obser(x, z, R) { const K = Kit, G = Places.G(); K.land(x, z, 118, 104, '#7f9a5c', 2.6); this.odd(G.cyl, '#eceae2', x, 8, z, 26, 16, 26); this.odd(G.dome, '#cfd8dd', x, 16, z, 27, 26, 27); this.odd(G.box, '#26313c', x, 23, z + 8, 4, 13, 12, -0.5); this.odd(G.cyl, '#8b9298', x, 27, z + 12, 2.6, 13, 2.6, 0.9); K.block(x, z, 22, 22, 28); K.box(x - 26, 0, z, 26, 7, 14, '#e2dccb', 0); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; Grove.fir(R, x + Math.cos(a) * 50, z + Math.sin(a) * 44, 0.75); } this.folks.stay(x, z + 30, 60, 16, 10); }
 };
-for (const k of ['odd', 'prem', 'newer', 'rowh', 'biz', 'build2', 'kart', 'theatre', 'planet', 'botan', 'hotel', 'depo', 'tv', 'castle', 'circus', 'zoo', 'mill', 'obser', 'finish', 'spin']) Town.prototype[k] = Places[k];
+for (const k of ['odd', 'turn', 'prem', 'newer', 'rowh', 'biz', 'build2', 'kart', 'theatre', 'planet', 'botan', 'hotel', 'depo', 'tv', 'castle', 'circus', 'zoo', 'mill', 'obser', 'finish', 'spin']) Town.prototype[k] = Places[k];

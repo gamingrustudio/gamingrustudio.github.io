@@ -192,3 +192,15 @@ button { border-radius: 14px; transition: transform 0.12s, background 0.15s, col
 p.calm { margin: 6px 0 0; font-size: 16px; }
 #toast { top: auto; bottom: 74px; }
 #toast { transform: translate(-50%, 200px); } #toast.on { transform: translate(-50%, 0); }
+
+/* за рулём: скорость и сигнал вместо бега и прыжка */
+#dash, #mv-horn { display: none !important; } .drive #dash { display: block !important; position: absolute; left: 12px; top: 10px; padding: 6px 16px 7px; border-radius: 18px; background: var(--glass); color: #fff; } #dash b { font: 400 27px/1 'PT Mono', monospace; } #dash span { margin-left: 6px; font-size: 15px; color: #aab3bb; } .drive #mv-run, .drive #mv-jump, .drive #mv-low { display: none; } .drive #moves #mv-horn { display: flex !important; right: 16px; bottom: 16px; width: 84px; height: 84px; background: var(--orange); color: #1c1c1e; } .drive #use { right: 16px !important; bottom: 112px !important; }
+/* джойстик почти не виден, пока его не трогают */
+#stick { opacity: 0.1; transition: opacity 0.35s; } #stick.on { opacity: 0.85; transition: opacity 0.08s; }
+
+/* телефон и такси */
+#hud #b-phone { display: none; } #hud.walk #b-phone { display: flex; align-items: center; gap: 8px; position: absolute; left: 12px; top: 10px; min-height: 50px; padding: 0 18px 0 12px; border-radius: 25px; background: #ffd60a; color: #1c1c1e; font-size: 18px; } #b-phone .pi { width: 28px; height: 28px; } #hud.drive #b-phone { display: none; }
+#hud.cab #use { flex-direction: row; right: 14px !important; bottom: 14px !important; } #hud.cab #use button { min-height: 50px; padding: 0 16px; font-size: 17px; background: var(--glass); color: #fff; border-radius: 25px; } #hud.cab #use button.on { background: #fff; color: #1c1c1e; } #hud.cab #stick { display: none; } #hud.cab #moves #mv-horn { display: none !important; }
+.phone .cabs button { font-size: 15px; } .phone .two { width: 250px; flex: none; margin: 0; } .phone .list { height: 158px; } .seats { flex-wrap: wrap; } .seats button { min-width: 130px; } .seats button:disabled { opacity: 0.4; } .seats .cn { width: 22px; height: 22px; vertical-align: -5px; margin-right: 5px; }
+#over.bore { background: #101416; } #over.bore i { display: none; } #over.bore p { color: #ffe3a3; }
+#hud.watch #moves, #hud.watch #stick, #hud.watch #b-phone { display: none !important; }
