@@ -1,7 +1,7 @@
 /* Игра без интернета. Файл собирает make_sw.py: после любой правки игры собрать заново.
    CORE скачивается сразу, REST (музыка, голоса, картинки) следом. У каждого файла своя метка:
    при обновлении заново качается только то, что изменилось. */
-const NAME = 'epoha-files', BUILD = '8f1e9bc6';
+const NAME = 'epoha-files', BUILD = '579a62b0';
 const CORE = [
   ['ads.js', '45a5e284c0', 1732],
   ['ages.js', '1def4b48aa', 30046],
@@ -68,15 +68,15 @@ const CORE = [
   ['feel.js', '3474cf7411', 5248],
   ['film.js', '783ed0a195', 3428],
   ['finale.js', '6dedeb289a', 10942],
-  ['flags.js', '02a0424dc6', 39430],
-  ['game.js', '899dbe4cc2', 24027],
+  ['flags.js', '429e0759e2', 39438],
+  ['game.js', '8ea7810381', 24217],
   ['glide.js', '2353928b6c', 5781],
   ['grow.js', '2c3bd8d81d', 6053],
   ['history.js', '7a9aa2e663', 51104],
   ['index.html', '5b068ad68a', 16600],
   ['intro.js', '5a1989234f', 87498],
   ['layers.js', 'f0a9fef4b4', 9558],
-  ['letters.js', '8f8cedff38', 5162],
+  ['letters.js', '9fd7c2ea7c', 5164],
   ['links.js', '7b180ac226', 6825],
   ['logo.js', '03e6bd073e', 27827],
   ['manifest.json', '3c45aa57e1', 1288],
@@ -94,9 +94,9 @@ const CORE = [
   ['offline.js', '282b677a1f', 7411],
   ['panel.js', '28bb3f06d7', 15897],
   ['polish.js', '6c91edc236', 11204],
-  ['power.js', '9388438c3c', 35887],
+  ['power.js', 'ce3eae33c0', 36019],
   ['privacy.html', '7cf934098a', 2973],
-  ['quests.js', 'befea7b87f', 8971],
+  ['quests.js', 'e90b1aceaf', 9001],
   ['quick.js', '9273ef6156', 3526],
   ['realm.js', '4d3ceffb95', 16872],
   ['regent.js', 'f0a4ec5634', 7344],
@@ -119,7 +119,7 @@ const CORE = [
   ['view.js', 'eb69876ca1', 27548],
   ['voice.js', '614971b5e5', 9538],
   ['way.js', '9aa34c99d5', 4115],
-  ['windows.js', '2e13d91187', 28488],
+  ['windows.js', '712f3b68f0', 28482],
   ['world.js', '6550c2f2c5', 1925]
 ];
 const REST = [
@@ -243,11 +243,11 @@ const REST = [
   ['en/fateui.js', '0979480c6e', 5520],
   ['en/film.js', '86a3bf41d7', 2995],
   ['en/finale.js', '4e98d2e713', 8910],
-  ['en/flags.js', '7191b01f3b', 33734],
-  ['en/game.js', 'a34f2e9eb5', 20172],
+  ['en/flags.js', '70f78f1eb2', 33742],
+  ['en/game.js', 'b3fb8c0f8f', 20317],
   ['en/history.js', '4a1470560d', 35120],
   ['en/layers.js', '9b9e2d948c', 8318],
-  ['en/letters.js', '2b02c7d5fe', 3991],
+  ['en/letters.js', 'a557ba08ed', 3993],
   ['en/links.js', '801327cda9', 5862],
   ['en/maps/af.js', '85f2f1d77c', 47042],
   ['en/maps/as.js', '77f7a5bc79', 85976],
@@ -263,8 +263,8 @@ const REST = [
   ['en/offline.js', '09b4d86beb', 5525],
   ['en/panel.js', '45fc6b36b8', 13257],
   ['en/polish.js', 'c36dacaf33', 9756],
-  ['en/power.js', '8d19986b21', 28507],
-  ['en/quests.js', 'cbda2469d5', 7129],
+  ['en/power.js', 'e25c1f9b93', 28554],
+  ['en/quests.js', 'af7c6d855b', 7159],
   ['en/quick.js', 'cd498645e6', 2763],
   ['en/realm.js', '0a9e896aab', 11684],
   ['en/regent.js', 'b29878ed6f', 5814],
@@ -283,7 +283,7 @@ const REST = [
   ['en/union.js', '83cc3be761', 14331],
   ['en/voice.js', 'a55337a1c5', 7990],
   ['en/way.js', '4f995b46eb', 3247],
-  ['en/windows.js', '3db55bd207', 21859],
+  ['en/windows.js', '95b2dedf75', 21844],
   ['assets/voice/en/calls.js', '2cc1ef0141', 32921],
   ['assets/voice/en/events1.js', 'dd4971b0db', 383650],
   ['assets/voice/en/events10.js', '9693a1b337', 334254],

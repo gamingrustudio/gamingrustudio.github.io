@@ -51,7 +51,7 @@ norway|0 0 plain:r:ship:w;1280 1 plain:r:crown:y;1537 2 nordic:rw;1821 2 edged:r
 sweden|0 0 plain:b:ship:y;1364 1 plain:b:crown:y;1562 2 nordic:by
 hre|0 1 cross:rw;1250 2 plain:y:eagle:k
 prussia|0 2 plain:w:eagle:r;1701 2 plain:w:eagle:k
-poland|0 0 plain:r;1295 2 plain:r:eagle:w
+poland|0 0 plain:r:eagle:w;1295 2 plain:r:eagle:w
 polandr|0 2 h2:wr
 bohemia|0 1 plain:w:eagle:k;1212 2 h2:wr
 hungary|0 0 plain:r;1190 2 many:rw;1848 2 h3:rwg

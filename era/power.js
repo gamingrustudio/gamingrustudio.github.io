@@ -137,7 +137,7 @@ Object.assign(Game.prototype, {
     return false;
   },
   surrender(b, c) {
-    const all = this.owned(b), n = this.s.c[b].n, part = all.length > 3;
+    const all = this.owned(b), n = this.s.c[b].n, part = all.length > 3; /* окно боя скажет, откуда взялись новые земли */ if (c === this.s.me) this.gave = { n, part };
     /* большая страна отдаёт половину земель, ближних к победителю, и выходит из войны */
     const near = (p) => (this.P[p].adj.some((q) => this.s.prov[q].o === c) ? 0 : 1);
     const L = part ? all.filter((p) => p !== this.s.c[b].cap).sort((x, y) => near(x) - near(y)).slice(0, Math.floor(all.length / 2)) : all;

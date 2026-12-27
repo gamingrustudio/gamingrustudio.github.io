@@ -74,7 +74,7 @@ class Windows {
       <h3 class="first">Обмен</h3><p class="small">Отдать ${SWAP}:</p><div class="seg" role="group">${R.map((r, i) => `<button data-from="${i}" aria-pressed="${i === from}" aria-label="${RULES.RES_NAME[r]}">${ico(r)} ${much(k.res[i])}</button>`).join('')}</div>
       <p class="small">Получить:</p><div class="go">${to}</div>
       <p class="small">Рынки и торговля улучшают курс. Запасы копятся без предела.</p></div><div>
-      <h3 class="first">Наёмники</h3>${row(`Вольная дружина`, `${units(HIRED)} в столицу`, costs(g.hireCost(), k.res), btn('data-hire', 'Нанять', !g.can(id, g.hireCost())))}<p class="small">Большие стройки теперь в окне «Держава», вкладка «Архитектура».</p></div></div>`, (d) => {
+      <h3 class="first">Наёмники</h3>${row(`Вольная дружина`, `${units(HIRED)} в столицу`, costs(g.hireCost(), k.res), btn('data-hire', 'Нанять', !g.can(id, g.hireCost())))}<p class="small">Большие стройки ищите в окне «Держава», вкладка «Архитектура».</p></div></div>`, (d) => {
       if (d.bt) { this.bankTab = +d.bt; this.app.sound.play('tap'); this.dlg.el.scrollTop = 0; return this.bank(); }
       if (d.from) { this.swapFrom = +d.from; this.app.sound.play('tap'); return this.bank(); }
       if (d.to && g.swap(id, from, +d.to)) this.app.did('swap', 'tap');
@@ -121,7 +121,7 @@ class Windows {
   settings() {
     const A = this.app, C = A.cfg, vol = ['Нет', 'Тихо', 'Средне', 'Громко'];
     const line = (i, c, t, end) => `<div class="set"><b>${tile(i, c)}${t}</b>${end}</div>`, flat = (i, c, t, k, on) => `<div class="set flat"><b>${tile(i, c)}${t}</b>${sw(k, on, t)}</div>`;
-    this.dlg.open('Настройки', `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Простой режим: открыть всё сразу')}</div>` : ''}<div class="more"><div>
+    this.dlg.open('Настройки', `${A.offline ? A.offline.row() : ''}${this.g && this.g.s.easy ? `<div class="go">${btn('data-all', 'Открыть все возможности сразу')}</div>` : ''}<div class="more"><div>
       <div class="group">${line('note', '#d8456b', 'Музыка', seg('music', vol, C.music))}${line('loud', '#e0791f', 'Звуки', seg('sound', vol, C.sound))}${line('skip', '#3f7fe0', 'Кнопка «Пропустить»', seg('skip', SKIPS.map((n) => years(n)), SKIPS.indexOf(C.skip)))}</div></div><div><div class="group">
       ${flat('talk', '#2f9e6e', 'Голос', 'voice', C.voice !== false)}
       ${flat('buzz', '#8a5bd6', 'Вибрация', 'buzz', C.buzz)}${flat('task', '#b98a1d', 'Задания советника', 'quests', C.quests)}${flat('shield', '#4b8f3a', 'Подсказки воина', 'guide', C.guide)}</div>

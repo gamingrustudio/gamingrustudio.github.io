@@ -163,7 +163,7 @@ class App {
     this.sel = this.view.sel = w ? w.at : from; g.checkEnd(); this.changed(); this.queue();
   }
   attack(from, to, share) {
-    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = g.move(from, to, army);
+    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = (g.gave = null, g.move(from, to, army));
     this.undo = r && r.moved ? { from, to, army, rail: r.rail, g: lead && !g.s.prov[from].g ? lead : null, turn: g.s.turn } : null;
     this.march = null; this.view.targets.clear();
     if (!r) return this.refresh();
@@ -175,7 +175,7 @@ class App {
       setTimeout(() => this.sound.play(r.win ? 'win' : 'lose'), wait > 900 ? wait : 900); this.buzz(r.win ? 30 : [40, 60, 40]);
       this.fought = r.win ? 'won' : 'fail';
       clearTimeout(this.sayT); const say = (t, ms) => { if (this.view.fxHold) this.sayT = setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
-      say(r.win ? `Victory! ${name} is now yours. Losses: ${units(r.lostA)}.` : `Attack failed: ${name}. ${k0 > 0 && isFinite(k0) ? `To win you need about ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : "Bring more troops."} You lost ${units(r.lostA)}${help ? `; the enemy was helped by locals${wall ? " and walls" : ''}` : ''}.`, 6500);
+      say(r.win ? `Victory! ${name} is now yours. Losses: ${units(r.lostA)}.${g.gave ? ` ${g.gave.n}: surrender. ${g.gave.part ? "Half of its lands are now yours!" : "All its lands are now yours!"}` : ''}` : `Attack failed: ${name}. ${k0 > 0 && isFinite(k0) ? `To win you need about ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : "Bring more troops."} You lost ${units(r.lostA)}${help ? `; the enemy was helped by locals${wall ? " and walls" : ''}` : ''}.`, 6500);
       if (r.win) { this.did('take'); g.note(`You took the province ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();

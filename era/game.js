@@ -185,7 +185,7 @@ class App {
   }
   /* share: 0 — все войска, 1 — половина */
   attack(from, to, share) {
-    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = g.move(from, to, army);
+    const g = this.g, name = g.P[to].name, army = g.split(from, share ? 0.5 : 1), lead = g.s.prov[from].g, old = g.s.prov[to], help = old.o && old.o !== g.s.me && !g.mine(to, g.s.me) ? Math.round(g.militia(to)) : 0, wall = old.b.wall, k0 = g.odds(g.s.me, army, to, from), n0 = g.sum(army), foes = g.troops(to), foe = foes && g.unitKinds()[foes.indexOf(Math.max(...foes))][1], r = (g.gave = null, g.move(from, to, army));
     this.undo = r && r.moved ? { from, to, army, rail: r.rail, g: lead && !g.s.prov[from].g ? lead : null, turn: g.s.turn } : null;
     this.march = null; this.view.targets.clear();
     if (!r) return this.refresh();
@@ -199,7 +199,7 @@ class App {
       this.fought = r.win ? 'won' : 'fail';
       /* итог показываем, когда бой на карте закончился */
       clearTimeout(this.sayT); const say = (t, ms) => { if (this.view.fxHold) this.sayT = setTimeout(() => { if (this.g === g) this.toast.show(t, ms); }, Math.max(0, this.view.fxHold - performance.now())); else this.toast.show(t, ms); };
-      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.` : `Атака не удалась: ${name}. ${k0 > 0 && isFinite(k0) ? `Чтобы победить, нужно примерно ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : 'Приведите больше войск.'} Вы потеряли ${units(r.lostA)}${help ? `, врагу помогли жители${wall ? ' и стены' : ''}` : ''}.`, 6500);
+      say(r.win ? `Победа! ${name} теперь ваша. Потери: ${units(r.lostA)}.${g.gave ? ` ${g.gave.n}: капитуляция. ${g.gave.part ? 'Половина земель теперь ваша!' : 'Все земли теперь ваши!'}` : ''}` : `Атака не удалась: ${name}. ${k0 > 0 && isFinite(k0) ? `Чтобы победить, нужно примерно ${units(Math.max(n0 + 1, Math.ceil(n0 * 1.25 / k0)))}.` : 'Приведите больше войск.'} Вы потеряли ${units(r.lostA)}${help ? `, врагу помогли жители${wall ? ' и стены' : ''}` : ''}.`, 6500);
       if (r.win) { this.did('take'); g.note(`Вы заняли провинцию ${name}.`, false, to); }
     }
     g.checkEnd(); this.sel = this.view.sel = to; this.changed(); this.queue();

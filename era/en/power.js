@@ -122,7 +122,7 @@ Object.assign(Game.prototype, {
     return false;
   },
   surrender(b, c) {
-    const all = this.owned(b), n = this.s.c[b].n, part = all.length > 3;
+    const all = this.owned(b), n = this.s.c[b].n, part = all.length > 3;  if (c === this.s.me) this.gave = { n, part };
     const near = (p) => (this.P[p].adj.some((q) => this.s.prov[q].o === c) ? 0 : 1);
     const L = part ? all.filter((p) => p !== this.s.c[b].cap).sort((x, y) => near(x) - near(y)).slice(0, Math.floor(all.length / 2)) : all;
     for (const p of L) { const x = this.s.prov[p]; x.f = this.s.turn + 20; this.own = null; x.o = c; x.a = [0, 0, 0]; x.t = [1, 0, 0]; x.q = null; x.r = 99; x.u = 60; delete x.g; }
