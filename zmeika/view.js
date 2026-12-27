@@ -62,7 +62,7 @@ class View {
     if (!this.lite) this.fly(c, S, dt, t, vw + ox, vh); if (world.rain) this.drops(c, world.rain, t); if (boss && boss.bird && !boss.low) EagleArt.over(c, boss, t); if (boss && boss.brain.st === 'stun') this.stars(c, boss, t);
     /* имена над чужими головами, у первого корона */
     const f = 13 / this.z; for (const s of S) { if (!see(s.x, s.y, 80)) continue; const y = s.y - s.r * 1.9 - 4 / this.z; if (!s.me && s.name && !s.boss) { const g = this.tag(Lang.t(s.name), s.foe || s.boss ? '#c4102f' : s.gold ? '#a06a00' : '#17301f'), w = g.width / 2 / this.z, h = 21 / this.z; c.drawImage(g, s.x - w / 2, y - 15 / this.z, w, h); } if (s === lead) this.crown(c, s.x, y - (s.me ? 0 : f * 1.1), 9 / this.z); }
-    if (world.me && world.me.alive) { if (this.point !== null && this.point !== undefined) this.aim(c, world.me, this.point); if (world.rain) this.arrow(c, world.rain, '#ff9417', q); if (boss) this.arrow(c, boss, '#c4102f', q); const f = world.snakes.find((s) => s.foe); if (f) this.arrow(c, f, '#c4102f', q); const G = world.snakes.find((s) => s.gold); if (G) this.arrow(c, G, '#f0b400', q); }
+    if (world.me && world.me.alive) { if (this.point !== null && this.point !== undefined) this.aim(c, world.me, this.point); if (world.rain) this.arrow(c, world.rain, '#ff9417', q); if (boss) this.arrow(c, boss, '#c4102f', q); const f = world.snakes.find((s) => s.foe); if (f) this.arrow(c, f, '#c4102f', q); const E = world.easy; if (E && E.easy && E.alive) this.arrow(c, E, '#2fae4e', q); const G = world.snakes.find((s) => s.gold); if (G) this.arrow(c, G, '#f0b400', q); }
   }
   /* бабочки: порхают рядом и улетают, когда змея близко */
   fly(c, S, dt, t, vw, vh) {

@@ -4,24 +4,24 @@
 /* cost — цена в желудях, boss — вещь хозяина поляны, need — нужный рекорд, без пометок — вещь есть сразу */
 const WEAR = {
   tint: [
-    { id: 'own', n: 'Как у облика' }, { id: 'grass', n: 'Трава', a: '#4fb83a', b: '#17451a' }, { id: 'sky', n: 'Небо', a: '#4fb4f0', b: '#123f63' }, { id: 'sun', n: 'Солнце', a: '#ffcf33', b: '#5a3d08', cost: 30 }, { id: 'berry', n: 'Ягода', a: '#e0315a', b: '#4a0a20', cost: 30 },
-    { id: 'plum', n: 'Слива', a: '#8a45c4', b: '#2d1046', cost: 40 }, { id: 'pink', n: 'Зефир', a: '#ff9ec4', b: '#6b2145', cost: 40 }, { id: 'orange', n: 'Морковь', a: '#ff8126', b: '#5c2406', cost: 40 }, { id: 'milk', n: 'Молоко', a: '#fbf7ec', b: '#5b5346', cost: 60 }, { id: 'coal', n: 'Уголь', a: '#3a3f4a', b: '#12141a', cost: 60 }, { id: 'sea', n: 'Волна', a: '#1a9aa0', b: '#083c42', cost: 60 }, { id: 'gold', n: 'Золото', a: '#e6a817', b: '#573a02', need: 1200 }
+    { id: 'own', n: 'Как у облика' }, { id: 'grass', n: 'Трава', a: '#4fb83a', b: '#17451a' }, { id: 'sky', n: 'Небо', a: '#4fb4f0', b: '#123f63' }, { id: 'sun', n: 'Солнце', a: '#ffcf33', b: '#5a3d08', cost: 30 }, { id: 'berry', n: 'Ягода', a: '#e0315a', b: '#4a0a20', cost: 40 },
+    { id: 'plum', n: 'Слива', a: '#8a45c4', b: '#2d1046', cost: 60 }, { id: 'pink', n: 'Зефир', a: '#ff9ec4', b: '#6b2145', cost: 100 }, { id: 'orange', n: 'Морковь', a: '#ff8126', b: '#5c2406', cost: 150 }, { id: 'milk', n: 'Молоко', a: '#fbf7ec', b: '#5b5346', cost: 250 }, { id: 'coal', n: 'Уголь', a: '#3a3f4a', b: '#12141a', cost: 350 }, { id: 'sea', n: 'Волна', a: '#1a9aa0', b: '#083c42', cost: 500 }, { id: 'gold', n: 'Золото', a: '#e6a817', b: '#573a02', need: 1200 }
   ],
   mark: [
-    { id: 'own', n: 'Как у облика' }, { id: 'white', n: 'Белый', a: '#fffdf2' }, { id: 'black', n: 'Чёрный', a: '#1b1e26' }, { id: 'lemon', n: 'Лимон', a: '#fff04a', cost: 20 }, { id: 'red', n: 'Красный', a: '#e5203c', cost: 20 }, { id: 'lime', n: 'Лайм', a: '#a8f04a', cost: 20 }, { id: 'aqua', n: 'Лёд', a: '#8df2ff', cost: 30 }, { id: 'rose', n: 'Розовый', a: '#ff8fd0', cost: 30 }, { id: 'blue', n: 'Синий', a: '#2456d8', cost: 30 }, { id: 'fire', n: 'Огонь', a: '#ff7a1a', cost: 30 }
+    { id: 'own', n: 'Как у облика' }, { id: 'white', n: 'Белый', a: '#fffdf2' }, { id: 'black', n: 'Чёрный', a: '#1b1e26' }, { id: 'lemon', n: 'Лимон', a: '#fff04a', cost: 20 }, { id: 'red', n: 'Красный', a: '#e5203c', cost: 30 }, { id: 'lime', n: 'Лайм', a: '#a8f04a', cost: 40 }, { id: 'aqua', n: 'Лёд', a: '#8df2ff', cost: 60 }, { id: 'rose', n: 'Розовый', a: '#ff8fd0', cost: 80 }, { id: 'blue', n: 'Синий', a: '#2456d8', cost: 120 }, { id: 'fire', n: 'Огонь', a: '#ff7a1a', cost: 150 }
   ],
   pat: [
-    { id: 'own', n: 'Как у облика' }, { id: 'none', n: 'Гладкий' }, { id: 'diamond', n: 'Ромбы', cost: 30 }, { id: 'band', n: 'Кольца', cost: 30 }, { id: 'dots', n: 'Точки', cost: 30 }, { id: 'stripe', n: 'Лента', cost: 30 }, { id: 'zig', n: 'Молния', cost: 40 }, { id: 'twin', n: 'Две ленты', cost: 60 }, { id: 'arrow', n: 'Стрелы', cost: 80 }, { id: 'flower', n: 'Цветы', cost: 100 }, { id: 'heart', n: 'Сердца', cost: 120 }, { id: 'star', n: 'Звёзды', cost: 150 }
+    { id: 'own', n: 'Как у облика' }, { id: 'none', n: 'Гладкий' }, { id: 'diamond', n: 'Ромбы', cost: 30 }, { id: 'band', n: 'Кольца', cost: 40 }, { id: 'dots', n: 'Точки', cost: 60 }, { id: 'stripe', n: 'Лента', cost: 80 }, { id: 'zig', n: 'Молния', cost: 150 }, { id: 'twin', n: 'Две ленты', cost: 250 }, { id: 'arrow', n: 'Стрелы', cost: 400 }, { id: 'flower', n: 'Цветы', cost: 500 }, { id: 'heart', n: 'Сердца', cost: 700 }, { id: 'star', n: 'Звёзды', cost: 900 }
   ],
   eye: [
-    { id: 'own', n: 'Обычные' }, { id: 'kind', n: 'Добрые' }, { id: 'slit', n: 'Кошачьи', cost: 40 }, { id: 'sleepy', n: 'Сонные', cost: 40 }, { id: 'angry', n: 'Грозные', cost: 60 }, { id: 'heart', n: 'Влюблённые', cost: 80 }, { id: 'star', n: 'Звёздные', cost: 100 }, { id: 'shades', n: 'Тёмные очки', cost: 160 }, { id: 'glow', n: 'Огненные', need: 700 }
+    { id: 'own', n: 'Обычные' }, { id: 'kind', n: 'Добрые' }, { id: 'slit', n: 'Кошачьи', cost: 40 }, { id: 'sleepy', n: 'Сонные', cost: 80 }, { id: 'angry', n: 'Грозные', cost: 150 }, { id: 'heart', n: 'Влюблённые', cost: 300 }, { id: 'star', n: 'Звёздные', cost: 500 }, { id: 'shades', n: 'Тёмные очки', cost: 800 }, { id: 'glow', n: 'Огненные', need: 700 }
   ],
   hat: [
-    { id: 'own', n: 'Без шапки' }, { id: 'cap', n: 'Кепка', cost: 40 }, { id: 'bow', n: 'Бант', cost: 50 }, { id: 'santa', n: 'Зимний колпак', cost: 70 }, { id: 'wreath', n: 'Венок', cost: 90 }, { id: 'phones', n: 'Наушники', cost: 120 }, { id: 'prop', n: 'Вертушка', cost: 160 }, { id: 'viking', n: 'Викинг', cost: 200 }, { id: 'wizard', n: 'Волшебник', cost: 260 }, { id: 'crown', n: 'Корона', need: 2000 },
+    { id: 'own', n: 'Без шапки' }, { id: 'cap', n: 'Кепка', cost: 40 }, { id: 'bow', n: 'Бант', cost: 100 }, { id: 'santa', n: 'Зимний колпак', cost: 200 }, { id: 'wreath', n: 'Венок', cost: 350 }, { id: 'phones', n: 'Наушники', cost: 500 }, { id: 'prop', n: 'Вертушка', cost: 800 }, { id: 'viking', n: 'Викинг', cost: 1200 }, { id: 'wizard', n: 'Волшебник', cost: 1800 }, { id: 'crown', n: 'Корона', need: 2000 },
     { id: 'straw', n: 'Соломенная', boss: 0 }, { id: 'lily', n: 'Кувшинка', boss: 1 }, { id: 'goggles', n: 'Очки от бурь', boss: 2 }, { id: 'ice', n: 'Ледяная корона', boss: 3 }, { id: 'leaf', n: 'Осенний венец', boss: 4 }, { id: 'magma', n: 'Лавовый шлем', boss: 5 }, { id: 'moon', n: 'Полумесяц', boss: 6 }, { id: 'feather', n: 'Орлиные перья', boss: 7 }
   ],
   trail: [
-    { id: 'own', n: 'Без следа' }, { id: 'leaf', n: 'Листья', cost: 60 }, { id: 'bubble', n: 'Пузыри', cost: 90 }, { id: 'heart', n: 'Сердца', cost: 120 }, { id: 'spark', n: 'Искры', cost: 150 }, { id: 'star', n: 'Звёзды', cost: 200 }, { id: 'rainbow', n: 'Радуга', cost: 350 }
+    { id: 'own', n: 'Без следа' }, { id: 'leaf', n: 'Листья', cost: 100 }, { id: 'bubble', n: 'Пузыри', cost: 250 }, { id: 'heart', n: 'Сердца', cost: 400 }, { id: 'spark', n: 'Искры', cost: 700 }, { id: 'star', n: 'Звёзды', cost: 1000 }, { id: 'rainbow', n: 'Радуга', cost: 1800 }
   ]
 };
 const PLAIN = { tint: 'own', mark: 'own', pat: 'own', eye: 'own', hat: 'own', trail: 'own' };

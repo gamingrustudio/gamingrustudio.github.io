@@ -18,8 +18,10 @@ class Brain {
     if (this.kind !== 'hunter' || s.mass < 60) return null; let best = null, m = this.w.calm ? 480 : 620;
     for (const o of this.w.snakes) { /* малышей и тех, кто только вполз, не трогаем */ if (o === s || o.shield > 0 || o.age < 15 || o.mass < 60) continue; if (o.me && this.w.snakes.filter((q) => q !== s && q.brain && q.brain.prey === o).length >= (this.w.heat > 0.4 ? 2 : 1)) continue; const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < m) { m = d; best = o; } } return best;
   }
+  /* простак для новичка: сам ползёт в середину тела игрока и рассыпается. Голову игрока обходит */
+  silly(s) { const m = this.w.me, p = World.P; if (!m || !m.alive) return; m.at(m.len * 0.55, p); s.want = Math.atan2(p.y - s.y, p.x - s.x); if (Math.hypot(m.x - s.x, m.y - s.y) < 120 + m.r && Math.hypot(p.x - s.x, p.y - s.y) > 70) s.want = Math.atan2(s.y - m.y, s.x - m.x) + 0.9; s.boost = false; }
   think(s) {
-    const w = this.w; if (w.t > this.next) { this.next = w.t + 0.35 + w.rnd() * 0.4; this.prey = this.hunt(s); this.goal = this.look(s); this.wave += 0.7; }
+    if (s.easy) return this.silly(s); const w = this.w; if (w.t > this.next) { this.next = w.t + 0.35 + w.rnd() * 0.4; this.prey = this.hunt(s); this.goal = this.look(s); this.wave += 0.7; }
     const R = w.rain; if (R && this.kind !== 'shy' && !this.prey) { const d = Math.hypot(R.x - s.x, R.y - s.y); if (d < 1000 && d > R.r * 0.7) this.goal = [R.x, R.y]; }
     let to = s.a + Math.sin(this.wave) * 0.3, rush = false; const p = this.prey;
     if (p && p.alive) { const k = p.speed * 0.9; to = Math.atan2(p.y + Math.sin(p.a) * k - s.y, p.x + Math.cos(p.a) * k - s.x); rush = s.mass > 90 && Math.hypot(p.x - s.x, p.y - s.y) < (w.calm ? 330 : 460); } else if (this.goal) to = Math.atan2(this.goal[1] - s.y, this.goal[0] - s.x);

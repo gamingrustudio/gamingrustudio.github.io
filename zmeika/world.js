@@ -90,7 +90,14 @@ class World {
       const dx = this.bx[n] - x, dy = this.by[n] - y, q = this.br[n] + r; if (dx * dx + dy * dy < q * q) return n;
     } return -1;
   }
+  /* новичку: простак неподалёку, пока не будет двух побед */
+  gift() {
+    const m = this.me; if (!m || !m.alive || m.mass < 40 || m.shield > 0 || this.t < this.rookie) return; const o = this.easy; if (o && o.alive && o.age < 26) return; if (o && o.alive) { o.easy = false; o.brain.kind = 'shy'; }
+    for (let n = 0; n < 12; n++) { const a = m.a + (this.rnd() < 0.5 ? -1 : 1) * (0.7 + this.rnd() * 0.8), x = m.x + Math.cos(a) * 520, y = m.y + Math.sin(a) * 520; if (Math.hypot(x, y) > ARENA - 200 || this.clear(x, y, 90) < 80) continue; const s = this.join({ name: 'Простак', mass: 34, x, y, a: Math.atan2(m.y - y, m.x - x), shield: 0, brain: new Brain(this) }); s.easy = true; this.easy = s; this.rookie = this.t + 5; this.on('easy', s); return; }
+    this.rookie = this.t + 1;
+  }
   step(dt) {
+    if (this.rookie) this.gift();
     this.t += dt; this.tick++; if (this.hunt) this.chase(dt); const S = this.snakes; this.sky(dt); this.gold(); this.rare(); if (this.hunt) this.danger(dt); this.pick(dt); /* на экранах 90 и 120 Гц шагов больше, поэтому думать можно через большее их число */ const N = dt < 0.0125 ? 8 : 5;
     for (const s of S) /* далеко от игрока змеи думают вдвое реже: на экране их нет, а телефону легче */ if (s.brain && !s.boss && this.tick % N === s.brain.turn && (!this.me || this.tick % (N * 2) < N || Math.abs(s.x - this.me.x) + Math.abs(s.y - this.me.y) < 1500)) s.brain.think(s);
     for (const s of S) { s.move(dt); this.eat(s, dt); if (s.boost && s.canBoost) this.burn(s, dt); }

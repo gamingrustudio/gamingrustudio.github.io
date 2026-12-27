@@ -9,7 +9,7 @@ class Tasks {
   fill() { const d = this.d; while (d.tasks.length < 3) { const K = Object.keys(TASKS).filter((k) => !d.tasks.some((t) => t.k === k) && k !== this.last), s = (k) => Math.min(4, d.steps[k] || 0), m = Math.min(...K.map(s)), L = K.filter((k) => s(k) === m), k = L[Math.floor(Math.random() * L.length)]; d.tasks.push({ k, s: m, h: 0 }); } }
   goal(t) { return TASKS[t.k].N[t.s]; }
   done(t) { return TASKS[t.k].down ? t.h > 0 && t.h <= this.goal(t) : t.h >= this.goal(t); }
-  prize(t) { return 8 + t.s * 6; }
+  prize(t) { return 5 + t.s * 5; }
   text(t) { return TASKS[t.k].t(this.goal(t)); }
   /* add — прибавить к счётчику, best — лучший результат одной партии */
   add(k, n) { const t = this.d.tasks.find((x) => x.k === k); if (!t || this.done(t)) return null; t.h += n; return this.done(t) ? t : null; }

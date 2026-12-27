@@ -1,7 +1,7 @@
 /* Змейка — config.js: все числа игры в одном месте. Баланс меняем здесь */
 'use strict';
 
-const VERSION = '1.7';
+const VERSION = '1.8';
 const TUNE = {
   speed: 205 /* скорость */,
   turn: 5.5 /* поворот */,
@@ -31,17 +31,17 @@ const SKINS = [
   { id: 'night', n: 'Мамба', base: '#6a5be0', dark: '#1e1650', mark: '#ff9ae0', eye: '#8dffe0', pat: 'dots', need: 900 },
   { id: 'snow', n: 'Полярный', base: '#f4fbff', dark: '#37566f', mark: '#7fc4e8', eye: '#ff9a5a', pat: 'diamond', need: 1800 },
   /* эти облики покупают за жёлуди: cost */
-  { id: 'bee', n: 'Пчела', base: '#ffc61a', dark: '#3a2a08', mark: '#2b2112', eye: '#ffffff', pat: 'band', need: 0, cost: 120 },
-  { id: 'mint', n: 'Мята', base: '#3fd0b6', dark: '#0b4a45', mark: '#fff4c2', eye: '#ffd86b', pat: 'dots', need: 0, cost: 180 },
-  { id: 'lava', n: 'Лава', base: '#4a2f2c', dark: '#1c0d0b', mark: '#ff7a1a', eye: '#ffd23f', pat: 'zig', need: 0, cost: 250 },
-  { id: 'zebra', n: 'Зебра', base: '#f6f3ea', dark: '#2a2a33', mark: '#2a2a33', eye: '#8fe08a', pat: 'band', need: 0, cost: 350 },
-  { id: 'space', n: 'Космос', base: '#29306b', dark: '#0d0f2b', mark: '#7ef0ff', eye: '#ffd6f4', pat: 'dots', need: 0, cost: 500 }
+  { id: 'bee', n: 'Пчела', base: '#ffc61a', dark: '#3a2a08', mark: '#2b2112', eye: '#ffffff', pat: 'band', need: 0, cost: 150 },
+  { id: 'mint', n: 'Мята', base: '#3fd0b6', dark: '#0b4a45', mark: '#fff4c2', eye: '#ffd86b', pat: 'dots', need: 0, cost: 400 },
+  { id: 'lava', n: 'Лава', base: '#4a2f2c', dark: '#1c0d0b', mark: '#ff7a1a', eye: '#ffd23f', pat: 'zig', need: 0, cost: 800 },
+  { id: 'zebra', n: 'Зебра', base: '#f6f3ea', dark: '#2a2a33', mark: '#2a2a33', eye: '#8fe08a', pat: 'band', need: 0, cost: 1500 },
+  { id: 'space', n: 'Космос', base: '#29306b', dark: '#0d0f2b', mark: '#7ef0ff', eye: '#ffd6f4', pat: 'dots', need: 0, cost: 2500 }
 ];
 const NAMES = ['Лоза', 'Гром', 'Корень', 'Искра', 'Шорох', 'Комета', 'Ёжик', 'Пружина', 'Туман', 'Барбарис', 'Вьюн', 'Молния', 'Клубок', 'Перчик', 'Ручей', 'Шнурок', 'Крапива', 'Вихрь', 'Жёлудь', 'Макарон', 'Репей', 'Уголёк', 'Лиана', 'Сапфир', 'Топот', 'Бублик', 'Кактус', 'Шишка', 'Компас', 'Пирожок', 'Гвоздь', 'Мотылёк', 'Черника', 'Ураган', 'Карандаш', 'Пуговица', 'Зефир', 'Гроза', 'Кедр', 'Батон', 'Фантик', 'Маяк', 'Щепка', 'Орешек', 'Карамель', 'Метеор', 'Папоротник', 'Шалун', 'Боцман', 'Кнопка', 'Изюм', 'Тростник', 'Факел', 'Дракоша', 'Винтик', 'Лимон', 'Скрепка', 'Буря', 'Валенок', 'Клевер', 'Рикошет', 'Самовар'];
 /* ягоды: вид, польза, как часто встречаются */
 const BERRIES = [{ v: 1, c: '#e8264b', w: 5 }, { v: 1, c: '#3f55d8', w: 4 }, { v: 2, c: '#ff9417', w: 3 }, { v: 4, c: '#a63be0', w: 1 }, { v: 18, a: 3 }, { v: 35, a: 6 }];
 /* редкие плоды: как часто появляются и сколько их сразу; a выше — сколько желудей дают */
-const RARE_EVERY = 8, RARE_MAX = 3, BASKET = 40;
+const RARE_EVERY = 8, RARE_MAX = 3, BASKET = 100;
 
 /* усилители на поляне: время в секундах, что пишем при первой встрече */
 const POWERS = {
@@ -63,7 +63,7 @@ const UPS = {
   magnet: { n: 'Длинный язык', t: (k) => `Достаёт ягоды на ${k * 12}% дальше` },
   boost: { n: 'Лёгкий рывок', t: (k) => `Тратит на ${k * 12}% меньше размера` }
 };
-const UP_COST = [20, 50, 100, 180, 300];
+const UP_COST = [20, 100, 300, 800, 1800];
 /* задания: пять ступеней сложности у каждого */
 const TASKS = {
   eat: { N: [60, 120, 200, 300, 450], t: (n) => `Съешь ${plural(n, 'ягоду', 'ягоды', 'ягод')}` },
@@ -75,25 +75,27 @@ const TASKS = {
   rain: { N: [1, 2, 3, 5, 8], t: (n) => `Поешь под ягодным дождём ${plural(n, 'раз', 'раза', 'раз')}` },
   place: { N: [20, 12, 6, 3, 1], one: 1, down: 1, t: (n) => (n === 1 ? 'Стань первым на поляне' : `Поднимись на ${n} место`) }
 };
-const GIFTS = [10, 15, 20, 25, 30, 40, 60], REVENGE = 5;
+const GIFTS = [20, 30, 40, 50, 60, 80, 120], REVENGE = 5;
 const num = (n) => Math.floor(n).toLocaleString(typeof Lang !== 'undefined' && Lang.en ? 'en' : 'ru');
 const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return `${num(n)} ${m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c}`; };
 
 /* поляны и их хозяева. aim — сколько целится, lock — сколько горит яркая дорожка, dash — во сколько раз быстрее бросок, wait — отдых между бросками, twice — как часто кидается подряд, chain — сколько лишних бросков,
    life — сколько ударов держит, lead — насколько впереди головы целится, spit — сколько снарядов в залпе, every — пауза между залпами, pool — оставляет лужи, hat — его шапка, она же трофей */
 const GLADES = [
-  { id: 'meadow', n: 'Поляна', prize: 40, boss: { n: 'Дед Полоз', skin: 0, aim: 1, lock: 0.42, dash: 2.8, wait: 2, life: 4, hat: 'straw', lead: 1.02 }, c: ['#97c26f', '174,211,126', '126,176,96', '#76a656', '#bcdc8c', '#6d9f52'], h: ['#2c5b35', '#1d4527', '#3b7a45', '#5b9b57', '#a3283a'] },
-  { id: 'swamp', n: 'Болото', prize: 60, boss: { n: 'Трясина', skin: 4, aim: 0.92, lock: 0.38, dash: 3, wait: 1.9, twice: 0.3, pool: 1, life: 4, hat: 'lily', lead: 1.08 }, c: ['#8fae7a', '150,184,120', '96,134,104', '#5f8a5c', '#b4c98a', '#587f58'], h: ['#26483f', '#16332e', '#33665a', '#4f8a78', '#7a3f8f'] },
-  { id: 'desert', n: 'Пустыня', prize: 80, boss: { n: 'Самум', skin: 3, aim: 0.84, lock: 0.35, dash: 3.2, wait: 1.8, twice: 0.5, spit: 3, every: 3.6, life: 5, hat: 'goggles', lead: 1.12 }, c: ['#e6c98d', '242,220,168', '214,176,112', '#c79c5a', '#f4e2b4', '#8fa860'], h: ['#a8703a', '#6e431d', '#c08a4c', '#dcb070', '#8c2f1c'] },
-  { id: 'snow', n: 'Снега', prize: 100, boss: { n: 'Буран', skin: 5, aim: 0.78, lock: 0.32, dash: 3.4, wait: 1.7, twice: 0.65, spit: 5, every: 3.4, life: 6, hat: 'ice', lead: 1.15 }, c: ['#dbe8ee', '244,250,253', '190,212,224', '#a9c3d0', '#ffffff', '#7fa39a'], h: ['#41657a', '#28465a', '#5d879c', '#b9d6e2', '#3c7bd0'] },
-  { id: 'autumn', n: 'Осенний лес', prize: 130, boss: { n: 'Листобой', skin: 1, aim: 0.74, lock: 0.31, dash: 3.5, wait: 1.6, twice: 0.7, pool: 1, life: 7, hat: 'leaf', lead: 1.17 }, c: ['#d9b45f', '240,210,130', '190,140,70', '#b98a3c', '#f0d691', '#c4622a'], h: ['#7a3a1c', '#562611', '#a35426', '#d18a3a', '#8c1f1f'] },
-  { id: 'volcano', n: 'Вулкан', prize: 170, boss: { n: 'Кальдера', skin: 8, aim: 0.7, lock: 0.3, dash: 3.6, wait: 1.5, twice: 0.7, spit: 7, every: 3.2, pool: 1, life: 8, hat: 'magma', lead: 1.18 }, c: ['#7d6668', '150,122,118', '88,66,72', '#5b474d', '#a08886', '#69535a'], h: ['#3a2226', '#241317', '#57333a', '#ff6a2a', '#ff3d1f'] },
-  { id: 'night', n: 'Ночная поляна', prize: 220, boss: { n: 'Затмение', skin: 10, aim: 0.66, lock: 0.29, dash: 3.8, wait: 1.4, twice: 0.8, chain: 2, spit: 8, every: 3, pool: 1, life: 10, hat: 'moon', lead: 1.2 }, c: ['#55659a', '104,120,178', '62,74,124', '#44528a', '#8092cc', '#6a5fae'], h: ['#252a55', '#171a3a', '#3a4080', '#6a5fc0', '#c04fb0'] },
-  { id: 'crags', n: 'Скалы', prize: 260, boss: { n: 'Царь-орёл', bird: true, skin: 5, aim: 1.1, lock: 0.44, wait: 2.2, sit: 3.7, twice: 0.6, spit: 5, every: 4, life: 7, hat: 'feather' }, c: ['#bcb4a2', '218,210,192', '160,150,134', '#9a917e', '#d8d0bc', '#8b9a68'], h: ['#5a5145', '#3d362c', '#786c5c', '#8f9f5c', '#b5862f'] }
+  { id: 'meadow', n: 'Поляна', prize: 100, boss: { n: 'Дед Полоз', skin: 0, aim: 1, lock: 0.42, dash: 2.8, wait: 2, life: 4, hat: 'straw', lead: 1.02 }, c: ['#97c26f', '174,211,126', '126,176,96', '#76a656', '#bcdc8c', '#6d9f52'], h: ['#2c5b35', '#1d4527', '#3b7a45', '#5b9b57', '#a3283a'] },
+  { id: 'swamp', n: 'Болото', prize: 150, boss: { n: 'Трясина', skin: 4, aim: 0.92, lock: 0.38, dash: 3, wait: 1.9, twice: 0.3, pool: 1, life: 4, hat: 'lily', lead: 1.08 }, c: ['#8fae7a', '150,184,120', '96,134,104', '#5f8a5c', '#b4c98a', '#587f58'], h: ['#26483f', '#16332e', '#33665a', '#4f8a78', '#7a3f8f'] },
+  { id: 'desert', n: 'Пустыня', prize: 200, boss: { n: 'Самум', skin: 3, aim: 0.84, lock: 0.35, dash: 3.2, wait: 1.8, twice: 0.5, spit: 3, every: 3.6, life: 5, hat: 'goggles', lead: 1.12 }, c: ['#e6c98d', '242,220,168', '214,176,112', '#c79c5a', '#f4e2b4', '#8fa860'], h: ['#a8703a', '#6e431d', '#c08a4c', '#dcb070', '#8c2f1c'] },
+  { id: 'snow', n: 'Снега', prize: 300, boss: { n: 'Буран', skin: 5, aim: 0.78, lock: 0.32, dash: 3.4, wait: 1.7, twice: 0.65, spit: 5, every: 3.4, life: 6, hat: 'ice', lead: 1.15 }, c: ['#dbe8ee', '244,250,253', '190,212,224', '#a9c3d0', '#ffffff', '#7fa39a'], h: ['#41657a', '#28465a', '#5d879c', '#b9d6e2', '#3c7bd0'] },
+  { id: 'autumn', n: 'Осенний лес', prize: 400, boss: { n: 'Листобой', skin: 1, aim: 0.74, lock: 0.31, dash: 3.5, wait: 1.6, twice: 0.7, pool: 1, life: 7, hat: 'leaf', lead: 1.17 }, c: ['#d9b45f', '240,210,130', '190,140,70', '#b98a3c', '#f0d691', '#c4622a'], h: ['#7a3a1c', '#562611', '#a35426', '#d18a3a', '#8c1f1f'] },
+  { id: 'volcano', n: 'Вулкан', prize: 500, boss: { n: 'Кальдера', skin: 8, aim: 0.7, lock: 0.3, dash: 3.6, wait: 1.5, twice: 0.7, spit: 7, every: 3.2, pool: 1, life: 8, hat: 'magma', lead: 1.18 }, c: ['#7d6668', '150,122,118', '88,66,72', '#5b474d', '#a08886', '#69535a'], h: ['#3a2226', '#241317', '#57333a', '#ff6a2a', '#ff3d1f'] },
+  { id: 'night', n: 'Ночная поляна', prize: 700, boss: { n: 'Затмение', skin: 10, aim: 0.66, lock: 0.29, dash: 3.8, wait: 1.4, twice: 0.8, chain: 2, spit: 8, every: 3, pool: 1, life: 10, hat: 'moon', lead: 1.2 }, c: ['#55659a', '104,120,178', '62,74,124', '#44528a', '#8092cc', '#6a5fae'], h: ['#252a55', '#171a3a', '#3a4080', '#6a5fc0', '#c04fb0'] },
+  { id: 'crags', n: 'Скалы', prize: 1000, boss: { n: 'Царь-орёл', bird: true, skin: 5, aim: 1.1, lock: 0.44, wait: 2.2, sit: 3.7, twice: 0.6, spit: 5, every: 4, life: 7, hat: 'feather' }, c: ['#bcb4a2', '218,210,192', '160,150,134', '#9a917e', '#d8d0bc', '#8b9a68'], h: ['#5a5145', '#3d362c', '#786c5c', '#8f9f5c', '#b5862f'] }
 ];
 /* «На время»: секунды партии, размер поляны, сколько длится финал с двойными плодами, доля размера после столкновения и жёлуди за первые три места */
 const RACE = { t: 180, keep: 0.6, prize: [20, 12, 6], wide: 2500, last: 60 };
 /* сбор перед хозяином: в первый раз и при повторе; с каким размером начинаешь охоту */
 /* какая часть тела игрока — броня: об неё хозяин ранится, а хвост откусывает */
 const ARMOR = 0.45;
+/* плата за партию: per — сколько размера стоит один жёлудь, hunt — то же в «Охоте» и только за выросшее сверх начального размера, max — потолок. Проигрыш сразу после старта не платит ничего */
+const WAGE = { per: 80, hunt: 300, max: 15 };
 const PREP = 20, PREP_AGAIN = 10, HUNT_MASS = 170, LOOT = 8;
