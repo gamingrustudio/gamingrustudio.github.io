@@ -183,6 +183,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* змейка и самолёт — отдельные игры, у них свои кэши */
+  if (/^\/(zmeika|board)(\/|$)/.test(url.pathname)) {
+    return;
+  }
+
   /* другие страницы (политика конфиденциальности) открываются сами собой, а не игрой */
   if (request.mode === 'navigate' && url.pathname !== '/' && !/\/index\.html$/.test(url.pathname)) {
     event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));

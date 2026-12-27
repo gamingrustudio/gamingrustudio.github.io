@@ -1,0 +1,10 @@
+{
+  "name": "Board 121.5", "short_name": "Board 121.5", "description": "Пилоты без сознания, сажать самолёт придётся тебе. Свободный полёт, города, 15 самолётов. Работает без интернета.",
+  "lang": "ru", "id": "./", "start_url": "./index.html", "scope": "./", "display": "fullscreen", "orientation": "landscape",
+  "background_color": "#3b3a4c", "theme_color": "#1d2730", "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

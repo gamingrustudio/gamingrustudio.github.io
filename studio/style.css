@@ -214,8 +214,11 @@ form label { font-weight: 700; margin-top: 8px; }
 #in-go, #in-copy { margin-top: 16px; }
 
 /* Змейка */
-.snake { background: #97c26f; color: var(--ink); --next: var(--ice); }
+.snake { background: #97c26f; color: var(--ink); --next: #1d2f47; }
 .snake .field { display: block; width: 100%; height: auto; border-radius: 18px; }
 .n-snake { --k: #2a8c42; }
 @media (min-width: 800px) { .news { grid-template-columns: repeat(2, 1fr); } .snake { grid-template-columns: 1fr 1.35fr; align-items: center; } }
 .snake h2 img { display: block; width: min(300px, 74vw); height: auto; }
+
+.plane { background: #1d2f47; color: #fff; --next: var(--ice); } .plane .field { display: block; width: 100%; height: auto; border-radius: 18px; } .plane h2 { color: #ffc531; } .n-plane { --k: #1f6fd0; }
+@media (min-width: 800px) { .plane { grid-template-columns: 1.35fr 1fr; align-items: center; } }
