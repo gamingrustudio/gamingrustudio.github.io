@@ -19,7 +19,7 @@ const WONDERS = {
   suez: { n: "Suez Canal", y: 1859, p: 'egypt', b: { trade: 4 }, t: "each trade treaty +4 gold" },
   eiffel: { n: "Eiffel Tower", y: 1887, p: 'france', b: { gold: 0.05, like: 4 }, t: "gold +5%, relations +4" }
 };
-const WOND_COST = [120, 170, 190, 110], WOND_TURNS = 14;
+const WOND_COST = [150, 170, 190, 180], WOND_TURNS = 14;
 const TREE = {
   land: { n: "Economy", o: ['field', 'wmill', 'manuf', 'steam', 'rail'] },
   arms: { n: "Army", o: ['bow', 'powder', 'musket', 'staff', 'rifle'] },
@@ -74,7 +74,7 @@ Object.assign(Game.prototype, {
     this.pay(c, WOND_COST); this.s.wond[w] = { p, left: WOND_TURNS }; if (!this.hero(c)) this.s.wond[w].by = c; return true;
   },
   knows(c, i) { const k = this.s.c[c]; return !!(k.inv && k.inv[i]); },
-  invCost(i) { const n = this.invStep(i) + 1; return [15 * n, 0, 0, 40 + 30 * n]; },
+  invCost(i) { const n = this.invStep(i) + 1; return [30 * n, 0, 0, 40 + 45 * n]; },
   invTime(c, i) { return Math.max(3, 5 + 2 * this.invStep(i) - this.boon(c, 'study') - this.great(c, 'sage') - this.work(c, 'school') + [2, 0, -2][this.law(c, 'school')] - (this.ruler(c, 'wise') ? 2 : 0)); },
   invent(c, i) {
     const x = this.s.c[c];

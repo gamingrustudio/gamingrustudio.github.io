@@ -1,13 +1,13 @@
 /* English version of realm.js. Built by a script: edit the Russian file instead. */
 const ALARM = [0.7, 2, 3];
 const WORKS = {
-  roads: { n: "Roads", t: "all income +5%", c: [0, 150, 150, 60] },
-  stores: { n: "Great granaries", t: "food, wood and stone +4%", c: [0, 180, 120, 40] },
-  school: { n: "University", t: "research one turn faster", c: [0, 100, 140, 140] },
-  palace: { n: "Palace", t: "order grows faster", c: [0, 120, 200, 120] },
-  post: { n: "Post roads", t: "distant governors obey better", c: [0, 140, 100, 100] }
+  roads: { n: "Roads", t: "all income +5%", c: [100, 150, 150, 150] },
+  stores: { n: "Great granaries", t: "food, wood and stone +4%", c: [150, 180, 120, 120] },
+  school: { n: "University", t: "research one turn faster", c: [100, 100, 140, 220] },
+  palace: { n: "Palace", t: "order grows faster", c: [150, 120, 200, 200] },
+  post: { n: "Post roads", t: "distant governors obey better", c: [100, 140, 100, 160] }
 };
-const MAX_WORK = 10, WORK_BIG = 5;
+const MAX_WORK = 12, WORK_BIG = 5;
 const HIRED = 8;
 const SWAP = 40;
 Object.assign(Game.prototype, {
@@ -16,7 +16,7 @@ Object.assign(Game.prototype, {
   upkeep(c) {
     let lv = 0;
     for (const p of this.owned(c)) { const b = this.s.prov[p].b; for (const k in b) lv += b[k]; }
-    return (this.power(c) * 0.13 + lv * 0.27) * (1 + 0.3 * this.eraNow()) * (this.law(c, 'army') === 0 ? 0.75 : 1) * (this.trait(c, 'thrift') ? 0.94 : 1) + this.court(c).ship * 0.8 + 2 * Object.keys(this.court(c).adv).length + this.generals(c).length + this.hostCost(c);
+    return (this.power(c) * 0.13 + lv * 0.3) * (1 + 0.3 * this.eraNow()) * (this.law(c, 'army') === 0 ? 0.75 : 1) * (this.trait(c, 'thrift') ? 0.94 : 1) + this.court(c).ship * 0.8 + 2 * Object.keys(this.court(c).adv).length + this.generals(c).length + this.hostCost(c);
   },
   hostMax(c) { return Math.round((60 + 14 * Math.pow(this.owned(c).length, 0.85)) / 5) * 5; },
   hostCost(c) {
@@ -120,11 +120,11 @@ Object.assign(Game.prototype, {
     if (foes.length && ((s.warLoss || 0) >= this.lossLimit() || real.length)) { if (s.calm > 0) s.calm = 0; if ((s.warLoss || 0) >= this.lossLimit()) this.enough(); else this.plunder(); return; }
     if (this.lordOf(me)) { s.calm = 0; return; }
     s.calm++; s.peak = this.owned(me).length; s.warLoss = 0;
-    const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [70, 46, 28][d] * (1 - 0.6 * big);
+    const last = s.hold > 0, big = this.fear() * [0.4, 1, 1][d], pause = last ? 8 : [56, 42, 28][d] * (1 - 0.6 * big);
     if (big > 0 && !s.feared) { s.feared = 1; this.note("Your power frightens the neighbours. The more land you hold, the larger the coalitions against you, and each new land resists harder. Trade, gifts and strong borders help.", true); }
     if (last && s.calm < 0) s.calm = 0;
     if (s.plan) { if (s.turn >= s.plan.at) { const T = s.plan.team; s.plan = null; this.strikeTeam(T); } return; }
-    if (s.turn < (this.owned(me).length === 1 ? [70, 36, 30] : [60, 26, 20])[d] || s.calm < pause * 0.5 || this.rnd() > (s.unfair > s.turn ? 3 : 1.6) / pause) return;
+    if (s.turn < (this.owned(me).length === 1 ? [60, 34, 30] : [46, 24, 20])[d] || s.calm < pause * 0.5 || this.rnd() > (s.unfair > s.turn ? 3 : 1.6) / pause) return;
     const next = near.filter((o) => !this.atWar(me, o) && !this.hasPact(me, o) && !this.lordOf(o) && (!s.trade[this.key(me, o)] || this.rnd() < 0.4)).sort((a, b) => this.isNem(b) - this.isNem(a) || this.power(b) - this.power(a));
     if (!next.length) return;
     const goal = this.power(me) * [0.6, 1.0, 1.15][d] * (1 + [0.2, 0.75, 1.1][d] * big), team = [next.shift()];

@@ -15,7 +15,7 @@ Object.assign(Panel.prototype, {
   },
   place(g, id, x) {
     const no = g.capNo(id), c = g.s.c[g.s.me], L = Object.keys(x.b).filter((k) => x.b[k]);
-    return `${L.length ? `<p class="blds">${L.map((k) => `<span title="${RULES.BUILD[k].n}">${pic(RULES.BUILD[k].pic)}${x.b[k]}</span>`).join('')}</p>` : ''}${c.cap === id ? '' : row(":capital: Make it the capital", no || "Order −6%. The capital gives +4 of each supply", no ? '' : costs(CAP_COST, c.res), btn('data-newcap', "Move", !!no || !g.can(g.s.me, CAP_COST)))}`;
+    return `${L.length ? `<p class="blds">${L.map((k) => `<span title="${RULES.BUILD[k].n}">${pic(RULES.BUILD[k].pic)}${x.b[k]}</span>`).join('')}</p>` : ''}${c.cap === id ? '' : row(":capital: Make it the capital", no || "Order −6%. The capital gives +7 of each resource", no ? '' : costs(CAP_COST, c.res), btn('data-newcap', "Move", !!no || !g.can(g.s.me, CAP_COST)))}`;
   },
   strikes(g, id, x) {
     if (!x.o || !g.airAge()) return ''; const me = g.s.me, L = [], air = g.airReady(me), rk = g.rocks(me), at = g.atoms(me);

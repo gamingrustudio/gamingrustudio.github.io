@@ -69,7 +69,7 @@ Object.assign(Game.prototype, {
     if (k.glory) L.push(["Pride in the Wonder", 0.6]);
     return L;
   },
-  feastCost: [40, 0, 0, 35],
+  feastCost: [60, 0, 0, 35],
   feast(c) {
     const k = this.s.c[c];
     if (this.s.turn - k.feast < 6 || !this.can(c, this.feastCost)) return false;

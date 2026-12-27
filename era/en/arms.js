@@ -3,27 +3,27 @@ Object.assign(RULES.BUILD.farm, { pic: 'barn' }); Object.assign(RULES.BUILD.mill
 Object.assign(RULES.BUILD.market, { pic: 'coins' }); Object.assign(RULES.BUILD.barracks, { pic: 'barracks', war: 1 }); Object.assign(RULES.BUILD.wall, { pic: 'castle', war: 1 });
 Object.assign(RULES.BUILD, {
   well: { n: "Wells", t: "more people, fewer diseases", c: [0, 15, 25, 5], from: -6000, m: 2, pic: 'well' },
-  port: { n: "Port", t: "+5 gold", c: [0, 45, 20, 10], from: -3000, m: 3, y: [0, 0, 0, 5], sea: 1, pic: 'port' },
-  tower: { n: "Watchtower", t: "+10% defence", c: [0, 25, 20, 5], from: -3000, m: 2, def: 0.1, war: 1, pic: 'tower' },
-  smith: { n: "Smithy", t: "+2 recruits and +2 stone", c: [0, 20, 35, 15], from: -2500, m: 2, rec: 2, y: [0, 0, 2, 0], war: 1, pic: 'smith' },
-  dock: { n: "Shipyard", t: "all ships 10% cheaper", c: [0, 80, 20, 30], from: -1200, m: 1, sea: 1, war: 1, pic: 'dock' },
-  library: { n: "Library", t: "people are calmer, +2 gold", c: [0, 30, 40, 30], from: -650, m: 2, y: [0, 0, 0, 2], calm: 0.35, pic: 'library' },
-  windmill: { n: "Windmill", t: "+5 food", c: [0, 45, 25, 15], from: 1150, m: 3, y: [5, 0, 0, 0], pic: 'windmill' },
-  bank: { n: "Bank", t: "+6 gold", c: [0, 20, 60, 60], from: 1400, m: 2, y: [0, 0, 0, 6], pic: 'bank' },
-  school: { n: "School", t: "people are calmer, +3 gold", c: [0, 40, 40, 45], from: 1760, m: 2, y: [0, 0, 0, 3], calm: 0.4, pic: 'school' },
-  factory: { n: "Factory", t: "+6 wood and +6 stone", c: [0, 60, 80, 60], from: 1790, m: 3, y: [0, 6, 6, 0], pic: 'plant' },
-  rail: { n: "Railway", t: "+4 gold, troops travel without rest", c: [0, 80, 70, 50], from: 1830, m: 1, y: [0, 0, 0, 4], pic: 'rails' },
-  station: { n: "Railway station", t: "+6 gold, +3 recruits", c: [0, 60, 80, 70], from: 1840, m: 1, y: [0, 0, 0, 6], rec: 3, need: 'rail', pic: 'station' },
-  hospital: { n: "Hospital", t: "more people, diseases are rare", c: [0, 40, 70, 70], from: 1850, m: 2, pic: 'hospital' },
-  oil: { n: "Oil rig", t: "+9 gold", c: [0, 50, 60, 90], from: 1865, m: 2, y: [0, 0, 0, 9], land: ['desert', 'tundra', 'swamp'], pic: 'oil' },
-  power: { n: "Power plant", t: "+3 of every resource", c: [0, 50, 110, 90], from: 1885, m: 2, y: [3, 3, 3, 3], pic: 'power' },
+  port: { n: "Port", t: "+5 gold", c: [20, 45, 20, 30], from: -3000, m: 3, y: [0, 0, 0, 5], sea: 1, pic: 'port' },
+  tower: { n: "Watchtower", t: "+10% defence", c: [10, 25, 20, 15], from: -3000, m: 2, def: 0.1, war: 1, pic: 'tower' },
+  smith: { n: "Smithy", t: "+2 recruits and +2 stone", c: [10, 20, 35, 25], from: -2500, m: 2, rec: 2, y: [0, 0, 2, 0], war: 1, pic: 'smith' },
+  dock: { n: "Shipyard", t: "all ships 10% cheaper", c: [20, 80, 20, 40], from: -1200, m: 1, sea: 1, war: 1, pic: 'dock' },
+  library: { n: "Library", t: "people are calmer, +2 gold", c: [20, 30, 40, 40], from: -650, m: 2, y: [0, 0, 0, 2], calm: 0.35, pic: 'library' },
+  windmill: { n: "Windmill", t: "+5 food", c: [0, 45, 25, 35], from: 1150, m: 3, y: [5, 0, 0, 0], pic: 'windmill' },
+  bank: { n: "Bank", t: "+6 gold", c: [20, 20, 60, 80], from: 1400, m: 2, y: [0, 0, 0, 6], pic: 'bank' },
+  school: { n: "School", t: "people are calmer, +3 gold", c: [30, 40, 40, 60], from: 1760, m: 2, y: [0, 0, 0, 3], calm: 0.4, pic: 'school' },
+  factory: { n: "Factory", t: "+6 wood and +6 stone", c: [60, 60, 80, 100], from: 1790, m: 3, y: [0, 6, 6, 0], pic: 'plant' },
+  rail: { n: "Railway", t: "+4 gold, troops travel without rest", c: [60, 80, 70, 80], from: 1830, m: 1, y: [0, 0, 0, 4], pic: 'rails' },
+  station: { n: "Railway station", t: "+6 gold, +3 recruits", c: [50, 60, 80, 100], from: 1840, m: 1, y: [0, 0, 0, 6], rec: 3, need: 'rail', pic: 'station' },
+  hospital: { n: "Hospital", t: "more people, diseases are rare", c: [50, 40, 70, 90], from: 1850, m: 2, pic: 'hospital' },
+  oil: { n: "Oil rig", t: "+9 gold", c: [50, 50, 60, 130], from: 1865, m: 2, y: [0, 0, 0, 9], land: ['desert', 'tundra', 'swamp'], pic: 'oil' },
+  power: { n: "Power plant", t: "+3 of every resource", c: [60, 50, 110, 140], from: 1885, m: 2, y: [3, 3, 3, 3], pic: 'power' },
   airfield: { n: "Airfield", t: "room for 4 aircraft", c: [0, 70, 90, 100], from: 1912, m: 1, war: 1, pic: 'airfield' },
   bunker: { n: "Bunker", t: "+25% defence", c: [0, 20, 130, 50], from: 1915, m: 2, def: 0.25, war: 1, pic: 'bunker' },
-  airport: { n: "Airport", t: "+10 gold", c: [0, 80, 130, 130], from: 1925, m: 1, y: [0, 0, 0, 10], pic: 'airport' },
-  road: { n: "Highway", t: "+2 of every resource", c: [0, 30, 100, 60], from: 1930, m: 1, y: [2, 2, 2, 2], pic: 'road' },
+  airport: { n: "Airport", t: "+10 gold", c: [80, 80, 130, 180], from: 1925, m: 1, y: [0, 0, 0, 10], pic: 'airport' },
+  road: { n: "Highway", t: "+2 of every resource", c: [60, 30, 100, 100], from: 1930, m: 1, y: [2, 2, 2, 2], pic: 'road' },
   radar: { n: "Radar", t: "air strikes are half as strong", c: [0, 30, 80, 110], from: 1938, m: 1, war: 1, pic: 'radar' },
   base: { n: "Military base", t: "+8 recruits, +15% defence", c: [0, 90, 150, 120], from: 1945, m: 1, rec: 8, def: 0.15, war: 1, pic: 'base' },
-  lab: { n: "Research centre", t: "+6 gold, unlocks missiles and the atom", c: [0, 60, 130, 160], from: 1945, m: 1, y: [0, 0, 0, 6], pic: 'lab' },
+  lab: { n: "Research centre", t: "+6 gold, unlocks missiles and the atom", c: [80, 60, 130, 220], from: 1945, m: 1, y: [0, 0, 0, 6], pic: 'lab' },
   silo: { n: "Missile base", t: "room for 2 missiles", c: [0, 60, 200, 180], from: 1955, m: 1, war: 1, pic: 'silo' }
 });
 const BASE_B = ['farm', 'mill', 'quarry', 'market', 'barracks', 'wall'];
@@ -56,7 +56,7 @@ const AIR_COST = [0, 25, 25, 50], ROCK_COST = [0, 30, 60, 90], ATOM_COST = [0, 1
     buildKeys() { const y = this.year(); return Object.keys(RULES.BUILD).filter((k) => !(RULES.BUILD[k].from > y)); },
     nextBuild() { const y = this.year(); return Object.keys(RULES.BUILD).filter((k) => RULES.BUILD[k].from > y).sort((a, b) => RULES.BUILD[a].from - RULES.BUILD[b].from).slice(0, 2); },
     buildCost(p, k) {
-      const x = this.s.prov[p], m = ((x.b[k] || 0) + 1) * (x.o && this.s.c[x.o].tr === 'b' ? 0.8 : 1) * (x.o && this.ruler(x.o, 'build') ? 0.9 : 1) * (x.o ? 1 - 0.05 * Math.min(5, this.great(x.o, 'arch')) : 1);
+      const x = this.s.prov[p], m = RULES.STEP[x.b[k] || 0] * (x.o && this.s.c[x.o].tr === 'b' ? 0.8 : 1) * (x.o && this.ruler(x.o, 'build') ? 0.9 : 1) * (x.o ? 1 - 0.05 * Math.min(5, this.great(x.o, 'arch')) : 1);
       return RULES.BUILD[k].c.map((v) => Math.round(v * m));
     },
     build(p, k) {

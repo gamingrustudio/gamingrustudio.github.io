@@ -18,7 +18,7 @@ Object.assign(Panel.prototype, {
   /* сведения о своей земле: столица и постройки */
   place(g, id, x) {
     const no = g.capNo(id), c = g.s.c[g.s.me], L = Object.keys(x.b).filter((k) => x.b[k]);
-    return `${L.length ? `<p class="blds">${L.map((k) => `<span title="${RULES.BUILD[k].n}">${pic(RULES.BUILD[k].pic)}${x.b[k]}</span>`).join('')}</p>` : ''}${c.cap === id ? '' : row(':capital: Сделать столицей', no || 'Порядок −6%. Столица даёт +4 каждого запаса', no ? '' : costs(CAP_COST, c.res), btn('data-newcap', 'Перенести', !!no || !g.can(g.s.me, CAP_COST)))}`;
+    return `${L.length ? `<p class="blds">${L.map((k) => `<span title="${RULES.BUILD[k].n}">${pic(RULES.BUILD[k].pic)}${x.b[k]}</span>`).join('')}</p>` : ''}${c.cap === id ? '' : row(':capital: Сделать столицей', no || 'Порядок −6%. Столица даёт +7 каждого запаса', no ? '' : costs(CAP_COST, c.res), btn('data-newcap', 'Перенести', !!no || !g.can(g.s.me, CAP_COST)))}`;
   },
   /* удары с воздуха, ракеты и ядерное оружие */
   strikes(g, id, x) {

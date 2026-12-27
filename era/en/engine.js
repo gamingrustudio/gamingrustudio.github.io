@@ -11,12 +11,13 @@ const RULES = {
     tundra: { n: "tundra", y: [4, 2, 3, 3], d: 1 }, ice: { n: "glacier", y: [3, 1, 2, 4], d: 1.1 }
   },
   BUILD: {
-    farm: { n: "Farm", t: "+4 food", c: [0, 20, 5, 0] }, mill: { n: "Sawmill", t: "+3 wood", c: [0, 15, 10, 0] },
-    quarry: { n: "Quarry", t: "+3 stone", c: [0, 25, 0, 5] }, market: { n: "Market", t: "+3 gold", c: [0, 25, 15, 0] },
-    barracks: { n: "Barracks", t: "+4 recruits", c: [0, 30, 20, 10] }, wall: { n: "Walls", t: "+20% defence", c: [0, 10, 35, 5] }
+    farm: { n: "Farm", t: "+4 food", c: [0, 20, 8, 8] }, mill: { n: "Sawmill", t: "+3 wood", c: [5, 12, 15, 10] },
+    quarry: { n: "Quarry", t: "+3 stone", c: [5, 25, 0, 12] }, market: { n: "Market", t: "+3 gold", c: [5, 25, 20, 10] },
+    barracks: { n: "Barracks", t: "+4 recruits", c: [15, 30, 22, 22] }, wall: { n: "Walls", t: "+20% defence", c: [10, 10, 45, 16] }
   },
   MAX_LVL: 5, MAX_TECH: 3,
-  UNIT_COST: [[10, 6, 0, 0], [10, 10, 0, 1], [14, 2, 0, 8]],
+  STEP: [1, 2, 3, 5, 8],
+  UNIT_COST: [[11, 5, 0, 2], [11, 8, 0, 3], [15, 2, 0, 9]],
   TECH: {
     agro: { n: "Farming", t: "food +12%" }, trade: { n: "Trade", t: "gold +15%" }, craft: { n: "Crafts", t: "wood and stone +12%" },
     arms: { n: "Weapons", t: "attack +8%" }, fort: { n: "Fortresses", t: "defence +8%" }, supply: { n: "Supply", t: "troops eat 12% less" }
@@ -118,7 +119,7 @@ class Game {
     const x = this.s.prov[p], y = RULES.LAND[this.P[p].land].y.slice();
     y[0] += x.b.farm * 4; y[1] += x.b.mill * 3; y[2] += x.b.quarry * 3; y[3] += x.b.market * 3;
     const hands = this.hands(p); if (hands !== 1) for (let i = 0; i < 4; i++) y[i] = Math.round(y[i] * hands);
-    if (x.o && this.s.c[x.o].cap === p) for (let i = 0; i < 4; i++) y[i] += 4;
+    if (x.o && this.s.c[x.o].cap === p) for (let i = 0; i < 4; i++) y[i] += 7;
     if (x.f > this.s.turn) for (let i = 0; i < 4; i++) y[i] = Math.ceil(y[i] / 2);
     return y;
   }
@@ -148,13 +149,13 @@ class Game {
   tradeMax(c) { let n = 0; for (const p of this.owned(c)) { const b = this.s.prov[p].b; n += (b.market || 0) + (b.port || 0); } return Math.min(12, 5 + Math.floor(n / 3)); }
   tradeFull() { return this.tied(this.s.trade, this.s.me).length >= this.tradeMax(this.s.me); }
   sinful(c) { return !!(this.s.sin && this.s.sin[c] > this.s.turn); }
-  order(c) { return 1 / (1 + Math.max(0.02, 0.05 - this.boon(c, 'size')) * Math.max(0, this.size(c) - 3)); }
+  order(c) { return 1 / (1 + Math.max(0.03, 0.07 - this.boon(c, 'size')) * Math.max(0, this.size(c) - 3)); }
   can(c, cost) { return cost.every((v, i) => this.s.c[c].res[i] >= v); }
   pay(c, cost) { cost.forEach((v, i) => { this.s.c[c].res[i] -= v; }); }
   cap(c) { return RULES.CAP + 20 * this.owned(c).length; }
   give(c, i, v) { const r = this.s.c[c].res; r[i] = Math.max(0, Math.min(this.hero(c) ? 9999999 : this.cap(c), r[i] + v)); }
   buildCost(p, k) {
-    const x = this.s.prov[p], m = (x.b[k] + 1) * (x.o && this.s.c[x.o].tr === 'b' ? 0.8 : 1) * (x.o && this.ruler(x.o, 'build') ? 0.9 : 1) * (x.o ? 1 - 0.05 * Math.min(5, this.great(x.o, 'arch')) : 1);
+    const x = this.s.prov[p], m = RULES.STEP[x.b[k]] * (x.o && this.s.c[x.o].tr === 'b' ? 0.8 : 1) * (x.o && this.ruler(x.o, 'build') ? 0.9 : 1) * (x.o ? 1 - 0.05 * Math.min(5, this.great(x.o, 'arch')) : 1);
     return RULES.BUILD[k].c.map((v) => Math.round(v * m));
   }
   build(p, k) {
@@ -177,7 +178,7 @@ class Game {
     this.pay(x.o, this.unitCost(x.o, i).map((v) => v * n)); x.t[i] += n; x.r += n; x.pop = Math.max(2, +(this.people(p) - 0.12 * n).toFixed(1));
     return n;
   }
-  techCost(c, k) { const l = this.tech(c, k) + 1; return [20 * l, 0, 0, 40 * l]; }
+  techCost(c, k) { const l = this.tech(c, k) + 1; return [25 * l, 0, 0, 50 * l]; }
   studyTime(c, k) { return Math.max(2, 3 + 2 * this.tech(c, k) - (this.ruler(c, 'wise') ? 2 : 0) - this.great(c, 'sage') - this.boon(c, 'study') - Math.floor(this.workEff(c, 'school')) + [2, 0, -2][this.law(c, 'school')]); }
   study(c, k) {
     const x = this.s.c[c];
@@ -494,8 +495,8 @@ class Game {
     if (!wars && s.turn > 10 && !mine.some((p) => this.P[p].adj.some((q) => !s.prov[q].o)) && this.rnd() < 0.035) {
       const near = [...new Set(mine.flatMap((p) => this.P[p].adj.map((q) => s.prov[q].o)))].filter((o) => o && o !== c && !this.hasPact(c, o));
       const mad = (o) => this.power(o) * ((s.grudge[this.key(c, o)] || 0) > s.turn ? 0.6 : 1), v = near.sort((a, b) => mad(a) - mad(b))[0];
-      const calm = v === me && (s.turn < [50, 26, 12][s.diff] || s.calm < 0);
-      if (v && !calm && this.power(v) < this.power(c) * (v === me ? [0.45, 0.7, 0.95][s.diff] : 0.85)) this.declare(c, v);
+      const calm = v === me && (s.turn < [40, 24, 12][s.diff] || s.calm < 0);
+      if (v && !calm && this.power(v) < this.power(c) * (v === me ? [0.5, 0.7, 0.95][s.diff] : 0.85)) this.declare(c, v);
     }
   }
   near2(c, o) { return this.owned(c).some((p) => this.P[p].adj.some((q) => this.s.prov[q].o === o)); }
