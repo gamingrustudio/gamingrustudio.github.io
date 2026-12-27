@@ -176,3 +176,12 @@ button { border-radius: 14px; transition: transform 0.12s, background 0.15s, col
 
 .docs { display: flex; gap: 18px; justify-content: center; } .card .docs { font-size: 15px; } .docs a { color: #0a63c4; text-underline-offset: 2px; }
 .card.wide .line input { height: 32px; } .card.wide { gap: 8px; padding: 14px 22px; }
+
+/* заказы */
+.free #looks #b-order { left: 228px; top: 78px; width: 54px; height: 54px; min-height: 0; border-radius: 50%; background: #5e5ce6; color: #fff; } .free #looks #b-order b { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; font-size: 14px; line-height: 1; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; white-space: nowrap; }
+#order { position: absolute; z-index: 2; left: 50%; top: 104px; transform: translateX(-30%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 22px; background: var(--glass); color: #fff; pointer-events: none; max-width: 330px; } #order[hidden], .walk #order, .walk #b-drop, #b-drop[hidden], #again[hidden] { display: none !important; }
+#order svg { flex: none; width: 30px; height: 30px; transition: transform 0.12s linear; } #order path { fill: #ffd24a; stroke: #1c1c1e; stroke-width: 1; stroke-linejoin: round; } #order p { margin: 0; line-height: 1.1; min-width: 0; } #order b { display: block; font-size: 14px; font-weight: 400; opacity: 0.8; } #order span { display: block; font-size: 17px; font-weight: 700; } #order em { flex: none; font: 400 16px/1 'PT Mono', monospace; color: #ffd24a; }
+#b-drop { position: absolute; z-index: 3; right: 190px; bottom: 14px; width: 76px; height: 72px; min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 22px; background: #ff453a; color: #fff; font-size: 16px; line-height: 1; } #b-drop .pi { width: 28px; height: 28px; } #b-drop.call { background: var(--green); }
+#again { position: absolute; z-index: 6; right: 16px; bottom: 16px; min-height: 50px; padding: 0 20px; border: 0; border-radius: 25px; background: rgba(247, 247, 249, 0.92); color: #1c1c1e; font-size: 19px; }
+.prize .rank { margin: 0 auto 0 14px; line-height: 1.1; } .prize .rank b { display: block; font-size: 18px; } .prize .rank span { font-size: 14px; color: #63686e; } .prize .list.tall button { min-width: 118px; }
+#again:not([hidden]) ~ #toast, .playing #toast { display: none; }

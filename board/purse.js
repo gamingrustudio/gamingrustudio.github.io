@@ -26,6 +26,9 @@ const ACH = [
   ['visa', 'Печать в паспорте', 'Пройди паспортный контроль', [1, 10], [40, 150]],
   ['sit', 'Присел отдохнуть', 'Посиди в креслах', [3, 25], [30, 120]],
   ['buy', 'Покупатель', 'Купи вещи в магазине', [1, 5, 12], [50, 200, 700]],
+  ['order', 'Надёжный', 'Выполни заказы', [1, 10, 40], [80, 300, 900]],
+  ['fires', 'Огнеборец', 'Потуши лесные пожары', [1, 5, 20], [150, 400, 1000]],
+  ['drops', 'Точно в цель', 'Попади посылками и парашютистами', [3, 30], [80, 400]],
   ['trials', 'Железные нервы', 'Пройди испытания', [1, 3, 6], [300, 900, 3000]],
   ['books', 'Читатель', 'Найди книги лётчиков', [1, 4], [80, 300]],
   ['secret', 'Тайники', 'Найди спрятанное в долинах', [1, 3, 5], [200, 500, 1500]],
@@ -33,7 +36,7 @@ const ACH = [
 ];
 /* задания сменяют друг друга: счётчик, что сделать, сколько, награда */
 const TASKS = [
-  ['land', 'Сядь в любом аэропорту', 2, 60], ['km', 'Пролети километров', 25, 60], ['coins', 'Собери монеты в воздухе', 5, 80], ['save', 'Спаси рейс 215', 1, 90], ['walk', 'Пройди пешком метров', 300, 40], ['soft', 'Сядь мягко', 1, 90], ['cityN', 'Прилети в другой город', 1, 110], ['jump', 'Прыгни', 8, 30], ['oldN', 'Взлети на старинном самолёте', 1, 70], ['visa', 'Пройди паспортный контроль', 1, 40], ['clean', 'Долети до другого города целым', 1, 140], ['three', 'Спаси рейс на три звезды', 1, 180], ['tree', 'Задень деревья', 3, 40], ['storm', 'Спаси рейс в грозу', 1, 160], ['dark', 'Спаси рейс ночью', 1, 140], ['sit', 'Посиди в кресле', 2, 30], ['high1', 'Поднимись выше 2000 метров', 1, 60]
+  ['land', 'Сядь в любом аэропорту', 2, 60], ['km', 'Пролети километров', 25, 60], ['coins', 'Собери монеты в воздухе', 5, 80], ['save', 'Спаси рейс 215', 1, 90], ['walk', 'Пройди пешком метров', 300, 40], ['soft', 'Сядь мягко', 1, 90], ['cityN', 'Прилети в другой город', 1, 110], ['jump', 'Прыгни', 8, 30], ['oldN', 'Взлети на старинном самолёте', 1, 70], ['visa', 'Пройди паспортный контроль', 1, 40], ['clean', 'Долети до другого города целым', 1, 140], ['three', 'Спаси рейс на три звезды', 1, 180], ['tree', 'Задень деревья', 3, 40], ['storm', 'Спаси рейс в грозу', 1, 160], ['dark', 'Спаси рейс ночью', 1, 140], ['sit', 'Посиди в кресле', 2, 30], ['high1', 'Поднимись выше 2000 метров', 1, 60], ['order', 'Выполни заказ', 1, 100], ['drops', 'Попади сбросом в цель', 2, 80]
 ];
 /* товары: вид, название, описание, цена, цвет или зверь */
 const GOODS = [
@@ -56,6 +59,8 @@ class Purse {
   tasks() { return this.d.day.map((q, at) => { const [k, t, need, pay] = TASKS[q.i], have = Math.min(need, Math.floor((this.d.st[k] || 0) - q.from)); return { at, t, have, need, pay, ready: have >= need }; }).sort((a, b) => b.ready - a.ready); }
   hot() { return this.ach().filter((q) => q.ready).length + this.tasks().filter((q) => q.ready).length; }
   take(v) { const [w, id] = v.split('.'); if (w === 'a') { const q = this.ach().find((e) => e.k === id); if (!q || !q.ready) return; this.d.got[id] = q.i + 1; this.pay(q.pay); } else { const q = this.tasks().find((e) => e.at === Number(id)); if (!q || !q.ready) return; this.d.day.splice(q.at, 1); this.next(); this.add('task'); this.pay(q.pay); } this.app.sound.beep(988, 0.09, 0.06); this.app.sound.beep(1318, 0.16, 0.06, 0.09); this.app.buzz(20); this.check(true); }
+  /* звание растёт от посадок, спасённых рейсов и заказов */
+  rank() { const S = this.d.st, n = Math.floor((S.land || 0) + (S.save || 0) * 3 + (S.order || 0) * 2 + (S.trials || 0) * 5), R = [[0, 'Уборщик'], [5, 'Ученик'], [20, 'Второй пилот'], [60, 'Капитан'], [150, 'Пилот-спасатель'], [400, 'Легенда']]; let i = 0; while (i < R.length - 1 && n >= R[i + 1][0]) i++; return { n: R[i][1], next: R[i + 1] && R[i + 1][1], left: R[i + 1] ? R[i + 1][0] - n : 0 }; }
   /* раз в секунду смотрим, не готова ли новая награда */
   step(dt) { if ((this.left -= dt) > 0 || !this.dirty) return; this.left = 1; this.dirty = false; this.check(); this.app.save(); }
   check(quiet) { const L = [...this.ach().filter((q) => q.ready).map((q) => q.n), ...this.tasks().filter((q) => q.ready).map((q) => q.t)], was = this.was || L; this.was = L; const fresh = L.filter((n) => !was.includes(n)); if (fresh.length && !quiet) this.toast('Награда готова', fresh[0]); this.show(L.length); }
@@ -64,7 +69,7 @@ class Purse {
   /* лист наград */
   page() {
     const T = this.tab, line = (id, n, t, q) => `<li class="${q.ready ? 'rd' : q.all ? 'dn' : ''}"><div><b>${n}</b><span>${t}${q.all ? '' : ': ' + q.have.toLocaleString('ru-RU') + ' из ' + q.need.toLocaleString('ru-RU')}</span><i><u style="width:${q.all ? 100 : Math.round(q.have / q.need * 100)}%"></u></i></div>${q.all ? `<em>${icon('ok')}</em>` : q.ready ? `<button data-do="claim:${id}">Забрать ${q.pay}</button>` : `<em>${Purse.coin}${q.pay}</em>`}</li>`, A = this.ach(), K = this.tasks();
-    return `<header><h2>Награды</h2><div class="coins">${Purse.coin}<b>${this.d.c.toLocaleString('ru-RU')}</b></div></header><div class="tabs"><button data-do="tab:task" aria-pressed="${T === 'task'}" data-n="${K.filter((q) => q.ready).length || ''}">Задания</button><button data-do="tab:ach" aria-pressed="${T === 'ach'}" data-n="${A.filter((q) => q.ready).length || ''}">Достижения</button></div><ul class="list">${T === 'task' ? K.map((q) => line('t.' + q.at, q.t, 'Сделано', q)).join('') : A.map((q) => line('a.' + q.k, q.n + (q.steps > 1 ? ` <s>${Math.min(q.i + 1, q.steps)}/${q.steps}</s>` : ''), q.t, q)).join('')}</ul><button class="go" data-do="back">Готово</button>`;
+    const Q = this.rank(); return `<header><h2>Награды</h2><p class="rank"><b>${Q.n}</b>${Q.next ? `<span>До звания «${Q.next}»: ${Q.left}</span>` : ''}</p><div class="coins">${Purse.coin}<b>${this.d.c.toLocaleString('ru-RU')}</b></div></header><div class="tabs"><button data-do="tab:task" aria-pressed="${T === 'task'}" data-n="${K.filter((q) => q.ready).length || ''}">Задания</button><button data-do="tab:ach" aria-pressed="${T === 'ach'}" data-n="${A.filter((q) => q.ready).length || ''}">Достижения</button></div><ul class="list">${T === 'task' ? K.map((q) => line('t.' + q.at, q.t, 'Сделано', q)).join('') : A.map((q) => line('a.' + q.k, q.n + (q.steps > 1 ? ` <s>${Math.min(q.i + 1, q.steps)}/${q.steps}</s>` : ''), q.t, q)).join('')}</ul><button class="go" data-do="back">Готово</button>`;
   }
   /* покупка. Ещё раз по купленной вещи — надеть или снять */
   buy(i) { const [kind, n, t, cost] = GOODS[i], d = this.d, A = this.app; if (!d.own[i]) { if (d.c < cost) { A.radio.say(`Не хватает ${cost - d.c}. Монеты дают за посадки и задания`, 3, 0, 'Продавец'); return; } d.c -= cost; d.own[i] = 1; d.use[kind] = i; this.add('buy'); A.sound.beep(880, 0.08, 0.06); A.sound.beep(1174, 0.14, 0.06, 0.08); A.radio.say(t, 3, 0, n); } else d.use[kind] = d.use[kind] === i ? -1 : i; A.save(); this.show(); this.wear(); }
