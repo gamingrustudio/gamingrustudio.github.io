@@ -1,14 +1,17 @@
 /* Word Hail — game.js: Photo (снимок), Dialog (окна), App (экраны и ход игры) */
 'use strict';
 
-const PRICE = { hint: 25, hammer: 50, star: 40, hail: 90, level: 10, free: 5, day: 30, past: 10 };
+const PRICE = { hint: 20, hammer: 30, star: 50, hail: 80, free: 5, day: 30, past: 10 };
+/* монеты за новый уровень растут вместе с длиной кроссворда: с какого уровня и сколько */
+const PAY = [[1, 10], [151, 15]];
+const levelPay = (i) => PAY.filter((x) => i + 1 >= x[0]).pop()[1];
 /* помощники появляются по одному: at — после какого уровня. Первый раз бесплатно */
 const HELP = {
   hint: { n: 'Лампочка', ic: 'bulb', t: 'Открывает одну букву.', at: 2 }, hammer: { n: 'Молоток', ic: 'hammer', t: 'Открывает клетку, которую ты выберешь сам.', at: 6 },
   star: { n: 'Звёздочка', ic: 'star', t: 'Заменяет любую букву в слове.', at: 10 }, hail: { n: 'Град', ic: 'hail', t: 'Открывает сразу пять букв.', at: 15 }
 };
 /* банка бонусных слов: сколько слов нужно и сколько монет внутри */
-const JAR = { n: 10, c: 15 };
+const JAR = { n: 10, c: 20 };
 /* подарки календаря: сколько дней за месяц и сколько монет */
 const CAL = [[5, 30], [10, 60], [20, 120]];
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -141,7 +144,7 @@ class App {
   /* mode: place — уровень места, day — уровень дня, free — без конца. У каждого своя недоигранная партия */
   play(i, mode) {
     this.mode = mode || 'place'; const own = this.mode === 'place', at = own ? ALL[i] : null, L = own ? at.l : poolLevel(i), p = own ? at.p : PLACES[((i % PLACES.length) + PLACES.length) % PLACES.length], n = this.d[this.slot]; this.i = i; this.at = at; this.p = p;
-    const grid = Cross.make(own ? App.soft(L, i) : L.k.split(' '), L.w, own ? App.want(i) : this.mode === 'day' ? 8 : 6, i * 3 + (own ? 1 : 2), 9, 7); const gem = own ? i > 10 && i % 3 === 2 && !this.d.done[i] : this.mode === 'day' || i % 3 === 2;
+    const grid = Cross.make(own ? App.soft(L, i) : L.k.split(' '), L.w, own ? App.want(i) : this.mode === 'day' ? 8 : 6, i * 3 + (own ? 1 : 2), 9, 7); const gem = own ? i > 10 && i % 3 === 2 && !this.d.done[i] && !this.d.seen['g' + i] : this.mode === 'day' ? !this.d.seen['gd' + i] : i % 3 === 2;
     this.R = new Round(L, n && n.i === i ? n : null, grid, gem ? Round.stoneIn(grid, i + 1) : undefined); this.star = this.aim = false;
     /* новый помощник: один за раз и сразу с бесплатной попыткой */
     const nw = own && !this.R.done && Object.keys(HELP).find((k) => !this.d.seen['h_' + k] && this.d.open >= HELP[k].at); if (nw) { this.d.seen['h_' + nw] = 1; this.d.have[nw]++; this.store.save(); }
@@ -180,10 +183,10 @@ class App {
     if (x.r === 'short') return; if (x.r === 'again') { S.play('no'); this.haptic.buzz(20); const o = R.grid.words.find((q) => q.w === x.w); if (o) this.flash(o.c); return this.say(`<em>«${yo(x.w)}» уже есть</em>`, 'shake'); }
     if (x.r === 'no') { S.play('no'); this.haptic.buzz([20, 40, 20]); return this.say(raw.includes('*') ? '<em>Со звёздочкой такого слова нет</em>' : `<em>Слова «${yo(x.w)}» нет в словаре игры</em>`, 'shake'); }
     if (this.star) { this.star = false; this.ring.set(R.level.l); }
-    const d = this.d, fresh = this.store.note(x.w), rk = rankOf(this.store.book.size), up = fresh && rk.from === this.store.book.size && rk.from; d.words++; d.long = Math.max(d.long, x.w.length); d.streak = Math.max(d.streak, R.streak); let c = 0; if (!x.cells) d.jar += x.rare ? 3 : 1; if (x.rare) d.rare++; let gem = ''; if (x.gem) { gem = this.gem(); d.seen.gem = (d.seen.gem || 0) + 1; } if (x.w.length > 5) c += 3; if (up) c += 25; d.coins += c;
+    const d = this.d, fresh = this.store.note(x.w), rk = rankOf(this.store.book.size), up = fresh && rk.from === this.store.book.size && rk.from; d.words++; d.long = Math.max(d.long, x.w.length); d.streak = Math.max(d.streak, R.streak); let c = 0; /* пройденный уровень банку не наполняет, длинное слово платит один раз: повторами монеты не накрутить */ const paid = this.mode !== 'place' || !d.done[this.i]; if (!x.cells && paid) d.jar += x.rare ? 3 : 1; if (x.rare) d.rare++; let gem = ''; if (x.gem) { gem = this.gem(); d.seen.gem = (d.seen.gem || 0) + 1; /* градина уровня отдаётся один раз, даже если его бросили и начали снова */ if (this.mode !== 'free') d.seen[(this.mode === 'day' ? 'gd' : 'g') + this.i] = 1; } if (fresh && x.w.length > 5) c += 3; if (up) c += 25; d.coins += c;
     if (x.cells) { S.play(x.main ? 'main' : 'good', R.streak); this.haptic.buzz(x.main ? [30, 60, 60] : 25); this.fly(x.w, from, x.cells); if (x.main && this.at) Photo.bloom(this.$('.photo'), this.at.l, this.p.img); } else { S.play(x.rare ? 'rare' : 'good', R.streak); this.haptic.buzz(25); this.fly(x.w, from, null); }
     x.more.forEach((w) => this.store.note(w));
-    this.say(`<b>${yo(x.w).toUpperCase()}</b><small>${up ? `Новое звание: ${rk.name}, +25 монет` : gem ? `Градина! ${HELP[gem].n} +1` : x.cells ? `+${x.p}${x.mul > 1 ? `, серия ×${String(x.mul).replace('.', ',')}` : ''}` : x.rare ? 'редкое слово, в банку +3' : 'бонусное слово, в банку +1'}</small>`, x.cells ? 'good' : 'good bonus'); this.keep(); this.paint(x.cells); if (x.won) this.end();
+    this.say(`<b>${yo(x.w).toUpperCase()}</b><small>${up ? `Новое звание: ${rk.name}, +25 монет` : gem ? `Градина! ${HELP[gem].n} +1` : x.cells ? `+${x.p}${x.mul > 1 ? `, серия ×${String(x.mul).replace('.', ',')}` : ''}` : `${x.rare ? 'редкое' : 'бонусное'} слово${paid ? `, в банку +${x.rare ? 3 : 1}` : ''}`}</small>`, x.cells ? 'good' : 'good bonus'); this.keep(); this.paint(x.cells); if (x.won) this.end();
   }
   /* буквы летят из круга в клетки, а бонусное слово в банку */
   fly(w, from, cells) {
@@ -234,7 +237,7 @@ class App {
     let gain = 0; const day = Math.round(i / 37);
     if (m === 'day') { d.nowDay = null; if (d.cal.includes(day) || day <= d.day && day === today()) return this.menu(); /* сегодня и вчера идут в цепочку, остальные дни просто закрываются в календаре */ if (day > d.day && day >= today() - 1) { gain = this.dayGift(day); d.days = day - d.day === 1 ? d.days + 1 : 1; d.day = day; } else gain = PRICE.past; d.cal.push(day); }
     else if (m === 'free') { gain = PRICE.free; d.free++; d.nowFree = null; }
-    else { gain = first ? PRICE.level : 0; const old = d.done[i]; d.done[i] = { p: Math.max(R.score, old ? old.p : 0), n: Math.max(R.found.length, old ? old.n : 0) }; d.open = Math.max(d.open, i + 1); d.now = null; d.seen.how = 1; }
+    else { gain = first ? levelPay(i) : 0; const old = d.done[i]; d.done[i] = { p: Math.max(R.score, old ? old.p : 0), n: Math.max(R.found.length, old ? old.n : 0) }; d.open = Math.max(d.open, i + 1); d.now = null; d.seen.how = 1; }
     d.coins += gain; if (nb >= 10) d.clean = 1; d.best = Math.max(d.best, R.score); this.store.save(); setTimeout(() => this.isle(), 900);
     const at = this.at, p = this.p, end = at && first && at.j === p.levels.length - 1 && !d.cards[p.id], last = m === 'place' && i + 1 >= this.N, W = yo(L.w);
     const s = this.draw('win', `<div class="photo">${Photo.html(p, p.levels.length)}</div><div class="w-card"><h2>${end ? 'Снимок ожил!' : ['Отлично!', 'Здорово!', 'Блестяще!', 'Так держать!'][i % 4]}</h2><p>${end ? `${p.name}: все предметы найдены` : m === 'day' ? `Уровень дня пройден. Дней подряд: ${d.days}` : m === 'free' ? `Пройдено без конца: ${d.free}` : `На снимке ${W}`}</p>${at ? `<div class="pips" aria-label="Уровни этого места">${p.levels.map((x, k) => `<i class="${k < this.lit(p) ? 'on' : ''} ${k === at.j ? 'me' : ''}"></i>`).join('')}</div>` : ''}<div class="nums"><div><b>${R.score}</b><span>очков</span></div><div><b>${nb}</b><span>${nb % 10 === 1 && nb % 100 !== 11 ? 'бонусное' : 'бонусных'}</span></div><div><b>+${gain}</b><span>монет</span></div></div><button class="btn" data-n>${end ? 'Забрать открытку' : m === 'day' ? 'В меню' : last ? 'К местам' : 'Дальше'}</button>${m === 'day' ? '' : '<button class="link" data-m>В меню</button>'}</div>`, p); if (at) Photo.fit(s.querySelector('.photo'), L.s[0], end ? undefined : L.s[1], true); /* предмет внизу снимка поднимаем над карточкой */
@@ -262,12 +265,12 @@ class App {
   feedback(b) {
     if (navigator.onLine === false) { b.querySelector('span').textContent = 'Нужен интернет'; setTimeout(() => { b.querySelector('span').textContent = 'Отзыв или баг'; }, 2500); return; }
     const m = /Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent), a = document.createElement('a');
-    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.4.1&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
+    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.4.2&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
     a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
   }
   settings() {
     const d = this.d, T = { sound: ['loud', '#e0791f'], music: ['note', '#d8456b'], buzz: ['buzz', '#8a5bd6'], feedback: ['talk', '#2f9e6e'] }, tile = (k) => `<u style="--c:${T[k][1]}" aria-hidden="true">${pic(T[k][0])}</u>`, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${d[k]}" data-do="${k}">${tile(k)}<span>${t}</span><i></i></button>`;
-    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Оно падает в банку. Наполни её и забери монеты.</p><p>Лампочка открывает одну букву, молоток любую клетку на выбор, град сразу пять, звёздочка заменяет любую букву.</p><p>В клетке лежит градина? Отгадай это слово и получишь помощника.</p><p>Оживил снимок? Забери открытку, к ней приложен подарок.</p><p>Редкие буквы дороже, длинные слова тоже. Угадывай слова подряд без ошибок: с третьего слова серия даёт больше очков.</p><h3>Об игре</h3><p>Word Hail 1.4.1, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
+    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Оно падает в банку. Наполни её и забери монеты.</p><p>Лампочка открывает одну букву, молоток любую клетку на выбор, град сразу пять, звёздочка заменяет любую букву.</p><p>В клетке лежит градина? Отгадай это слово и получишь помощника.</p><p>Оживил снимок? Забери открытку, к ней приложен подарок.</p><p>Редкие буквы дороже, длинные слова тоже. Угадывай слова подряд без ошибок: с третьего слова серия даёт больше очков.</p><h3>Об игре</h3><p>Word Hail 1.4.2, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
       (k, b) => { if (k === 'feedback') return this.feedback(b); d[k] = !d[k]; b.setAttribute('aria-checked', d[k]); if (k === 'music') { this.sound.ctx(); this.sound.music(d[k]); } this.store.save(); this.sound.play('tap'); this.haptic.buzz(20); });
   }
 }

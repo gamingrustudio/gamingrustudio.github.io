@@ -2,7 +2,7 @@
 'use strict';
 
 /* цвета букв за монеты: только вид, на игру не влияют */
-const SKINS = [{ id: 'bone', n: 'Как на снимке', c: 0 }, { id: 'wood', n: 'Янтарь', c: 150 }, { id: 'stone', n: 'Графит', c: 300 }, { id: 'china', n: 'Сапфир', c: 500 }, { id: 'jade', n: 'Изумруд', c: 800 }, { id: 'night', n: 'Аметист', c: 1200 }];
+const SKINS = [{ id: 'bone', n: 'Как на снимке', c: 0 }, { id: 'wood', n: 'Янтарь', c: 150 }, { id: 'stone', n: 'Графит', c: 800 }, { id: 'china', n: 'Сапфир', c: 1500 }, { id: 'jade', n: 'Изумруд', c: 2300 }, { id: 'night', n: 'Аметист', c: 3200 }];
 class Store {
   constructor() {
     this.key = 'zhivyeslova';
