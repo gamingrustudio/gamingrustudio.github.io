@@ -4,7 +4,7 @@
 
 const Alps = {
   /* ширина плоского дна долины в обе стороны от оси: у полосы уже, вдали шире */
-  floor(z) { return mix(2420, 1180, clamp((z - 3300) / 2700, 0, 1)); },
+  floor(z) { return mix(4000, 1180, clamp((z - 3300) / 2700, 0, 1)); },
   s: 0, hash(x, z) { const s = Math.sin(x * 127.1 + z * 311.7 + Alps.s) * 43758.5453; return s - Math.floor(s); },
   noise(x, z) { const a = Math.floor(x), b = Math.floor(z), u = x - a, v = z - b, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v), H = this.hash; return mix(mix(H(a, b), H(a + 1, b), p), mix(H(a, b + 1), H(a + 1, b + 1), p), q); },
   /* гребни: острые хребты, на них хребты поменьше */
@@ -12,16 +12,17 @@ const Alps = {
   /* острые вершины: рог над долиной за полосой и ещё шесть */
   horns: [[-1100, -8000, 3000, 1.15], [2300, -8700, 2000, 0.95], [4000, -3600, 2050, 1.0], [-4000, 1200, 2100, 1.0], [4200, 4800, 2150, 1.0], [-4300, 7600, 1950, 1.0], [-3800, -4600, 1900, 1.0]],
   raw(x, z) {
-    const t = Math.max(Math.abs(x) - this.floor(z), (-4300 - z) * 0.8); if (t <= 0) return 0; const wx = (this.noise(x / 900 + 3, z / 900) - 0.5) * 520, wz = (this.noise(x / 900, z / 900 + 9) - 0.5) * 520, k = clamp(t / 3900, 0, 1), n = this.ridge((x + wx) / 2300 + 7, (z + wz) / 2300, 5);
+    const t = Math.max(Math.abs(x) - this.floor(z), (-4300 - z) * 0.8); if (t <= 0) return 0; const wx = (this.noise(x / 900 + 3, z / 900) - 0.5) * 520, wz = (this.noise(x / 900, z / 900 + 9) - 0.5) * 520, k = clamp(t / mix(2700, 3900, clamp((z - 3300) / 2700, 0, 1)), 0, 1), n = this.ridge((x + wx) / 2300 + 7, (z + wz) / 2300, 5);
     let h = Math.pow(k, 1.3) * (160 + 1750 * n) + Math.min(t, 900) * 0.16 * (0.4 + 1.2 * this.noise(x / 520, z / 520)) + (n - 0.35) * 420 * Math.sqrt(k);
     for (const [a, b, top, s] of this.horns) { const dx = x + wx * 0.3 - a, dz = z + wz * 0.3 - b, r = Math.hypot(dx, dz), q = Math.atan2(dz, dx), f = 1 + 0.2 * Math.cos(3 * q + a) + 0.1 * Math.cos(5 * q + b), y = (top - Math.pow(r, 0.96) * 1.32 * s * f - (0.55 - n) * 260 * clamp(r / 500, 0, 1)) * clamp(t / 1100, 0, 1), d = clamp(0.5 + (y - h) / 260, 0, 1); h = mix(h, y, d) + 65 * d * (1 - d); }
     /* промоины и рёбра поменьше: чем выше, тем резче */
     const e = clamp((h - 160) / 700, 0, 1); if (e > 0) h += (this.ridge((x + wz) / 760 + 31, (z - wx) / 760 + 4, 3) - 0.42) * 620 * e; return Math.max(0, h) * clamp(t / 70, 0, 1);
   },
   /* сетка: рядом с долиной мелкая, дальше крупная */
-  X0: 7290, Z0: -9400, NZ: 221, SZ: 100, NX: 115,
-  xi(i) { return i < 24 ? -7290 + i * 180 : i > 90 ? 2970 + (i - 90) * 180 : -2970 + (i - 24) * 90; },
-  col(x) { return x < -2970 ? (x + 7290) / 180 : x > 2970 ? 90 + (x - 2970) / 180 : 24 + (x + 2970) / 90; },
+  X0: 7290, Z0: -9400, NZ: 221, SZ: 100, NX: 123,
+  /* клетки поровну: склоны теперь дальше от оси, мелкая сетка нужна везде */
+  xi(i) { return -7290 + i * 14580 / 122; },
+  col(x) { return (x + 7290) * 122 / 14580; },
   plan() { const H = this.H = new Float32Array(this.NX * this.NZ); for (let j = 0; j < this.NZ; j++) for (let i = 0; i < this.NX; i++) H[j * this.NX + i] = this.raw(this.xi(i), this.Z0 + j * this.SZ); },
   at(x, z) {
     if (Math.abs(x) < 1180 && z > -4300) return 0; if (!this.H) this.plan(); const u = clamp(this.col(x), 0, this.NX - 1.001), v = clamp((z - this.Z0) / this.SZ, 0, this.NZ - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, H = this.H, k = j * this.NX + i, p = H[k], q = H[k + 1], r = H[k + this.NX], s = H[k + this.NX + 1]; return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b);
@@ -33,7 +34,7 @@ const Alps = {
   build() {
     const g = new THREE.Group(), N = this.NX, m = Paint.rock(), P = [], n = this.NZ; this.plan(); for (let j = 0; j < n; j++) for (let i = 0; i < N; i++) P.push(this.xi(i), this.H[j * N + i], this.Z0 + j * this.SZ); const pos = new THREE.Float32BufferAttribute(P, 3), all = [], cell = (i, j) => { const k = j * N + i; return this.H[k] + this.H[k + 1] + this.H[k + N] + this.H[k + N + 1] > 0 ? [k, k + N, k + 1, k + 1, k + N, k + N + 1] : []; }; for (let j = 0; j < n - 1; j++) for (let i = 0; i < N - 1; i++) all.push(...cell(i, j));
     const base = new THREE.BufferGeometry(); base.setAttribute('position', pos); base.setIndex(all); base.computeVertexNormals(); const nor = base.attributes.normal, sh = new THREE.Float32BufferAttribute(this.shade(), 1); this.count = all.length / 3;
-    for (let b = 0; b < n - 1; b += 22) for (const [i0, i1] of [[0, 24], [24, 57], [57, 90], [90, N - 1]]) { const I = [], B = new THREE.Box3(), v = new THREE.Vector3(); for (let j = b; j < Math.min(n - 1, b + 22); j++) for (let i = i0; i < i1; i++) for (const k of cell(i, j)) { I.push(k); B.expandByPoint(v.fromBufferAttribute(pos, k)); } if (!I.length) continue; const q = new THREE.BufferGeometry(); q.setAttribute('position', pos); q.setAttribute('normal', nor); q.setAttribute('aShade', sh); q.setIndex(I); q.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); const w = new THREE.Mesh(q, m); w.renderOrder = 10; g.add(w); }
+    for (let b = 0; b < n - 1; b += 22) for (const [i0, i1] of [[0, 31], [31, 61], [61, 92], [92, N - 1]]) { const I = [], B = new THREE.Box3(), v = new THREE.Vector3(); for (let j = b; j < Math.min(n - 1, b + 22); j++) for (let i = i0; i < i1; i++) for (const k of cell(i, j)) { I.push(k); B.expandByPoint(v.fromBufferAttribute(pos, k)); } if (!I.length) continue; const q = new THREE.BufferGeometry(); q.setAttribute('position', pos); q.setAttribute('normal', nor); q.setAttribute('aShade', sh); q.setIndex(I); q.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); const w = new THREE.Mesh(q, m); w.renderOrder = 10; g.add(w); }
     return g;
   },
   /* дальняя цепь вершин по кругу. Стоит на месте: летишь к ней — она растёт. До неё не долететь, граница карты раньше */

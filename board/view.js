@@ -10,7 +10,7 @@ const Stage = {
 
 class View {
   constructor(canvas) {
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.autoClear = false; this.q = Math.min(1.5, window.devicePixelRatio || 1); this.out = new THREE.PerspectiveCamera(62, 2, 1.5, 34000); this.cam = new THREE.PerspectiveCamera(62, 2, 0.04, 12);
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.autoClear = false; Film.on(this.r); this.q = Math.min(1.5, window.devicePixelRatio || 1); this.out = new THREE.PerspectiveCamera(62, 2, 1.5, 34000); this.cam = new THREE.PerspectiveCamera(62, 2, 0.04, 12);
     this.seat = 0; this.ext = false; this.o2 = { a: 0.5, e: 0.22, d: 70, A: 0.5, E: 0.22, D: 70 }; this.gaze = { up: 0, side: 0 }; this.to = ''; this.q1 = new THREE.Quaternion(); this.o1 = new THREE.Object3D(); this.pose = [0, 0, 0, 0, 0, 0]; this.flash = this.shade = 0; this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.pq = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.t = 0; this.slow = this.n = this.hard = 0; this.size();
   }
   size() { Stage.fit(); this.r.setPixelRatio(this.q); this.r.setSize(Stage.w, Stage.h, false); for (const c of [this.out, this.cam]) { c.aspect = Stage.w / Stage.h; c.updateProjectionMatrix(); } }

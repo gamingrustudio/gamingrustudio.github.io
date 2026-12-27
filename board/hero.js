@@ -21,7 +21,7 @@ class Hero {
     m.walk(this.go > 0.05, this.t, 0.62 * this.go); b.Belly.rotation.x = lean; b.Chest.rotation.x = lean * 0.3; const f = this.fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)), back = 0.1 + lean * 0.05;
     /* шея под глазами; если глаза ниже роста — колени сгибаются */
     const len = m.neck - m.hip, hy = y - 0.2 - len * Math.cos(lean), hx = x - f.x * (back + len * Math.sin(lean)), hz = z - f.z * (back + len * Math.sin(lean)); const drop = clamp(m.hip - hy, -0.02, 0.6); m.position.set(hx, 0, hz); m.inner.position.y = -drop;
-    if (sit > 0.01 || this.go < 0.05) { const a = Math.acos(clamp((0.94 - Math.max(0, drop)) / 0.94, 0.35, 1)); m.legs.forEach((l, i) => { l.rotation.set(mix(-a, -1.42, sit), (i ? 0.12 : -0.12) * sit, 0); m.knees[i].rotation.x = mix(a * 2, 1.25, sit); }); }
+    if (sit > 0.01 || this.go < 0.05) { const a = Math.acos(clamp((0.94 - Math.max(0, drop)) / 0.94, 0.35, 1)); m.legs.forEach((l, i) => { l.rotation.set(mix(-a, this.flat ? -1.6 : -1.42, sit), (i ? 0.12 : -0.12) * sit, 0); m.knees[i].rotation.x = mix(a * 2, this.flat ? 1.5 : 1.25, sit); }); }
   }
   /* плавно ведём руки к целям */
   arms(dt) {
@@ -30,7 +30,7 @@ class Hero {
   /* палец к кнопке: mesh смотрит на игрока своей лицевой стороной */
   poke(mesh, grab) { const p = new THREE.Vector3(), n = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(); mesh.updateWorldMatrix(true, false); mesh.getWorldPosition(p); mesh.getWorldQuaternion(q); n.applyQuaternion(q); const u = new THREE.Vector3(0, 1, 0).applyQuaternion(q), d = u.multiplyScalar(grab ? 0.25 : 0.85).addScaledVector(n, -0.75).normalize(); this.queue = { p, n, d, t: 0, grab }; }
   /* полёт: левая на ручке, правая на тяге, а если нажали кнопку — тянется к ней */
-  fly(dt, view, pit, desk, sit) {
+  fly(dt, view, pit, desk, sit) { this.flat = 0;
     const E = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, k = E(sit), c = view.cam.position, y = sit < 1 ? c.y : mix(1.3, c.y, 0.8); this.into(pit.scene); const out = view.to || this.queue ? 0.8 : 0; const X = mix(-0.5, c.x, sit < 1 ? 1 : 0.8), Z = mix(-0.14, c.z, sit < 1 ? 1 : 0.8);
     this.body(dt, X, y, Z, 0, E((sit - 0.62) / 0.38), 0.12 + 0.05 * k, sit > 0.02 && sit < 0.62);
     if (sit > 0.8) this.grip(1, pit.sticks[0], -0.035, 0.205, 0.095, [0.25, 0.25, -1], [1, -0.1, 0.2], 0.85, 16); else if (sit > 0.5) this.hold(1, -0.45, 1.0, -0.62, [-0.4, 0, -1], [0, -1, 0], 0.35); else this.free(1);
