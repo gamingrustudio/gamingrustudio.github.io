@@ -25,7 +25,7 @@ class Zoo {
   pool(k, an) {
     const q = k + '_' + an; if (this.M[q]) return this.M[q]; const R = Zoo.solid[k], m = R ? new THREE.InstancedMesh(R(), Kit.mat(), 60) : new THREE.InstancedMesh(Beasts.geo(k), Beasts.mat(k, an), 40); m.count = 0; m.frustumCulled = false; m.renderOrder = 10; if (R) m.setColorAt(0, new THREE.Color(1, 1, 1)), m.instanceColor.array.fill(1); this.scene.add(m); if (this.w.made && !this.w.made.includes(m)) this.w.made.push(m); return (this.M[q] = m);
   }
-  put(k, an, x, y, z, sx, cz, s, roll) { const m = this.pool(k, an), i = m.count; if (i >= m.instanceMatrix.count) return; m.count++; const A = m.instanceMatrix.array, o = i * 16, l = s || 1, r = roll || 0; A[o] = cz * l; A[o + 1] = r * l; A[o + 2] = -sx * l; A[o + 3] = 0; A[o + 4] = -cz * r * l; A[o + 5] = l; A[o + 6] = sx * r * l; A[o + 7] = 0; A[o + 8] = sx * l; A[o + 9] = 0; A[o + 10] = cz * l; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = y; A[o + 14] = z; A[o + 15] = 1; }
+  put(k, an, x, y, z, sx, cz, s, roll) { const m = this.pool(k, an), i = m.count; if (i >= m.instanceMatrix.count) return; m.count++; if (this.hill) y += Alps.at(x, z); const A = m.instanceMatrix.array, o = i * 16, l = s || 1, r = roll || 0; A[o] = cz * l; A[o + 1] = r * l; A[o + 2] = -sx * l; A[o + 3] = 0; A[o + 4] = -cz * r * l; A[o + 5] = l; A[o + 6] = sx * r * l; A[o + 7] = 0; A[o + 8] = sx * l; A[o + 9] = 0; A[o + 10] = cz * l; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = y; A[o + 14] = z; A[o + 15] = 1; }
   add(x, z, r, f) { this.H.push({ x, z, r, f }); }
   /* пасутся: постоял, поел, прошёл немного дальше */
   graze(L, x, z, R, id, v) { this.add(x, z, R, (T, p, eco) => { L.forEach((k, i) => { if (eco > 1.9 && i % 2) return; const P = 34 + this.h(i, id) * 26, u = T / P + this.h(id, i + 3) * 9, n = Math.floor(u), f = (u - n) * P, at = (q) => { const a = i * 2.4 + this.h(id + 5, i) * 2 + Math.sin(q * 0.9 + i) * 0.35, r = R * (0.22 + 0.78 * Math.sqrt(this.h(i + 9, id))) + Math.sin(q * 1.7 + i * 3) * 5; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; }, A = at(n), B = at(n + 1), dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz) || 1, w = l / (v || 0.95); if (f < w) this.go(k, A[0] + dx * f / w, A[1] + dz * f / w, dx / l, dz / l, 1, T, i); else this.rest(k, B[0], B[1], dx / l, dz / l, T, i, (n + i) % 3); }); }); }
@@ -66,7 +66,7 @@ class Zoo {
   begin(dt) { this.T += dt; for (const k in this.M) this.M[k].count = 0; if (this.driver) this.driver.count = 0; }
   step(dt, p) {
     if (this.also) { this.also(); this.also = null; }
-    if (p.y < 380) { const e = 1 + Kit.eco, D = 520 / (0.7 + 0.3 * e); for (const q of this.H) if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) < D + q.r) q.f(this.T, p, e); } for (const k in this.M) { const m = this.M[k]; m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; } if (this.driver) { this.driver.visible = this.driver.count > 0; this.driver.instanceMatrix.needsUpdate = true; }
+    { const e = 1 + Kit.eco, D = 520 / (0.7 + 0.3 * e); for (const q of this.H) if (p.y - (q.up || 0) < 380 && Math.abs(q.x - p.x) + Math.abs(q.z - p.z) < D + q.r) { this.hill = q.up; q.f(this.T, p, e); } this.hill = 0; } for (const k in this.M) { const m = this.M[k]; m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; } if (this.driver) { this.driver.visible = this.driver.count > 0; this.driver.instanceMatrix.needsUpdate = true; }
   }
 }
 /* кого водят гулять: зверь, размер, высота ошейника и вынос вперёд. Без поводка — идёт рядом сам */

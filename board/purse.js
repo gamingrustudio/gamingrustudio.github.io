@@ -29,6 +29,8 @@ const ACH = [
   ['order', 'Надёжный', 'Выполни заказы', [1, 10, 40], [80, 300, 900]],
   ['fires', 'Огнеборец', 'Потуши лесные пожары', [1, 5, 20], [150, 400, 1000]],
   ['drops', 'Точно в цель', 'Попади посылками и парашютистами', [3, 30], [80, 400]],
+  ['lake', 'Посадка на озеро', 'Сядь на воду или на лёд', [1, 10], [150, 500]],
+  ['round', 'Второй круг', 'Уйди на второй круг', [1, 5], [60, 200]],
   ['trials', 'Железные нервы', 'Пройди испытания', [1, 3, 6], [300, 900, 3000]],
   ['books', 'Читатель', 'Найди книги лётчиков', [1, 4], [80, 300]],
   ['secret', 'Тайники', 'Найди спрятанное в долинах', [1, 3, 5], [200, 500, 1500]],
@@ -69,7 +71,7 @@ class Purse {
   /* лист наград */
   page() {
     const T = this.tab, line = (id, n, t, q) => `<li class="${q.ready ? 'rd' : q.all ? 'dn' : ''}"><div><b>${n}</b><span>${t}${q.all ? '' : ': ' + q.have.toLocaleString('ru-RU') + ' из ' + q.need.toLocaleString('ru-RU')}</span><i><u style="width:${q.all ? 100 : Math.round(q.have / q.need * 100)}%"></u></i></div>${q.all ? `<em>${icon('ok')}</em>` : q.ready ? `<button data-do="claim:${id}">Забрать ${q.pay}</button>` : `<em>${Purse.coin}${q.pay}</em>`}</li>`, A = this.ach(), K = this.tasks();
-    const Q = this.rank(); return `<header><h2>Награды</h2><p class="rank"><b>${Q.n}</b>${Q.next ? `<span>До звания «${Q.next}»: ${Q.left}</span>` : ''}</p><div class="coins">${Purse.coin}<b>${this.d.c.toLocaleString('ru-RU')}</b></div></header><div class="tabs"><button data-do="tab:task" aria-pressed="${T === 'task'}" data-n="${K.filter((q) => q.ready).length || ''}">Задания</button><button data-do="tab:ach" aria-pressed="${T === 'ach'}" data-n="${A.filter((q) => q.ready).length || ''}">Достижения</button></div><ul class="list">${T === 'task' ? K.map((q) => line('t.' + q.at, q.t, 'Сделано', q)).join('') : A.map((q) => line('a.' + q.k, q.n + (q.steps > 1 ? ` <s>${Math.min(q.i + 1, q.steps)}/${q.steps}</s>` : ''), q.t, q)).join('')}</ul><button class="go" data-do="back">Готово</button>`;
+    const Q = this.rank(); return `<header><h2>Награды</h2><p class="rank"><b>${Q.n}</b>${Q.next ? `<span>До звания «${Q.next}»: ${Q.left}</span>` : ''}</p><div class="coins">${Purse.coin}<b>${this.d.c.toLocaleString('ru-RU')}</b></div></header><div class="tabs"><button data-do="tab:task" aria-pressed="${T === 'task'}" data-n="${K.filter((q) => q.ready).length || ''}">Задания</button><button data-do="tab:ach" aria-pressed="${T === 'ach'}" data-n="${A.filter((q) => q.ready).length || ''}">Достижения</button><button data-do="tab:log" aria-pressed="${T === 'log'}">Журнал</button></div><ul class="list">${T === 'log' ? Calm.page(this.d.st) : T === 'task' ? K.map((q) => line('t.' + q.at, q.t, 'Сделано', q)).join('') : A.map((q) => line('a.' + q.k, q.n + (q.steps > 1 ? ` <s>${Math.min(q.i + 1, q.steps)}/${q.steps}</s>` : ''), q.t, q)).join('')}</ul><button class="go" data-do="back">Готово</button>`;
   }
   /* покупка. Ещё раз по купленной вещи — надеть или снять */
   buy(i) { const [kind, n, t, cost] = GOODS[i], d = this.d, A = this.app; if (!d.own[i]) { if (d.c < cost) { A.radio.say(`Не хватает ${cost - d.c}. Монеты дают за посадки и задания`, 3, 0, 'Продавец'); return; } d.c -= cost; d.own[i] = 1; d.use[kind] = i; this.add('buy'); A.sound.beep(880, 0.08, 0.06); A.sound.beep(1174, 0.14, 0.06, 0.08); A.radio.say(t, 3, 0, n); } else d.use[kind] = d.use[kind] === i ? -1 : i; A.save(); this.show(); this.wear(); }
