@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.1.2',
+  VERSION: '6.1.3',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -4744,7 +4744,7 @@ class Renderer {
     ctx.textBaseline = 'top';
     ctx.fillStyle = locked ? ink + '0.35)' : ink + '0.6)';
     const wide = this.layout.below;
-    const mid = wide ? x + w * (empty ? 0.5 : 0.28) : x + w / 2;
+    const mid = wide ? x + w * (empty ? 0.5 : 0.225) : x + w / 2;
     /* 4.0: пустой карман сам говорит, зачем он нужен */
     const lines = I18N.t(locked ? (left <= 0 ? 'pocket_done' : 'pocket_wait') : 'pocket_put').split('|');
     if (wide && empty) {
@@ -4768,6 +4768,14 @@ class Renderer {
       } while (size > 8 && small.some((t) => ctx.measureText(t).width > w - 6));
       small.forEach((t, i) => ctx.fillText(t, mid, y + h * 0.5 + (i - small.length / 2) * size * 1.12));
     } else {
+      if (wide) {
+        /* рядом лежит фигура: надпись ужимаем, чтобы не залезла под неё */
+        let size = fontSize;
+        while (size > 8 && ctx.measureText(I18N.t('pocket_label')).width > w * 0.36) {
+          size -= 0.5;
+          ctx.font = '800 ' + size + 'px Rubik, system-ui, -apple-system, Roboto, sans-serif';
+        }
+      }
       ctx.fillText(I18N.t('pocket_label'), mid, wide ? y + h / 2 - fontSize * 1.05 : y + fontSize * 0.45);
       if (locked && !wide && empty) {
         /* замок рисуем сами: смайлик на каждом телефоне выглядит по-своему */
@@ -10104,7 +10112,7 @@ class Mascot {
       return;
     }
     if (!this.app.profile.canAfford(item.price)) {
-      this.app.audio.play('invalid');
+      this.app.audio.play('bomb_fail');
       return;
     }
     this.app.ui.confirm(I18N.t('acc_confirm', { name: I18N.t('acc_' + id), price: item.price }), () => {
@@ -11894,7 +11902,7 @@ class BlockPhoto {
   note(title, text) {
     this.app.ui.closeModal('modal-photo');
     this.app.ui.closeModal('modal-settings');
-    this.app.ui.toast('🖼️', I18N.t(title), text ? I18N.t(text) : '', 0, 3200);
+    this.app.ui.toast('🖼', I18N.t(title), text ? I18N.t(text) : '', 0, 3200);
   }
 
   take(file) {
@@ -15595,7 +15603,7 @@ class MiniDiff extends MiniPicStage {
       garage: [[57,147,188,165],[59,375,106,108],[444,118,119,142],[603,198,128,108],[208,321,103,97],[379,286,112,111],[492,306,101,85],[461,415,140,112],[321,471,58,47]],
       camp: [[58,96,282,207],[342,94,138,103],[643,179,101,97],[517,104,67,88],[512,256,111,125],[72,306,103,101],[660,336,62,62],[428,401,178,143],[607,439,112,88]],
       beach: [[132,68,90,106],[250,133,106,133],[419,143,101,104],[567,144,146,147],[78,289,89,100],[192,318,132,85],[360,283,112,128],[503,311,139,94],[229,417,153,119],[450,432,117,61],[83,411,108,101]],
-      farm: [[72,157,135,117],[208,82,169,140],[403,90,133,125],[538,69,210,188],[258,231,176,189],[453,265,126,114],[660,258,94,125],[75,444,126,100],[250,436,117,78],[417,439,122,62]],
+      farm: [[72,157,135,117],[403,90,133,125],[538,69,210,188],[258,231,176,189],[453,265,126,114],[660,258,94,125],[75,444,126,100],[250,436,117,78],[417,439,122,62]],
       kitchen: [[299,83,114,117],[233,72,51,67],[64,331,178,161],[275,390,106,146],[467,308,62,42],[421,411,182,122],[472,90,126,96],[351,201,157,94]]
     };
   }
@@ -17856,7 +17864,9 @@ class HubMenu {
           chip.hidden = streak <= 0;
         }
       } else {
-        const best = p.getRecord(mode);
+        /* 6.1.3: партия ещё идёт, а рекорд уже побит — показываем его сразу */
+        const run = p.getSession(mode);
+        const best = Math.max(p.getRecord(mode), (run && run.score) || 0);
         stat.textContent = best > 0 ? I18N.t('hub_record', { n: UIController.num(best) }) : I18N.t('hub_no_record');
       }
       this.cards[i].querySelector('[data-continue]').hidden = !p.getSession(mode);

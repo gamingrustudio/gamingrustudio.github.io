@@ -94,7 +94,7 @@ input[type=range] { display: block; width: 100%; height: 34px; margin: 0; accent
 .low .seg button { padding: 0 8px; font-size: 13px; } .low .it { padding: 6px 11px; gap: 10px; font-size: 15px; } .low #news { max-width: 35%; padding: 7px 14px; font-size: 14px; line-height: 1.25; } .low .take { padding: 0 10px; font-size: 14px; }
 
 /* 0.4: охота */
-#hunt { position: absolute; right: calc(var(--r) + 208px); bottom: var(--b); width: 132px; height: 66px; border-radius: 18px; font: 900 30px/1 Sofia, sans-serif; color: var(--ink); background: #fff; box-shadow: 0 3px 14px rgba(23, 48, 31, 0.22); } #hunt:active { background: #e8eee5; }
+#hunt { position: absolute; right: calc(var(--r) + 208px); bottom: var(--b); width: 132px; padding: 0; height: 66px; border-radius: 18px; font: 900 30px/1 Sofia, sans-serif; color: var(--ink); background: #fff; box-shadow: 0 3px 14px rgba(23, 48, 31, 0.22); } #hunt:active { background: #e8eee5; }
 #hunt.dotted::after { content: ''; position: absolute; right: -3px; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--berry); box-shadow: 0 0 0 2px #fff; }
 #boss { position: absolute; right: calc(var(--r) + 58px); top: var(--t); display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 4px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.92); font-weight: 600; } #boss b { font: 900 24px/1 Sofia, sans-serif; margin-right: 4px; font-variant-numeric: tabular-nums; } #boss i { width: 24px; height: 12px; border-radius: 6px; background: var(--line); } #boss .f { background: var(--berry); }
 .gl { min-height: 76px; } .gl canvas { flex: none; width: 84px; height: 66px; border-radius: 12px; } .gl.lock canvas { filter: grayscale(1); opacity: 0.45; } .take.red { background: var(--berry); } .take.red:active { background: #b81636; }
@@ -158,3 +158,6 @@ input[type=range] { display: block; width: 100%; height: 34px; margin: 0; accent
 /* 1.6: таблички прозрачнее, чтобы за ними было видно змей */
 #top, #me { background: rgba(255, 255, 255, 0.72); } #quest { background: rgba(255, 255, 255, 0.78); }
 label.tune { display: block; padding: 10px 14px 4px; box-shadow: inset 0 1px 0 var(--line); } label.tune div { display: flex; justify-content: space-between; font-size: 16px; }
+
+/* бой с орлом: подсказка внизу, чтобы не закрывать птицу */
+#news.foot { top: auto; bottom: calc(var(--b) + 4px); }

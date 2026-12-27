@@ -3,18 +3,22 @@
 
 class Sound {
   constructor(store) { this.d = store.d; this.c = null; this.up = 0; this.last = 0; }
-  ctx() { if (!this.c) try { this.c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } if (this.c.state === 'suspended') this.c.resume(); return this.c; }
+  ctx() { if (!this.c) try { this.c = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); return this.c; }
+  /* свернули игру: замолчать сразу, а не когда дотянутся последние ноты */
+  sleep(on) { if (!this.c) return; try { if (on) this.c.suspend(); else this.c.resume(); } catch (e) { /* телефон не дал */ } }
+  /* отдельная ручка музыки: выключили — тает за четверть секунды */
+  tune(on) { const c = this.c; if (!c) return null; if (!this.mg) { this.mg = c.createGain(); this.mg.connect(this.out(c)); this.mon = true; } if (this.mon !== on) { this.mon = on; const t = c.currentTime; this.mg.gain.cancelScheduledValues(t); this.mg.gain.setTargetAtTime(on ? 1 : 0, t, 0.07); } return this.mg; }
   /* общая громкость: всё идёт через неё, резкий верх срезан */
   out(c) { if (!this.m) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 5200; this.m = c.createGain(); this.m.connect(f).connect(c.destination); } this.m.gain.value = Math.pow((this.d.vol === undefined ? 50 : this.d.vol) / 100, 2); return this.m; }
   /* одна волна: мягко появляется за сотую секунды и плавно тает */
   tone(f, to, len, vol, type, at) { const c = this.d.sound && this.ctx(); if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + len); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0006, t + len); o.connect(g).connect(this.out(c)); o.start(t); o.stop(t + len + 0.02); }
   /* мягкий долгий звук для музыки */
-  pad(f, len, vol, at) { const c = this.d.sound && this.c; if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + len); o.connect(g).connect(this.out(c)); o.start(t); o.stop(t + len + 0.02); }
+  pad(f, len, vol, at) { const c = this.d.sound && this.c; if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + len); this.out(c); o.connect(g).connect(this.tune(true)); o.start(t); o.stop(t + len + 0.02); }
   /* набор «Живые»: записи раскладываем один раз. Пока не готовы, звучат капли */
   load() { const c = this.c; if (c && !this.clips) { this.clips = {}; for (const n in CLIPS) { const s = atob(CLIPS[n]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); c.decodeAudioData(a.buffer, (b) => { this.clips[n] = b;}, () => {}); } } }
   clip(k, vol, rate, at) {
     const c = this.d.sound && this.ctx(); if (!c) return true; this.load(); const b = this.clips[k]; if (!b) return false;
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(this.out(c)); s.start(c.currentTime + (at || 0)); return true;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; const t = c.currentTime + (at || 0), L = b.duration / (rate || 1); /* края записи сглажены: без щелчка */ g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.setValueAtTime(vol, Math.max(t + 0.003, t + L - 0.012)); g.gain.linearRampToValueAtTime(0, t + L); s.connect(g).connect(this.out(c)); s.start(t); return true;
   }
   get live() { return this.d.snd === 'live'; }
   /* нота выбранным набором: капли, дерево или звон */
@@ -47,6 +51,9 @@ class Sound {
   dash() { if (this.live && this.d.nature && this.clip('grass', 0.16)) return; this.tone(170, 380, 0.26, 0.09, 'sine'); }
   /* хозяин: низкий гул, удар и победа */
   roar(v) { if (this.live) this.clip('hiss', 0.22 * v, 0.55); this.tone(130, 62, 0.8, 0.2 * v, 'triangle'); this.tone(98, 48, 0.9, 0.2 * v, 'sine'); }
+  /* крик орла: высокий и короткий, падает вниз */
+  screech(v) { this.tone(1500, 1020, 0.3, 0.05 * v, 'triangle'); this.tone(1220, 760, 0.42, 0.045 * v, 'triangle', 0.16); }
+  wind() { this.tone(300, 170, 0.9, 0.05, 'sine'); }
   thud() { if (this.live && this.clip('thud', 0.4)) return; this.tone(180, 50, 0.24, 0.28, 'sine'); }
   fanfare() { if (this.live && this.clip('fan', 0.18)) return; this.row([392, 523, 659, 784, 1047], 0.1, 0.12, 1.6); }
   coin() { if (this.live && this.clip('coin', 0.26, 1.1)) return; this.row([784, 1175], 0.07, 0.07, 1.2); }
