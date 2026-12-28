@@ -195,10 +195,14 @@ class Plane {
       k = Math.min(1, dt * 1.8),
       hit = this.jolt > 0;
     this.jolt = Math.max(0, (this.jolt || 0) - dt);
-    this.th = c.th;
-    this.v += (v - this.v) * Math.min(1, dt * (hit ? 0 : 0.9));
-    this.bank += (c.sx * 48 - this.bank) * k * this.k.roll;
-    this.gam += (c.sy * 32 - this.gam) * k;
+    if (c.real) this.air3(dt, c, hit);
+    else {
+      this.stall = false;
+      this.th = c.th;
+      this.v += (v - this.v) * Math.min(1, dt * (hit ? 0 : 0.9));
+      this.bank += (c.sx * 48 - this.bank) * k * this.k.roll;
+      this.gam += (c.sy * 32 - this.gam) * k;
+    }
     const X = this.x,
       Z = this.z,
       out =
@@ -212,8 +216,10 @@ class Plane {
       this.bank += (clamp(d, -45, 45) - this.bank) * k;
     }
     this.edge = out;
-    this.head += Math.tan(this.bank * RAD) * 21 * dt;
-    this.pitch = this.gam + 2;
+    if (!c.real) {
+      this.head += Math.tan(this.bank * RAD) * 21 * dt;
+      this.pitch += (this.gam + 2 - this.pitch) * Math.min(1, dt * 6);
+    }
     const h = this.head * RAD,
       sx = Math.sin(h),
       sz = -Math.cos(h),
@@ -306,6 +312,75 @@ class Plane {
       this.gam = Math.min(0, this.gam);
     }
     this.shake = Math.max(0, this.shake - dt * 1.5);
+  }
+  /* скорость, ниже которой крыло уже не держит: закрылки её снижают */
+  get low() {
+    return this.range[0] * (1.12 - 0.07 * this.flap);
+  }
+  /* настоящий полёт: вес, подъёмная сила, сопротивление и тяга спорят друг с другом.
+     Ручка меняет перегрузку и скорость крена, отпустил — самолёт летит, как летел */
+  air3(dt, c, hit) {
+    const K = this.k,
+      R = this.range,
+      s = this.low,
+      prop = K.T || K.old,
+      /* двигатель набирает обороты не сразу, винт быстрее */
+      up = prop ? 0.5 : 0.24,
+      q = Math.min(1, this.v / (s * 1.25)),
+      cb = Math.cos(this.bank * RAD),
+      cg = Math.cos(this.gam * RAD),
+      weak = this.failed || this.dead || this.cut ? 0.56 : 1;
+    this.th += clamp(c.th - this.th, -dt * 0.4, dt * up);
+    /* крен: ручка вбок крутит, больше 33 градусов самолёт понемногу выравнивается сам */
+    const w = c.sx * 34 * K.roll * q;
+    this.spin = (this.spin || 0) + (w - (this.spin || 0)) * Math.min(1, dt * 3.2);
+    this.bank += this.spin * dt;
+    if (Math.abs(c.sx) < 0.08) {
+      const b = Math.abs(this.bank);
+      if (b < 4) this.bank -= this.bank * Math.min(1, dt * 1.2);
+      else if (b > 33) this.bank -= Math.sign(this.bank) * Math.min(b - 33, 9 * dt);
+    }
+    this.bank = clamp(this.bank, -66, 66);
+    /* перегрузка: сама держит высоту до крена 33, дальше нужно тянуть ручку */
+    const most = (this.v / s) ** 2,
+      hold = cg / Math.max(0.84, cb),
+      want = hold + c.sy * (c.sy > 0 ? 0.9 : 0.8) * q,
+      n = Math.min(want, most, 2.6);
+    this.stall = most < 1.04 * hold || want > most + 0.05;
+    this.load = (this.load === undefined ? 1 : this.load) + (n - (this.load === undefined ? 1 : this.load)) * Math.min(1, dt * 3.4);
+    this.gam += ((G * (this.load * cb - cg)) / Math.max(this.v, 30) / RAD) * dt;
+    /* отпустил ручку: нос сам плавно успокаивается */
+    if (Math.abs(c.sy) < 0.08 && Math.abs(this.gam) < 2) this.gam -= this.gam * Math.min(1, dt * 0.25);
+    /* крутой подъём или спуск без ручки сам становится положе */
+    if (Math.abs(c.sy) < 0.08 && Math.abs(this.gam) > 10) this.gam -= Math.sign(this.gam) * Math.min(Math.abs(this.gam) - 10, 3 * dt);
+    this.gam = clamp(this.gam, -32, 28);
+    this.head += ((G * this.load * Math.sin(this.bank * RAD)) / Math.max(this.v, 30) / Math.max(0.5, cg) / RAD) * dt;
+    /* угол атаки: медленно летишь — нос выше */
+    const alpha = clamp((11 * this.load) / Math.max(0.25, most) - 1.4 * this.flap + 1, -3, 15);
+    this.pitch += (this.gam + alpha - this.pitch) * Math.min(1, dt * 3);
+    /* тяга против сопротивления */
+    const T = (prop ? 4.8 : 4.4) * (1 - this.y / 11000),
+      form = 1 / (R[1] * R[1]),
+      drag =
+        (3.7 + this.gear * 5 + this.flap * 2.2 + (this.brake ? 4 : 0) + (this.ice ? 3 : 0)) * this.v * this.v * form +
+        (0.85 * this.load * this.load) / Math.max(0.3, most) +
+        (this.stall ? 1.2 : 0);
+    if (!hit) this.v += (T * this.th * weak - drag - G * Math.sin(this.gam * RAD)) * dt;
+    this.v = clamp(this.v, s * 0.55, R[1] * 1.12);
+    /* у самой земли воздух под крылом мягко поддерживает */
+    if (this.y < 14 && this.gam < -1 && !this.stall) this.gam += (-1 - this.gam) * (1 - this.y / 14) * Math.min(1, dt * 0.7);
+    /* болтанка: сильнее у земли и в плохую погоду */
+    const g = (c.gale || 0) * K.gust * (0.35 + 0.65 * Math.exp(-this.y / 700));
+    this.gx += ((this.rnd() - 0.5) * 60 * g - this.gx * 1.3) * dt * 3;
+    this.gy += ((this.rnd() - 0.5) * 34 * g - this.gy * 1.5) * dt * 3;
+    this.bank += this.gx * dt;
+    this.gam += this.gy * dt * 0.4;
+    const over = this.v > R[1] * 1.03;
+    if (this.stall) {
+      this.shake = Math.max(this.shake, 0.45);
+      this.bank += Math.sin(this.t * 2.3) * 7 * dt;
+    } else if (over) this.shake = Math.max(this.shake, 0.3);
+    else if (g > 0.4) this.shake = Math.max(this.shake, 0.07 * g);
   }
   wet(m) {
     return typeof Lake !== 'undefined' && Lake.wet(this.x, this.z, m);

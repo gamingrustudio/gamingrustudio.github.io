@@ -1357,7 +1357,9 @@ const EN = {
   "Мастер": "Mechanic",
   "Машина дымит. Её починят в мастерской торгового центра": "The car is smoking. The workshop in the mall can fix it",
   "Починить кузов": "Fix the body",
-  "Кузов как новый": "The body is as good as new"
+  "Кузов как новый": "The body is as good as new",
+  "Настоящий полёт": "Realistic flight",
+  "Вес, инерция и срыв": "Weight, inertia and stall"
 };
 
 const Lang = {

@@ -48,6 +48,7 @@ class App {
       mode: 'easy',
       trouble: {},
       pull: false,
+      real: false,
       vol: 0.7,
       sens: 0.5,
       buzz: true,
@@ -1520,7 +1521,11 @@ class App {
       c.th = this.input.th;
       if (this.view.to) c.sx = c.sy = 0;
       this.view.head[3] = Math.hypot(c.sx, c.sy) > 0.25;
-      const A = this.auto2;
+      const A = this.auto2,
+        W = p.w || {};
+      /* настоящий полёт: только когда за ручкой сам игрок. Самые старые самолёты летают просто */
+      c.real = !!(this.cfg.real && p.free && !this.walk.on && p.range[0] > 25);
+      c.gale = W.storm ? 1.6 : W.wind ? 1.2 : W.rain || W.snow ? 0.6 : 0.12;
       if (this.walk.on) {
         this.walk.step(dt);
         c.sx = c.sy = c.th = 0;

@@ -1,7 +1,7 @@
 /* Board 121.5 — config.js: числа игры. Черновик из коробок */
 'use strict';
 
-const VERSION = '0.42';
+const VERSION = '0.43';
 const RAD = Math.PI / 180,
   G = 9.8,
   KMH = 3.6;
