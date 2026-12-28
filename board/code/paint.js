@@ -29,7 +29,10 @@ const Paint = {
     /* сила теней от облаков */
     uCl: { value: 0 },
     /* горы стоят в воде: у подошвы песок и галька */
-    uSea: { value: 0 }
+    uSea: { value: 0 },
+    /* свет посадочных фар на земле: где самолёт, куда смотрит, сила */
+    uBeam: { value: new THREE.Vector4() },
+    uBeamK: { value: 0 }
   },
   /* картинки приходят чуть позже, до этого всё ровного серого цвета */
   load() {
@@ -110,7 +113,7 @@ const Paint = {
   /* тени облаков медленно ползут по земле, домам и горам */
   shade:
     'uniform float uCl; uniform float uT; float cloudy(vec3 p) { if (uCl <= 0.0) return 1.0; vec2 q = (p.xz + p.y * vec2(1.07, -0.7)) / 5600.0 + uT * vec2(0.00095, 0.0004); float a = texture2D(tB, q, 3.5).a; return 1.0 - uCl * smoothstep(0.49, 0.60, a); }\n',
-  head: 'uniform sampler2D tL; uniform float uLit; /* карта света: сколько света от фонарей в этой точке города */ vec3 lit(vec3 p, vec3 n) { vec2 q = (p.xz + n.xz * 5.0 - vec2(-4096.0, -4600.0)) / vec2(8192.0, 16384.0); float h = smoothstep(26.0, 4.0, p.y) * (0.30 + 0.70 * smoothstep(11.0, 6.0, p.y)); return h > 0.001 ? vec3(1.0, 0.56, 0.21) * (texture2D(tL, q).r * h * uLit * 2.0) : vec3(0.0); }\n uniform sampler2D tA; uniform sampler2D tB; uniform float uSnow; uniform float uGold; uniform float uSand; varying vec3 vW; vec3 fall(vec3 c, float n) { float k = uGold * smoothstep(1.02, 1.35, c.g / max(0.001, max(c.r, c.b))); return mix(c, c.g * mix(vec3(1.75, 0.98, 0.20), vec3(1.55, 0.56, 0.16), n), k); }\n',
+  head: 'uniform vec4 uBeam; uniform float uBeamK; float beam(vec3 p) { vec2 q = p.xz - uBeam.xy; float f = dot(q, uBeam.zw), s = dot(q, vec2(-uBeam.w, uBeam.z)) / (5.0 + max(f, 0.0) * 0.20); return uBeamK * smoothstep(2.0, 34.0, f) * exp(-f / 130.0) * exp(-s * s) * smoothstep(24.0, 2.0, p.y); }\n uniform sampler2D tL; uniform float uLit; /* карта света: сколько света от фонарей в этой точке города */ vec3 lit(vec3 p, vec3 n) { vec2 q = (p.xz + n.xz * 5.0 - vec2(-4096.0, -4600.0)) / vec2(8192.0, 16384.0); float h = smoothstep(26.0, 4.0, p.y) * (0.30 + 0.70 * smoothstep(11.0, 6.0, p.y)); return h > 0.001 ? vec3(1.0, 0.56, 0.21) * (texture2D(tL, q).r * h * uLit * 2.0) : vec3(0.0); }\n uniform sampler2D tA; uniform sampler2D tB; uniform float uSnow; uniform float uGold; uniform float uSand; varying vec3 vW; vec3 fall(vec3 c, float n) { float k = uGold * smoothstep(1.02, 1.35, c.g / max(0.001, max(c.r, c.b))); return mix(c, c.g * mix(vec3(1.75, 0.98, 0.20), vec3(1.55, 0.56, 0.16), n), k); }\n',
   /* добавить к обычному материалу место в мире и свой кусок краски после расчёта нормали */
   mix(m, code, o) {
     const old = m.onBeforeCompile,
@@ -135,6 +138,7 @@ const Paint = {
           '#include <normal_fragment_maps>\n { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n' +
             code +
             (q.dry ? '' : '\n diffuseColor.rgb *= cloudy(vW);') +
+            (q.dry ? '' : '\n if (uBeamK > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.78) * beam(vW);') +
             '\n if (uLit > 0.0) totalEmissiveRadiance += (mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 0.62) + 0.022) * lit(vW, wn);\n }'
         );
     };

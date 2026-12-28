@@ -421,10 +421,10 @@ const Sea = {
           scene.add(m);
         },
         K = 8;
-      for (let J = 0; J < NZ - 1; J += K * 7)
-        for (let L = 0; L < NX - 1; L += K * 8) {
-          for (let j0 = J; j0 < Math.min(NZ - 1, J + K * 7); j0 += K)
-            for (let i0 = L; i0 < Math.min(NX - 1, L + K * 8); i0 += K) {
+      for (let J = 0; J < NZ - 1; J += K * 14)
+        for (let L = 0; L < NX - 1; L += K * 16) {
+          for (let j0 = J; j0 < Math.min(NZ - 1, J + K * 14); j0 += K)
+            for (let i0 = L; i0 < Math.min(NX - 1, L + K * 16); i0 += K) {
               const i1 = Math.min(NX - 1, i0 + K),
                 j1 = Math.min(NZ - 1, j0 + K);
               let hi = -1e9,

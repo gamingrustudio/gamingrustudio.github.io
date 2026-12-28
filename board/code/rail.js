@@ -200,8 +200,8 @@ class Rail {
           p = Bend.at(u + (far ? 0 : side * RAILS.gap), v + (far ? side * RAILS.gap : 0));
         at.push([p[0], p[1], nx, nz, s]);
       }
-      for (let a = 0; a < n; a += 36) {
-        const b = Math.min(n, a + 36),
+      for (let a = 0; a < n; a += 144) {
+        const b = Math.min(n, a + 144),
           P = [],
           I = [],
           Q = [],

@@ -11,7 +11,9 @@ const Terminal = {
       `vec3 e = normalize(vW - cameraPosition), r = reflect(e, wn); r.y = abs(r.y) * 0.8 + 0.06; float D = length(vViewPosition), u = abs(wn.x) > 0.6 ? vW.z : vW.x, fr = pow(1.0 - abs(dot(e, wn)), 3.0);
       vec2 g = vec2(u / 3.0, vW.y / 3.4), f = abs(fract(g) - 0.5), w = fwidth(g); float bar = max(smoothstep(0.472 - w.x, 0.485, f.x), smoothstep(0.462 - w.y, 0.482, f.y)) * (1.0 - smoothstep(0.35, 0.9, max(w.x, w.y)));
       float q = fract(sin(dot(floor(g), vec2(12.98, 78.23))) * 4375.5); r = normalize(r + vec3(q - 0.5, 0.0, 0.5 - q) * 0.035);
-      vec3 inside = mix(vec3(0.020, 0.030, 0.036), vec3(0.060, 0.066, 0.068), smoothstep(0.75, 0.95, fract(g.y)));
+      /* за стеклом видно второй этаж, потолок с лампами и дальнюю стену: луч взгляда продолжаем внутрь зала */
+      vec3 dd = e / max(0.05, abs(dot(e, wn))) * 9.0, inn = vW + dd; float fl = inn.y / 6.2, lv = fract(fl), slab = smoothstep(0.90, 0.93, lv), lamps = smoothstep(0.30, 0.18, abs(fract((abs(wn.x) > 0.6 ? inn.z : inn.x) / 4.0) - 0.5)) * smoothstep(0.80, 0.84, lv) * (1.0 - slab);
+      vec3 inside = mix(vec3(0.050, 0.052, 0.052), vec3(0.105, 0.100, 0.092), smoothstep(0.0, 0.8, lv)); inside = mix(inside, vec3(0.022, 0.026, 0.030), slab); float ppl = step(0.55, fract(sin(dot(floor(vec2((abs(wn.x) > 0.6 ? inn.z : inn.x) / 1.3, fl)), vec2(12.98, 78.23))) * 4375.5)) * smoothstep(0.34, 0.20, length(vec2(fract((abs(wn.x) > 0.6 ? inn.z : inn.x) / 1.3) - 0.5, max(0.0, lv * 6.2 - 1.1)))) * step(0.0, inn.y); inside = mix(inside, vec3(0.035, 0.045, 0.075), ppl * (1.0 - smoothstep(60.0, 260.0, D))); totalEmissiveRadiance += vec3(1.0, 0.86, 0.66) * lamps * (0.30 + 0.5 * uNight) * (1.0 - fr);
       diffuseColor.rgb = mix(inside, vec3(0.30, 0.32, 0.34), bar);
       totalEmissiveRadiance += city(normalize(r)) * (0.24 + 0.62 * fr) * (1.0 - bar * 0.8);
       totalEmissiveRadiance += vec3(1.0, 0.80, 0.54) * uNight * (0.26 + 0.26 * q) * (1.0 - bar) * mix(0.55, 1.15, fract(g.y)) * (1.0 - 0.55 * fr);`,

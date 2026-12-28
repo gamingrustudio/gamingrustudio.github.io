@@ -379,6 +379,8 @@ class Flight {
       if (p.y < 9 && q.along < 400) g = -0.8;
     } else if (ver === 'vs') g = Math.asin(clamp(H.vs / Math.max(40, p.v), -0.3, 0.3)) / RAD;
     else g = clamp((y - p.y) * 0.045, -6, p.v < p.low * 1.35 ? 2 : 8);
+    /* горы впереди: автопилот и розовый крест сами уводят выше */
+    if (lat !== 'app' || (q && q.along > 6500)) g = Math.max(g, this.over(p));
     /* поправка на ветер: нос чуть навстречу, а летим прямо */
     if (p.breeze && (lat === 'app' || lat === 'nav')) {
       const r = h * RAD;
@@ -386,6 +388,24 @@ class Flight {
     }
     const low = p.y < 25;
     return [clamp(d(h, p.head) * (low ? 1 : 1.5), low ? -6 : -30, low ? 6 : 30), g];
+  }
+  /* какой набор нужен, чтобы пройти над горами по пути следующих двадцати секунд, с учётом поворота */
+  over(p) {
+    if (p.y > 2600) return -90;
+    let h = p.head * RAD,
+      x = p.x,
+      z = p.z,
+      need = -90;
+    const w = (9.81 * Math.tan(clamp(p.bank, -40, 40) * RAD)) / Math.max(50, p.v),
+      s = Math.max(50, p.v) * 1.4;
+    for (let i = 1; i <= 15; i++) {
+      h += w * 1.4;
+      x += Math.sin(h) * s;
+      z -= Math.cos(h) * s;
+      const top = Math.max(Alps.at(clamp(x, -7000, 7000), z), Alps.at(clamp(x + 260 * Math.cos(h), -7000, 7000), z), Alps.at(clamp(x - 260 * Math.cos(h), -7000, 7000), z));
+      if (top > 40 && p.y < top + 240) need = Math.max(need, Math.min(13, Math.atan2(top + 260 - p.y, s * i) / RAD));
+    }
+    return need;
   }
   steer(p, dt) {
     const H = this.app.desk.hold,

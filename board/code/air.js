@@ -51,6 +51,16 @@ const Air = {
       dark = W.night,
       far = app.walk.on || p.gone,
       seen = !far && app.view.ext && app.desk.on.lights && (dark || W.fog || W.dusk || W.rain || W.storm);
+    {
+      /* фары освещают полосу. Чем выше самолёт, тем слабее пятно */
+      const U = Paint.u,
+        on = !far && app.desk.on.lights && p.power !== false && p.y < 170 && (dark || W.storm || W.dusk || W.fog || W.rain),
+        h = p.head * RAD,
+        up = clamp(1 - p.y / 170, 0, 1);
+      U.uBeamK.value += ((on ? (dark ? 3.2 : 1.4) * up : 0) - U.uBeamK.value) * Math.min(1, dt * 4);
+      if (U.uBeamK.value < 0.004) U.uBeamK.value = 0;
+      U.uBeam.value.set(p.x + Math.sin(h) * p.y * 3, p.z - Math.cos(h) * p.y * 3, Math.sin(h), -Math.cos(h));
+    }
     if (seen && !this.b) this.beams();
     if (this.b) {
       this.b.visible = seen;

@@ -203,12 +203,23 @@ class World {
     this.flat(RUNWAY.half * 2, L, 0, -L / 2, 0x55595e, 4);
     this.flat(24, L, 130, -L / 2, 0x74787c, 3);
     const W = 0xf4f4ee;
-    for (let i = 0; i < 8; i++) this.flat(3, 60, (i < 4 ? -1 : 1) * (4.5 + (i % 4) * 5.2), -40, W, 5);
-    for (let z = -140; z > -L + 80; z -= 90) this.flat(1.2, 46, 0, z, W, 5);
+    /* вся разметка полосы одной сеткой: было сорок отдельных полосок, и каждую телефон рисовал отдельно */
+    const S = [];
+    for (const e of [-40, -L + 40]) for (let i = 0; i < 8; i++) S.push([3, 60, (i < 4 ? -1 : 1) * (4.5 + (i % 4) * 5.2), e]);
+    for (let z = -140; z > -L + 80; z -= 90) S.push([1.2, 46, 0, z]);
     for (const x of [-1, 1]) {
-      this.flat(8, 62, x * 11, RUNWAY.spot, W, 5);
-      this.flat(1, L, x * (RUNWAY.half - 1.5), -L / 2, W, 5);
+      S.push([8, 62, x * 11, RUNWAY.spot], [1, L, x * (RUNWAY.half - 1.5), -L / 2]);
+      /* зона касания: три, две и одна полоска с каждой стороны, как на настоящей полосе */
+      for (const [d, k] of [[-150, 3], [-450, 3], [-600, 2], [-750, 1]]) for (let i = 0; i < k; i++) S.push([1.9, 23, x * (6 + i * 3.2), RUNWAY.spot + 120 + d]);
     }
+    const one = this.flat(1, 1, 0, 0, W, 5),
+      P = [];
+    for (const [w, l, x, z] of S)
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) P.push(x + (a * w) / 2, -z + (b * l) / 2, 0);
+    one.geometry = new THREE.BufferGeometry();
+    one.geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    one.geometry.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+    one.geometry.computeBoundingSphere();
     this.peaks = Alps.chain();
     this.scene.add(this.peaks);
     this.clouds = Paint.clouds(Paint.lite ? 66 : 84);
@@ -421,13 +432,36 @@ class World {
       add(SOUTH.x + x, 0.6, SOUTH.z0 + 3, '#35e06a');
       add(SOUTH.x + x, 0.6, SOUTH.z1 - 3, '#ff3b30');
     }
-    for (let z = -200; z > -2800; z -= 50) add(142, 0.5, z, '#4f8dff');
+    for (let z = -200; z > -2800; z -= 50) {
+      add(142, 0.5, z, '#4f8dff');
+      add(118, 0.5, z, '#4f8dff');
+    }
+    /* огни по оси полосы: белые, за 900 метров до конца через один красные, последние 300 метров все красные. И огни зоны касания */
+    for (let z = -30, i = 0; z > -L; z -= 30, i++) {
+      const left = L + z;
+      add(0, 0.25, z, left < 300 || (left < 900 && i % 2) ? '#ff3b30' : '#fff8e8');
+      if (z > -900 && i % 2) for (const x of [-12, -9.5, 9.5, 12]) add(x, 0.25, z, '#fff8e8');
+    }
+    for (let z = SOUTH.z0 - 30; z > SOUTH.z1; z -= 30) add(SOUTH.x, 0.25, z, '#fff8e8');
+    /* зелёная дорожка к стоянкам */
+    for (let z = -210; z > -2780; z -= 25) add(130, 0.25, z, '#2fe07a');
+    for (const z of [-900, -1500, -2300]) for (let x = 38; x < 205; x += 17) add(x, 0.25, z, '#2fe07a');
+    for (let z = -430; z > -2040; z -= 25) add(205, 0.25, z, '#2fe07a');
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3));
     this.lamps = new THREE.Points(g, Glow.dots());
     this.lamps.frustumCulled = false;
     this.scene.add(this.lamps);
+    /* бегущий огонь: в темноте и тумане показывает, где начинается полоса */
+    {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([-1.5, 7.5, 0, 0, 7.5, 0, 1.5, 7.5, 0], 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+      this.run = new THREE.Points(g, Glow.dots());
+      this.run.frustumCulled = false;
+      this.scene.add(this.run);
+    }
     Glow.build(
       this.scene,
       [...this.towns, this.villages]
@@ -693,6 +727,11 @@ class World {
       this.sky.intensity = this.sk0 + z * 2.6;
       Paint.u.uPuff.value.copy(this.pf0).multiplyScalar(1 + z * 2.2);
       if (!this.zap) this.zap = undefined;
+    }
+    if (this.run) {
+      this.run.visible = !!(this.night || this.reach < 1e9 || U.uWet.value > 0) && p.z > -600 && p.z < 9000;
+      this.run.position.z = 900 - ((U.uT.value * 1.9) % 1.25) * 640;
+      if (this.run.position.z < 260) this.run.visible = false;
     }
     this.port.step(dt, p);
     for (const T of this.towns) T.step(dt, p);
