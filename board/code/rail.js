@@ -84,9 +84,10 @@ class Rail {
   /* линии долины: городская над главной улицей и дальняя вдоль шоссе в тоннели */
   static plan(towns) {
     const T = towns[0],
-      x = T.x0 + 6 * T.bx,
-      z0 = T.z0 - 60,
-      z1 = T.z0 - T.nz * T.bz + 300,
+      [c, lo, hi] = T.tram || [6, 0, T.nz],
+      x = T.x0 + c * T.bx,
+      z0 = T.z0 - lo * T.bz - 60,
+      z1 = T.z0 - hi * T.bz + (T.tram ? -T.bz + 60 : 300),
       F = Roads.X + 420,
       name = (u, v) => {
         const j = (T.z0 - v) / T.bz;

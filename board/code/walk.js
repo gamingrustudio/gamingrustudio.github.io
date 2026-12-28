@@ -856,7 +856,7 @@ class Walk {
       }
       if (this.place === 'cab' && Math.abs(this.x) > 0.02 && this.z > 2.5)
         this.x *= 1 - Math.min(1, dt * 1.6) * (this.z > 3.35 && this.z < 4.4 ? 0 : 1);
-      if (this.edge && x0 === this.x && z0 === this.z) A.radio.say('Дальше только горы', 2, 1, 'Край карты');
+      if (this.edge && x0 === this.x && z0 === this.z) A.radio.say(Sea.on ? 'Дальше только море' : 'Дальше только горы', 2, 1, 'Край карты');
       this.face = Math.atan2(-(-S * my + C * mx), -(-C * my - S * mx));
     }
     if (this.place === 'out' && !this.auto && !this.sit && !this.watch && !this.busy) {

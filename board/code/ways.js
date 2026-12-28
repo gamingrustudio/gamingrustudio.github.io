@@ -20,6 +20,13 @@ const Ways = {
   hz(z, a, b, half, kind, zone) {
     this.H.push({ c: z, a: Math.min(a, b), b: Math.max(a, b), h: half, k: kind, z: this.side(kind, zone) });
   },
+  /* есть ли здесь дорога: x и z в мире */
+  near(X, Z) {
+    const [x, z] = Bend.back(X, Z);
+    for (const v of this.V) if (Math.abs(x - v.c) < v.h + v.z + 3 && z > v.a - 8 && z < v.b + 8) return true;
+    for (const h of this.H) if (Math.abs(z - h.c) < h.h + h.z + 3 && x > h.a - 8 && x < h.b + 8) return true;
+    return false;
+  },
   side(kind, zone) {
     return zone === undefined ? [4.5, 3.4, 2.4, 2.4, 1.6][kind] : zone;
   },

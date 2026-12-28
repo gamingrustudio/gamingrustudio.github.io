@@ -51,9 +51,9 @@ class Town {
         }
     if (this.has) {
       for (let j = 0; j < nz; j++)
-        for (let i = 0; i <= nx; i++) if (!has(i - 1, j) && !has(i, j)) shutV.add(i + '_' + j);
+        for (let i = 0; i <= nx; i++) if (!has(i - 1, j) && !has(i, j) && !(this.span && this.span(true, i, j))) shutV.add(i + '_' + j);
       for (let j = 0; j <= nz; j++)
-        for (let i = 0; i < nx; i++) if (!has(i, j - 1) && !has(i, j)) shutH.add(i + '_' + j);
+        for (let i = 0; i < nx; i++) if (!has(i, j - 1) && !has(i, j) && !(this.span && this.span(false, i, j))) shutH.add(i + '_' + j);
     }
     const cutV = (i, f) => {
         let s = 0;
@@ -138,7 +138,7 @@ class Town {
         big = j % 6 === 3;
       cutH(j, (A, B) => Ways.hz(z, A, B, big ? 8.6 : 6, big ? 1 : 0, big ? 3.4 : 4.5));
       if (big) {
-        if (this.main) Ways.hz(z, 770, x0, 8.6, 1, 3.4);
+        if (this.main && (has(0, j) || has(0, j - 1))) Ways.hz(z, 770, x0, 8.6, 1, 3.4);
       }
       /* поперечные улицы тоже освещены */
       if (!this.low)
@@ -169,7 +169,7 @@ class Town {
       for (let j = 0; j <= nz; j++)
         if (j % 6 === 3) {
           const z = z0 - j * bz;
-          if (this.main) X.push([770, z, 10, 8, 'w']);
+          if (this.main && (has(0, j) || has(0, j - 1))) X.push([770, z, 10, 8, 'w']);
           for (let i = 2; i < nx; i += 4) {
             const x = x0 + i * bx;
             if (offV(i, z - 5) || offV(i, z + 5) || offH(j, x - 5) || offH(j, x + 5)) continue;

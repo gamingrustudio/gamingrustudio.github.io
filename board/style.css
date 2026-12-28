@@ -314,3 +314,18 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 #speedy p { margin: 2px 0 6px; font-size: 12px; opacity: 0.7; }
 #speedy button { color: #14171b; min-height: 40px; padding: 0 26px; border-radius: 20px; }
 .testing #menu, .testing #phone, .testing .card { visibility: hidden; }
+
+/* карта: города сверху и карточка закрытого города */
+.ct { position: absolute; left: 8px; right: 70px; top: 6px; z-index: 3; display: flex; gap: 5px; overflow-x: auto; }
+.ct button { flex: none; min-height: 36px; padding: 0 13px; display: flex; align-items: center; gap: 5px; border-radius: 18px; background: rgba(28, 28, 30, 0.72); color: #fff; font-size: 17px; }
+.ct .on { background: #fff; color: #1c1c1e; font-weight: 700; }
+.ct svg { width: 15px; height: 15px; fill: currentColor; }
+.lk { position: absolute; left: 10px; top: 50px; bottom: 8px; z-index: 3; width: 46%; min-width: 270px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.94); color: #1c1c1e; overflow-y: auto; }
+.lk h2 { margin: 0 0 3px; font-size: 23px; }
+.lk p { margin: 0 0 7px; font-size: 16px; line-height: 1.2; }
+.need { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.need b { font-size: 19px; display: inline-flex; align-items: center; gap: 4px; }
+.need svg { width: 20px; height: 20px; }
+.why { color: #b3472a; }
+.lk button, #a-info button { width: 100%; min-height: 44px; border-radius: 14px; background: var(--green, #2fae5a); color: #fff; font-size: 18px; font-weight: 700; }
+.lk button:disabled, #a-info button:disabled { background: #c7c9ce; color: #6b6e75; }

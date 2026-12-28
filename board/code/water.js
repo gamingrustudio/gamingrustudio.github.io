@@ -85,6 +85,7 @@ const Waves = {
 const Swim = {
   /* сколько метров до берега: в воде больше нуля */
   depth(x, z) {
+    if (Sea.on) return -Sea.d(x, z);
     if (Math.abs(x - Lake.x) > 620 || Math.abs(z - Lake.z) > 1500) return -99;
     /* берег задан углом и отступом от него. Подбираем их для нашей точки за четыре шага */
     const q = Lake.s,

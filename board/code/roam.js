@@ -34,6 +34,7 @@ const Roam = {
   },
   /* вода озера: у пляжа берег дальше, чем край озера */
   sea(x, z, m) {
+    if (Sea.on) return Sea.d(x, z) < (m || 0);
     return Lake.wet(x, z, m || 0) && !(x > -14 && Math.abs(z - Lake.z) < 200);
   },
   /* высота под ногами: земля, склон или крыша, если герой уже на ней */
@@ -797,7 +798,7 @@ const Roam = {
     if (!Region.has(Region.cur + dir)) {
       if (!(this.no > w.t)) {
         this.no = w.t + 6;
-        A.radio.say('Дальше только горы', 2.4, 1, 'Край карты');
+        A.radio.say(Sea.on ? 'Дальше только море' : 'Дальше только горы', 2.4, 1, 'Край карты');
       }
       return;
     }

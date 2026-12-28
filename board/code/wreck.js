@@ -407,8 +407,24 @@ class Radar {
         const [u, v] = P(a - w / 2, b - l / 2);
         x.fillRect(u, v, Math.max(1, w / S), Math.max(1, l / S));
       };
-    x.fillStyle = r0.snow ? '#dfe7ee' : r0.gold ? '#a89245' : '#6f8f4a';
+    x.fillStyle = r0.snow ? '#dfe7ee' : r0.land === 'sand' ? '#d2b27c' : r0.gold ? '#a89245' : '#6f8f4a';
     x.fillRect(0, 0, W, H);
+    /* море и острова: берег берём с той же сетки, что и вода */
+    const sea = Sea.of(I);
+    if (sea) {
+      const D = x.createImageData(W, H);
+      for (let b = 0; b < H; b++)
+        for (let a = 0; a < W; a++) {
+          const d = sea(X0 + (a + 0.5) * S, Z0 + (b + 0.5) * S),
+            c = d > 16 ? (r0.land === 'isle' ? [116, 148, 78] : [124, 150, 84]) : d > 0 ? [226, 208, 156] : d > -40 ? [104, 190, 204] : d > -110 ? [62, 150, 186] : [44, 116, 164],
+            o = (b * W + a) * 4;
+          D.data[o] = c[0];
+          D.data[o + 1] = c[1];
+          D.data[o + 2] = c[2];
+          D.data[o + 3] = 255;
+        }
+      x.putImageData(D, 0, 0);
+    }
     const q = Math.round(120 / S),
       low = r0.snow
         ? [
@@ -417,6 +433,13 @@ class Radar {
             [150, 172, 178],
             [196, 210, 216]
           ]
+        : r0.land === 'sand'
+          ? [
+              [226, 150, 96],
+              [190, 98, 58],
+              [204, 132, 78],
+              [214, 170, 112]
+            ]
         : r0.gold
           ? [
               [232, 238, 244],
@@ -506,15 +529,17 @@ class Radar {
     for (const [, a, b, w, l] of FIELDS) box(a, b, w, l, '#9fae5c');
     for (const [a, b] of VILLAGES) box(a, b, 220, 320, '#c98a66');
     box(770, 1900, 26, 14600, '#e9e2c4');
-    box(-780, 3300, 18, 11400, '#e9e2c4');
-    for (const z of [7900, 3600, 1500]) box(0, z, 1560, 16, '#e9e2c4');
+    box(0, Roads.Z, 8100, 20, '#e9e2c4');
+    box(20, 1500, 1500, 14, '#e9e2c4');
+    box(470, 5250, 600, 12, '#e9e2c4');
+    box(666, 9190, 208, 14, '#e9e2c4');
     x.fillStyle = r0.snow ? '#a9cfe2' : '#3d84b5';
     x.beginPath();
     for (let i = 0; i < 40; i++) {
       const [a, b] = P(...Lake.edge((i / 40) * Math.PI * 2, 0));
       i ? x.lineTo(a, b) : x.moveTo(a, b);
     }
-    x.fill();
+    if (!sea) x.fill();
     box(300, -1400, 360, 2400, '#9a9fa3');
     box(-240, -1500, 48, 2500, '#3a3f44');
     box(0, -1500, 70, 3000, '#22262a');

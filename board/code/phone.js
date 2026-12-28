@@ -475,7 +475,10 @@ class Phone {
       Object.assign(this.m, { x: m.x, y: m.y, k: m.k });
       this.chart();
     }
-    else if (a === 'near') {
+    else if (a === 'city') this.city(Number(b));
+    else if (a === 'town') {
+      if (Region.buy(A, Number(b))) this.city(Number(b));
+    } else if (a === 'near') {
       this.m.k = clamp(this.m.k * Number(b), 0.35, 5);
       this.chart();
     } else if (a === 'me') {
@@ -676,7 +679,7 @@ class Phone {
     this.page(
       'maps',
       'Карты',
-      `<div class="lg">${MARKS.map(([k, n, c]) => `<button data-do="ph:mark.${k}" class="${this.off && this.off[k] ? '' : 'on'}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>` +
+      `<div class="ct">${REGIONS.map((r, i) => `<button data-do="ph:city.${i}" class="${i === Region.cur ? 'on' : ''}">${Region.has(i) ? '' : '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v10H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>'}${r.n}</button>`).join('')}</div><div class="lk" hidden></div><div class="lg">${MARKS.map(([k, n, c]) => `<button data-do="ph:mark.${k}" class="${this.off && this.off[k] ? '' : 'on'}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>` +
         '<canvas width="1160" height="500" aria-label="Карта города"></canvas><div class="pin" hidden></div><div class="zb"><button data-do="ph:near.1.5" aria-label="Ближе">+</button><button data-do="ph:near.0.667" aria-label="Дальше">−</button><button data-do="ph:me" aria-label="Где я"><svg viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></svg></button></div>'
     );
     const R = A.taxi.mode === 'ride',
@@ -727,6 +730,36 @@ class Phone {
     }
     this.chart();
   }
+  /* другой город на карте: открытый показываем целиком, закрытый с замком и ценой */
+  city(i) {
+    if (i === Region.cur) return this.maps();
+    const e = this.el.querySelector('.lk'),
+      c = this.el.querySelector('canvas'),
+      x = c.getContext('2d'),
+      open = Region.has(i);
+    clearInterval(this.tick);
+    this.m = null;
+    this.el.querySelectorAll('.ct button').forEach((b, k) => b.classList.toggle('on', k === i));
+    this.el.querySelector('.lg').hidden = true;
+    this.el.querySelector('.zb').hidden = true;
+    this.el.querySelector('.pin').hidden = true;
+    e.hidden = false;
+    e.innerHTML = open
+      ? `<h2>${REGIONS[i].n}</h2><p>${REGIONS[i].t}</p><p class="why">Город открыт. Туда летают самолёты, ходят поезда и такси</p>`
+      : Region.card(this.app, i, 'ph:town');
+    const A = this.app.atlas;
+    setTimeout(() => {
+      if (this.at !== 'maps' || this.m) return;
+      const M = A.pics[i] || (A.pics[i] = this.app.radar.paint(i, 24));
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.fillStyle = '#2c5876';
+      x.fillRect(0, 0, c.width, c.height);
+      const k = c.height / 560;
+      x.filter = open ? 'none' : 'grayscale(0.7) brightness(0.72)';
+      x.drawImage(M, 0, 170, M.width, 560, c.width * 0.98 - M.width * k, 0, M.width * k, c.height);
+      x.filter = 'none';
+    }, 30);
+  }
   /* сколько ехать до конца */
   way(l, to) {
     const p = this.el.querySelector('.pin'),
@@ -752,7 +785,7 @@ class Phone {
     m.x = clamp(m.x, 0, M.width);
     m.y = clamp(m.y, 0, M.height);
     x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = '#5f7f48';
+    x.fillStyle = Sea.on ? '#2c74a4' : '#5f7f48';
     x.fillRect(0, 0, W, H);
     x.imageSmoothingEnabled = k < 3;
     x.setTransform(k, 0, 0, k, W / 2 - m.x * k, H / 2 - m.y * k);

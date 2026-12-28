@@ -66,7 +66,13 @@ const Roads = {
       .concat([
         [B.x0 + 21 * B.bx, B.z0],
         [B.x0 + 10 * B.bx, B.z0]
-      ]);
+      ])
+      /* съезд нужен там, где за ним есть кварталы */
+      .filter(([x]) => {
+        const T = x > 0 ? A : B,
+          i = Math.round((x - T.x0) / T.bx);
+        return !T.has || T.has(i, 0) || T.has(i - 1, 0);
+      });
   },
   /* полотно, разметка, деревья, цветы, фонари, арки с названиями городов, ветряки */
   lay(w) {
@@ -130,7 +136,7 @@ const Roads = {
       K.box(x, 6.0, Z + 4.7, 1.2, 3.4, 9, '#59636b', 9, 0, 1);
       K.box(x, 6.0, Z - 4.7, 1.2, 3.4, 9, '#59636b', 9, 0, 1);
     };
-    const n = (s) => (this.has(s) ? REGIONS[Region.cur + s].a : 'Горы'),
+    const n = (s) => (this.has(s) ? REGIONS[Region.cur + s].a : Sea.on ? 'Море' : 'Горы'),
       me = REGIONS[Region.cur].a;
     gate(1010, 1, n(1), me);
     gate(-1080, -1, me, n(-1));

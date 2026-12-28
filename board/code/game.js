@@ -66,6 +66,10 @@ class App {
     /* мир сразу строим там, где остановился игрок */
     {
       const h = this.cfg.here;
+      Region.open = this.cfg.open || {};
+      /* кто уже гулял в другой долине до появления замков, тому она остаётся открытой */
+      if (!this.cfg.open && h && typeof h === 'object' && h.r !== Region.home) for (let i = Math.min(h.r, Region.home); i <= Math.max(h.r, Region.home); i++) Region.open[i] = 1;
+      this.cfg.open = Region.open;
       if (h && typeof h === 'object' && this.cfg.free && Region.has(h.r)) Region.cur = h.r;
       else if (h && typeof h !== 'object') delete this.cfg.here;
     }
@@ -564,20 +568,9 @@ class App {
   /* летим через перевал: в облаках собираем следующую долину */
   /* над каким районом летим */
   part(p) {
-    for (const T of this.world.towns) if (T.q && T.covers(p.x, p.z, 0)) return ', ' + LANDS.names[T.q];
     if (South.near(p.x, p.z)) return ', Южный аэропорт';
-    if (p.z > 3050 || p.z < -2450) return '';
-    {
-      const T = this.world.towns[0];
-      if (
-        T &&
-        T.lux &&
-        Math.abs((Bend.back(p.x, p.z)[0] - T.x0) / T.bx - T.lux[0] - 0.5) < 3 &&
-        Math.abs((T.z0 - Bend.back(p.x, p.z)[1]) / T.bz - T.lux[1] - 0.5) < 3
-      )
-        return ', Премиум Сити';
-    }
-    return p.x > 2250 && p.x < 3850 ? ', Новый район' : p.x < -2240 && p.x > -3850 ? ', Старая крепость' : '';
+    const n = Region.part(p.x, p.z, this.world.towns);
+    return n && ', ' + n;
   }
   /* край карты: самолёт сам разворачивается, чтобы не упереться в невидимую стену */
   turnBack(p, c, dt) {
@@ -587,7 +580,7 @@ class App {
     const d = ((((Math.atan2(-p.x, p.z - 1500) / RAD - p.head) % 360) + 540) % 360) - 180;
     if (Math.abs(d) < 50) return;
     c.sx = Math.sign(d) * 0.85;
-    if (!this.edge) this.radio.say('Дальше только горы. Разворачиваемся', 3.4, 1);
+    if (!this.edge) this.radio.say(side && Region.is(Region.cur + Math.sign(p.x)) ? 'Дальше закрытый город. Открой его на карте' : Sea.on ? 'Дальше только море. Разворачиваемся' : 'Дальше только горы. Разворачиваемся', 3.4, 1);
     this.edge = 14;
   }
   async cross(dir) {
@@ -814,6 +807,11 @@ class App {
     else if (a === 'tips') {
       this.pause(false);
       this.tips(this.walk.on ? 'walk' : 'fly', true);
+    } else if (a === 'town') {
+      if (Region.buy(this, Number(v))) {
+        this.atlas.panel();
+        this.atlas.draw();
+      }
     } else if (a === 'map-close') this.map(false);
     else if (a === 'fly-to') {
       const t = this.atlas.pick;

@@ -140,7 +140,122 @@ const Grove = {
     m.customProgramCacheKey = () => 'ptree-thin';
     return m;
   },
+  /* пальма: изогнутый ствол и девять листьев */
+  palm() {
+    if (this.palmG) return this.palmG;
+    const P = [],
+      C = [],
+      tri = (a, b, c, k) => {
+        P.push(...a, ...b, ...c);
+        for (let i = 0; i < 3; i++) C.push(...k);
+      },
+      bend = (t) => [0.09 * t * t, t, 0.03 * Math.sin(t * 3)],
+      N = 5;
+    for (let i = 0; i < N; i++)
+      for (let q = 0; q < 5; q++) {
+        const ring = (t, a) => {
+            const [x, y, z] = bend(t),
+              r = 0.03 - 0.013 * t;
+            return [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+          },
+          a0 = (q / 5) * 6.2832,
+          a1 = ((q + 1) / 5) * 6.2832,
+          k = i % 2 ? [0.23, 0.155, 0.09] : [0.3, 0.205, 0.12],
+          A = ring(i / N, a0),
+          B = ring(i / N, a1),
+          D = ring((i + 1) / N, a0),
+          E = ring((i + 1) / N, a1);
+        tri(A, D, B, k);
+        tri(B, D, E, k);
+      }
+    const [tx, ty, tz] = bend(1);
+    for (let q = 0; q < 9; q++) {
+      const a = (q / 9) * 6.2832 + (q % 2) * 0.2,
+        l = 0.4 + (q % 3) * 0.05,
+        lift = q % 2 ? 0.12 : 0.03,
+        at = (t, s) => {
+          const r = l * t,
+            w = s * 0.075 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.12));
+          return [tx + Math.cos(a) * r - Math.sin(a) * w, ty + lift * Math.sin(t * 2.4) - 0.34 * t * t - Math.abs(s) * 0.035, tz + Math.sin(a) * r + Math.cos(a) * w];
+        };
+      for (let i = 0; i < 4; i++) {
+        const t0 = i / 4,
+          t1 = (i + 1) / 4,
+          k = i < 2 ? [0.075, 0.17, 0.045] : [0.12, 0.24, 0.06];
+        for (const s of [-1, 1]) {
+          tri(at(t0, 0), at(t0, s), at(t1, s), k);
+          tri(at(t0, 0), at(t1, s), at(t1, 0), k);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.computeVertexNormals();
+    return (this.palmG = g);
+  },
+  /* в пустыне вместо деревьев пальмы, на островах и у моря пальмы растут вдоль воды */
+  coast(scene) {
+    const land = Sea.kind(),
+      O = [],
+      far = (x, z) => Sea.d(x, z);
+    if (land === 'snow') return;
+    let sd = 4177;
+    const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    if (land === 'sand') {
+      for (const [k, x, z, s, y] of this.L) if (k !== 7 && R() < 0.42) O.push([x, z, 0.8 + R() * 0.6 + s * 0.2, y]);
+      this.L = this.L.filter((q) => q[0] === 7 && R() < 0.5);
+      for (const [x, z, ax, s] of this.W) {
+        const [X, Z] = [x, z];
+        for (const e of [-36, 6])
+          if (R() < 0.75) O.push([X + (ax ? e : 0), Z + (ax ? 0 : e), 0.85 + R() * 0.4, 0]);
+      }
+      this.W = [];
+      this.S = [];
+    } else {
+      this.L = this.L.filter((q) => {
+        if (q[0] === 7 || far(q[1], q[2]) > 70 || R() < 0.35) return true;
+        O.push([q[1], q[2], 0.9 + R() * 0.5, q[4]]);
+        return false;
+      });
+      /* вдоль пляжей */
+      const { S, NX, NZ, X0, Z0, F } = Sea;
+      for (let j = 1; j < NZ - 1; j++)
+        for (let i = 1; i < NX - 1; i++) {
+          const d = F[j * NX + i];
+          if (d < 12 || d > 34 || R() > 0.5) continue;
+          const x = X0 + i * S + (R() - 0.5) * 24,
+            z = Z0 + j * S + (R() - 0.5) * 24,
+            q = far(x, z);
+          if (q < 11 || q > 32 || Kit.at(x, z, 3) > 0.5 || onPort(x, z) || (Math.abs(x) < 120 && z < 1500)) continue;
+          if (Ways.near(x, z)) continue;
+          O.push([x, z, 0.8 + R() * 0.7, 0]);
+        }
+    }
+    if (!O.length) return;
+    const m = new THREE.InstancedMesh(
+        this.palm(),
+        this.palmM || (this.palmM = Paint.snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }), 0.4, 'palm')),
+        O.length
+      ),
+      o = new THREE.Object3D(),
+      c = new THREE.Color();
+    O.forEach(([x, z, s, y], i) => {
+      o.position.set(x, y || 0, z);
+      o.rotation.set(0, x * 1.3 + z, 0);
+      o.scale.set(10 * s, 10 * s, 10 * s);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      const t = 0.8 + R() * 0.4;
+      m.setColorAt(i, c.setRGB(t, t, t));
+    });
+    m.computeBoundingSphere();
+    m.renderOrder = 10;
+    scene.add(m, Paint.cast(m));
+    this.palmN = O.length;
+  },
   build(scene) {
+    this.coast(scene);
     const P = (list, tint) => {
       const V = [],
         C = [],

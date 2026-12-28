@@ -530,6 +530,10 @@ const Kit = {
         }
         return [...M.values()];
       };
+    /* у каждой местности свой оттенок домов: песчаник в пустыне, белые стены на островах, тёплое дерево и камень в горах */
+    const [hue, part] = { sand: ['#e0b880', 0.5], isle: ['#ffffff', 0.24], coast: ['#f3e3c8', 0.2], snow: ['#8a6f5e', 0.22] }[Sea.kind()] || ['#ffffff', 0],
+      over = new THREE.Color(hue),
+      tone = (q) => q.lerp(over, part);
     this.parts = [];
     B.translate(0, 0.5, 0);
     const I = Array.from(B.index.array);
@@ -572,7 +576,7 @@ const Kit = {
           o.rotation.set(0, q[st ? 8 : 7], 0);
           o.updateMatrix();
           m.setMatrixAt(i, o.matrix);
-          m.setColorAt(i, c.set(k));
+          m.setColorAt(i, tone(c.set(k)));
           lo.x = Math.min(lo.x, x - r);
           lo.z = Math.min(lo.z, z - r);
           hi.x = Math.max(hi.x, x + r);

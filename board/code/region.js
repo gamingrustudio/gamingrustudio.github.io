@@ -6,7 +6,20 @@ const REGIONS = [
   {
     n: 'Худжанд',
     a: 'Худжанд',
-    t: 'Самый большой город: высотки до самого горизонта',
+    t: 'Город у моря: порт, пляжи и высотки вдоль берега',
+    land: 'coast',
+    parts: {
+      main: ['Портовый', 'Маячный', 'Адмиралтейский', 'Парусный'],
+      west: ['Старая Пристань', 'Янтарный', 'Крепость Семи Ветров', 'Рыбный Рынок'],
+      lux: 'Золотой Берег',
+      low: 'Причальный',
+      bay: 'Ракушечный',
+      green: 'Виноградный',
+      tech: 'Судостроительный',
+      campus: 'Морская Академия',
+      air: 'Чайкино'
+    },
+    cost: [15000, 25],
     s: 41.7,
     core: 0.62,
     gold: 0,
@@ -25,7 +38,19 @@ const REGIONS = [
   {
     n: 'Чорух',
     a: 'Чорух',
-    t: 'Здесь живёт уборщик, который умеет сажать самолёты',
+    t: 'Острова с мостами. Здесь живёт уборщик, который умеет сажать самолёты',
+    land: 'isle',
+    parts: {
+      main: ['Остров Ветров', 'Старая Гавань', 'Остров Мастеров', 'Парковый Остров', 'Остров Зеркал', 'Новая Гавань', 'Остров Маяка', 'Тихий Остров'],
+      west: ['Крепостной Остров', 'Остров Мельниц', 'Садовый Остров', 'Остров Циркачей', 'Туманный Остров', 'Остров Книг', 'Песчаный Остров', 'Дальний Остров'],
+      lux: 'Премиум Сити',
+      low: 'Рыбацкий Остров',
+      bay: 'Коралловый Остров',
+      green: 'Апельсиновый Остров',
+      tech: 'Остров Инженеров',
+      campus: 'Остров Знаний',
+      air: 'Лётный Остров'
+    },
     s: 0,
     core: 1,
     gold: 0,
@@ -38,6 +63,19 @@ const REGIONS = [
     n: 'Душанбе',
     a: 'Душанбе',
     t: 'Тут всегда зима. Озеро замёрзло, люди катаются на коньках',
+    land: 'snow',
+    parts: {
+      main: ['Ледяной Центр', 'Снежный', 'Горнолыжный', 'Северное Сияние'],
+      west: ['Северная Крепость', 'Каминный', 'Медвежий', 'Старые Сани'],
+      lux: 'Хрустальный Сити',
+      low: 'Еловый',
+      bay: 'Катковый',
+      green: 'Сосновый Бор',
+      tech: 'Рудный',
+      campus: 'Обсерваторный',
+      air: 'Перевальный'
+    },
+    cost: [20000, 35],
     s: 88.3,
     core: 1.5,
     gold: 0,
@@ -56,10 +94,23 @@ const REGIONS = [
   {
     n: 'Гулистон',
     a: 'Гулистон',
-    t: 'Вечная осень: жёлтые леса и тихий город',
+    t: 'Пустыня: барханы, красные скалы и пальмы',
+    land: 'sand',
+    parts: {
+      main: ['Оазис', 'Караванный', 'Базарный', 'Красные Скалы'],
+      west: ['Древняя Цитадель', 'Гончарный', 'Верблюжий', 'Ковровый'],
+      lux: 'Город Солнца',
+      low: 'Глиняный',
+      bay: 'Пальмовый',
+      green: 'Финиковый',
+      tech: 'Солнечные Поля',
+      campus: 'Звездочётов',
+      air: 'Миражный'
+    },
+    cost: [40000, 60],
     s: 133.1,
     core: 1.2,
-    gold: 1,
+    gold: 0,
     snow: 0,
     seed: 8800,
     flip: 0,
@@ -80,14 +131,80 @@ const Region = {
   get at() {
     return REGIONS[this.cur];
   },
-  has(i) {
+  /* есть ли такая долина вообще */
+  is(i) {
     return i >= 0 && i < REGIONS.length;
+  },
+  /* открыта ли она: дом открыт всегда, остальные за деньги или за дела */
+  has(i) {
+    return this.is(i) && (i === this.home || !!this.open[i]);
+  },
+  open: {},
+  /* сколько добрых дел и заданий сделал герой */
+  deeds(app) {
+    const s = app.purse.d.st;
+    return ['order', 'help', 'save', 'task', 'fires', 'trials'].reduce((a, k) => a + (s[k] || 0), 0);
+  },
+  /* чего не хватает, чтобы открыть долину: пустая строка — можно */
+  lock(app, i) {
+    if (this.has(i)) return '';
+    const s = i > this.home ? -1 : 1;
+    /* города открываются по порядку: дальше ближнего не улететь */
+    if (!this.has(i + s)) return 'Сначала открой город ' + REGIONS[i + s].n;
+    const [cost, n] = REGIONS[i].cost;
+    return app.purse.d.c >= cost || this.deeds(app) >= n ? '' : 'Пока не хватает';
+  },
+  buy(app, i) {
+    if (this.has(i) || this.lock(app, i)) return false;
+    const [cost, n] = REGIONS[i].cost,
+      B = app.purse;
+    if (this.deeds(app) < n) {
+      B.d.c -= cost;
+      B.show();
+    }
+    this.open[i] = 1;
+    app.cfg.open = this.open;
+    app.save();
+    app.sound.beep(523, 0.12, 0.08);
+    app.sound.beep(784, 0.2, 0.08, 0.12);
+    app.sound.beep(1046, 0.3, 0.08, 0.26);
+    B.toast(REGIONS[i].n, 'Город открыт');
+    app.radio.say('Город открыт! Туда можно улететь на самолёте', 4, 0, REGIONS[i].n);
+    return true;
+  },
+  /* карточка закрытого города: что за место и что нужно */
+  card(app, i, go) {
+    const r = REGIONS[i],
+      [cost, n] = r.cost,
+      why = this.lock(app, i),
+      d = Math.min(n, this.deeds(app)),
+      free = this.deeds(app) >= n;
+    return `<h2>${r.n}</h2><p>${r.t}</p><p class="need"><b>${Purse.coin}${cost.toLocaleString('ru-RU')}</b><span>или</span><b>${d} / ${n}</b><span>заданий и добрых дел</span></p><button data-do="${go}.${i}" ${why ? 'disabled' : ''}>${why || (free ? 'Открыть бесплатно' : 'Открыть город')}</button>`;
+  },
+  /* как называется район в этой точке. У каждого города свои названия, у каждого острова тоже */
+  part(x, z, towns) {
+    const D = REGIONS[this.cur].parts;
+    for (const [k, T] of towns.entries()) {
+      if (!T.covers(x, z, 0)) continue;
+      const p = Bend.back(x, z),
+        i = Math.floor((p[0] - T.x0) / T.bx),
+        j = Math.floor((T.z0 - p[1]) / T.bz);
+      if (T.lux && Math.abs(i - T.lux[0]) < 3 && Math.abs(j - T.lux[1]) < 3) return D.lux;
+      if (T.q) return D[T.q] || '';
+      if (T.low) return D.low;
+      const L = k ? D.west : D.main;
+      if (T.isle && T.isle.C.size) return L[T.isle.name(i, j) % L.length];
+      /* обычный город делим на четыре района */
+      return L[(i > T.nx / 2 ? 1 : 0) + (j > T.nz / 2 ? 2 : 0)];
+    }
+    return '';
   },
   /* настроить горы и озеро под эту долину */
   set(i) {
     this.cur = i;
     const r = REGIONS[i];
     Alps.s = r.s;
+    Alps.kind = r.land;
     if (!r.more) {
       /* ещё десять вершин по бокам долины, у каждой долины свои */ r.more = r.horns.slice();
       for (let k = 0; k < 10; k++) {
@@ -110,6 +227,7 @@ const Region = {
     Alps.H = null;
     Lake.s = r.s;
     Paint.u.uGold.value = r.gold;
+    Paint.u.uSand.value = r.land === 'sand' ? 1 : 0;
   },
   /* города долины: место одно и то же, дома, кварталы и центр разные */
   towns(i) {
@@ -285,8 +403,9 @@ const Region = {
         T.core0 = [T.core0[0], T.nz - 1 - T.core0[1]];
         T.spots = T.spots.map(([k, a, b, c, d]) => [k, a, T.nz - b - d, c, d]);
       }
+      Sea.rule(T, i, L.indexOf(T));
     }
-    return L;
+    return L.filter((T) => !T.gone);
   }
 };
 /* где аэропорт разрешает ездить по земле */
@@ -651,6 +770,8 @@ class Atlas {
     const b = $('#a-go');
     b.disabled = here;
     b.querySelector('b').textContent = A.on && A.to === i ? 'Уже летим сюда' : 'Автопилот сюда';
+    b.hidden = !Region.has(i);
+    if (!Region.has(i)) $('#a-info').innerHTML = Region.card(this.app, i, 'town');
   }
   draw() {
     const x = this.x,
@@ -717,6 +838,20 @@ class Atlas {
       x.scale(k, k);
       x.fill(Atlas.plane());
       x.restore();
+      if (!Region.has(i)) {
+        /* закрытый город: серый замок вместо самолёта */
+        x.beginPath();
+        x.arc(a, b, on ? 15 : 12, 0, 7);
+        x.fillStyle = '#6b747b';
+        x.fill();
+        x.fillStyle = '#ffffff';
+        x.fillRect(a - 5, b - 1, 10, 7);
+        x.lineWidth = 2;
+        x.strokeStyle = '#ffffff';
+        x.beginPath();
+        x.arc(a, b - 1, 3.4, Math.PI, 0);
+        x.stroke();
+      }
       text(r.a, a, b - 22, '700 18px "PT Narrow", sans-serif', '#fff');
     });
     x.save();

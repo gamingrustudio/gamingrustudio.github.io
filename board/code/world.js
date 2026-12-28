@@ -22,6 +22,9 @@ const Lake = {
     ];
   },
   wet(x, z, m) {
+    return Sea.on ? Sea.d(x, z) < (m || 0) : this.pond(x, z, m);
+  },
+  pond(x, z, m) {
     const a = Math.atan2((z - this.z) / 1150, (x - this.x) / 330),
       e = this.edge(a, m || 0),
       f = Math.hypot((e[0] - this.x) / 330, (e[1] - this.z) / 1150);
@@ -193,7 +196,7 @@ class World {
     this.ground.material = Paint.field();
     this.water0 = Paint.water();
     this.sand = Paint.flat(
-      new THREE.MeshLambertMaterial({ color: 0xa8a287, depthTest: false, depthWrite: false })
+      new THREE.MeshLambertMaterial({ color: 0xc9b384, depthTest: false, depthWrite: false })
     );
     this.flat(260, L + 900, 0, -L / 2, 0xa3c078, 2);
     this.flat(RUNWAY.half * 2 + 8, L + 120, 0, -L / 2, 0x8b8f93, 3);
@@ -308,19 +311,30 @@ class World {
         this.scene.add(q);
         return q;
       };
-    pond(16, this.sand, 1);
-    this.water = bowl();
     this.alps = Alps.build();
     this.scene.add(this.alps);
     yield 0.2;
     /* аэропорт и город */
     /* рисунок улиц этой долины */
-    Bend.set(Region.towns(Region.cur), Region.cur);
+    {
+      const L = Region.towns(Region.cur);
+      Bend.set(L, Region.cur);
+      Sea.set(L);
+      if (Sea.on) Sea.build(this.scene, this.water0, this.sand);
+      else {
+        pond(16, this.sand, 1);
+        this.water = bowl();
+      }
+    }
+    this.peaks.scale.y = Region.at.land === 'coast' ? 0.45 : 1.12;
+    this.peaks.visible = Region.at.land !== 'isle';
     this.port = new Port(this.scene);
     this.row();
     const cars = (this.cars = new Traffic(this.scene)),
       folks = (this.folks = new Folks(this.scene)),
       T = (o) => new Town(this.scene, Object.assign(o, { cars, folks }));
+    /* место «самые высокие башни» в каждом городе зовётся по-своему */
+    TRIPS.find((q) => q[0] === 'lux')[1] = REGIONS[Region.cur].parts.lux;
     this.towns = [];
     yield 0.3;
     for (const q of Region.towns(Region.cur)) {
@@ -359,6 +373,8 @@ class World {
     /* дороги лежат выше дворов (слой 2.5) и ниже того, что стоит на участках */
     Ways.order = 6 + ([...new Set(Kit.lands.map((q) => q[5]))].filter((y) => y < 2.56).length - 0.5) * 0.01;
     Ways.build(this.scene);
+    Sea.bridges(this.scene);
+    Sea.trim();
     this.grass.mask(Kit.lands.concat(Ways.mask));
     this.grass.dry(Kit.ponds);
     Kit.build(this.scene);
@@ -437,6 +453,7 @@ class World {
   }
   /* место занято аэропортом, городом или озером: тут ни леса, ни лугов */
   busy(x, z, m) {
+    if (Sea.on && Sea.d(x, z) < (m || 0) + 6) return true;
     if (Home.here && Math.abs(x - Home.X) < 44 + (m || 0) && Math.abs(z - Home.Z) < 36 + (m || 0)) return true;
     if (Math.abs(z - Roads.Z) < 24 + m) return true;
     if (this.towns.some((T) => T.covers(x, z, m))) return true;

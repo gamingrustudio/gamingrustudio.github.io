@@ -52,8 +52,55 @@ const Alps = {
   raw(x, z) {
     return Roads.notch(x, z, this.wild(x, z));
   },
+  /* острова и берег: гор внизу нет, из моря торчат скалы */
+  rocks: [
+    [-5700, -5200, 620, 900],
+    [5600, -6900, 760, 1100],
+    [6100, 600, 540, 800],
+    [-6000, 900, 480, 760],
+    [5900, 7900, 900, 1300],
+    [-5600, 6900, 560, 900],
+    [-300, -7600, 1050, 1500],
+    [5450, 3060, 420, 1080],
+    [-5450, 3060, 420, 1080]
+  ],
+  isle(x, z) {
+    let h = 0;
+    for (const [a, b, top, R] of this.rocks) {
+      if (this.kind === 'coast' && (a > 0 || b === 3060)) continue;
+      const r = Math.hypot(x - a, z - b) / R;
+      if (r >= 1) continue;
+      const n = this.ridge(x / 900 + a, z / 900 + b, 4);
+      h = Math.max(h, top * Math.pow(1 - r, 1.25) * (0.45 + 1.1 * n) + 8);
+    }
+    return h;
+  },
+  /* пустыня: плоские красные горы ступенями */
+  mesa(x, z) {
+    const h = this.steep(x, z) * 0.5;
+    if (h <= 0) return 0;
+    const t = h / 120,
+      f = Math.floor(t),
+      a = t - f,
+      k = a < 0.3 ? a * 0.35 : a < 0.62 ? 0.105 + ((a - 0.3) / 0.32) * 0.83 : 0.935 + (a - 0.62) * 0.17;
+    return (f + k) * 120;
+  },
   wild(x, z) {
-    const t = Math.max(Math.abs(x) - this.floor(z), (-4300 - z) * 0.8);
+    if (this.kind === 'sand') return this.mesa(x, z);
+    return this.steep(x, z);
+  },
+  /* край долины у каждой местности свой: где-то горы отступают, где-то подходят ближе. У дороги в тоннель всё как было */
+  wide(x, z) {
+    const s = x > 0 ? 0 : 2.1,
+      w = clamp((Math.abs(z - Roads.Z) - 450) / 700, 0, 1);
+    if (this.kind === 'sand') return w * 1250 * (0.5 + 0.5 * Math.sin(z / 1500 + s));
+    if (this.kind === 'snow') return w * 760 * (0.5 + 0.5 * Math.sin(z / 640 + s * 1.7));
+    if (this.kind === 'coast') return w * 900 * (0.5 + 0.5 * Math.cos(z / 2100 + s));
+    return 0;
+  },
+  steep(x, z) {
+    if (this.kind === 'isle' || (this.kind === 'coast' && x < 0)) return this.isle(x, z);
+    const t = Math.max(Math.abs(x) - this.floor(z) - this.wide(x, z), (-4300 - z) * 0.8);
     if (t <= 0) return 0;
     const wx = (this.noise(x / 900 + 3, z / 900) - 0.5) * 520,
       wz = (this.noise(x / 900, z / 900 + 9) - 0.5) * 520,
