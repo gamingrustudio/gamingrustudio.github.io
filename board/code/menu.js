@@ -84,7 +84,7 @@ const Pages = {
       )
       .join(
         ''
-      )}</div></div></div></div><div class="row"><button data-do="intro">${icon('play')}Заставка</button><p class="docs"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a><a href="https://tally.so/r/0VPAqQ?game=Board%20121.5" target="_blank" rel="noopener">Отзыв или баг</a></p><button class="go" data-do="back">Готово</button></div>`;
+      )}</div></div></div></div><div class="row"><button data-do="intro">${icon('play')}Заставка</button><p class="docs"><span translate="no">${VERSION}</span><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a><a href="https://tally.so/r/0VPAqQ?game=Board%20121.5" target="_blank" rel="noopener">Отзыв или баг</a></p><button class="go" data-do="back">Готово</button></div>`;
   },
   hangar(c) {
     const f = FLEET[c.kind],

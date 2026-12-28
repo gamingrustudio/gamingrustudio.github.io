@@ -344,7 +344,7 @@ class World {
     this.fields = new Fields(folks);
     this.villages = new Villages(this.scene, cars, folks);
     Roads.lay(this);
-    Rail.draw(this.towns);
+    Rail.draw(this.towns, this.scene);
     Bus.draw(this.towns);
     Home.front(this.scene);
     cars.posts(this.scene);

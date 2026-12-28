@@ -134,7 +134,117 @@ class Rail {
     ];
   }
   /* эстакада и станции: рисует простыми коробками вместе с городом */
-  static draw(towns) {
+  /* рисунок пути: щебень, шпалы, рельсы */
+  static track() {
+    if (this.trackM) return this.trackM;
+    const c = document.createElement('canvas'),
+      W = 128,
+      H = 256;
+    c.width = W;
+    c.height = H;
+    const x = c.getContext('2d');
+    x.fillStyle = '#6f6a63';
+    x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) {
+      const v = 70 + ((i * 7919) % 90);
+      x.fillStyle = `rgb(${v + 14},${v + 8},${v})`;
+      x.fillRect((i * 5077) % W, (i * 3571) % H, 2, 2);
+    }
+    for (let i = 0; i < 8; i++) {
+      const y = i * 32 + 9;
+      x.fillStyle = '#3f3a36';
+      x.fillRect(17, y + 11, 94, 3);
+      x.fillStyle = i % 3 ? '#a39c91' : '#968f85';
+      x.fillRect(17, y, 94, 12);
+    }
+    for (const p of [40, 88]) {
+      x.fillStyle = '#3b3836';
+      x.fillRect(p - 4, 0, 8, H);
+      x.fillStyle = '#c9ced2';
+      x.fillRect(p - 2, 0, 4, H);
+    }
+    const T = new THREE.CanvasTexture(c);
+    T.colorSpace = THREE.SRGBColorSpace;
+    T.wrapT = THREE.RepeatWrapping;
+    T.anisotropy = 4;
+    return (this.trackM = new THREE.MeshLambertMaterial({ map: T }));
+  }
+  /* эстакада одной плавной лентой: бетонный жёлоб и путь в нём повторяют изгиб улицы */
+  static ribbon(scene, l, far) {
+    const y = RAILS.y - 0.05,
+      edge = Roads.X + 30,
+      from = far ? Math.max(0, l.len / 2 - edge) : 0,
+      to = l.len - from,
+      n = Math.ceil((to - from) / 12),
+      /* сечение жёлоба: x поперёк, y вверх, яркость грани */
+      form = [
+        [-2.15, 0.5],
+        [-2.15, -1.05],
+        [2.15, -1.05],
+        [2.15, 0.5],
+        [1.9, 0.5],
+        [1.9, 0],
+        [-1.9, 0],
+        [-1.9, 0.5]
+      ],
+      skip = 5;
+    for (const side of [-1, 1]) {
+      const at = [];
+      for (let i = 0; i <= n; i++) {
+        const s = from + ((to - from) * i) / n,
+          [u, v] = l.mid(s),
+          [u2, v2] = l.mid(s + 1),
+          d = Bend.way(u, v, u2 - u, v2 - v),
+          nx = -d[1],
+          nz = d[0],
+          p = Bend.at(u + (far ? 0 : side * RAILS.gap), v + (far ? side * RAILS.gap : 0));
+        at.push([p[0], p[1], nx, nz, s]);
+      }
+      for (let a = 0; a < n; a += 36) {
+        const b = Math.min(n, a + 36),
+          P = [],
+          I = [],
+          Q = [],
+          U = [],
+          J = [];
+        for (let k = 0; k < form.length; k++) {
+          if (k === skip) continue;
+          const A = form[k],
+            B = form[(k + 1) % form.length],
+            s = P.length / 3;
+          for (let i = a; i <= b; i++) {
+            const [x, z, nx, nz] = at[i];
+            P.push(x + nx * A[0], y + A[1], z + nz * A[0], x + nx * B[0], y + B[1], z + nz * B[0]);
+            const q = s + (i - a) * 2;
+            if (i < b) I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
+          }
+        }
+        for (let i = a; i <= b; i++) {
+          const [x, z, nx, nz, s] = at[i],
+            q = (i - a) * 2;
+          Q.push(x - nx * 1.9, y + 0.01, z - nz * 1.9, x + nx * 1.9, y + 0.01, z + nz * 1.9);
+          U.push(0, s / 5.2, 1, s / 5.2);
+          if (i < b) J.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
+        }
+        const make = (P, I, m, uv) => {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+          if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+          g.setIndex(I);
+          g.computeVertexNormals();
+          g.computeBoundingSphere();
+          const q = new THREE.Mesh(g, m);
+          q.renderOrder = 10;
+          scene.add(q);
+          return q;
+        };
+        const w = make(P, I, this.concrete || (this.concrete = new THREE.MeshLambertMaterial({ color: 0xbfc3c4, side: THREE.DoubleSide })));
+        scene.add(Paint.cast(w));
+        make(Q, J, this.track(), U);
+      }
+    }
+  }
+  static draw(towns, scene) {
     const K = Kit,
       L = this.plan(towns),
       C = '#b9bec2',
@@ -148,17 +258,11 @@ class Rail {
         const [x, z] = l.mid((i + 0.5) * step),
           rot = far ? Math.PI / 2 : 0;
         if (far && Math.abs(x) > Roads.X + 30) continue;
-        /* полотно под каждый путь, опора и перекладина. Призраки: земля под ними свободна для машин */
-        for (const s of [-1, 1]) {
-          const a = far ? 0 : s * RAILS.gap,
-            b = far ? s * RAILS.gap : 0;
-          K.box(x + a, y - 1.1, z + b, 3.1, 1.05, step + 0.5, C, 9, rot, true);
-          for (const q of [-0.72, 0.72])
-            K.box(x + a + (far ? 0 : q), y - 0.05, z + b + (far ? q : 0), 0.12, 0.17, step + 0.5, '#6b7278', 9, rot, true);
-        }
+        /* опора и перекладина. Полотно с рельсами лежит на них одной лентой: см. ribbon */
         K.box(x, 0, z, 1.7, y - 2, 1.7, C, 9, 0);
         K.box(x, y - 2.1, z, 12, 1.05, 1.9, C, 9, rot, true);
       }
+      this.ribbon(scene, l, far);
       l.S.forEach((s, i) => {
         const [x, z] = l.mid(s - (l.wag * l.size) / 2 + 2),
           len = l.wag * l.size + 14,

@@ -318,6 +318,10 @@ class App {
       Saves.keep(this);
       this.save();
     }
+    if (this.newer) {
+      location.reload();
+      return;
+    }
     this.trials.cur = null;
     this.orders.stop();
     if (this.rescue) this.rescue.stop();
@@ -1634,9 +1638,20 @@ if (
   addEventListener('load', () =>
     setTimeout(() => {
       try {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        const S = navigator.serviceWorker,
+          was = !!S.controller;
+        S.register('sw.js', { updateViaCache: 'none' })
+          .then((r) => r.update())
+          .catch(() => {});
+        /* скачалась новая версия: в меню открываем её сразу, в полёте не мешаем */
+        S.addEventListener('controllerchange', () => {
+          if (!was) return;
+          app.newer = true;
+          if (app.state === 'menu') location.reload();
+          else app.purse.toast('Вышла новая версия', 'Откроется, когда выйдешь в меню');
+        });
       } catch (e) {
         /* не поддерживается */
       }
-    }, 12000)
+    }, 4000)
   );

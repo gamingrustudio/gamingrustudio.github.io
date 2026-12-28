@@ -1448,7 +1448,9 @@ const EN = {
   "Сначала открой город Душанбе": "Unlock Dushanbe first",
   "Сначала открой город Чорух": "Unlock Chorukh first",
   "Сначала открой город Гулистон": "Unlock Guliston first",
-  "или": "or"
+  "или": "or",
+  "Вышла новая версия": "New version is out",
+  "Откроется, когда выйдешь в меню": "It opens when you go to the menu"
 };
 
 const Lang = {
