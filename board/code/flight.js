@@ -371,7 +371,7 @@ class Flight {
       else ver = 'app';
     }
     if (lat === 'nav' && w) h = Math.atan2(this.lx(w[0]) - p.x, p.z - w[1]) / RAD;
-    if (lat === 'app' && q) h = this.R.head - clamp(q.side * 0.055, -32, 32);
+    if (lat === 'app' && q) h = this.R.head - clamp(q.side * 0.055 + (this.trim || 0), -32, 32);
     if (ver === 'app' && q) {
       const path = (q.along + 280) * Math.tan(3 * RAD);
       if (q.along < -400 || p.y < path - 25) g = clamp((H.alt - p.y) * 0.05, 0, 2);
@@ -387,7 +387,7 @@ class Flight {
       h -= Math.asin(clamp((p.breeze[0] * Math.cos(r) + p.breeze[1] * Math.sin(r)) / Math.max(40, p.v), -0.4, 0.4)) / RAD;
     }
     const low = p.y < 25;
-    return [clamp(d(h, p.head) * (low ? 1 : 1.5), low ? -6 : -30, low ? 6 : 30), g];
+    return [clamp(d(h, p.head) * 1.5, low ? -7 : -30, low ? 7 : 30), g];
   }
   /* какой набор нужен, чтобы пройти над горами по пути следующих двадцати секунд, с учётом поворота */
   over(p) {
@@ -412,6 +412,9 @@ class Flight {
       [b, g] = this.aim(p, H.lat, H.ver),
       c = this.c0 || (this.c0 = { sx: 0, sy: 0, th: 0 }),
       q = this.on && H.lat === 'app' ? this.rel() : null;
+    /* остаток сноса копится понемногу и убирается, иначе ветер прижимает к краю полосы */
+    if (q && Math.abs(q.side) < 20 && !p.gnd) this.trim = clamp((this.trim || 0) + q.side * 0.0012 * dt, -1.5, 1.5);
+    else if (!q || !p.gnd) this.trim = 0;
     c.sx = clamp((b - p.bank) * 0.06, -1, 1);
     c.sy = clamp((g - p.gam) * 0.4, -1, 1);
     let v = H.spd / KMH;
