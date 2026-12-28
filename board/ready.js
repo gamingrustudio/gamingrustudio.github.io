@@ -13,7 +13,7 @@ const Ready = {
   rest(ms) { return new Promise((ok) => setTimeout(ok, ms || 24)); },
   /* перерыв между кусками, чтобы заставка и полоска не замирали */
   gap() { return this.rest(24); },
-  close(app) { if (app.ready) return; const v = app.view; v.size(); app.last = performance.now(); app.ready = true; Voice.load(Lang.is, Lang.is === 'ru' ? 7 : 9); const e = document.querySelector('#load'); if (!e) return; e.classList.add('off'); setTimeout(() => e.remove(), 600); },
+  close(app) { if (app.ready) return; const v = app.view; v.size(); app.last = performance.now(); app.ready = true; Voice.load(Lang.is, Lang.is === 'ru' ? 8 : 10); const e = document.querySelector('#load'); if (!e) return; e.classList.add('off'); setTimeout(() => e.remove(), 600); },
   /* рисуем вещи кусками, чтобы полоска и кнопка не замирали */
   async draw(app, scene, cam, parts, from, to, text, on) {
     const r = app.view.r, all = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.geometry && !o.warm) all.push(o); }); const size = Math.ceil(all.length / parts) || 1;
