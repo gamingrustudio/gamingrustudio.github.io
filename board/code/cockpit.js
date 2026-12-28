@@ -352,7 +352,7 @@ class Cockpit {
         p.gear >= 1 ? 0x2fe06a : p.gear <= 0 ? 0x3a1f1f : p.gear > 0.55 + i * 0.15 ? 0x2fe06a : 0xff9a1f
       )
     );
-    const bad = p.failed || p.stall || p.ice || p.emer;
+    const bad = p.failed || p.stall || p.ice || p.emer || p.emer2;
     this.alarm.material.color.set(bad && blink ? 0xff2a2a : 0x4a1a1a);
     this.light(p, d, night, blink);
     this.weather(dt, p, d, night);
@@ -365,8 +365,10 @@ class Cockpit {
         q.t.needsUpdate = true;
       };
     turn(S.pfd, 0.1, () => this.screen(p));
-    turn(S.nav, 0.25, () => this.chart(p));
-    turn(S.eng, 0.3, () => this.engines(p, d));
+    /* в свободном полёте экраны настоящие, в истории простые */
+    const A = p.free && typeof app !== 'undefined' && app.sys ? app : null;
+    turn(S.nav, 0.25, () => (A ? Glass.nav(S.nav, p, A) : this.chart(p)));
+    turn(S.eng, 0.3, () => (A ? Glass.eng(S.eng.c, p, A) : this.engines(p, d)));
   }
 
   /* свет в кабине */
@@ -675,7 +677,7 @@ class Cockpit {
       c.textAlign = 'center';
       c.fillText(t, x + w / 2, 194);
     };
-    cell(14, 140, Math.round(v), v < (p.free ? p.low * 1.1 * KMH : 215) && p.air !== false && !p.gnd);
+    cell(14, 140, p.blind ? '---' : Math.round(v), v < (p.free ? p.low * 1.1 * KMH : 215) && p.air !== false && !p.gnd);
     cell(554, 154, Math.round(h));
     /* вертикальная скорость и подписи */
     c.fillStyle = '#1b232b';
@@ -717,7 +719,8 @@ class Cockpit {
       c.textAlign = 'left';
       c.fillText((Math.max(0, I.d) / 1000).toFixed(1) + ' км', 194, 346);
     }
-    if (p.ap) {
+    if (p.free && typeof app !== 'undefined' && app.sys) Glass.pfd(c, p, app);
+    if (p.ap && !p.free) {
       c.fillStyle = '#49e07c';
       c.font = '700 21px ' + N;
       c.fillText('АВТОПИЛОТ', 354, 348);

@@ -31,28 +31,63 @@ const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><pat
 const FREE = { n: 'Свободный', t: 'Летай где хочешь, без заданий' };
 
 const Pages = {
-  /* обводка ручкой вокруг выбранного */
-  ring: '<svg viewBox="0 0 120 50" preserveAspectRatio="none"><path d="M70 4C28 1 4 11 5 26s34 21 66 19 47-12 44-24S82 3 44 7"/></svg>',
-  /* главный экран: два режима, под ними только то, что нужно выбранному */
+  /* главный экран: слева режимы, справа то, что нужно выбранному */
+  TABS: [
+    ['learn', 'Обучение'],
+    ['fly', 'Рейс'],
+    ['jobs', 'Задания'],
+    ['fail', 'Аварии'],
+    ['story', 'История']
+  ],
   main(c) {
+    const t = this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : 'learn',
+      done = TASKS2.filter((q, i) => c.jobs2 && c.jobs2[i]).length,
+      les = LESSONS.filter((q, i) => c.less && c.less[i]).length,
+      note = { learn: `${les} / ${LESSONS.length}`, jobs: `${done} / ${TASKS2.length}` };
+    return `<div class="ops"><header><b>Board 121.5</b><span>${PORTS[Region.cur].code}  ${REGIONS[Region.cur].n}</span></header>
+      <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}">${n}${note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
+      <section class="t-${t}">${this['tab_' + t](c)}</section>
+      <footer><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></footer></div>`;
+  },
+  sky(c) {
     const T = c.trouble,
-      sky = Object.entries(TROUBLE)
+      L = Object.entries(TROUBLE)
         .filter(([k]) => T[k])
-        .map(([, n]) => n),
-      tab = (free, n) =>
-        `<button data-do="mode:${free ? 'free' : c.mode}" aria-pressed="${free === !!c.free}">${n}${this.ring}</button>`,
-      free = c.here
-        ? `<p class="at">${icon('place')}<b>${Saves.place(c)}</b><span>${c.at ? Saves.ago(c.at) : ''}</span></p><button class="wide1" data-do="anew">Начать у самолёта</button>`
-        : `<p class="at">${icon('place')}<b>${REGIONS[Region.cur].a}, у самолёта</b><span>${OPEN ? 'Летай, гуляй и катайся где хочешь' : 'Рейсы, заказы и свободный полёт'}</span></p>`,
-      job = `<div class="hard">${Object.entries(MODES)
-        .map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === c.mode}">${m.n}</button>`)
-        .join('')}</div><p>${MODES[c.mode].t}</p>
-        <div class="two"><button data-do="sky">${icon(Object.keys(T).find((k) => T[k]) || 'sky')}<b>${sky.length ? sky.join(', ') : 'Ясная погода'}</b></button><button data-do="trials">${icon('ok')}<b>Испытания</b></button></div>`;
-    return `<div class="pass"><header><b>Посадочный талон</b><em>GM 215 место <s>14C</s><u>1A</u></em><span>Board 121.5</span></header>
-      <div class="modes">${tab(false, 'Рейс 215')}${tab(true, OPEN ? 'Свободный мир' : 'Полёты')}</div>
-      <div class="pane">${c.free ? free : job}</div>
-      <div class="more"><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></div></div>
-      <button class="stub" data-do="go"><span>${c.free ? OPEN ? 'Вся долина открыта' : 'Рейсы и свободный полёт' : 'Пилоты без&nbsp;сознания'}</span><b>${c.free && c.here ? 'Дальше' : 'Играть'}</b><i></i></button>`;
+        .map(([, n]) => n);
+    return `<button class="plain" data-do="sky">${icon(Object.keys(T).find((k) => T[k]) || 'sky')}<b>${L.length ? L.join(', ') : 'Ясная погода'}</b></button>`;
+  },
+  tab_learn(c) {
+    const next = LESSONS.findIndex((q, i) => !(c.less && c.less[i]));
+    return `<div class="gr">${LESSONS.map(
+      (L, i) => `<button data-do="lesson:${i}" class="${i === next ? 'nx' : ''}"><em>${c.less && c.less[i] ? icon('ok') : i + 1}</em><span><b>${L.n}</b><small>${L.t}</small></span></button>`
+    ).join('')}</div>`;
+  },
+  tab_fly(c) {
+    const P = c.plan,
+      row = (n, k, L) =>
+        `<div class="ln"><span>${n}</span><div>${L.map(([v, t]) => `<button data-do="plan:${k}.${v}" aria-pressed="${String(P[k]) === String(v)}">${t}</button>`).join('')}</div></div>`,
+      R = REGIONS.map((r, i) => [i, r.n]);
+    return `${row('Откуда', 'from', R)}${row('Куда', 'to', [...R.filter((q) => q[0] !== P.from), ['s', 'Южный'], ['free', 'Без маршрута']])}${row('Начало', 'start', [
+      ['cold', 'Тёмная кабина'],
+      ['run', 'На полосе'],
+      ['final', 'На заходе']
+    ])}<div class="btm">${this.sky(c)}<button class="go" data-do="depart">Лететь</button></div>`;
+  },
+  tab_jobs(c) {
+    return `<ul class="tsk">${TASKS2.map((T, i) => {
+      const ok = c.jobs2 && c.jobs2[i];
+      return `<li class="${ok ? 'dn' : ''}"><div><b>${T[0]}</b><span>${T[1]}. ${GOALS[T[8]][0]}</span></div><em>${ok ? icon('ok') : Purse.coin + T[9]}</em><button data-do="task:${i}">${PORTS[T[2]].code}–${T[3] === 's' ? 'ЮЖН' : PORTS[T[3]].code}</button></li>`;
+    }).join('')}</ul>`;
+  },
+  tab_fail() {
+    return `<div class="gr">${Object.entries(FAULTS)
+      .map(([k, F]) => `<button data-do="fault:${k}"><em>!</em><span><b>${F.n}</b><small>${F.steps.map((q) => q[1].toLowerCase()).join(', ')}</small></span></button>`)
+      .join('')}</div><p class="hint">Самолёт уже в воздухе. Отказ придёт сам, второй пилот подскажет порядок.</p>`;
+  },
+  tab_story(c) {
+    return `<p class="hint">Рейс 215. Пилоты без сознания, за штурвал садится уборщик. Эта часть проще, чем настоящий полёт.</p><div class="ln"><span>Сложность</span><div>${Object.entries(MODES)
+      .map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === c.mode}">${m.n}</button>`)
+      .join('')}</div></div><p class="hint">${MODES[c.mode].t}</p><div class="btm">${this.sky(c)}<button class="plain" data-do="trials">${icon('ok')}<b>Испытания</b></button><button class="go" data-do="go">Играть</button></div>`;
   },
   /* погода и неприятности для рейса */
   weather(c) {
@@ -75,7 +110,7 @@ const Pages = {
       .map(([k, n]) => `<button data-do="gfx:${k}" aria-pressed="${c.gfx === k}">${n}</button>`)
       .join(
         ''
-      )}</div></div>${sw('fps', 'Показывать FPS')}<button data-do="speed:run">Проверить скорость</button></div><div>${sw('real', 'Настоящий полёт<br><small>Вес, инерция и срыв</small>')}${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}${sw('buzz', 'Вибрация')}<div class="pick"><span>Язык</span><div>${[
+      )}</div></div>${sw('fps', 'Показывать FPS')}<button data-do="speed:run">Проверить скорость</button></div><div>${sw('real', 'Настоящий полёт')}${sw('rings', 'Кольца в небе')}${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}${sw('buzz', 'Вибрация')}<div class="pick"><span>Язык</span><div>${[
       ['ru', 'Русский'],
       ['en', 'English']
     ]

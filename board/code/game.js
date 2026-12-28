@@ -100,6 +100,7 @@ class App {
     this.replay = new Replay(this);
     this.calm = new Calm(this);
     this.aboard = new Aboard(this);
+    this.sys = new Sys(this);
     this.leg = new Flight(this);
     this.taxi = new Taxi(this);
     this.phone = new Phone(this);
@@ -429,6 +430,7 @@ class App {
   free(same) {
     this.walk.stop();
     this.leg.stop();
+    Ruin.clear();
     this.outside(false);
     this.view.film = null;
     $('#menu').hidden = $('#end').hidden = true;
@@ -441,7 +443,7 @@ class App {
     this.view.seat = 1;
     this.jobs.d = this.desk;
     this.jobs.cur = null;
-    this.desk.reset(true);
+    this.sys.ready();
     Object.assign(p, { power: true, hyd: true, gear: 0, gearOn: false, air: true });
     this.site = -1;
     this.stand();
@@ -461,7 +463,7 @@ class App {
     this.from = Region.cur;
     this.radio.clear();
     this.radio.say('Тягу вверх, разгонись, потом ручку вверх', 4, 0, REGIONS[Region.cur].a);
-    if (!same || !Saves.back(this)) this.tips('fly');
+    if (same) Saves.back(this);
   }
   /* задели деревья: большое бьёт по крылу и сбивает с курса, маленькое только качнёт */
   trees(p) {
@@ -475,7 +477,7 @@ class App {
         p.bank += s * (mid ? 6 : 24);
         p.head += s * (mid ? 0 : 5);
         if (mid) p.gam = Math.max(p.gam, 5);
-        this.event('bump', { part: mid ? 'belly' : s > 0 ? 'wr' : 'wl', power: 4 + p.v * 0.08 });
+        this.event('bump', { part: mid ? 'belly' : s > 0 ? 'wr' : 'wl', power: 4 + p.v * 0.08, tree: 1 });
       } else {
         p.shake = Math.max(p.shake, 0.5);
         p.v *= 0.96;
@@ -590,7 +592,23 @@ class App {
     if (!this.edge) this.radio.say(side && Region.is(Region.cur + Math.sign(p.x)) ? 'Дальше закрытый город. Открой его на карте' : Sea.on ? 'Дальше только море. Разворачиваемся' : 'Дальше только горы. Разворачиваемся', 3.4, 1);
     this.edge = 14;
   }
-  async cross(dir) {
+  /* полёт по плану из меню */
+  async depart() {
+    const P = this.cfg.plan;
+    if (this.hold) return;
+    if (P.to !== 'free') return this.leg.begin({ from: P.from, to: P.to, start: P.start, fault: '' });
+    $('#menu').hidden = true;
+    if (Region.cur !== P.from) await this.shift(P.from);
+    this.free();
+    this.leg.q = null;
+    if (P.start === 'cold') this.sys.cold();
+    this.outside(false);
+  }
+  /* начать в другом городе: долина собирается под облаками */
+  async shift(i) {
+    return this.cross(i - Region.cur, true);
+  }
+  async cross(dir, start) {
     if (this.hold || this.passing) return;
     this.passing = true;
     const i = Region.cur + dir,
@@ -614,6 +632,13 @@ class App {
       await Ready.draw(this, this.world.scene, this.view.out, 8, 0, 1, '', (v) => k(0.72 + v * 0.28));
     } catch (err) {
       console.error('перелёт', err);
+    }
+    if (start) {
+      this.hold = false;
+      this.passing = false;
+      this.last = performance.now();
+      e.classList.remove('on');
+      return;
     }
     const p = this.p;
     p.x -= dir * Region.span;
@@ -730,7 +755,23 @@ class App {
     } else if (a === 'shut') {
       $('#end').hidden = true;
       this.input.start(this.input.th);
-    } else if (a === 'mode') {
+    } else if (a === 'tabm') {
+      c.tabm = v;
+      redo();
+    } else if (a === 'plan') {
+      const [k, q] = v.split('.'),
+        P = c.plan;
+      P[k] = isNaN(q) ? q : Number(q);
+      if (P.to === P.from) P.to = 's';
+      redo();
+      const w = $('#menu .ops');
+      if (w) w.classList.add('calm');
+    } else if (a === 'depart') this.depart();
+    else if (a === 'lesson') this.leg.lesson(Number(v));
+    else if (a === 'task') this.leg.task(Number(v));
+    else if (a === 'fault') this.leg.begin({ from: Region.cur, to: 's', start: 'air', kind: 'liner', fault: v });
+    else if (a === 'sheet') this.atlas.turn(v);
+    else if (a === 'mode') {
       c.free = v === 'free';
       if (!c.free) c.mode = v;
       redo();
@@ -831,9 +872,15 @@ class App {
         if (p.free) this.aboard.act(v);
         return;
       }
+      if (p.free && a === 'flap') {
+        this.leg.flap();
+        return;
+      }
       if (p.free && a === 'gear') {
-        if (p.hyd === false) this.radio.say('Без гидравлики не выйдет. Тумблер на потолке', 2.6, 1);
+        if (p.gnd) return this.radio.say('На земле шасси не убирают', 2, 1);
+        if (p.hyd === false) return this.radio.say('Без гидравлики не выйдет. Тумблер на потолке', 2.6, 1);
         p.gearOn = !p.gearOn;
+        p.hand = true;
       } else if (a === 'gear' && p.air) {
         if (p.hyd === false) this.radio.say('Без гидравлики не выйдет. Тумблер на потолке', 2.6, 1);
         p.gearOn = !p.gearOn;
@@ -901,6 +948,7 @@ class App {
       return;
     }
     if (k === 'tab') {
+      this.sys.seen.tab = 1;
       if (!this.tablet.tap(this.desk.uv)) this.neck = [e.pointerId, x, y];
       else this.sound.click();
       return;
@@ -918,9 +966,11 @@ class App {
   tell(k) {
     const p = this.p,
       on = this.desk.on,
-      q = SWITCH.find((s) => s[0] === k);
+      q = SWITCH.find((s) => s[0] === k),
+      w = MODEKEY.find((s) => s[0] === k) || TUMBA.find((s) => s[0] === k);
     let t = '';
     if (q) t = `${q[1]}: ${on[k] ? 'включено' : 'выключено'}. ${q[2]}`;
+    else if (w) t = w[2];
     else if (k === 'spoil') t = on.spoil ? 'Щитки готовы: тормозят самолёт' : 'Щитки убраны';
     else if (k === 'park') t = on.park ? 'Стояночный тормоз затянут' : 'Стояночный тормоз отпущен';
     else if (k === 'flap') t = `Закрылки: ${p.flap} из 3. Помогают лететь медленно`;
@@ -932,9 +982,14 @@ class App {
   press(k) {
     this.sound.click();
     this.buzz(12);
+    if (this.p.free && (k === 'gear' || k === 'flap')) this.sys.seen[k] = 1;
     if (k === 'gear' || k === 'flap') return this.act(k);
     this.desk.press(k);
-    if (this.p.free) this.aboard.press(k);
+    if (this.p.free) {
+      this.sys.press(k);
+      this.desk.draw();
+      this.aboard.press(k);
+    }
     else this.jobs.press(k);
     this.p.park = this.desk.on.park;
     const m = this.desk.hits.find((q) => q.key === k);
@@ -954,9 +1009,25 @@ class App {
     }
     if (p.gnd || p.lake) {
       this.desk.on.ap = false;
-      return this.act('ap');
+      return this.radio.say('Автопилот включают в воздухе', 2.4, 1, 'Приборы');
     }
-    H.on = true;
+    if (this.leg.on) {
+      /* в рейсе автопилот сразу берётся за маршрут */
+      H.on = H.at = true;
+      const w = this.leg.L[this.leg.i];
+      if (!['app'].includes(H.lat)) H.lat = w ? 'nav' : 'app';
+      H.ver = H.lat === 'app' ? 'app' : 'alt';
+      H.head = (Math.round(p.head / 10) * 10 + 360) % 360;
+      H.alt = w ? Math.round(w[2] / 100) * 100 : clamp(Math.round(p.y / 100) * 100, 200, 3400);
+      H.spd = clamp(Math.round((p.v * KMH) / 20) * 20, Math.ceil((p.low * 1.5 * KMH) / 20) * 20, 900);
+      if (w) H.spd = Math.round((this.leg.pace(w) * KMH) / 10) * 10;
+      this.desk.draw();
+      this.radio.say(w ? 'Автопилот ведёт по маршруту' : 'Автопилот заходит на посадку', 2.4, 0, 'Приборы');
+      return;
+    }
+    H.on = H.at = true;
+    H.lat = 'hdg';
+    H.ver = 'alt';
     H.head = (Math.round(p.head / 10) * 10 + 360) % 360;
     H.alt = clamp(Math.round(p.y / 100) * 100, 200, 3200);
     H.spd = clamp(Math.round((p.v * KMH) / 20) * 20, 200, 900);
@@ -965,11 +1036,7 @@ class App {
   }
   /* куда вести самолёт, чтобы держать выбранные числа */
   steady(dt) {
-    const p = this.p,
-      H = this.desk.hold,
-      a = H.head * RAD;
-    this.auto2.fly(p.x + Math.sin(a) * 9000, p.z - Math.cos(a) * 9000, H.alt, H.spd / KMH, 15);
-    return this.auto2.c;
+    return this.leg.steer(this.p, dt);
   }
   /* первый раз в кабине: коротко показываем, что где */
   nextTip() {
@@ -986,7 +1053,7 @@ class App {
     this.tourT = 0;
     this.tour = [
       ['th', 'Тяга: веди пальцем вверх'],
-      ['tab', 'Планшет: карта, погода, салон'],
+      ['tab', 'Компьютер: карты, погода, салон'],
       ['ap', 'Автопилот держит курс'],
       ['gear', 'Шасси'],
       ['flap', 'Закрылки'],
@@ -1143,7 +1210,7 @@ class App {
     this.spin = {};
     $('#b-cam').classList.toggle('on', on);
     $('#hud').classList.toggle('ext', on);
-    if (!on) this.showCabin();
+
     if (on && !this.tipCam) {
       this.tipCam = 1;
       this.radio.say('Справа води пальцем, и камера повернётся', 3, 0, '');
@@ -1235,6 +1302,12 @@ class App {
       this.paid(v);
       this.orders.landed(v);
       this.leg.down(v);
+      if (v > 6.5 && !this.p.lake) {
+        Ruin.why = 'hard';
+        this.wreck.end();
+        this.p.gone = true;
+        this.p.v = 0;
+      }
     }
     if (t === 'lake') {
       const p = this.p,
@@ -1273,10 +1346,16 @@ class App {
         was = Object.values(W.part).filter((h) => h > 0).length;
       this.sound.touch(3 + v.power / 14);
       this.buzz([70, 40, 70]);
-      W.hit(v.part, v.power);
+      if (this.p.free && v.power >= 7 && !(this.p.gnd && Math.abs(this.p.v) < 22) && !W.dead) {
+        /* самолёт хрупкий: разбивается с первого удара */
+        const p = this.p,
+          a = Alps.at(p.x, p.z);
+        Ruin.why = v.tree ? 'tree' : Ruin.hit(this, p) || (a > 3 ? 'hill' : 'ground');
+        W.end();
+      } else W.hit(v.part, v.power);
       if (W.dead) {
         this.p.gone = true;
-        this.radio.say('Самолёт разбит. Сейчас починим', 2.6, 1, 'Взрыв');
+        this.radio.say(this.p.free ? 'Самолёт разбит' : 'Самолёт разбит. Сейчас починим', 2.6, 1, 'Взрыв');
       } else if (Object.values(W.part).filter((h) => h > 0).length < was)
         this.radio.say(W.last(), 2.2, 1, 'Отломилось');
       return;
@@ -1536,7 +1615,8 @@ class App {
     if (this.state === 'crash' && this.wreck.slide(dt)) this.result();
     if (this.state === 'fly') {
       this.radar.step(dt);
-      if (this.p.free && this.wreck.dead > 3.2) this.repair();
+      if (this.p.free) Ruin.step(this, dt);
+      if (this.p.free && this.wreck.dead > 4.2) Ruin.card(this);
     }
     if (this.state === 'rescue') {
       c.sx = c.sy = 0;
@@ -1563,8 +1643,10 @@ class App {
         H.on = true;
         this.keep();
       }
-      if (p.free && !p.gnd && !A.on && !this.walk.on) this.turnBack(p, c, dt);
-      const D = dt * (A.on && this.fast ? 3 : 1);
+      if (p.free && !p.gnd && !A.on && !this.walk.on && !(this.leg.on && H.on)) this.turnBack(p, c, dt);
+      const D = dt * (this.fast && (A.on || (H.on && !p.gnd)) ? 4 : 1);
+      if (p.free) this.sys.step(D, p);
+      else p.push = undefined;
       for (let n = Math.max(1, Math.ceil(D / 0.017)), i = 0; i < n; i++) {
         p.step(D / n, A.on ? A.step(D / n) : H.on && !p.gnd ? this.steady(D / n) : c);
       }

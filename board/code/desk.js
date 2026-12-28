@@ -2,30 +2,98 @@
    Ловит палец и двигает рычажки. Что от этого меняется, решают Jobs (рейс) и Aboard (свободный полёт) */
 'use strict';
 
-/* потолок: девять крупных тумблеров. Ключ, подпись и что он делает — это показываем при нажатии */
+/* потолок: шесть столбцов, пять рядов. Ключ, подпись на щите и что тумблер делает — это показываем при нажатии */
 const SWITCH = [
-  ['power', 'Питание', 'Питание экранов и огней'],
-  ['pump', 'Топливо', 'Топливо идёт в двигатели'],
-  ['hyd', 'Гидравлика', 'Нужна, чтобы выпустить шасси'],
-  ['belts', 'Ремни', 'Табло «Пристегните ремни»'],
-  ['call', 'Салон', 'Вызвать Лену'],
-  ['lights', 'Фары', 'Фары освещают дорогу'],
-  ['heat', 'Обогрев', 'Убирает лёд со стекла'],
-  ['ice', 'Антилёд', 'Убирает лёд с крыльев'],
-  ['wiper', 'Дворники', 'Чистят стекло от дождя и снега']
+  ['batt', 'АКБ', 'Аккумулятор. С него начинается любой запуск'],
+  ['gpu', 'АЭР.ПИТ', 'Питание от аэропорта, пока стоим у здания'],
+  ['power', 'АВИОНИКА', 'Питание экранов и приборов'],
+  ['gen1', 'ГЕН 1', 'Генератор левого двигателя'],
+  ['gen2', 'ГЕН 2', 'Генератор правого двигателя'],
+  ['apu', 'ВСУ', 'Маленький двигатель в хвосте: даёт ток и воздух для запуска'],
+  ['pump', 'НАСОС 1', 'Топливо идёт в левый двигатель'],
+  ['pump2', 'НАСОС 2', 'Топливо идёт в правый двигатель'],
+  ['xfeed', 'КОЛЬЦЕВ', 'Один насос кормит оба двигателя'],
+  ['hyd', 'ГИДРО 1', 'Гидравлика. Нужна, чтобы двигать шасси и закрылки'],
+  ['hyd2', 'ГИДРО 2', 'Вторая гидравлика, запасная'],
+  ['yd', 'ДЕМПФЕР', 'Гасит покачивание хвоста'],
+  ['bleed', 'ОТБОР', 'Воздух для запуска двигателей'],
+  ['st1', 'ЗАПУСК 1', 'Стартер левого двигателя'],
+  ['st2', 'ЗАПУСК 2', 'Стартер правого двигателя'],
+  ['ign', 'ЗАЖИГ', 'Искра, которая поджигает топливо'],
+  ['pack', 'КОНДИЦ', 'Свежий воздух в салоне'],
+  ['press', 'НАДДУВ', 'Держит в салоне давление, на высоте без него не дышать'],
+  ['heat', 'СТЕКЛО', 'Обогрев стекла, убирает лёд'],
+  ['pitot', 'ППД', 'Обогрев трубки, которая меряет скорость'],
+  ['ice', 'КРЫЛО', 'Убирает лёд с крыльев'],
+  ['ice2', 'ДВИГ', 'Убирает лёд с двигателей'],
+  ['wiper', 'ДВОРНИК', 'Чистят стекло от дождя и снега'],
+  ['irs', 'ИНС', 'Инерциальная система: самолёт узнаёт, где он'],
+  ['lights', 'ФАРЫ', 'Посадочные фары освещают полосу'],
+  ['nav', 'АНО', 'Огни на концах крыльев: красный и зелёный'],
+  ['beacon', 'МАЯК', 'Красный мигающий маяк: двигатели запущены'],
+  ['strobe', 'СТРОБ', 'Белые вспышки, включают на полосе'],
+  ['belts', 'РЕМНИ', 'Табло «Пристегните ремни»'],
+  ['call', 'САЛОН', 'Вызвать Лену']
 ];
-/* пульт автопилота под козырьком: ключ и подпись */
-const PILOT = [
-  ['ap', 'АП'],
-  ['headDn', '−'],
-  ['headUp', '+'],
-  ['altDn', '−'],
-  ['altUp', '+'],
-  ['spdDn', '−'],
-  ['spdUp', '+']
+const ROWS = ['ЭЛЕКТРИКА', 'ТОПЛИВО   ГИДРАВЛИКА', 'ЗАПУСК   ВОЗДУХ', 'ОБОГРЕВ', 'ОГНИ   ТАБЛО'];
+/* пульт автопилота: четыре окна с ручками, под ними режимы */
+const WINDOWS = [
+  ['head', 'КУРС'],
+  ['alt', 'ВЫСОТА'],
+  ['spd', 'СКОРОСТЬ'],
+  ['vs', 'ВЕРТИК']
 ];
-/* что не включено само в начале свободного полёта */
-const COLD = new Set(['ice', 'heat', 'wiper', 'call']);
+const MODEKEY = [
+  ['ap', 'АП', 'Автопилот ведёт самолёт'],
+  ['at', 'А/ТЯГА', 'Автомат тяги держит скорость'],
+  ['hdg', 'КУРС', 'Автопилот держит курс из окна'],
+  ['lnav', 'НАВ', 'Автопилот летит по маршруту'],
+  ['althold', 'ВЫС', 'Автопилот держит высоту из окна'],
+  ['vsm', 'ВЕРТ', 'Автопилот держит вертикальную скорость'],
+  ['app', 'ЗАХОД', 'Автопилот сам заходит по курсу и глиссаде'],
+  ['fd', 'ДИР', 'Директор: розовый крест показывает, куда вести']
+];
+/* тумба между креслами */
+const TUMBA = [
+  ['cut1', 'КРАН 1', 'Топливный кран левого двигателя', -0.13, 0.0],
+  ['cut2', 'КРАН 2', 'Топливный кран правого двигателя', 0, 0.0],
+  ['abrk', 'АВТОТОРМ', 'Автотормоз: сам тормозит после касания', 0.13, 0.0],
+  ['trimDn', 'ТРИМ −', 'Триммер опускает нос', -0.15, -0.095],
+  ['trimUp', 'ТРИМ +', 'Триммер поднимает нос', -0.05, -0.095],
+  ['xpdr', 'ОТВЕТ', 'Ответчик: диспетчер видит тебя на радаре', 0.05, -0.095],
+  ['gpws', 'ССОС', 'Голосовые предупреждения об опасности', 0.15, -0.095]
+];
+/* что не включено само, когда самолёт уже готов к полёту */
+const COLD = new Set(['gpu', 'apu', 'xfeed', 'st1', 'st2', 'ice', 'ice2', 'heat', 'wiper', 'call']);
+
+/* много одинаковых рычажков или ламп рисуются за один раз */
+class Bank {
+  constructor(g, geo, mat, n, color) {
+    this.m = new THREE.InstancedMesh(geo, mat, n);
+    this.m.frustumCulled = false;
+    this.o = new THREE.Object3D();
+    this.c = new THREE.Color();
+    this.v = [];
+    this.col = color;
+    g.add(this.m);
+    if (color) for (let i = 0; i < n; i++) this.m.setColorAt(i, this.c.set(0x20262c));
+  }
+  put(i, x, y, z, rx) {
+    if (this.v[i] === rx && this.v[i] !== undefined) return;
+    this.v[i] = rx;
+    this.o.position.set(x, y, z);
+    this.o.rotation.set(rx, 0, 0);
+    this.o.updateMatrix();
+    this.m.setMatrixAt(i, this.o.matrix);
+    this.m.instanceMatrix.needsUpdate = true;
+  }
+  paint(i, c) {
+    if (this.v['c' + i] === c) return;
+    this.v['c' + i] = c;
+    this.m.setColorAt(i, this.c.set(c));
+    this.m.instanceColor.needsUpdate = true;
+  }
+}
 
 class Desk {
   constructor(pit) {
@@ -48,54 +116,57 @@ class Desk {
 
   /* потолочный щит повёрнут лицом к левому креслу: сверху пожарные ручки, ниже тумблеры */
   overhead() {
-    /* щит висит ниже потолка и ближе к глазам: ни один угол не уходит в обшивку */
-    const U = (this.up = this.pit.pivot(-0.382, 1.705, -0.47));
+    const U = (this.up = this.pit.pivot(-0.382, 1.705, -0.47)),
+      p = this.pit;
     U.lookAt(this.eye);
     U.scale.setScalar(0.74);
-    this.face(U, 'up', 0.74, 0.7, 740, 700);
-    SWITCH.forEach(([k], i) =>
-      this.toggle(k, U, -0.24 + (i % 3) * 0.24, 0.105 - Math.floor(i / 3) * 0.17)
-    );
+    this.face(U, 'up', 0.9, 0.76, 1080, 912);
+    this.xy = SWITCH.map((q, i) => [-0.375 + (i % 6) * 0.15, 0.176 - Math.floor(i / 6) * 0.124]);
+    const n = SWITCH.length;
+    this.lev = new Bank(U, Paint.soft(0.022, 0.024, 0.05), p.m(0xe6e9ec), n);
+    this.lam = new Bank(U, new THREE.BoxGeometry(0.05, 0.011, 0.006), new THREE.MeshBasicMaterial(), n, true);
+    SWITCH.forEach(([k], i) => {
+      const [x, y] = this.xy[i];
+      this.sw[k] = 0.6;
+      this.lev.put(i, x, y, 0.03, 0.6);
+      this.lam.put(i, x, y + 0.043, 0.004, 0);
+      this.hit(k, U, x, y - 0.006, 0.148, 0.122);
+    });
     for (const [k, x, c] of [
-      ['fireL', -0.2, 0xc4242f],
+      ['fireL', -0.27, 0xc4242f],
       ['ext', 0, 0xe0a21a],
-      ['fireR', 0.2, 0xc4242f]
+      ['fireR', 0.27, 0xc4242f]
     ]) {
-      const g = this.pit.pivot(x, 0.27, 0.012, U);
-      this.pit.box(k === 'ext' ? 0.1 : 0.14, 0.075, 0.022, 0, 0, 0, c, g);
-      if (k !== 'ext') this.pit.box(0.1, 0.022, 0.05, 0, 0, 0.03, 0xf4f4ee, g);
-      this.lampOf(k, g, 0, 0.05, 0.011);
+      const g = p.pivot(x, 0.312, 0.012, U);
+      p.box(k === 'ext' ? 0.1 : 0.14, 0.06, 0.022, 0, 0, 0, c, g);
+      if (k !== 'ext') p.box(0.1, 0.02, 0.05, 0, 0, 0.03, 0xf4f4ee, g);
+      this.lampOf(k, g, 0.09, 0, 0.009);
       this.caps[k] = g;
-      this.hit(k, U, x, 0.27, 0.19, 0.14);
+      this.hit(k, U, x, 0.312, 0.24, 0.12);
     }
   }
 
-  /* пульт автопилота: курс, высота и скорость, которые он держит */
+  /* пульт автопилота: что держать и в каком режиме */
   pilot() {
-    const R = (this.mcp = this.pit.pivot(-0.2, 1.045, -0.855));
+    const R = (this.mcp = this.pit.pivot(-0.2, 1.09, -0.85));
     R.rotation.x = -0.32;
-    this.face(R, 'mcp', 0.86, 0.088, 1032, 106);
-    PILOT.forEach(([k], i) => {
-      const x = i === 0 ? -0.37 : -0.245 + Math.floor((i - 1) / 2) * 0.27 + ((i - 1) % 2) * 0.17,
-        g = this.pit.pivot(x, 0, 0.012, R);
-      this.lampOf(k, g, 0, i ? -0.035 : 0.035, 0.007);
-      this.caps[k] = g;
-      this.hit(k, R, x, 0, i ? 0.075 : 0.11, 0.11);
+    this.face(R, 'mcp', 0.98, 0.16, 1372, 224);
+    WINDOWS.forEach(([k], i) => {
+      const x = -0.3675 + i * 0.245;
+      this.hit(k + 'Dn', R, x - 0.088, 0.036, 0.07, 0.08);
+      this.hit(k + 'Up', R, x + 0.088, 0.036, 0.07, 0.08);
     });
+    MODEKEY.forEach(([k], i) => this.hit(k, R, -0.42875 + i * 0.1225, -0.042, 0.12, 0.076));
   }
 
-  /* радио на тумбе между креслами */
+  /* тумба: радио, топливные краны, автотормоз, триммер */
   radio() {
-    const S = (this.side = this.pit.pivot(0, 0.54, 0.02));
+    const S = (this.side = this.pit.pivot(0, 0.575, 0.03));
     S.rotation.x = -Math.PI / 2 + 0.55;
-    this.face(S, 'side', 0.36, 0.17, 540, 255);
-    this.knob = this.pit.pivot(0.115, 0.0, 0.012, S);
-    const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.034, 18), this.pit.m(0xd5dade));
-    kn.rotation.x = Math.PI / 2;
-    this.knob.add(kn);
-    this.pit.box(0.007, 0.026, 0.006, 0, 0.016, 0.02, 0x20262c, this.knob);
-    this.hit('freqDn', S, -0.02, 0, 0.13, 0.19);
-    this.hit('freqUp', S, 0.13, 0, 0.13, 0.19);
+    this.face(S, 'side', 0.41, 0.3, 820, 600);
+    this.hit('freqDn', S, 0.04, 0.1, 0.09, 0.09);
+    this.hit('freqUp', S, 0.145, 0.1, 0.1, 0.09);
+    for (const [k, , , x, y] of TUMBA) this.hit(k, S, x, y, y ? 0.1 : 0.13, 0.092);
   }
 
   /* рычаги: места, где их можно схватить */
@@ -150,24 +221,18 @@ class Desk {
       g
     );
   }
-  toggle(k, g, x, y) {
-    const p = this.pit;
-    p.box(0.07, 0.06, 0.008, x, y, 0.004, 0x20262c, g);
-    const s = p.pivot(x, y, 0.008, g);
-    p.box(0.024, 0.026, 0.05, 0, 0, 0.028, 0xe6e9ec, s);
-    this.sw[k] = s;
-    this.lampOf(k, g, x, y + 0.05, 0.014);
-    this.hit(k, g, x, y - 0.012, 0.23, 0.16);
-  }
-
+  /* all: true — самолёт готов к полёту, false — всё выключено */
   reset(all) {
     this.on = {};
     for (const [k] of SWITCH) this.on[k] = !!all && !COLD.has(k);
     Object.assign(this.on, { gen: true, dome: true, park: false, ap: !all, spoil: !!all, fireL: false, fireR: false, ext: false });
+    Object.assign(this.on, { cut1: !!all, cut2: !!all, fd: true, xpdr: !!all, gpws: true });
     this.freq = all ? 121.5 : 118;
+    this.brk = 2;
+    this.trim = 0;
     this.want = {};
     this.burn = '';
-    this.hold.on = false;
+    Object.assign(this.hold, { on: false, at: false, lat: 'hdg', ver: 'alt', vs: 0 });
     this.draw();
   }
   get tuned() {
@@ -188,16 +253,54 @@ class Desk {
     return h ? h.object.key : '';
   }
   press(k) {
-    const H = this.hold;
-    if (k === 'freqUp' || k === 'freqDn')
-      this.freq = clamp(Math.round((this.freq + (k === 'freqUp' ? 0.5 : -0.5)) * 10) / 10, 118, 136.5);
-    else if (k === 'headUp' || k === 'headDn') H.head = (H.head + (k === 'headUp' ? 10 : 350)) % 360;
-    else if (k === 'altUp' || k === 'altDn') H.alt = clamp(H.alt + (k === 'altUp' ? 100 : -100), 100, 3200);
-    else if (k === 'spdUp' || k === 'spdDn') H.spd = clamp(H.spd + (k === 'spdUp' ? 20 : -20), 200, 900);
+    const H = this.hold,
+      up = k.endsWith('Up'),
+      n = k.slice(0, -2);
+    if (n === 'freq') this.freq = clamp(Math.round((this.freq + (up ? 0.5 : -0.5)) * 10) / 10, 118, 136.5);
+    else if (n === 'trim') this.trim = clamp(this.trim + (up ? 1 : -1), -8, 8);
+    else if (n === 'head') H.head = (H.head + (up ? 10 : 350)) % 360;
+    else if (n === 'alt') H.alt = clamp(H.alt + (up ? 100 : -100), 100, 3400);
+    else if (n === 'spd') H.spd = clamp(H.spd + (up ? 20 : -20), 200, 900);
+    else if (n === 'vs') H.vs = clamp(H.vs + (up ? 1 : -1), -15, 15);
+    else if (k === 'abrk') this.brk = (this.brk + 1) % 4;
     else if (k === 'ext') this.on.ext = true;
+    else if (['hdg', 'lnav', 'althold', 'vsm', 'app', 'at'].includes(k)) this.mode(k);
     else if (!['th', 'gear', 'flap', 'tab'].includes(k)) this.on[k] = !this.on[k];
     this.draw();
     return k;
+  }
+  /* режимы автопилота */
+  mode(k) {
+    const H = this.hold;
+    if (k === 'at') H.at = !H.at;
+    else if (k === 'hdg') H.lat = 'hdg';
+    else if (k === 'lnav') H.lat = 'nav';
+    else if (k === 'althold') H.ver = 'alt';
+    else if (k === 'vsm') H.ver = 'vs';
+    else if (k === 'app') {
+      const on = H.lat === 'app';
+      H.lat = on ? 'hdg' : 'app';
+      H.ver = on ? 'alt' : 'app';
+    }
+  }
+  /* горит ли лампочка режима */
+  lit(k) {
+    const H = this.hold;
+    return k === 'ap'
+      ? H.on
+      : k === 'at'
+        ? H.at
+        : k === 'hdg'
+          ? H.lat === 'hdg'
+          : k === 'lnav'
+            ? H.lat === 'nav'
+            : k === 'althold'
+              ? H.ver === 'alt'
+              : k === 'vsm'
+                ? H.ver === 'vs'
+                : k === 'app'
+                  ? H.lat === 'app'
+                  : !!this.on[k];
   }
 
   /* подписи */
@@ -206,79 +309,148 @@ class Desk {
     this.drawPilot();
     this.drawRadio();
   }
-  drawUp() {
-    const U = this.upC,
-      c = U.c;
-    c.fillStyle = '#4d5760';
-    c.fillRect(0, 0, U.w, U.h);
+  plate(S) {
+    const c = S.c;
+    c.fillStyle = '#56616b';
+    c.fillRect(0, 0, S.w, S.h);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#fff';
-    c.font = "700 25px 'PT Narrow', 'Arial Narrow', sans-serif";
-    c.fillText('Огонь левый', 170, 148);
-    c.fillText('Тушить', 370, 148);
-    c.fillText('Огонь правый', 570, 148);
-    c.font = "700 36px 'PT Narrow', 'Arial Narrow', sans-serif";
-    SWITCH.forEach(([, n], i) => c.fillText(n, 130 + (i % 3) * 240, 324 + Math.floor(i / 3) * 170));
-    c.fillStyle = 'rgba(255,255,255,.14)';
-    for (let r = 0; r < 3; r++) c.fillRect(14, 172 + r * 170, 712, 2);
+    return c;
+  }
+  drawUp() {
+    if (this.upDone) return;
+    this.upDone = 1;
+    const U = this.upC,
+      c = this.plate(U),
+      X = (x) => (x + 0.45) * U.k,
+      Y = (y) => (0.38 - y) * U.k,
+      F = "'PT Narrow', 'Arial Narrow', sans-serif";
+    c.font = '700 26px ' + F;
+    c.fillText('ПОЖАР ДВ 1', X(-0.27), Y(0.258));
+    c.fillText('ТУШИТЬ', X(0), Y(0.258));
+    c.fillText('ПОЖАР ДВ 2', X(0.27), Y(0.258));
+    SWITCH.forEach(([, n], i) => {
+      const [x, y] = this.xy[i];
+      c.fillStyle = '#20262c';
+      c.beginPath();
+      c.roundRect(X(x) - 32, Y(y + 0.031), 64, 74, 8);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.font = '700 30px ' + F;
+      c.fillText(n, X(x), Y(y - 0.05), 168);
+    });
+    ROWS.forEach((n, r) => {
+      const y = Y(0.236 - r * 0.124);
+      c.fillStyle = 'rgba(255,255,255,.2)';
+      c.fillRect(10, y, U.w - 20, 2);
+      c.fillStyle = '#a9d2e6';
+      c.font = '700 17px ' + F;
+      c.save();
+      c.translate(16, y + 74);
+      c.rotate(-Math.PI / 2);
+      c.fillText(n, 0, 0, 132);
+      c.restore();
+    });
+    /* винты и рамки, как на настоящем щите */
+    for (const x of [14, U.w - 14])
+      for (const y of [14, U.h - 14]) {
+        c.fillStyle = '#2b333a';
+        c.beginPath();
+        c.arc(x, y, 7, 0, 7);
+        c.fill();
+      }
     U.t.needsUpdate = true;
   }
   drawPilot() {
     const S = this.mcpC,
-      c = S.c,
+      c = this.plate(S),
       H = this.hold,
-      X = (x) => (x + 0.43) * S.k;
-    c.fillStyle = '#4d5760';
-    c.fillRect(0, 0, S.w, S.h);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    /* сами кнопки: подпись видно всегда */
-    PILOT.forEach(([k, n], i) => {
-      const x = X(i === 0 ? -0.37 : -0.245 + Math.floor((i - 1) / 2) * 0.27 + ((i - 1) % 2) * 0.17),
-        w = i ? 58 : 96;
-      c.fillStyle = i === 0 && H.on ? '#1f7a43' : '#20272d';
-      c.beginPath();
-      c.roundRect(x - w / 2, 14, w, 78, 12);
-      c.fill();
-      c.fillStyle = '#fff';
-      c.font = "700 " + (i ? 58 : 46) + "px 'PT Narrow', sans-serif";
-      c.fillText(n, x, 54);
-    });
-    [
-      ['Курс', Math.round(H.head) + '°'],
-      ['Высота', H.alt],
-      ['км/ч', H.spd]
-    ].forEach(([n, v], i) => {
-      const x = X(-0.16 + i * 0.27);
+      X = (x) => (x + 0.49) * S.k,
+      N = "'PT Narrow', sans-serif";
+    WINDOWS.forEach(([k, n], i) => {
+      const x = X(-0.3675 + i * 0.245);
+      for (const [s, t] of [
+        [-1, '−'],
+        [1, '+']
+      ]) {
+        c.fillStyle = '#20272d';
+        c.beginPath();
+        c.arc(x + s * 123, 64, 42, 0, 7);
+        c.fill();
+        c.strokeStyle = '#8b97a1';
+        c.lineWidth = 4;
+        c.stroke();
+        c.fillStyle = '#fff';
+        c.font = '700 58px ' + N;
+        c.fillText(t, x + s * 123, 64);
+      }
       c.fillStyle = '#0c1013';
-      c.fillRect(x - 58, 34, 116, 58);
-      c.fillStyle = H.on ? '#49e07c' : '#ffb000';
-      c.font = "400 38px 'PT Mono', monospace";
-      c.fillText(v, x, 64);
+      c.fillRect(x - 74, 34, 148, 64);
+      c.fillStyle = H.on || (k === 'spd' && H.at) ? '#49e07c' : '#ffb000';
+      c.font = "400 46px 'PT Mono', monospace";
+      const v = k === 'head' ? String(Math.round(H.head)).padStart(3, '0') : k === 'vs' ? (H.vs > 0 ? '+' : '') + H.vs : H[k];
+      c.fillText(v, x, 68);
       c.fillStyle = '#fff';
-      c.font = "700 22px 'PT Narrow', sans-serif";
-      c.fillText(n, x, 18);
+      c.font = '700 25px ' + N;
+      c.fillText(n, x, 17);
+    });
+    MODEKEY.forEach(([k, n], i) => {
+      const x = X(-0.42875 + i * 0.1225),
+        on = this.lit(k);
+      c.fillStyle = on ? '#16653a' : '#20272d';
+      c.beginPath();
+      c.roundRect(x - 76, 128, 152, 84, 10);
+      c.fill();
+      c.strokeStyle = on ? '#6bff9f' : '#8b97a1';
+      c.lineWidth = 3;
+      c.stroke();
+      c.fillStyle = on ? '#d9ffe6' : '#fff';
+      c.font = '700 40px ' + N;
+      c.fillText(n, x, 172, 140);
     });
     S.t.needsUpdate = true;
   }
   drawRadio() {
     const S = this.sideC,
-      c = S.c;
-    c.fillStyle = '#4d5760';
-    c.fillRect(0, 0, S.w, S.h);
+      c = this.plate(S),
+      X = (x) => (x + 0.205) * S.k,
+      Y = (y) => (0.15 - y) * S.k,
+      N = "'PT Narrow', sans-serif",
+      key = (x, y, w, h, on) => {
+        c.fillStyle = on ? '#16653a' : '#20272d';
+        c.beginPath();
+        c.roundRect(X(x) - w / 2, Y(y) - h / 2, w, h, 12);
+        c.fill();
+        c.strokeStyle = on ? '#6bff9f' : '#8b97a1';
+        c.lineWidth = 3;
+        c.stroke();
+        c.fillStyle = '#fff';
+      };
     c.fillStyle = '#0c1013';
-    c.fillRect(24, 74, 300, 108);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
+    c.fillRect(26, 52, 340, 110);
     c.fillStyle = this.tuned ? '#49e07c' : '#ffb000';
     c.font = "400 84px 'PT Mono', monospace";
-    c.fillText(this.freq.toFixed(1), 174, 132);
+    c.fillText(this.freq.toFixed(1), 196, 110);
     c.fillStyle = '#fff';
-    c.font = "700 38px 'PT Narrow', sans-serif";
-    c.fillText('Радио', 174, 38);
-    c.fillText('−', 240, 218);
-    c.fillText('+', 446, 218);
+    c.font = '700 28px ' + N;
+    c.fillText('РАДИО 1', 196, 28);
+    c.font = '700 80px ' + N;
+    key(0.04, 0.1, 150, 130);
+    c.fillText('−', X(0.04), Y(0.1));
+    key(0.145, 0.1, 150, 130);
+    c.fillText('+', X(0.145), Y(0.1));
+    for (const [k, n, , x, y] of TUMBA) {
+      const w = y ? 184 : 244,
+        on = k === 'abrk' ? this.brk > 0 : this.on[k];
+      key(x, y, w, 150, on);
+      c.font = '700 38px ' + N;
+      c.fillText(n, X(x), Y(y) - 26, w - 16);
+      c.font = "400 38px 'PT Mono', monospace";
+      c.fillStyle = on ? '#b6ffd0' : '#ffb000';
+      const v = k === 'abrk' ? ['ВЫКЛ', '1', '2', 'МАКС'][this.brk] : k.startsWith('trim') ? this.trim : k.startsWith('cut') ? (on ? 'ОТКР' : 'ЗАКР') : on ? 'ВКЛ' : 'ВЫКЛ';
+      c.fillText(v, X(x), Y(y) + 32);
+    }
     S.t.needsUpdate = true;
   }
 
@@ -286,8 +458,14 @@ class Desk {
     const q = Math.min(1, dt * 14),
       blink = time % 0.7 < 0.36,
       on = this.on;
-    for (const k in this.sw) this.sw[k].rotation.x += ((on[k] ? -0.6 : 0.6) - this.sw[k].rotation.x) * q;
-    this.knob.rotation.z += (-(this.freq - 118) * 0.6 - this.knob.rotation.z) * q;
+    SWITCH.forEach(([k], i) => {
+      const to = on[k] ? -0.6 : 0.6,
+        d = to - this.sw[k],
+        [x, y] = this.xy[i];
+      this.sw[k] = Math.abs(d) < 0.01 ? to : this.sw[k] + d * q;
+      this.lev.put(i, x, y, 0.03, this.sw[k]);
+      this.lam.paint(i, this.want[k] ? (blink ? 0xffb000 : 0x4a3500) : on[k] ? 0x49e07c : 0x20262c);
+    });
     for (const k in this.caps) {
       const g = this.caps[k],
         deep = k === 'ext' ? !on.ext : k.startsWith('fire') ? on[k] : !on[k],

@@ -331,7 +331,7 @@ class Plane {
       q = Math.min(1, this.v / (s * 1.25)),
       cb = Math.cos(this.bank * RAD),
       cg = Math.cos(this.gam * RAD),
-      weak = this.failed || this.dead || this.cut ? 0.56 : 1;
+      weak = this.push !== undefined ? this.push : this.failed || this.dead || this.cut ? 0.56 : 1;
     this.th += clamp(c.th - this.th, -dt * 0.4, dt * up);
     /* крен: ручка вбок крутит, больше 33 градусов самолёт понемногу выравнивается сам */
     const w = c.sx * 34 * K.roll * q;
@@ -346,7 +346,7 @@ class Plane {
     /* перегрузка: сама держит высоту до крена 33, дальше нужно тянуть ручку */
     const most = (this.v / s) ** 2,
       hold = cg / Math.max(0.84, cb),
-      want = hold + c.sy * (c.sy > 0 ? 0.9 : 0.8) * q,
+      want = hold + ((this.tab || 0) * 0.012 + c.sy * (c.sy > 0 ? 0.9 : 0.8)) * q,
       n = Math.min(want, most, 2.6);
     this.stall = most < 1.04 * hold || want > most + 0.05;
     this.load = (this.load === undefined ? 1 : this.load) + (n - (this.load === undefined ? 1 : this.load)) * Math.min(1, dt * 3.4);
@@ -390,10 +390,12 @@ class Plane {
   /* по земле в аэропорту: тяга везёт, ручка вбок поворачивает, на скорости ручка вверх отрывает от полосы */
   taxi(dt, c) {
     const auto = this.want !== undefined,
-      w = auto ? this.want : c.th < 0.04 ? (c.sy < -0.3 ? -4 : 0) : c.th * this.up * 1.95,
+      run = this.push === undefined ? 1 : this.push,
+      w = auto ? this.want : this.park && run ? 0 : c.th * run < 0.04 ? (c.sy < -0.3 && run ? -4 : 0) : c.th * run * this.up * 1.95,
       h0 = this.head * RAD;
     this.th = auto ? clamp(Math.abs(w) / 110, 0, 1) : c.th;
-    this.v += clamp(w - this.v, -9 * dt, (w > 40 ? 7.5 : 5) * dt);
+    /* автотормоз и щитки решают, как быстро самолёт остановится */
+    this.v += clamp(w - this.v, -(auto || this.v < 25 ? 9 : this.brk || 9) * dt, (w > 40 ? 7.5 : 5) * dt);
     this.gear = 1;
     this.gearOn = true;
     this.y = 0;

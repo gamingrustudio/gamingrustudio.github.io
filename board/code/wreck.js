@@ -636,6 +636,6 @@ class Radar {
       e.style.fill = h > 0 ? tone(h) : 'transparent';
       e.style.stroke = h > 0 ? 'none' : '#ff4b3a';
     }
-    $('#b-fix').hidden = W.hp >= 100;
+    $('#b-fix').hidden = W.hp >= 100 || !!W.dead;
   }
 }

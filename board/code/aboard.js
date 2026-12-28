@@ -141,17 +141,6 @@ class Aboard {
       return;
     }
     if (k === 'tab') return;
-    const was = p.cut;
-    p.power = on.power;
-    p.hyd = on.hyd;
-    p.spoil = on.spoil;
-    p.cut = on.fireL || on.fireR || !on.pump;
-    if (p.cut && !was)
-      A.radio.say(
-        k.startsWith('fire') ? 'Подача топлива закрыта. Тяга упала' : 'Оба насоса выключены. Тяга упала',
-        3,
-        1
-      );
     if (k === 'ext') {
       A.sound.burst(4200, 900, 1.1, 0.5);
       setTimeout(() => {
@@ -213,7 +202,7 @@ class Aboard {
     if (fly) this.flown += dt;
     const eat = t < (this.till.food || 0),
       bad = fly
-        ? Math.max(0, Math.abs(p.bank) - 20) * 0.12 +
+        ? Math.max(0, Math.abs(p.bank) - 32) * 0.12 +
           Math.max(0, Math.abs(p.vs) - 11) * 0.5 +
           p.shake * 2.2 +
           (p.stall ? 7 : 0)
