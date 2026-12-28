@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-d2031016';
+const NAME = 'board-449126f5';
 const FILES = {
   'code/aboard.js': 'ce36c64855',
   'code/alps.js': '02f3f365e8',
@@ -59,7 +59,7 @@ const FILES = {
   'code/radio.js': '564a215d7f',
   'code/rail.js': 'd59c986b1b',
   'code/ramp.js': '66185c0cb7',
-  'code/ready.js': '19995818cf',
+  'code/ready.js': '0f1bfeace4',
   'code/region.js': '7898c073b9',
   'code/replay.js': '946753d6c7',
   'code/rescue.js': 'ed207ce68f',
@@ -109,30 +109,30 @@ const FILES = {
   'lib/three.min.js': 'c161950a99',
   'manifest.json': 'ee2cbfe627',
   'style.css': '50e5d216ff',
-  'voice/en1.js': 'b6966d9b13',
-  'voice/en10.js': '51a209009c',
-  'voice/en11.js': 'aaed24b0ff',
-  'voice/en12.js': '1f4397c962',
-  'voice/en13.js': '02a201f38d',
-  'voice/en2.js': 'b4a504552c',
-  'voice/en3.js': '44129b757a',
-  'voice/en4.js': '8bce54759a',
-  'voice/en5.js': 'ba0cf1e296',
-  'voice/en6.js': 'd6fc45a471',
-  'voice/en7.js': '7a8c573d72',
-  'voice/en8.js': '8324715e50',
-  'voice/en9.js': '4f05a62b13',
-  'voice/ru1.js': '644c65c4d5',
-  'voice/ru10.js': '5cf3ca81dd',
-  'voice/ru11.js': '5a9cf9ebb0',
-  'voice/ru2.js': '94631b1349',
-  'voice/ru3.js': '54afdae71a',
-  'voice/ru4.js': '82da28627c',
-  'voice/ru5.js': '24fedfe20f',
-  'voice/ru6.js': 'beee836efa',
-  'voice/ru7.js': '56db5bc7f1',
-  'voice/ru8.js': 'fc8d870c91',
-  'voice/ru9.js': '83f07005c3'
+  'voice/en1.js': 'dafe5e95bb',
+  'voice/en10.js': 'f689eb8868',
+  'voice/en11.js': 'a4c16560be',
+  'voice/en12.js': 'dd8dc14ba0',
+  'voice/en13.js': '3c36e296d6',
+  'voice/en2.js': '9ca0086486',
+  'voice/en3.js': 'fcaeed9a44',
+  'voice/en4.js': 'de568d9ea9',
+  'voice/en5.js': '5359066f6a',
+  'voice/en6.js': '9da0443aae',
+  'voice/en7.js': '829e7b6484',
+  'voice/en8.js': 'f9c3d951aa',
+  'voice/en9.js': '7119dc97ab',
+  'voice/ru1.js': '79d9a246fe',
+  'voice/ru10.js': 'fdca7ce185',
+  'voice/ru11.js': '9f607ab3bb',
+  'voice/ru2.js': '44cd62d116',
+  'voice/ru3.js': '5a36447a35',
+  'voice/ru4.js': 'b9308083f0',
+  'voice/ru5.js': '2ac2f171ca',
+  'voice/ru6.js': '2b152437e6',
+  'voice/ru7.js': '2b799e116b',
+  'voice/ru8.js': '549eb879c5',
+  'voice/ru9.js': 'dd95af15cb'
 };
 const LIST = './files-list';
 /* новая версия: одинаковые файлы берём из старой копии, остальные скачиваем по шесть сразу */
