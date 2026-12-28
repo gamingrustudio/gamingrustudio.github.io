@@ -488,6 +488,8 @@ class Cockpit {
     q[1].set(p.pitch * RAD, -p.head * RAD, -p.bank * RAD);
     q[0].setFromEuler(q[1]).invert();
     s.position.copy(Paint.u.uSun.value).applyQuaternion(q[0]).multiplyScalar(6).add(s.target.position);
+    /* солнце ползёт медленно: карту теней кабины обновляем через два кадра на третий */
+    s.shadow.autoUpdate = (this.sn = ((this.sn || 0) + 1) % 3) === 1;
     const pow = { day: 5.2, dusk: 4.4, frost: 3.8, mist: 0.6, gray: 0.4, storm: 0.15 }[m] || 0.1;
     s.intensity = pow;
     s.color.setRGB(...({ dusk: [1, 0.56, 0.26], frost: [1, 0.9, 0.78] }[m] || (night ? [0.6, 0.72, 1] : [1, 0.94, 0.82])));

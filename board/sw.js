@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-3a4efbe1';
+const NAME = 'board-4f638906';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': 'f9c1098254',
@@ -22,8 +22,8 @@ const FILES = {
   'code/career.js': 'b59ae31781',
   'code/cases.js': 'b840131174',
   'code/charts.js': '3b184e54e0',
-  'code/cockpit.js': 'cacbd74500',
-  'code/config.js': 'e3f82e24fa',
+  'code/cockpit.js': '8e8ac30e0b',
+  'code/config.js': '77a68c0507',
   'code/crew.js': '58e6bb035a',
   'code/crowd.js': '1b1ed9542f',
   'code/desk.js': 'cd7b089868',
@@ -73,7 +73,7 @@ const FILES = {
   'code/ruin.js': '4174681b15',
   'code/saves.js': 'c981063e4d',
   'code/sea.js': '11aabcdca9',
-  'code/shine.js': '3747f3fff8',
+  'code/shine.js': 'fbda3e7b7f',
   'code/sky.js': 'b51f66e5c5',
   'code/slim.js': '437c2bbe55',
   'code/south.js': '816a91e2b4',
@@ -86,7 +86,7 @@ const FILES = {
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
   'code/trials.js': '67a1cc2f91',
-  'code/view.js': '9845e530d9',
+  'code/view.js': 'ccd45542eb',
   'code/village.js': '8292931ddc',
   'code/voice.js': 'd1e1943527',
   'code/wagon.js': 'e216550c5a',
@@ -117,7 +117,7 @@ const FILES = {
   'img/dusk.jpg': 'd80f4882fa',
   'img/night.jpg': '8c1d108cd7',
   'index.html': '63c5fd5940',
-  'lib/three.min.js': '3603f88947',
+  'lib/three.min.js': '5802d02d8a',
   'manifest.json': 'ee2cbfe627',
   'style.css': 'ba247be095',
   'voice/en1.js': '740e94e014',

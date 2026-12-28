@@ -257,14 +257,19 @@ class View {
     Crew.step(this.out.position, this.foot);
     /* кабина закрывает полэкрана. Рисуем её первой и помечаем: за ней телефон мир уже не считает */
     pit.back.visible = !cab;
-    const first = !ext && !cab && !this.film && !Max.on && this.ahead(pit, world);
-    if (!first) this.r.clear();
+    const plain = !(ext && this.room && this.room.closed);
+    if (plain) Slim.pre(world.scene, this.out);
+    this.first = !ext && !cab && !this.film && !Max.on;
+    const first = this.first && this.ahead(pit, world);
+    /* первый кусок кадра сам стирает холст, уже после теней */
+    this.r.autoClear = !first && plain;
+    if (!first && !plain) this.r.clear();
     /* зал без окон: город за стеной не рисуем */
-    if (!(ext && this.room && this.room.closed)) {
-      Slim.pre(world.scene, this.out);
+    if (plain) {
       this.r.render(world.scene, this.out);
       Slim.post();
     }
+    this.r.autoClear = false;
     if (ext && this.room) {
       /* зал аэропорта поверх мира: через стёкла видно перрон */ const q =
           this.in || (this.in = new THREE.PerspectiveCamera(58, 2, 0.12, 260)),
@@ -314,10 +319,12 @@ class View {
       });
     this.back = world.scene.background;
     if (this.back) r.setClearColor(this.back, 1);
-    r.clear();
     gl.depthRange(0, 0.02);
     this.cam.layers.set(0);
+    /* холст стирается сразу после теней, поэтому телефон не начинает кадр дважды */
+    r.autoClear = true;
     r.render(pit.scene, this.cam);
+    r.autoClear = false;
     gl.depthRange(0.02, 1);
     world.scene.background = null;
     return true;

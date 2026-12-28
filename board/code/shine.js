@@ -26,13 +26,38 @@ const Shine = {
         world.sun.shadow.autoUpdate = view.ext || p.y < 160;
         Slim.near = world.sun.shadow.autoUpdate && p.y < 160 ? Max.R : 0;
       }
+      /* сглаженный холст сводим в обычную картинку один раз, в самом конце. Раньше это делалось после каждого куска кадра,
+         и телефон зря гонял через память десятки мегабайт */
+      this.T.hold = true;
+      this.early(r, world, pit);
       r.setRenderTarget(this.T);
       try {
         draw.call(view, dt, p, world, pit, cab);
       } finally {
+        this.T.hold = false;
+        r.render(this.nil || (this.nil = new THREE.Scene()), this.cam);
         r.setRenderTarget(null);
       }
       this.show();
+    };
+  },
+  /* карты теней считаем до картинки: кабина начинает кадр, и вместе с её тенями сразу готовим тени мира */
+  early(r, world, pit) {
+    const m = r.shadowMap;
+    if (!this.shadows || m.own) return;
+    m.own = 1;
+    const go = m.render.bind(m);
+    m.render = (L, scene, cam) => {
+      if (scene === world.scene) {
+        if (!this.done) go(L, scene, cam);
+        this.done = false;
+        return;
+      }
+      go(L, scene, cam);
+      if (scene === pit.scene && this.v.first) {
+        go([world.sun], world.scene, this.v.out);
+        this.done = true;
+      }
     };
   },
   mk(uniforms, f) {
@@ -123,12 +148,18 @@ const Shine = {
     T.texture.internalFormat = 'RGBA8';
     T.texture.generateMipmaps = false;
     T.isXRRenderTarget = true;
+    /* глубина нужна только внутри кадра, хранить её незачем */
+    T.once = 1;
+    this.v.r.properties.get(T).__ignoreDepthValues = true;
     this.G = [4, 4, 12, 12, 4, 4].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
   },
   pass(m, to) {
+    const r = this.v.r;
     this.quad.material = m;
-    this.v.r.setRenderTarget(to);
-    this.v.r.render(this.sc, this.cam);
+    r.setRenderTarget(to);
+    /* старое содержимое не нужно: так телефон не читает его из памяти */
+    r.clear();
+    r.render(this.sc, this.cam);
   },
   /* где на экране солнце и сколько его видно: 0 — за спиной или его нет */
   sun() {
@@ -180,7 +211,6 @@ const Shine = {
     this.soft.uniforms.d.value.set(1 / G[2].width, 0);
     this.pass(this.soft, G[2]);
     this.blur(G[0], G[1]);
-    this.blur(G[2], G[3]);
     this.blur(G[2], G[3]);
     return k;
   },
