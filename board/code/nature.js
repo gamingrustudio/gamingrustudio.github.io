@@ -190,6 +190,14 @@ const Nature = {
     this.V.set([vx, vy, vz, grow, a / life], i * 5);
     this.live = Math.max(this.live || 0, life);
   },
+  /* брызги */
+  splash(x, z, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28,
+        v = 0.6 + Math.random() * 1.6;
+      this.puff(x + Math.cos(a) * 0.35, 0.12, z + Math.sin(a) * 0.35, Math.cos(a) * v, 1 + Math.random() * 1.8, Math.sin(a) * v, 0.35, 0.9, 0.55, 0.55);
+    }
+  },
   dust(x, y, z, n) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28;
@@ -306,9 +314,10 @@ const Nature = {
       w = app.walk,
       q = w.on && w.ride;
     if (m.parent !== S) S.add(m);
-    this.col.value.set(app.world.night ? '#59636f' : snow ? '#f4f8fc' : '#c9bfae');
+    this.col.value.set(app.world.night ? '#59636f' : snow || w.wade > 0 ? '#f4f8fc' : '#c9bfae');
     m.material.uniforms.uH.value = app.view.r.domElement.height;
     this.clean = Math.max(0, (this.clean || 0) - dt);
+    Waves.step(p);
     /* снег или брызги летят из-под колёс */
     if (q && q.k !== 'heli' && q.k !== 'boat' && !q.fly && Math.abs(q.v) > 6 && (snow || Paint.u.uWet.value > 0.5 || q.slip > 0.2)) {
       this.spray = (this.spray || 0) - dt * Math.min(24, Math.abs(q.v));

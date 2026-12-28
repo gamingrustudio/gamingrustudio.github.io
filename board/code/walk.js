@@ -805,8 +805,8 @@ class Walk {
               ? 8.8
               : 4.4
             : this.run
-              ? 17.6 * Mall.power(A)
-              : 8.8;
+              ? 17.6 * Mall.power(A) * Swim.slow(this)
+              : 8.8 * Swim.slow(this);
     let dx = (-S * my + C * mx) * v * dt,
       dz = (-C * my - S * mx) * v * dt;
     this.moving = m > 0.08 && !this.sit ? m : 0;
@@ -1047,6 +1047,23 @@ class Walk {
         if (ft > 0.01) y = mix(y, M.play('fast', this.ph, ft), ft);
       }
     }
+    /* постоял на месте — оглянется, глянет в телефон, потянется, приложит телефон к уху */
+    this.idle = this.moving || c > 0.02 || this.fly > 0.01 || this.swim || this.jt ? 0 : (this.idle || 0) + dt;
+    if (this.idle > 6) {
+      const u = (this.idle - 6) % 13,
+        n = Math.floor((this.idle - 6) / 13) % 4,
+        w = clamp(Math.min(u, 6 - u) * 1.6, 0, 1);
+      if (w > 0) {
+        if (n === 0) {
+          M.b.Neck.rotation.y += Math.sin(u * 1.05) * 0.85 * w;
+          M.b.Torso.rotation.y += Math.sin(u * 1.05) * 0.22 * w;
+        } else if (n === 2) {
+          for (let i = 0; i < 2; i++) M.arms[i].rotation.z += (Math.sign(M.arms[i].position.x) || 1) * 2.5 * w;
+          M.b.Belly.rotation.x -= 0.16 * w;
+          M.b.Neck.rotation.x -= 0.22 * w;
+        } else y = mix(y, M.play(n === 1 ? 'text' : 'phone', u / 3.5, w), w);
+      }
+    }
     /* бег сильнее, чем в записи: руки и ноги идут с большим размахом, корпус наклонён вперёд и в поворот */
     if (rn > 0.01) {
       const g = 1 + 0.2 * rn + 0.1 * ft,
@@ -1071,6 +1088,23 @@ class Walk {
     }
     /* ступня, которая ниже, стоит на земле */ M.inner.position.y = (y - 1) * M.hip;
     M.position.set(this.x, (this.h || 0) + this.y0, this.z);
+    /* на склоне каждая ступня стоит на своей высоте: верхняя нога согнута, таз чуть ниже */
+    if (!this.fly && this.place === 'out' && (this.h || 0) > 1 && !(Kit.at(this.x, this.z, this.h + 1) > this.h - 0.2 && Alps.at(this.x, this.z) < this.h - 0.5)) {
+      const s = Math.sin(M.rotation.y),
+        k = Math.cos(M.rotation.y),
+        H = [0, 1].map((i) => {
+          const o = (Math.sign(M.legs[i].position.x) || (i ? -1 : 1)) * 0.13;
+          return Alps.at(this.x + k * o, this.z - s * o);
+        }),
+        low = Math.min(...H);
+      M.position.y += clamp(low - (this.h || 0), -0.3, 0);
+      H.forEach((h, i) => {
+        const a = Math.acos(clamp(1 - Math.min(0.34, h - low) / 0.9, 0, 1));
+        if (a < 0.02) return;
+        M.legs[i].rotation.x -= a;
+        M.knees[i].rotation.x += a * 2;
+      });
+    }
     if (!this.fly && c > 0.02) {
       M.updateWorldMatrix(true, true);
       const a = this.v;
@@ -1155,6 +1189,7 @@ class Walk {
     } else if (this.air) Roam.hang(this, dt);
     else {
       this.pose(dt);
+      if (!hall) Swim.step(this, dt);
       this.call3(dt);
     }
     if (this.hy === undefined) this.hy = 1.55 + (this.h || 0);

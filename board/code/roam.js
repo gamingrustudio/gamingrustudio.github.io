@@ -53,7 +53,7 @@ const Roam = {
       return true;
     }
     if (Alps.at(x, z) - h > 0.5 + Math.hypot(x - w.x, z - w.z) * 1.5) return true;
-    if (h < 1 && Paint.u.uSnow.value < 0.5 && Roam.sea(x, z, 0)) return true;
+    /* в озеро можно зайти и поплыть, но не дальше середины буйков */
     return [
       [0.4, 0],
       [-0.4, 0],
@@ -138,13 +138,10 @@ const Roam = {
     A.sound.touch(clamp(-hard / 6, 0.4, 2));
     A.buzz(20);
     if (G < 1 && Paint.u.uSnow.value < 0.5 && Roam.sea(w.x, w.z, 0)) {
-      w.fade(() => {
-        const e = Lake.edge(0, 14);
-        w.x = Math.max(120, e[0]);
-        w.z = 5250;
-        w.h = 0;
-        A.radio.say('Вода холодная! Рыбаки вытащили тебя на берег', 3.2, 0, 'Рыбак');
-      });
+      w.h = 0;
+      Nature.splash(w.x, w.z, 16);
+      A.sound.burst(2400, 300, 0.8, 0.5);
+      A.radio.say('Плюх! Плыви к берегу', 2.6, 0, 'Озеро');
       return;
     }
     if (open)

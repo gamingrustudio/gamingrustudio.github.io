@@ -481,6 +481,28 @@ const Kit = {
           vec2 e = smoothstep(r.xy - w, r.xy + w, f) * (1.0 - smoothstep(r.zw - w, r.zw + w, f)); float part = (r.z - r.x) * (r.w - r.y), far = clamp(max(w.x, w.y) * 1.7 - 0.45, 0.0, 1.0), g = mix(e.x * e.y, part, far), k = h21(id);
           gG = g; gH = k * (1.0 - far); gK = vSt > 0.5 && vSt < 2.5 ? floor(fract(sD() * 7.31) * 9.999) : -1.0; vec3 tone = vSt > 0.5 && vSt < 2.5 ? pane(gK).rgb * (0.80 + 0.35 * k * (1.0 - far)) : mix(vec3(0.03, 0.06, 0.09), vec3(0.16, 0.26, 0.34), mix(k, 0.4, far));
           if (vSt > 2.5 && vSt < 3.5) { float b = step(0.64, f.x) * step(f.y, 0.36) * (1.0 - far); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3(0.12), b); }
+          /* стена не голая: цоколь, пояса между этажами, рамы, подоконники, потёки под ними, двери, балконы */
+          float nf = 1.0 - far, sd = sD(); vec4 gr = texture2D(tA, vec2(a / 11.0 + sd * 7.0, vM.y / 17.0));
+          diffuseColor.rgb *= 0.88 + 0.24 * gr.r; diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.52, 0.72, gr.a) * smoothstep(0.55, 1.0, vM.y / vS.y);
+          if (far < 0.985 && (vSt < 0.5 || (vSt > 2.5 && vSt < 3.5))) {
+            vec2 u = (f - r.xy) / (r.zw - r.xy), au = abs(u - 0.5); float inx = step(au.x, 0.56), k2 = h21(id + 19.0), k3 = h21(id + 29.0);
+            vec3 wallc = diffuseColor.rgb, trim = mix(vec3(0.62, 0.60, 0.55), wallc * 1.35, 0.35);
+            /* пояс между этажами и карниз */
+            float belt = step(f.y, 0.035) * step(0.5, id.y) + step(vS.y - 0.55, vM.y); diffuseColor.rgb = mix(diffuseColor.rgb, trim, belt * 0.75 * nf); diffuseColor.rgb *= 1.0 - 0.30 * nf * step(0.955, f.y) * step(vM.y, vS.y - 0.6);
+            /* подоконник, тень и потёк под ним */
+            float sl = inx * step(r.y - 0.055, f.y) * step(f.y, r.y), us = inx * step(f.y, r.y - 0.055) * step(r.y - 0.12, f.y), str = step(au.x, 0.5) * step(f.y, r.y - 0.055) * smoothstep(0.35, 0.65, texture2D(tA, vec2(a / 1.3, sd + id.y * 0.3)).r) * smoothstep(0.0, r.y, f.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, trim * 1.05, sl * nf); diffuseColor.rgb *= 1.0 - nf * (0.34 * us + 0.20 * str * step(0.4, k3));
+            /* занавески, рама и переплёт */
+            if (k2 < 0.55) tone = mix(tone, mix(vec3(0.50, 0.47, 0.40), vec3(0.42, 0.30, 0.26), step(0.35, k2)), nf * 0.75 * step(0.27 + 0.12 * k3, au.x)); else if (k2 > 0.86) tone = mix(tone, vec3(0.46, 0.45, 0.42), nf * 0.7 * step(0.45 + 0.4 * k3, u.y));
+            float fr = max(step(0.445, au.x), max(step(0.455, au.y), max(step(au.x, 0.022), step(abs(u.y - 0.70), 0.018) * step(sd, 0.6)))); tone = mix(tone, vec3(0.70, 0.70, 0.67), fr * nf);
+            /* подъезд: яркая дверь с козырьком */
+            float dr = step(id.y, 0.5) * step(h21(vec2(id.x + 3.0, sd * 91.0)), 0.17) * nf; if (dr > 0.0) { float dx = abs(f.x - 0.5) * cell.x, dy = vM.y; g *= 1.0 - dr; vec3 dc = sd < 0.25 ? vec3(0.30, 0.075, 0.05) : sd < 0.5 ? vec3(0.05, 0.16, 0.20) : sd < 0.75 ? vec3(0.22, 0.115, 0.045) : vec3(0.06, 0.15, 0.08); float ind = step(dx, 0.62) * step(dy, 2.15); diffuseColor.rgb = mix(diffuseColor.rgb, trim, dr * step(dx, 0.78) * step(dy, 2.32)); diffuseColor.rgb = mix(diffuseColor.rgb, dc * (0.8 + 0.4 * step(0.08, abs(dx - 0.33))), dr * ind); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.09, 0.12), dr * step(dx, 0.36) * step(1.35, dy) * step(dy, 1.9)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.14, 0.15), dr * step(dx, 1.05) * step(2.45, dy) * step(dy, 2.62)); }
+            /* балконы у части домов идут столбиком */
+            float bl = step(1.5, id.y) * step(0.5, fract(sd * 13.0)) * step(h21(vec2(id.x, sd * 53.0)), 0.30) * nf; if (bl > 0.0) { float ry = step(f.y, 0.36) * step(abs(f.x - 0.5), 0.47); vec3 bc = mix(trim, wallc * 0.7, step(0.5, fract(sd * 29.0))); diffuseColor.rgb = mix(diffuseColor.rgb, bc * (0.75 + 0.25 * step(0.25, fract(f.x * 9.0))), bl * ry); g *= 1.0 - bl * ry; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5), bl * step(abs(f.y - 0.36), 0.018) * step(abs(f.x - 0.5), 0.47)); diffuseColor.rgb *= 1.0 - 0.35 * bl * step(f.y, 0.05); }
+            /* цоколь */
+            float so = step(vM.y, 0.75) * step(6.0, vS.y) * (1.0 - dr * step(abs(f.x - 0.5) * cell.x, 0.78)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.19, 0.175) * (0.7 + 0.6 * gr.g) * (1.0 - 0.3 * nf * step(0.94, fract(a / 1.2))), so); g *= 1.0 - so;
+          } else if (vSt > 0.5 && vSt < 2.5) { /* стеклянные башни: переплёт и технические этажи */ diffuseColor.rgb *= 1.0 - 0.25 * nf * step(f.y, 0.06); tone *= 1.0 - 0.22 * step(0.93, h21(vec2(floor(id.y / 12.0), sd))) ; }
+          gG = g;
           diffuseColor.rgb = mix(diffuseColor.rgb, tone, g); if (uNight > 0.0) { vec2 u = clamp((f - r.xy) / (r.zw - r.xy), 0.0, 1.0); float h1 = h21(id + 7.0), h2 = h21(id + 3.0), h3 = h21(id + 11.0); vec3 l;
             if (vSt > 3.5) l = shop(h2, u) * step(0.12, h1); else if (vSt > 0.5 && vSt < 2.5) l = desk(h21(vec2(floor(id.x / 5.0), id.y + 2.0)), u) * step(0.60, mix(h21(vec2(floor(id.x / 5.0), id.y)), h1, 0.25)) + room(h2, h3, h1, u) * step(0.94, h1); else l = room(h2, h3, h1, u) * step(0.60, h1);
             glow = g * uNight * mix(l, vec3(0.34, 0.20, 0.09) * (0.35 + 0.8 * h21(vec2(floor(sD() * 97.0), floor(id.y / 3.0)))), far); }

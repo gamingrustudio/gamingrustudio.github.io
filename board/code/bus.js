@@ -46,7 +46,7 @@ const Bus = {
       for (const T of [towns[0], towns[1]]) {
         const s = T.spots.find((q) => q[0] === k);
         if (!s) continue;
-        const big = s[1] % 4 === 2 ? 15 : 9.4;
+        const big = s[1] % 4 === 2 ? 11.5 : 9.4;
         L.push([k, T.x0 + s[1] * T.bx + big, T.z0 - (s[2] + s[4] / 2) * T.bz + 22, 0]);
         break;
       }

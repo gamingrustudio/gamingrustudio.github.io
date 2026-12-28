@@ -74,7 +74,7 @@ const Pages = {
       .map(([k, n]) => `<button data-do="gfx:${k}" aria-pressed="${c.gfx === k}">${n}</button>`)
       .join(
         ''
-      )}</div></div></div><div>${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}${sw('buzz', 'Вибрация')}${sw('fps', 'Показывать FPS')}<div class="pick"><span>Язык</span><div>${[
+      )}</div></div></div><div>${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}${sw('buzz', 'Вибрация')}${sw('fps', 'Показывать FPS')}<button data-do="speed:run">Проверить скорость</button><div class="pick"><span>Язык</span><div>${[
       ['ru', 'Русский'],
       ['en', 'English']
     ]

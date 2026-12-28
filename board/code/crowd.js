@@ -114,7 +114,7 @@ class Traffic {
       const u = (x - q.x) * q.ux + (z - q.z) * q.uz,
         o = Math.abs((x - q.x) * q.uz - (z - q.z) * q.ux);
       if (o < 9 && u > 24 && u < q.l + 3)
-        q.stop.push([u - (Math.abs(q.uz) > 0.7 ? B : A) - 6.5, j, Math.abs(q.uz) > 0.7 ? 'z' : 'x']);
+        q.stop.push([u - (Math.abs(q.uz) > 0.7 ? B : A) - 8.6, j, Math.abs(q.uz) > 0.7 ? 'z' : 'x']);
     });
     return q.stop;
   }

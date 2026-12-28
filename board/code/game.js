@@ -714,6 +714,7 @@ class App {
     } else if (a === 'cab') this.taxi.act(v);
     else if (a === 'bus') Bus.act(this, v);
     else if (a === 'work') this.work.act(v);
+    else if (a === 'speed') Speed.act(v);
     else if (a === 'shop') this.mall.buy(v);
     else if (a === 'ph') this.phone.act(v);
     else if (a === 'phone') {
@@ -1566,7 +1567,8 @@ class App {
       this.rail.step(dt);
       Bus.step(this.taxi, dt);
       this.work.step(dt);
-      Nature.step(this, dt, this.walk.on ? this.walk.far : p);
+      Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
+      Nature.step(this, dt, (this.walk.on && this.walk.far) || p);
     }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);

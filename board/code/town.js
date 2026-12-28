@@ -17,23 +17,10 @@ class Town {
     let sd = this.seed;
     const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
       pick = (a) => a[Math.floor(R() * a.length)];
-    if (!this.has) K.land((x0 + X1) / 2, (z0 + Z1) / 2, X1 - x0 + 60, z0 - Z1 + 60, '#8a9378', 1.2);
-    else
-      for (let j = 0; j < nz; j++)
-        for (let i = 0, a = -1; i <= nx; i++) {
-          if (this.has(i, j)) {
-            if (a < 0) a = i;
-          } else if (a >= 0) {
-            K.land(x0 + ((a + i) / 2) * bx, z0 - (j + 0.5) * bz, (i - a) * bx + 24, bz + 24, '#8a9378', 1.2);
-            a = -1;
-          }
-        }
     if (this.main) {
       /* шоссе от аэропорта вдоль долины и въезд на вокзал */ const H = 770;
-      K.land(H, 1900, 22, 14600, '#565b60', 2.5);
-      K.land(H, 1900, 1, 14600, '#c9a83a', 3);
-      for (const s of [-1, 1]) for (let z = 9100; z > -5300; z -= 40) K.land(H + s * 5.4, z, 0.4, 12, W, 3);
-      for (const z of [-620, -1200, -1800]) K.land(680, z, 200, 12, '#565b60', 3.2);
+      Ways.v(H, 9200, -5400, 11, 2);
+      for (const z of [-620, -1200, -1800]) Ways.hz(z, 582, H, 6, 3);
     }
     /* улицы: каждая четвёртая широкая, с разметкой и фонарями */
     /* внутри стадионов, парков и других больших мест улиц нет: режем дороги на куски */
@@ -92,23 +79,20 @@ class Town {
     for (let i = 0; i <= nx; i++) {
       const x = x0 + i * bx,
         big = i % 4 === 2;
-      if (!this.has && this.low) K.land(x, (z0 + Z1) / 2, big ? 24 : 13, z0 - Z1 + 13, big ? '#53585d' : '#646a6f', 2);
-      else
-        cutV(i, (A, B) => K.land(x, (A + B) / 2, big ? 24 : 13, A - B + 13, big ? '#53585d' : '#646a6f', 2));
+      cutV(i, (A, B) => Ways.v(x, A, B, big ? 9.6 : 6.5, big ? 1 : 0));
       if (big) {
-        for (let z = z0; z > Z1; z -= 30) if (!offV(i, z)) K.land(x, z, 0.5, 13, W, 3);
         /* на большой улице фонари с двух сторон через 48 метров */
         for (let z = z0 - 40; z > Z1; z -= 48) {
           if (offV(i, z) || offV(i, z - 24)) continue;
-          lamps.push([x - 13.5, 0, z, 0], [x + 13.5, 0, z - 24, Math.PI]);
-          this.lamps.push(Bend.at(x - 12, z), Bend.at(x + 12, z - 24));
+          lamps.push([x - 10.4, 0, z, 0], [x + 10.4, 0, z - 24, Math.PI]);
+          this.lamps.push(Bend.at(x - 9, z), Bend.at(x + 9, z - 24));
           this.arcs.push([x, z]);
         }
         for (let z = z0 - 18; z > Z1 + 10; z -= 27) {
           const q = (z0 - z) % bz;
           if (q < 16 || q > bz - 16 || offV(i, z)) continue;
           for (const s of [-1, 1])
-            if (R() < 0.8) Grove.add(i % 8 === 2 ? 'oak2' : 'oak3', x + s * 15.5, z, 0.8 + R() * 0.25);
+            if (R() < 0.8) Grove.add(i % 8 === 2 ? 'oak2' : 'oak3', x + s * 10.5, z, 0.72 + R() * 0.2);
         }
       }
       const T = this.cars,
@@ -139,31 +123,22 @@ class Town {
             if (!shutV.has(i + '_' + j)) {
               for (const s of [-1, 1]) {
                 const z = z0 - (j + 0.5 + s * 0.24) * bz;
-                lamps.push([x + s * 7.6, 0, z, s > 0 ? Math.PI : 0]);
+                lamps.push([x + s * 7.2, 0, z, s > 0 ? Math.PI : 0]);
                 this.lamps.push(Bend.at(x + s * 6, z));
               }
             }
         for (let j = 0; j < nz; j++)
           for (const s of [-1, 1])
             if (R() < 0.8 && !shutV.has(i + '_' + j))
-              Grove.row(x + s * 9.2, z0 - (j + 0.5) * bz, 0, 0.72 + R() * 0.25);
+              Grove.row(x + s * 7.4, z0 - (j + 0.5) * bz, 0, 0.72 + R() * 0.25);
       }
     }
     for (let j = 0; j <= nz; j++) {
       const z = z0 - j * bz,
         big = j % 6 === 3;
-      if (!this.has && this.low) K.land((x0 + X1) / 2, z, X1 - x0 + 13, big ? 22 : 12, big ? '#53585d' : '#646a6f', 2.1);
-      else
-        cutH(j, (A, B) =>
-          K.land((A + B) / 2, z, B - A + 13, big ? 22 : 12, big ? '#53585d' : '#646a6f', 2.1)
-        );
+      cutH(j, (A, B) => Ways.hz(z, A, B, big ? 8.6 : 6, big ? 1 : 0, big ? 3.4 : 4.5));
       if (big) {
-        if (this.main) K.land((770 + x0) / 2, z, x0 - 770, 14, '#565b60', 2.2);
-        for (let x = x0; x < X1; x += 30) if (!offH(j, x)) K.land(x, z, 13, 0.5, W, 3);
-        for (let i = 0; i <= nx; i++)
-          if (!offH(j, x0 + i * bx - 5) && !offH(j, x0 + i * bx + 5))
-            for (let k = 0; k < 5; k++)
-              K.land(x0 + i * bx + (i % 4 === 2 ? 15 : 9), z - 8 + k * 4, 3, 1.8, W, 3.1);
+        if (this.main) Ways.hz(z, 770, x0, 8.6, 1, 3.4);
       }
       /* поперечные улицы тоже освещены */
       if (!this.low)
@@ -172,7 +147,7 @@ class Town {
           for (const f of big ? [0.2, 0.4, 0.6, 0.8] : [0.28, 0.72]) {
             const X = x0 + (i + f) * bx,
               s = Math.round(f * 10) % 4 === 2 || f === 0.28 ? 1 : -1,
-              o = big ? 12.6 : 7.4;
+              o = big ? 9.4 : 6.8;
             lamps.push([X, 0, z + s * o, (s * Math.PI) / 2]);
             this.lamps.push(Bend.at(X, z + s * (o - 1.6)));
           }
@@ -186,7 +161,7 @@ class Town {
       if (!big) {
         for (let i = 0; i < nx; i++)
           if (R() < 0.6 && !shutH.has(i + '_' + j))
-            Grove.row(x0 + (i + 0.5) * bx, z + (R() < 0.5 ? 1 : -1) * 8.8, 1, 0.7 + R() * 0.25);
+            Grove.row(x0 + (i + 0.5) * bx, z + (R() < 0.5 ? 1 : -1) * 6.9, 1, 0.7 + R() * 0.25);
       }
     }
     if (!this.far) {
@@ -301,17 +276,15 @@ class Town {
           w = (bx - 26) * fit,
           l = (bz - 24) * fit;
         if (!this.low) {
-          /* бордюр, газон и тротуар из плитки вдоль каждой улицы */ const L = i % 4 === 2 ? 12 : 6.5,
-            Q = (i + 1) % 4 === 2 ? 12 : 6.5,
-            U = j % 6 === 3 ? 11 : 6,
-            D = (j + 1) % 6 === 3 ? 11 : 6,
+          /* бордюр, газон и тротуар из плитки вдоль каждой улицы */ const L = i % 4 === 2 ? 9.6 : 6.5,
+            Q = (i + 1) % 4 === 2 ? 9.6 : 6.5,
+            U = j % 6 === 3 ? 8.6 : 6,
+            D = (j + 1) % 6 === 3 ? 8.6 : 6,
             rect = (m, c, y) =>
               K.land(x + (L - Q) / 2, z + (D - U) / 2, bx - L - Q - m * 2, bz - U - D - m * 2, c, y);
-          rect(0, '#d6d3ca', 2.5);
-          rect(0.35, '#7fa35c', 2.52);
-          rect(1.5, '#bdb8ac', 2.54);
-        }
-        K.land(x, z, bx - 22, bz - 20, d < 4 ? '#a5a7a4' : '#94a37c', 2.6);
+          /* двор квартала заходит под тротуар, чтобы на изгибах не было щелей */
+          rect(1.2, d < 4 ? '#a5a7a4' : '#94a37c', 2.5);
+        } else K.land(x, z, bx - 18, bz - 16, '#94a37c', 2.5);
         if (fit < 0.66) {
           /* слишком острый угол между улицами: вместо домов сквер */
           K.land(x, z, bx - 26, bz - 24, '#7f9a5c', 2.7);
@@ -333,7 +306,7 @@ class Town {
                   : 1,
           F = { walk: (a0, b0, a1, b1, n) => this.folks.walk(...Bend.at(a0, b0), ...Bend.at(a1, b1), n) },
           a = bx / 2 - 11,
-          b = bz / 2 - 10;
+          b = bz / 2 - 10.4;
         for (const s of [-1, 1]) {
           F.walk(x + s * a, z - b, x + s * a, z + b, N);
           if (N > 1) F.walk(x - a, z + s * b, x + a, z + s * b, Math.ceil(N * 0.7));
@@ -987,12 +960,8 @@ class Villages {
     this.fine = [];
     this.yards = [];
     /* левая дорога долины и переезды через неё к шоссе */
-    K.land(-780, 3300, 12, 11400, '#646a6f', 2.4);
-    K.land(-780, 3300, 0.5, 11400, '#eef0ea', 3);
-    for (const z of [7900, 3600, 1500]) {
-      K.land(0, z, 1560, 11, '#646a6f', 2.45);
-      K.land(0, z, 1560, 0.4, '#eef0ea', 3);
-    }
+    Ways.v(-780, 9000, -2400, 6, 3);
+    for (const z of [7900, 3600]) Ways.hz(z, -780, 770, 5.5, 3);
     cars.add(-777, 9000, -777, 2900, 210, 17);
     cars.add(-783, 2900, -783, 9000, 210, 17);
     for (const z of [7900, 3600]) {
@@ -1009,9 +978,9 @@ class Villages {
         W = 230,
         L = 330;
       K.land(x, z, W, L, '#8fa868', 2.1);
-      K.land(x, z, 8, L + 20, '#6f7478', 2.5);
-      K.land((x + e) / 2, z, Math.abs(e - x), 8, '#6f7478', 2.5);
-      for (const q of [-100, 100]) K.land(x, z + q, W, 6, '#7a7f82', 2.4);
+      Ways.v(x, z - L / 2 - 10, z + L / 2 + 10, 4, 4);
+      Ways.hz(z, x, e, 4, 4);
+      for (const q of [-100, 100]) Ways.hz(z + q, x - W / 2, x + W / 2, 3, 4);
       for (let i = 0; i < 9; i++)
         for (const a of [-1, 1])
           for (const b of [0, 1]) {

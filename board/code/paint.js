@@ -232,14 +232,15 @@ const Paint = {
     );
   },
   /* полосы, дороги, газоны: цвет даёт деталь, а рисунок поверхности — картинка */
-  flat(m) {
-    return this.mix(
-      m,
-      `
+  flatCode: `
       vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = D < 380.0 ? texture2D(tA, vW.xz / 17.0) : vec4(0.5), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
       float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * vec3(0.50, 0.53, 0.36), 0.12) * (0.62 + 0.70 * b.r) * mix(1.0, 0.55 + 0.9 * a.r, near * 0.8);
       float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } c = mix(road, lawn, green);
       float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,
+  flat(m) {
+    return this.mix(
+      m,
+      this.flatCode,
       { key: 'flat', fh: this.air + this.wet }
     );
   },
@@ -392,7 +393,7 @@ const Paint = {
         float bed = texture2D(tA, p / 9.0).r, d = clamp(vD + (slow.a - 0.5) * 0.10 * step(0.02, vD), 0.0, 1.0), caus = pow(1.0 - abs(texture2D(tB, p / 6.0 + n1 * 0.12 + t * 0.013).a * 2.0 - 1.0), 5.0) * nr; vec3 sand = vec3(0.46, 0.40, 0.26) * (0.75 + 0.5 * bed) + caus * 0.16, shoal = vec3(0.075, 0.36, 0.34), mid2 = vec3(0.018, 0.205, 0.275), deep = vec3(0.008, 0.085, 0.165);
         vec3 c = mix(sand, shoal + caus * 0.05, smoothstep(0.0, 0.16, d)); c = mix(c, mid2, smoothstep(0.10, 0.45, d)); c = mix(c, deep, smoothstep(0.40, 1.0, d)); c *= day * 1.55; c += vec3(0.02, 0.10, 0.09) * day * max(0.0, big.x * 0.5 + n2.y) * 0.6; c = mix(c, R, F);
         float sun = max(dot(r, uSun), 0.0); c += uGlow * (pow(sun, 420.0) * 5.0 + pow(sun, 60.0) * 0.35) * (1.0 - uSnow * 0.6); float spark = step(0.985, texture2D(tA, p / 3.1 + n1 * 0.5 + t * 0.05).a) * nr; c += uGlow * spark * pow(sun, 8.0) * 1.6;
-        float fo = texture2D(tA, p / 11.0 + n1 * 0.06 + t * 0.006).r, line = sin(vD * 70.0 - t * 1.3 + slow.a * 14.0) * 0.5 + 0.5, foam = smoothstep(0.075, 0.0, vD + (fo - 0.5) * 0.05) * 0.85 + smoothstep(0.80, 1.0, line) * smoothstep(0.24, 0.05, vD) * smoothstep(0.42, 0.62, fo) * 0.6 + smoothstep(0.80, 0.92, fo + (n2.x + n2.y) * 0.12) * wind * 0.10 * nr; c = mix(c, vec3(0.86, 0.92, 0.95) * min(1.0, day * 1.35), clamp(foam, 0.0, 0.9) * step(vD, 1.5));
+        float fo = texture2D(tA, p / 11.0 + n1 * 0.06 + t * 0.006).r, line = sin(vD * 70.0 - t * 1.3 + slow.a * 14.0) * 0.5 + 0.5, foam = smoothstep(0.026, 0.0, vD + (fo - 0.5) * 0.045 - 0.006 * sin(t * 0.7 + slow.a * 24.0)) * 0.80 + smoothstep(0.80, 1.0, line) * smoothstep(0.24, 0.05, vD) * smoothstep(0.42, 0.62, fo) * 0.6 + smoothstep(0.80, 0.92, fo + (n2.x + n2.y) * 0.12) * wind * 0.10 * nr; c = mix(c, vec3(0.86, 0.92, 0.95) * min(1.0, day * 1.35), clamp(foam, 0.0, 0.9) * step(vD, 1.5));
         if (uSnow > 0.0) { float k = max(texture2D(tB, vW.xz / 330.0).b, texture2D(tB, vW.zx / 97.0 + 0.3).b * 0.55), s = smoothstep(0.52, 0.72, texture2D(tB, vW.xz / 620.0).a + texture2D(tA, vW.xz / 75.0).r * 0.22 - 0.05); vec3 ice = mix(vec3(0.022, 0.115, 0.260), vec3(0.075, 0.270, 0.430), texture2D(tB, vW.xz / 1500.0).a) * day * 1.55; ice = mix(ice, R, F * 0.75); ice = mix(ice, vec3(0.62, 0.78, 0.90) * min(1.0, day * 1.3), k * 0.7); ice = mix(ice, vec3(0.62, 0.70, 0.80) * min(1.0, day * 1.35), s * 0.92); c = mix(c, ice, uSnow); }
         c = mix(c, uHor, 1.0 - (1.0 - smoothstep(uFar.x, uFar.y, D)) * exp(-D * 1.5 / uFar.y)); gl_FragColor = vec4(c, 1.0);` +
         this.end +

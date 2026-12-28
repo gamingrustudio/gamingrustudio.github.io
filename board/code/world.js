@@ -235,6 +235,7 @@ class World {
     Kit.boxes = [];
     Kit.roofs = [];
     Kit.lands = [];
+    Ways.clear();
     Kit.parts = [];
     Kit.grid = new Map();
     Kit.things = new Map();
@@ -355,7 +356,10 @@ class World {
       put(g.biz, L.slice(0, 2));
       put(g.small, L.slice(2));
     }
-    this.grass.mask(Kit.lands);
+    /* дороги лежат выше дворов (слой 2.5) и ниже того, что стоит на участках */
+    Ways.order = 6 + ([...new Set(Kit.lands.map((q) => q[5]))].filter((y) => y < 2.56).length - 0.5) * 0.01;
+    Ways.build(this.scene);
+    this.grass.mask(Kit.lands.concat(Ways.mask));
     this.grass.dry(Kit.ponds);
     Kit.build(this.scene);
     Kit.pour(this.scene, this.water0);

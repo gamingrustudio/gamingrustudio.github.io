@@ -92,15 +92,7 @@ const Roads = {
         village(x) ||
         Math.abs(x + 820) < 30 ||
         this.ramps().some((q) => Math.abs(q[0] - x) < 24);
-    K.land(M, Z, L, 22, '#8a8f8a', 2.42);
-    K.land(M, Z, L, 18, road, 2.55);
-    for (const s of [-1, 1]) K.land(M, Z + s * 0.35, L, 0.28, '#e2b21f', 3);
-    for (const s of [-1, 1]) {
-      for (let x = x0 + 20; x < x1; x += 40)
-        if (Math.abs(x - 770) > 16) K.land(x, Z + s * 4.4, 14, 0.35, W, 3);
-      K.land((x0 + 742) / 2, Z + s * 8.4, 742 - x0, 0.3, W, 3);
-      K.land((798 + x1) / 2, Z + s * 8.4, x1 - 798, 0.3, W, 3);
-    }
+    Ways.hz(Z, x0, x1, 9, 2);
     const C = ['#a8485a', '#c79a3c', '#96609a', '#bd6e3c', '#cfcbd6'];
     for (let x = x0 + 60, i = 0; x < x1 - 40; x += 28, i++) {
       if (cross(x)) continue;
@@ -147,8 +139,8 @@ const Roads = {
     /* заправка, кафе у дороги, ветряки в зелёной полосе */
     K.land(1180, Z + 50, 76, 46, '#6d7378', 2.6);
     Bld.add('gas', 1180, Z + 50, 0, '#f2efe8', 1.7);
-    K.land(1130, Z + 18, 9, 30, road, 2.6);
-    K.land(1230, Z + 18, 9, 30, road, 2.6);
+    Ways.v(1130, Z, Z + 34, 4.5, 3);
+    Ways.v(1230, Z, Z + 34, 4.5, 3);
     K.land(-1300, Z + 52, 64, 44, '#a9a698', 2.6);
     Bld.add('club', -1300, Z + 52, 0, '#ecd9b4', 1.1);
     for (let i = 0; i < 4; i++)
@@ -169,15 +161,11 @@ const Roads = {
       S.add(m);
     }
     /* подъезды: к южному аэропорту, к озеру, в западный город */
-    const lane = (x, z, a, b, dash) => {
-      K.land(x, z, a, b, road, 2.52);
-      a > b ? K.land(x, z, a, 0.35, W, 3) : K.land(x, z, 0.35, b, W, 3);
-    };
-    lane(664, 9190, 212, 14);
-    lane(562, 9400, 14, 440);
-    for (const [x, z] of this.ramps()) lane(x, (z + Z) / 2 - 4, 14, Z - z - 2);
-    lane(285, 5250, 230, 10);
-    lane(700, -1200, 240, 12);
+    Ways.hz(9190, 562, 770, 7, 3);
+    Ways.v(562, 9190, 9610, 7, 3);
+    for (const [x, z] of this.ramps()) Ways.v(x, z, Z, 7, 3);
+    Ways.hz(5250, 172, 770, 5, 3);
+    Ways.hz(1500, w.towns[1].x0 + w.towns[1].nx * w.towns[1].bx, 770, 5.5, 3);
     for (let z = 9240; z < 9600; z += 30) Grove.add('oak3', 573, z, 0.7);
     for (const s of [-1, 1]) if (this.has(s)) this.portal(S, s);
   },
@@ -1140,7 +1128,7 @@ class Taxi {
     T.X.forEach(([X, Z, a, b], j) => {
       const dx = X - this.x,
         dz = Z - this.z,
-        d = dx * fx + dz * fz - (z ? b : a) - 6.5,
+        d = dx * fx + dz * fz - (z ? b : a) - 8.6,
         o = Math.abs(dx * fz - dz * fx);
       if (o > 9 || d < -0.8 || d > 130) return;
       const g = T.lamp(j, z ? 'z' : 'x');

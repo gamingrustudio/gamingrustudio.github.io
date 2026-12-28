@@ -1294,7 +1294,27 @@ const EN = {
   "Прыгни на машине с горки": "Jump off a hill in a car",
   "Снежный человек": "Snowman",
   "Попади в лавину и выберись": "Get caught in an avalanche and get out",
-  "за опыт": "for experience"
+  "за опыт": "for experience",
+  "Проверить скорость": "Check speed",
+  "Проверяю скорость": "Checking speed",
+  "Скорость игры": "Game speed",
+  "Сфотографируй экран и пришли": "Take a screenshot and send it",
+  "Сейчас": "Now",
+  "Без теней": "No shadows",
+  "Без травы": "No grass",
+  "Без деревьев": "No trees",
+  "Без людей": "No people",
+  "Без животных": "No animals",
+  "Без машин": "No cars",
+  "Без домов": "No houses",
+  "Без мелочей": "No small things",
+  "Без земли и гор": "No ground and mountains",
+  "Картинка вдвое мельче": "Half resolution",
+  "Совсем без картинки": "No picture at all",
+  "Плюх! Плыви к берегу": "Splash! Swim to the shore",
+  "Пловец": "Swimmer",
+  "Поплавай в озере": "Swim in the lake",
+  "Ударь по мячу": "Kick a ball"
 };
 
 const Lang = {

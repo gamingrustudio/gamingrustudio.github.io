@@ -1000,7 +1000,7 @@ class Phone {
     this.page(
       'set',
       'Настройки',
-      `<b class="cap">Обои</b><div class="pp">${PAPER.map(([n, b], i) => `<button data-do="ph:paper.${i}" aria-pressed="${p === i}" style="background:${b}"><span>${n}</span></button>`).join('')}</div><p class="sm">Свой снимок ставится на обои в галерее</p><button class="wd" data-do="ph:opts">Настройки игры</button>`
+      `<b class="cap">Обои</b><div class="pp">${PAPER.map(([n, b], i) => `<button data-do="ph:paper.${i}" aria-pressed="${p === i}" style="background:${b}"><span>${n}</span></button>`).join('')}</div><p class="sm">Свой снимок ставится на обои в галерее</p><button class="wd" data-do="ph:opts">Настройки игры</button><button class="wd" data-do="speed:run">Проверить скорость</button>`
     );
   }
   note() {

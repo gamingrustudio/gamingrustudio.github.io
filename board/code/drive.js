@@ -319,7 +319,8 @@ Object.assign(Walk.prototype, {
       side = land ? Nature.side(q, dt, A.p.w.wind) : 0,
       x = q.x - Math.sin(go) * q.v * dt + side,
       z = q.z - Math.cos(go) * q.v * dt,
-      hit = this.stuck(x, z, r, L, W);
+      /* быстрая машина за кадр проезжает метры: проверяем и середину пути, чтобы не проскочить стену */
+      hit = (Math.abs(q.v) > 24 && this.stuck((x + q.x) / 2, (z + q.z) / 2, r, L, W)) || this.stuck(x, z, r, L, W);
     if (hit && !this.stuck(q.x, q.z, q.r, L, W)) {
       const p = Math.abs(q.v);
       if (p > 3) {
