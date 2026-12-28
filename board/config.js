@@ -1,7 +1,7 @@
 /* Board 121.5 — config.js: числа игры. Черновик из коробок */
 'use strict';
 
-const VERSION = '0.30';
+const VERSION = '0.31';
 const RAD = Math.PI / 180, G = 9.8, KMH = 3.6;
 /* полоса: порог в нуле, летим в сторону минус z. mark — куда смотрят огни PAPI, spot — где колёса должны коснуться (после выравнивания самолёт ещё летит) */
 const RUNWAY = { len: 3000, half: 30, mark: -320, spot: -600 };

@@ -20,6 +20,8 @@ const Kit = {
   /* bottom — откуда начинается: под навесом и крышей ангара пройти можно */
   block(x, z, w, d, top, bottom) { const s = 80; for (let a = Math.floor((x - w / 2) / s); a <= Math.floor((x + w / 2) / s); a++) for (let b = Math.floor((z - d / 2) / s); b <= Math.floor((z + d / 2) / s); b++) { const k = a * 1000 + b; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push([x - w / 2, x + w / 2, z - d / 2, z + d / 2, top, bottom || 0]); } },
   /* самолёт уехал со стоянки: место снова свободно */
+  /* круглая стена: полоски, вписанные в круг */
+  round(x, z, r, top) { for (let i = -r + 1; i < r; i += 2) this.block(x, z + i, 2 * Math.sqrt(r * r - i * i), 2, top); },
   unblock(x, z) { const L = this.grid.get(Math.floor(x / 80) * 1000 + Math.floor(z / 80)); if (L) for (const q of L) if (q[4] === 8 && Math.abs((q[0] + q[1]) / 2 - x) < 1 && Math.abs((q[2] + q[3]) / 2 - z) < 1) q[4] = 0; },
   /* какой высоты дом в этой точке */
   at(x, z, y) { const L = this.grid.get(Math.floor(x / 80) * 1000 + Math.floor(z / 80)); let h = 0; if (L) for (const q of L) if (x > q[0] && x < q[1] && z > q[2] && z < q[3] && q[4] > h && (y === undefined || q[5] <= y)) h = q[4]; return h; },
