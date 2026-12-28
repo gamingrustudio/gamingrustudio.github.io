@@ -250,7 +250,22 @@ class Desk {
     const L = this.ray.intersectObjects(this.hits, false),
       h = L.length > 1 ? L.map((q) => [near(q), q]).sort((a, b) => a[0] - b[0])[0][1] : L[0];
     this.uv = h ? h.uv : null;
-    return h ? h.object.key : '';
+    if (h) return h.object.key;
+    /* промахнулся совсем чуть-чуть: берём ближайшую кнопку */
+    let best = '',
+      d0 = 24;
+    const v = this.v3 || (this.v3 = new THREE.Vector3());
+    for (const m of this.hits) {
+      if (m.key === 'tab' || m.key === 'th') continue;
+      m.getWorldPosition(v).project(cam);
+      if (v.z > 1) continue;
+      const d = Math.hypot(((v.x - this.v2.x) * Stage.w) / 2, ((v.y - this.v2.y) * Stage.h) / 2);
+      if (d < d0) {
+        d0 = d;
+        best = m.key;
+      }
+    }
+    return best;
   }
   press(k) {
     const H = this.hold,

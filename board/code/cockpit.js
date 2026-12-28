@@ -54,6 +54,7 @@ class Cockpit {
     this.body.frustumCulled = false;
     this.scene.add(this.body);
     this.bulkhead();
+    this.yokes();
     this.glass();
   }
 
@@ -278,6 +279,43 @@ class Cockpit {
     this.scene.add(this.dome);
   }
 
+  /* у маленьких и грузовых самолётов вместо боковой ручки штурвал */
+  yokes() {
+    this.yoke = [-0.5, 0.5].map((x) => {
+      const g = this.pivot(x, 0.36, -0.7),
+        w = this.pivot(0, 0.41, 0.03, g),
+        k = 0x20262c;
+      this.box(0.045, 0.42, 0.045, 0, 0.2, 0, 0x5d6871, g);
+      this.box(0.06, 0.06, 0.09, 0, 0, 0, k, w);
+      this.box(0.27, 0.035, 0.035, 0, -0.01, 0.04, k, w);
+      for (const s of [-1, 1]) {
+        this.box(0.036, 0.15, 0.04, s * 0.135, 0.055, 0.04, k, w);
+        this.box(0.03, 0.02, 0.03, s * 0.135, 0.13, 0.055, s < 0 ? 0xc8203a : 0xd5dade, w);
+      }
+      g.wheel = w;
+      g.visible = false;
+      return g;
+    });
+  }
+  /* вид кабины под самолёт: цвет обшивки, кресла и штурвал */
+  style(kind) {
+    if (this.kind === kind) return;
+    this.kind = kind;
+    const S = {
+        small: [0xf6ead6, 1],
+        prop: [0xe6efd8, 1],
+        cargo: [0xc9d3b4, 1],
+        sea: [0xd3ecf2, 1],
+        fire: [0xffdccb, 1],
+        biz: [0xf3dfc2, 0],
+        giant: [0xc3d2ea, 0],
+        sonic: [0xdedee8, 0],
+        wing: [0xb9c4cc, 0]
+      }[kind] || [0xffffff, 0];
+    this.body.material.color.set(S[0]).lerp(this.white || (this.white = new THREE.Color('#ffffff')), 0.45);
+    for (const y of this.yoke) y.visible = !!S[1];
+    for (const s of this.sticks) s.visible = !S[1];
+  }
   /* задняя стена с дверью в салон. В истории салон рисуется отдельно, тогда эту стену прячем */
   bulkhead() {
     const L = [],
@@ -375,6 +413,12 @@ class Cockpit {
       s.rotation.z += (-c.sx * 0.42 - s.rotation.z) * k;
       s.rotation.x += (c.sy * 0.36 - s.rotation.x) * k;
     }
+    if (p.kind) this.style(p.kind);
+    for (const y of this.yoke)
+      if (y.visible) {
+        y.wheel.rotation.z += (-c.sx * 0.9 - y.wheel.rotation.z) * k;
+        y.rotation.x += (c.sy * 0.16 - y.rotation.x) * k;
+      }
     this.th.rotation.x += (mix(0.55, -0.6, p.rev ? -0.25 : p.th) - this.th.rotation.x) * k;
     this.flap.rotation.x += (mix(-0.55, 0.6, p.flap / 3) - this.flap.rotation.x) * k;
     this.spoil.rotation.x += ((d.spoil ? 0.55 : -0.5) - this.spoil.rotation.x) * k;

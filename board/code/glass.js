@@ -130,6 +130,21 @@ const Glass = {
       c.stroke();
       c.fillText(n, (A[0] + B[0]) / 2 + 34, (A[1] + B[1]) / 2);
     }
+    /* другие самолёты: белый ромб и разница высот в сотнях метров */
+    c.font = '400 17px ' + this.M;
+    for (const o of app.others.L) {
+      const [a, b] = to(o.x, o.z),
+        d = Math.round((o.y - p.y) / 100),
+        near = Math.hypot(o.x - p.x, o.z - p.z) < 2500 && Math.abs(o.y - p.y) < 250;
+      c.fillStyle = near ? '#ffb000' : '#fff';
+      c.beginPath();
+      c.moveTo(a, b - 10);
+      c.lineTo(a + 9, b);
+      c.lineTo(a, b + 10);
+      c.lineTo(a - 9, b);
+      c.fill();
+      c.fillText((d > 0 ? '+' : '') + d, a, b + (d > 0 ? -20 : 22));
+    }
     /* маршрут */
     if (L.on) {
       const P = L.L.slice(Math.max(0, L.i - 1)).map((w) => [...to(L.lx(w[0]), w[1]), w]);

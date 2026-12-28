@@ -37,6 +37,7 @@ const Pages = {
     ['fly', 'Рейс'],
     ['jobs', 'Задания'],
     ['fail', 'Аварии'],
+    ['career', 'Карьера'],
     ['story', 'История']
   ],
   main(c) {
@@ -78,6 +79,9 @@ const Pages = {
       const ok = c.jobs2 && c.jobs2[i];
       return `<li class="${ok ? 'dn' : ''}"><div><b>${T[0]}</b><span>${T[1]}. ${GOALS[T[8]][0]}</span></div><em>${ok ? icon('ok') : Purse.coin + T[9]}</em><button data-do="task:${i}">${PORTS[T[2]].code}–${T[3] === 's' ? 'ЮЖН' : PORTS[T[3]].code}</button></li>`;
     }).join('')}</ul>`;
+  },
+  tab_career(c) {
+    return Career.page(c);
   },
   tab_fail() {
     return `<div class="gr">${Object.entries(FAULTS)

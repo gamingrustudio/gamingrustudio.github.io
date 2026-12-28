@@ -187,6 +187,16 @@ class View {
         this.cam.position.x += Math.sin(-H[0]) * 0.1;
       }
     }
+    /* посмотрел на потолок, тумбу или компьютер: взгляд сам приближается, по мелким кнопкам легче попасть */
+    if (!cab && !this.ext) {
+      const H = this.head,
+        up = clamp((H[1] - 0.42) / 0.3, 0, 1) * clamp((1.1 - Math.abs(H[0])) / 0.3, 0, 1),
+        dn = clamp((-0.42 - H[1]) / 0.2, 0, 1) * clamp((1.2 - Math.abs(H[0])) / 0.3, 0, 1),
+        lf = clamp((H[0] - 0.62) / 0.25, 0, 1) * clamp((0.4 - H[1]) / 0.2, 0, 1) * clamp((1.5 - H[0]) / 0.3, 0, 1),
+        want = Math.max(up, dn * 0.9, lf);
+      this.lean = (this.lean || 0) + (want - (this.lean || 0)) * Math.min(1, dt * 5);
+      if (this.lean > 0.01) zoom = Math.max(zoom, this.lean * 1.25);
+    }
     const fov = (this.cam.aspect < 1.6 ? 68 : 60) - zoom * 12;
     if (Math.abs(this.cam.fov - fov) > 0.01) {
       this.cam.fov = this.out.fov = fov;

@@ -102,6 +102,8 @@ class App {
     this.aboard = new Aboard(this);
     this.sys = new Sys(this);
     this.leg = new Flight(this);
+    this.others = new Others(this);
+    this.hum = new Hum(this);
     this.taxi = new Taxi(this);
     this.phone = new Phone(this);
     this.jobs = new Jobs(this);
@@ -431,6 +433,7 @@ class App {
     this.walk.stop();
     this.leg.stop();
     Ruin.clear();
+    this.others.clear();
     this.outside(false);
     this.view.film = null;
     $('#menu').hidden = $('#end').hidden = true;
@@ -770,6 +773,7 @@ class App {
     else if (a === 'lesson') this.leg.lesson(Number(v));
     else if (a === 'task') this.leg.task(Number(v));
     else if (a === 'fault') this.leg.begin({ from: Region.cur, to: 's', start: 'air', kind: 'liner', fault: v });
+    else if (a === 'exam') this.leg.begin(Object.assign({ exam: Number(v) }, GRADES[Number(v)].exam));
     else if (a === 'sheet') this.atlas.turn(v);
     else if (a === 'mode') {
       c.free = v === 'free';
@@ -980,7 +984,7 @@ class App {
   }
   /* одно нажатие на прибор */
   press(k) {
-    this.sound.click();
+    this.hum.click(k);
     this.buzz(12);
     if (this.p.free && (k === 'gear' || k === 'flap')) this.sys.seen[k] = 1;
     if (k === 'gear' || k === 'flap') return this.act(k);
@@ -1688,6 +1692,7 @@ class App {
       if (OPEN) Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
       Nature.step(this, dt, (this.walk.on && this.walk.far) || p);
       Air.step(this, dt, p);
+      if (p.free) this.others.step(dt, p);
     }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);
@@ -1707,6 +1712,7 @@ class App {
         ['pause', 'end', 'menu', 'atlas'].includes(this.state) ? 0 : p.v / 110
       );
     this.amb.step(dt);
+    this.hum.step(dt, p);
     if (p.stall && this.state === 'fly' && this.view.t > (this.sa || 0)) {
       this.sa = this.view.t + 0.7;
       this.sound.alarm();

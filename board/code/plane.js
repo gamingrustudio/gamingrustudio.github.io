@@ -408,7 +408,10 @@ class Plane {
     const h = this.head * RAD,
       x = this.x + Math.sin(h) * this.v * dt,
       z = this.z - Math.cos(h) * this.v * dt;
-    if (this.wall(x, z, h) > 1 && this.wall(x, z, h) >= this.wall(this.x, this.z, h0)) {
+    const hit = this.wall(x, z, h),
+      part = this.where;
+    /* над низкими щитами у полосы крыло проходит свободно */
+    if (hit > (part[0] === 'w' ? 4.2 : 1) && hit >= this.wall(this.x, this.z, h0)) {
       if (Math.abs(this.v) > 16) this.on('bump', { part: this.where, power: Math.abs(this.v) * 0.5 });
       this.v = this.v > 1 ? -2 : 0;
     } else if (this.lake && !Lake.wet(x, z, -9)) {

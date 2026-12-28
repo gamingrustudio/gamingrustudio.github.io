@@ -147,7 +147,7 @@ class Sys {
         dead = (i ? this.bad.e2 : this.bad.e1) || o[i ? 'fireR' : 'fireL'] || (!i && this.bad.out);
       if (this.run[i] && (!fuel || dead || p.fuel === 0)) {
         this.run[i] = 0;
-        if (this.live) S.alarm();
+        if (this.live && !p.gnd) S.alarm();
       }
       if (!this.run[i]) {
         const spin = o[st] && this.air ? 0.26 : !p.gnd ? 0.14 : 0;
