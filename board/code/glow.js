@@ -197,8 +197,8 @@ const Film = {
       { /* подошва гор уходит под землю: дальность считаем до самой земли */ vec3 A = vAir * (cameraPosition.y > 0.5 && cameraPosition.y + vAir.y < -0.5 ? cameraPosition.y / -vAir.y : 1.0);
         float D = length(A), t = A.y / 430.0, thick = exp(-max(cameraPosition.y, 0.0) / 430.0) * (abs(t) < 0.01 ? 1.0 : (1.0 - exp(-clamp(t, -12.0, 12.0))) / t);
         float f = 1.0 - (1.0 - smoothstep(fogNear, fogFar, D)) * exp(-max(D - 90.0, 0.0) / fogFar * (0.55 + 2.0 * clamp(thick, 0.0, 1.6)));
-        float s = pow(max(dot(A / max(D, 0.001), vec3(-0.660, 0.615, 0.433)), 0.0), 3.0);
-        vec3 k = mix(fogColor * vec3(0.84, 0.94, 1.03), fogColor, f); k = mix(k, fogColor * vec3(1.16, 1.03, 0.88), s * 0.7);
+        float y = fract(fogNear), r = sqrt(1.0 - y * y), s = pow(max(dot(A / max(D, 0.001), vec3(-0.8365 * r, y, 0.548 * r)), 0.0), 3.0);
+        vec3 k = mix(fogColor * vec3(0.84, 0.94, 1.03), fogColor, f); k = mix(k, fogColor * mix(vec3(1.22, 1.08, 0.80), vec3(1.16, 1.03, 0.88), smoothstep(0.22, 0.5, y)), s * 0.8);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, min(k, vec3(1.0)), f); }
     #endif`;
     r.toneMapping = THREE.CustomToneMapping;

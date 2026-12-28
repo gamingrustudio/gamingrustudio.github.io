@@ -27,7 +27,9 @@ const Paint = {
     uFar: { value: new THREE.Vector2(3000, 26000) },
     uK: { value: 0.5 },
     /* сила теней от облаков */
-    uCl: { value: 0 }
+    uCl: { value: 0 },
+    /* горы стоят в воде: у подошвы песок и галька */
+    uSea: { value: 0 }
   },
   /* картинки приходят чуть позже, до этого всё ровного серого цвета */
   load() {
@@ -203,21 +205,21 @@ const Paint = {
       m,
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(500.0, 2600.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), mid = texture2D(tB, vW.xz / 760.0); float n1 = big.r - 0.5, n2 = mid.a - 0.5, y = vW.y + n1 * 260.0 + n2 * 120.0;
-      vec3 a = abs(wn); float wx = a.x * a.x / (a.x * a.x + a.z * a.z + 0.001); vec2 ux = vW.zy / 420.0, uz = vW.xy / 420.0 + 0.37; vec4 rk = mix(texture2D(tA, uz), texture2D(tA, ux), wx), nr = mix(texture2D(tB, uz), texture2D(tB, ux), wx), r2 = mix(texture2D(tB, uz * 4.7), texture2D(tB, ux * 4.7), wx); vec4 r0 = texture2D(tB, vW.xz / 1500.0 + 0.2); vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3 * near; vec2 b0 = (r0.rg - 0.5) * 2.0;
-      float steep = 1.0 - smoothstep(0.60, 0.80, wn.y + n2 * 0.18); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
+      vec3 a = abs(wn); float wx = a.x * a.x / (a.x * a.x + a.z * a.z + 0.001); vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), ux = vW.zy / 420.0 + wb, uz = vW.xy / 420.0 + 0.37 + wb; vec4 rk = mix(texture2D(tA, uz * vec2(1.0, 0.55)), texture2D(tA, ux * vec2(1.0, 0.55)), wx), r3 = mix(texture2D(tA, uz * 5.3), texture2D(tA, ux * 5.3), wx), nr = mix(texture2D(tB, uz), texture2D(tB, ux), wx), r2 = mix(texture2D(tB, uz * 4.7), texture2D(tB, ux * 4.7), wx); vec4 r0 = texture2D(tB, vW.xz / 1500.0 + 0.2); vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3 * near; vec2 b0 = (r0.rg - 0.5) * 2.0;
+      float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
       float line = mix(690.0, -400.0, uSnow), sn = smoothstep(line - 60.0, line + 130.0, y + (bn.y - 0.6) * 420.0) * smoothstep(0.50, 0.72, bn.y + n2 * 0.25);
       float wood = smoothstep(12.0, 40.0, vW.y) * (1.0 - smoothstep(330.0, 440.0, y)) * smoothstep(0.52, 0.66, wn.y) * smoothstep(-0.16, 0.02, n1 * 0.8 + n2 + 0.12); vec4 w1 = texture2D(tA, vW.xz / 210.0);
       vec3 grass = mix(vec3(0.105, 0.180, 0.052), vec3(0.205, 0.262, 0.088), clamp(0.5 + n1 * 1.6 + n2, 0.0, 1.0)); grass = mix(grass, vec3(0.30, 0.30, 0.135), smoothstep(300.0, 640.0, y) * 0.75); grass *= 0.72 + 0.56 * w1.r;
       vec3 trees = mix(vec3(0.022, 0.058, 0.026), vec3(0.085, 0.150, 0.052), w1.b) * (0.85 + n1 * 0.8);
-      grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); vec3 stone = mix(vec3(0.115, 0.118, 0.128), vec3(0.42, 0.405, 0.385), rk.g * 0.85 + n1 * 0.35 + 0.08); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
+      grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); float cr = clamp((rk.g - 0.5) * 1.5 + (r3.g - 0.5) * 0.9 + 0.5 + n1 * 0.3, 0.0, 1.0); vec3 stone = mix(vec3(0.070, 0.072, 0.082), vec3(0.47, 0.445, 0.405), cr * cr * 0.55 + cr * 0.45); stone *= 0.86 + 0.28 * smoothstep(0.35, 0.65, texture2D(tB, vec2(vW.y / 260.0 + n1 * 0.6, 0.3)).a); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
       if (uSand > 0.0) { float st = sin(vW.y * 0.115 + n1 * 5.0 + nr.a * 2.0) * 0.5 + 0.5, s2 = sin(vW.y * 0.041 + n2 * 3.0) * 0.5 + 0.5; vec3 red = mix(vec3(0.33, 0.105, 0.045), vec3(0.66, 0.33, 0.15), st * 0.55 + s2 * 0.35 + (rk.g - 0.5) * 0.5); stone = mix(stone, red, uSand); grass = mix(grass, vec3(0.55, 0.37, 0.185) * (0.8 + 0.4 * w1.r), uSand); wood *= 1.0 - uSand; sn *= 1.0 - uSand; } float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.50, 0.60, 0.74), vec3(0.76, 0.80, 0.86), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
-      vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.46, 0.54, 0.68), vec3(1.06), vShade);`,
+      vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.42, 0.50, 0.66), vec3(1.10), vShade); if (vW.y < 0.45) discard; diffuseColor.rgb = mix(vec3(0.42, 0.36, 0.25) * (0.7 + 0.6 * r3.g), diffuseColor.rgb, max(smoothstep(2.0, 9.0, vW.y + n2 * 6.0), 1.0 - uSea * (1.0 - step(1.5, uSea) * step(0.0, vW.x))));`,
       {
         own: true,
         key: 'rock',
         vh: 'attribute float aShade; varying float vShade;\n',
         v: '\n vShade = aShade;',
-        fh: 'varying float vShade;\n'
+        fh: 'varying float vShade; uniform float uSea;\n'
       }
     );
   },
@@ -228,7 +230,7 @@ const Paint = {
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(60.0, 420.0, D), mid = 1.0 - smoothstep(900.0, 5200.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), m2 = texture2D(tB, vW.xz / 760.0), m3 = texture2D(tA, vW.xz / 97.0), m4 = near > 0.0 ? texture2D(tA, vW.xz / 13.0) : vec4(0.5);
       vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz / vec2(330.0, 520.0) + (m2.a - 0.5) * 0.10; g.x += floor(g.y) * 0.37; vec2 id = floor(g), f = fract(g); float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), e = min(min(f.x, 1.0 - f.x) * 330.0, min(f.y, 1.0 - f.y) * 520.0), stripe = sin((mix(vW.x, vW.z, step(0.5, fract(h * 7.0))) * 0.42) + h * 9.0);
-      vec3 c = mix(vec3(0.112, 0.168, 0.052), vec3(0.215, 0.248, 0.090), clamp(0.5 + (big.r - 0.5) * 1.7 + (m2.a - 0.5) * 0.9, 0.0, 1.0)); vec3 crop = h < 0.30 ? vec3(0.250, 0.270, 0.100) : h < 0.55 ? vec3(0.100, 0.195, 0.055) : h < 0.72 ? vec3(0.165, 0.240, 0.070) : h < 0.80 ? vec3(0.330, 0.285, 0.140) : c; c = mix(c, crop * (1.0 + stripe * 0.05 * mid), 0.62 * smoothstep(1.0, 5.0, e)); c *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 5.0, e)) * mid;
+      vec3 c = mix(vec3(0.088, 0.128, 0.044), vec3(0.208, 0.214, 0.092), clamp(0.5 + (big.r - 0.5) * 1.7 + (m2.a - 0.5) * 0.9, 0.0, 1.0)); vec3 crop = h < 0.30 ? vec3(0.250, 0.270, 0.100) : h < 0.55 ? vec3(0.100, 0.195, 0.055) : h < 0.72 ? vec3(0.165, 0.240, 0.070) : h < 0.80 ? vec3(0.330, 0.285, 0.140) : c; c = mix(c, crop * (1.0 + stripe * 0.05 * mid), 0.62 * smoothstep(1.0, 5.0, e)); c *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 5.0, e)) * mid;
       c *= 0.70 + 0.60 * mix(0.5, m3.r, 0.35 + 0.65 * mid); c *= mix(1.0, 0.55 + 0.9 * m4.r, near * 0.8); c = fall(c, 0.12) * mix(1.0, 0.86, uGold); if (uSand > 0.0) { float w = sin(vW.x * 0.021 + vW.z * 0.009 + (m2.a - 0.5) * 9.0 + (big.r - 0.5) * 14.0), rp = sin((vW.x * 0.8 + vW.z * 0.35) * 2.6 + m3.r * 9.0) * near; vec3 dn = mix(vec3(0.42, 0.265, 0.125), vec3(0.62, 0.435, 0.225), clamp(0.5 + w * 0.32 * mid + (m2.a - 0.5) * 0.9 + (big.r - 0.5), 0.0, 1.0)); dn *= 0.86 + 0.28 * mix(0.5, m3.r, mid) + rp * 0.045; c = mix(c, dn, uSand); } float s = uSnow * smoothstep(0.0, 0.25, 0.92 - m3.r * 0.55 + (m2.a - 0.5) * 0.5); vec3 white = vec3(0.66, 0.74, 0.84) * (0.90 + 0.16 * m3.r + (m2.a - 0.5) * 0.12); c = mix(c, white, s * 0.96); diffuseColor.rgb = c; if (uWet > 0.0) { vec3 v = normalize(vW - cameraPosition); float pud = puddle(vW.xz * 0.8 + 40.0, 0.70, D); vec2 rp = drops(vW.xz, D) * pud; diffuseColor.rgb *= mix(0.80, 0.30, pud); totalEmissiveRadiance += air(normalize(vec3(v.x + rp.x, abs(v.y) + 0.02, v.z + rp.y))) * pud * (0.14 + 0.80 * pow(1.0 - abs(v.y), 3.5)); }`,
       { key: 'field', fh: this.air + this.wet }
     );
@@ -236,7 +238,8 @@ const Paint = {
   /* полосы, дороги, газоны: цвет даёт деталь, а рисунок поверхности — картинка */
   flatCode: `
       vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = D < 380.0 ? texture2D(tA, vW.xz / 17.0) : vec4(0.5), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
-      float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * vec3(0.50, 0.53, 0.36), 0.12) * (0.62 + 0.70 * b.r) * mix(1.0, 0.55 + 0.9 * a.r, near * 0.8);
+      float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * mix(vec3(0.40, 0.385, 0.27), vec3(0.50, 0.44, 0.27), smoothstep(0.35, 0.7, d.a)), 0.12) * (0.52 + 0.90 * b.r) * mix(1.0, 0.45 + 1.1 * a.r, near * 0.9); lawn *= 1.0 + 0.07 * sign(sin(vW.x * 0.42)) * (1.0 - smoothstep(150.0, 900.0, D)) * (1.0 - uSand);
+      { float ap = (1.0 - step(0.03, distance(c0, vec3(0.323, 0.347, 0.366)))) + (1.0 - step(0.03, distance(c0, vec3(0.275, 0.296, 0.314)))); if (ap > 0.0) { vec2 q = vW.xz / 7.5, w = fwidth(q), t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7), nj = 1.0 - smoothstep(0.06, 0.30, max(w.x, w.y)), joint = max(smoothstep(0.488 - w.x, 0.495, t.x), smoothstep(0.488 - w.y, 0.495, t.y)); road *= mix(1.0, (0.90 + 0.17 * cell) * (1.0 - 0.30 * joint), nj); vec4 oil = texture2D(tB, vW.xz / 61.0); road *= 1.0 - 0.20 * smoothstep(0.56, 0.76, oil.a) * (0.4 + 0.6 * b.r); road = mix(road, road * vec3(1.05, 1.02, 0.96), d.a); } }
       float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } lawn = mix(lawn, vec3(0.50, 0.345, 0.175) * (0.72 + 0.5 * b.r) * mix(1.0, 0.8 + 0.4 * a.r, near), uSand * smoothstep(0.30, 0.55, d.a + (b.r - 0.5) * 0.5)); c = mix(road, lawn, green);
       float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,
   flat(m) {
@@ -285,7 +288,7 @@ const Paint = {
     return s;
   },
   /* цвет неба в эту сторону, один для купола и для отражения в озере */
-  air: 'uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSun; vec3 air(vec3 d) { float h = clamp(d.y, 0.0, 1.0), s = max(dot(d, uSun), 0.0); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.22, h)); c = mix(c, uTop, smoothstep(0.16, 0.85, h)); return c + uGlow * (pow(s, 6.0) * 0.22 + pow(s, 48.0) * 0.35); }\n',
+  air: 'uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSun; vec3 air(vec3 d) { float h = clamp(d.y, 0.0, 1.0), s = max(dot(d, uSun), 0.0); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.20, h)); c = mix(c, uTop, smoothstep(0.12, 0.72, h)); float low = 1.0 - smoothstep(0.0, 0.34, h); return c + uGlow * (pow(s, 3.0) * 0.10 * low + pow(s, 9.0) * 0.20 + pow(s, 64.0) * 0.42); }\n',
   /* дождь на земле: край лужи и круги от капель */
   wet: `uniform float uWet; uniform float uT; float vh(vec2 p) { return fract(sin(dot(p, vec2(12.71, 31.17))) * 4375.85); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + 1.0), f.x), f.y); }
     float puddle(vec2 p, float k, float D) { float v = vn(p / 11.0) * 0.62 + vn(p / 4.3 + 5.0) * 0.27 + vn(p / 1.7) * 0.11, e = 0.012 + D * 0.00035; return smoothstep(k - e, k + e, v) * (1.0 - smoothstep(260.0, 900.0, D)); }
@@ -305,9 +308,9 @@ const Paint = {
         fragmentShader:
           this.air +
           `uniform sampler2D tB; uniform sampler2D tA; uniform float uVeil; uniform float uStar; uniform float uT; uniform vec3 uPuff; varying vec3 vD;
-      void main() { vec3 d = normalize(vD), c = air(d); float s = dot(d, uSun); c += uGlow * smoothstep(0.99925, 0.99965, s) * 3.0;
+      void main() { vec3 d = normalize(vD), c = air(d); float s = dot(d, uSun); c += uGlow * (smoothstep(0.99940, 0.99972, s) * 5.0 + pow(max(s, 0.0), 700.0) * 1.1);
         if (d.y > 0.02) { vec2 q = d.xz / (d.y + 0.12); float a = texture2D(tB, q * 0.10 + uT * 0.0006).a, b = texture2D(tA, q * vec2(0.34, 0.21) + a * 0.12).r, k = smoothstep(0.72 - uVeil * 0.55, 1.12 - uVeil * 0.45, a * 0.95 + b * 0.18) * smoothstep(0.03, 0.28, d.y); c = mix(c, uPuff * (0.93 + uGlow * 0.25), k * min(1.0, 0.35 + uVeil * 0.7)); }
-        if (uStar > 0.0 && d.y > 0.0) { vec3 g = floor(d * 190.0); float r = fract(sin(dot(g, vec3(12.98, 78.23, 37.71))) * 43758.5); c += uStar * step(0.9972, r) * smoothstep(0.5, 0.1, length(fract(d * 190.0) - 0.5)) * smoothstep(0.02, 0.25, d.y) * vec3(0.8, 0.88, 1.0); }
+        if (uStar > 0.0 && d.y > 0.0) { vec3 g = floor(d * 190.0); float r = fract(sin(dot(g, vec3(12.98, 78.23, 37.71))) * 43758.5); { float w = 1.0 - smoothstep(0.0, 0.30, abs(dot(d, vec3(0.48, 0.36, -0.80)))), q1 = texture2D(tB, d.xz * 0.34 + 0.2).a, q2 = texture2D(tB, d.xz * 0.9).a; c += uStar * w * w * smoothstep(0.25, 0.75, q1 * 0.6 + q2 * 0.4) * smoothstep(0.02, 0.4, d.y) * vec3(0.034, 0.036, 0.058); } c += uStar * step(0.9958, r) * (0.35 + 1.4 * fract(r * 7919.0)) * smoothstep(0.5, 0.1, length(fract(d * 190.0) - 0.5)) * smoothstep(0.02, 0.25, d.y) * vec3(0.8, 0.88, 1.0); }
         gl_FragColor = vec4(c, 1.0);` +
           this.end +
           '}'
@@ -317,7 +320,8 @@ const Paint = {
     m.frustumCulled = false;
     return m;
   },
-  /* облака: восемь готовых снимков, повёрнутых к камере */
+  /* облака: восемь картинок, посчитанных в объёме (src/clouds). В красках лежит не цвет, а свет: R — солнце слева, G — справа,
+     B — небо сверху. Поэтому одно облако верно освещено с любой стороны, а против солнца у него светится край */
   clouds(n) {
     let sd = 91;
     const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
@@ -330,14 +334,15 @@ const Paint = {
     this.C = [];
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + R(),
-        r = 2200 + Math.sqrt((i + 0.5) / n) * 13500,
-        w = 1500 + R() * 2300;
+        far = i > n * 0.66,
+        r = far ? 13500 + R() * 8500 : 2400 + Math.sqrt((i + 0.5) / (n * 0.66)) * 10500,
+        w = far ? 5200 + R() * 5200 : 1700 + R() * R() * 4200;
       this.C.push([
         Math.cos(a) * r,
-        1250 + R() * 750 + r * 0.03,
+        far ? 900 + R() * 700 : 1350 + R() * 650 + r * 0.02,
         Math.sin(a) * r + 1500,
         w,
-        Math.floor(R() * 8) + (R() < 0.5 ? 0.5 : 0)
+        (w > 3000 ? Math.floor(R() * 5) : [0, 1, 2, 3, 4, 5, 6, 7, 5, 6][Math.floor(R() * 10)]) + (R() < 0.5 ? 0.5 : 0)
       ]);
     }
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
@@ -350,9 +355,9 @@ const Paint = {
         transparent: true,
         depthWrite: false,
         vertexShader:
-          'attribute vec3 aP; attribute vec2 aK; varying vec2 vU; varying float vL; void main() { vec3 q = aP - cameraPosition; float L = length(q); vec3 f = q / L, r = normalize(cross(f, vec3(0.0, 1.0, 0.0))), u = cross(r, f); vec3 w = aP + r * position.x * aK.x + u * position.y * aK.x * 0.5; float k = floor(aK.y), fl = step(0.25, fract(aK.y)); vec2 t = vec2(mix(position.x + 0.5, 0.5 - position.x, fl), position.y); vU = vec2((mod(k, 2.0) + t.x) * 0.5, 1.0 - (floor(k * 0.5) + 1.0 - t.y) * 0.25); vL = L; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }',
+          'attribute vec3 aP; attribute vec2 aK; uniform vec3 uSun; varying vec2 vU; varying float vL; varying vec3 vS; void main() { vec3 q = aP - cameraPosition; float L = length(q); vec3 f = q / L, r = normalize(cross(f, vec3(0.0, 1.0, 0.0))), u = cross(r, f); vec3 w = aP + r * position.x * aK.x + u * position.y * aK.x * 0.5; float k = floor(aK.y), fl = step(0.25, fract(aK.y)); vec2 t = clamp(vec2(mix(position.x + 0.5, 0.5 - position.x, fl), position.y), 0.006, 0.994); vU = vec2((mod(k, 2.0) + t.x) * 0.5, 1.0 - (floor(k * 0.5) + 1.0 - t.y) * 0.25); vL = L; vec3 sh = normalize(vec3(uSun.x, 0.0, uSun.z)); float si = dot(r, sh); vS = vec3(fl > 0.5 ? -si : si, dot(normalize(vec3(f.x, 0.0, f.z)), sh), 0.0); vS.z = max(dot(normalize(w - cameraPosition), uSun), 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }',
         fragmentShader:
-          'uniform sampler2D tC; uniform vec3 uPuff; uniform vec3 uDim; uniform vec3 uHor; uniform vec2 uFar; varying vec2 vU; varying float vL; void main() { vec4 t = texture2D(tC, vU); vec3 c = mix(uDim, uPuff, smoothstep(0.55, 0.98, t.r)); float f = smoothstep(uFar.x, uFar.y * 0.95, vL); c = mix(c, uHor, f * 0.75); gl_FragColor = vec4(c, t.a * (1.0 - f * 0.4) * smoothstep(120.0, 900.0, vL));' +
+          'uniform sampler2D tC; uniform vec3 uPuff; uniform vec3 uDim; uniform vec3 uHor; uniform vec3 uGlow; uniform vec2 uFar; varying vec2 vU; varying float vL; varying vec3 vS; void main() { vec4 t = texture2D(tC, vU); if (t.a < 0.004) discard; float side = smoothstep(-0.9, 0.9, vS.x), li = mix(t.r, t.g, side), back = smoothstep(-0.2, 0.9, vS.y); li = li * mix(1.12, 0.62, back) + (1.0 - smoothstep(0.35, 0.98, t.a)) * back * 0.30; li *= 0.62 + 0.42 * li; vec3 c = uDim * (0.50 + 0.80 * t.b) + uPuff * li * 0.90; c += uGlow * (1.0 - smoothstep(0.25, 0.95, t.a)) * pow(max(vS.z, 0.0), 5.0) * 0.9; float f = smoothstep(uFar.x, uFar.y * 0.95, vL); c = mix(c, uHor + uGlow * pow(max(vS.z, 0.0), 4.0) * 0.12, f * 0.62); gl_FragColor = vec4(c, t.a * (1.0 - f * 0.25) * smoothstep(120.0, 900.0, vL));' +
           this.end +
           '}'
       })
@@ -362,6 +367,45 @@ const Paint = {
     this.cm = m;
     this.sort({ x: 0, z: 0 });
     return m;
+  },
+  /* самолёт влетел в облако: вокруг белая мгла, клочья летят навстречу */
+  mist() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    const m = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: Object.assign({ uA: { value: 0 }, uS: { value: 0 } }, this.u),
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: 'varying vec2 u; void main() { u = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader:
+          'uniform sampler2D tB; uniform float uA; uniform float uS; uniform vec3 uPuff; uniform vec3 uDim; varying vec2 u; void main() { float r = length(u) + 0.12, a = atan(u.y, u.x) * 0.955; vec2 q = vec2(a, 0.30 / r + uS); float n = texture2D(tB, q * vec2(1.0, 0.7)).a * 0.6 + texture2D(tB, q * vec2(2.0, 1.6) + 0.3).a * 0.4; float k = clamp(uA * 1.25 + (n - 0.5) * 1.6 * (1.0 - uA * 0.6), 0.0, 1.0) * smoothstep(0.0, 0.12, uA); gl_FragColor = vec4(mix(uDim, uPuff, 0.45 + 0.4 * n + u.y * 0.12), k * 0.96);' +
+          this.end +
+          '}'
+      })
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 46;
+    m.visible = false;
+    return (this.mm = m);
+  },
+  /* насколько камера внутри облака */
+  inside(c, dt, v, on) {
+    let k = 0;
+    if (on)
+      for (const q of this.C) {
+        const w = q[3],
+          x = Math.hypot(c.x - q[0], c.z - q[2]) / (w * 0.30),
+          y = (c.y - q[1] - w * 0.13) / (w * 0.115);
+        if (x < 1 && Math.abs(y) < 1) k = Math.max(k, Math.min(1, (1 - Math.max(x, Math.abs(y))) * 3.2));
+      }
+    const U = this.mm.material.uniforms;
+    U.uA.value += (k - U.uA.value) * Math.min(1, dt * 1.6);
+    U.uS.value = (U.uS.value + dt * v * 0.006) % 100;
+    this.mm.visible = U.uA.value > 0.01;
+    return U.uA.value;
   },
   /* дальние облака рисуем первыми */
   sort(p) {
@@ -379,12 +423,13 @@ const Paint = {
   /* телефон рисует воду проще: четыре обращения к картинкам вместо семнадцати. Компьютер рисует полную */
   lite: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches,
   pool: `void main() { vec3 e = vW - cameraPosition; float D = length(e); vec3 v = e / D; float far = clamp(D / 2200.0, 0.0, 1.0), nr = 1.0 - smoothstep(60.0, 420.0, D), t = uT; vec2 p = vW.xz; float day = dot(uMid, vec3(0.6));
-        vec4 slow = texture2D(tB, p / 610.0 + t * 0.0009), q2 = texture2D(tB, p / 97.0 + vec2(t * 0.0075, -t * 0.0052)); vec2 n2 = (q2.rg - 0.5) * 1.5, n1 = nr > 0.0 ? (texture2D(tB, p / 19.0 + vec2(t * 0.021, t * 0.013)).rg - 0.5) * 1.6 * nr : vec2(0.0);
-        float wind = mix(0.55, 1.15, smoothstep(0.38, 0.62, slow.a)) * (1.0 + uWet * 0.8), amp = mix(0.20, 0.030, sqrt(far)) * wind; vec3 n = normalize(vec3((n1 * 0.8 + n2) * amp, 1.0)).xzy, r = reflect(v, n); r.y = abs(r.y) + 0.01; r = normalize(r);
+        vec4 slow = texture2D(tB, p / 610.0 + t * 0.0009), q2 = texture2D(tB, p / 97.0 + vec2(t * 0.0075, -t * 0.0052)); vec2 n2 = (q2.rg - 0.5) * 1.5, n1 = nr > 0.0 ? (texture2D(tB, p / 19.0 + vec2(t * 0.021, t * 0.013)).rg - 0.5) * 1.6 * nr : vec2(0.0); vec4 q3 = texture2D(tB, mat2(0.8, 0.6, -0.6, 0.8) * p / 310.0 + vec2(-t * 0.0032, t * 0.0021)); n2 += (q3.rg - 0.5) * 2.2;
+        float wind = mix(0.55, 1.15, smoothstep(0.38, 0.62, slow.a)) * (1.0 + uWet * 0.8), amp = mix(0.22, 0.085, sqrt(far)) * wind; vec3 n = normalize(vec3((n1 * 0.8 + n2) * amp, 1.0)).xzy, r = reflect(v, n); r.y = abs(r.y) + 0.01; r = normalize(r);
         vec3 hill = mix(vec3(0.045, 0.085, 0.060), vec3(0.24, 0.28, 0.33), smoothstep(0.03, 0.12, r.y)) * (0.35 + 0.9 * dot(uMid, vec3(0.45))); vec3 R = mix(hill, air(r), smoothstep(0.09, 0.19, r.y)); float f1 = 1.0 - max(dot(-v, n), 0.0), F = 0.025 + 0.975 * f1 * f1 * f1 * f1 * f1;
         float d = clamp(vD + (slow.a - 0.5) * 0.10 * step(0.02, vD), 0.0, 1.0); vec3 sand = vec3(0.46, 0.40, 0.26) * (0.8 + 0.4 * q2.a);
-        vec3 c = mix(sand, vec3(0.075, 0.36, 0.34), smoothstep(0.0, 0.16, d)); c = mix(c, vec3(0.018, 0.205, 0.275), smoothstep(0.10, 0.45, d)); c = mix(c, vec3(0.008, 0.085, 0.165), smoothstep(0.40, 1.0, d)); c *= day * 1.55; c = mix(c, R, F);
-        float sun = max(dot(r, uSun), 0.0); c += uGlow * (pow(sun, 420.0) * 5.0 + pow(sun, 60.0) * 0.35) * (1.0 - uSnow * 0.6);
+        vec3 c = mix(sand, vec3(0.075, 0.36, 0.34), smoothstep(0.0, 0.16, d)); c = mix(c, vec3(0.018, 0.205, 0.275), smoothstep(0.10, 0.45, d)); c = mix(c, vec3(0.008, 0.085, 0.165), smoothstep(0.40, 1.0, d)); c *= day * 1.55; c *= 1.0 + clamp(dot(n.xz, uSun.xz) * 5.0, -0.5, 0.7) + (slow.a - 0.5) * 0.35; c = mix(c, R, F);
+        float sun = max(dot(r, uSun), 0.0); c += uGlow * (pow(sun, 420.0) * 5.0 + pow(sun, 60.0) * 0.45 + pow(sun, 14.0) * 0.06) * (1.0 - uSnow * 0.6);
+        { float cap = texture2D(tA, p / 73.0 + vec2(t * 0.004, -t * 0.003)).r * 0.62 + q3.a * 0.55; c = mix(c, vec3(0.82, 0.88, 0.92) * min(1.0, day * 1.3), smoothstep(0.725, 0.80, cap) * step(0.3, d) * 0.45 * wind * (1.0 - smoothstep(900.0, 4200.0, D))); }
         if (vD < 0.26) { float fo = texture2D(tA, p / 11.0 + t * 0.006).r, line = sin(vD * 70.0 - t * 1.3 + slow.a * 14.0) * 0.5 + 0.5, foam = smoothstep(0.026, 0.0, vD + (fo - 0.5) * 0.045 - 0.006 * sin(t * 0.7 + slow.a * 24.0)) * 0.80 + smoothstep(0.80, 1.0, line) * smoothstep(0.24, 0.05, vD) * smoothstep(0.42, 0.62, fo) * 0.6; c = mix(c, vec3(0.86, 0.92, 0.95) * min(1.0, day * 1.35), clamp(foam, 0.0, 0.9)); }
         if (uSnow > 0.0) { vec4 i1 = texture2D(tB, p / 330.0); float s = smoothstep(0.52, 0.72, slow.a + q2.a * 0.22 - 0.05); vec3 ice = mix(vec3(0.022, 0.115, 0.260), vec3(0.075, 0.270, 0.430), i1.a) * day * 1.55; ice = mix(ice, R, F * 0.75); ice = mix(ice, vec3(0.62, 0.78, 0.90) * min(1.0, day * 1.3), i1.b * 0.7); ice = mix(ice, vec3(0.62, 0.70, 0.80) * min(1.0, day * 1.35), s * 0.92); c = mix(c, ice, uSnow); }`,
   /* вода: рябь в четыре слоя, у берега мелко и видно песок, дальше бирюза и глубина, пена у кромки, солнечная дорожка. Зимой лёд с трещинами */

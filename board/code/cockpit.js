@@ -462,6 +462,36 @@ class Cockpit {
     }
     this.lamp.intensity = p.failed && p.t < 11 && blink ? li * 0.5 : li;
     this.side.intensity = night ? 0.12 : 1.3;
+    if (typeof Shine !== 'undefined' && Shine.shadows) this.sunny(p, night);
+  }
+
+  /* настоящее солнце в кабине: светит сквозь стёкла, а когда самолёт поворачивает, пятна света ползут по пульту */
+  sunny(p, night) {
+    const s = this.side,
+      m = (app.world && app.world.mood) || 'day',
+      q = this.sq || (this.sq = [new THREE.Quaternion(), new THREE.Euler(0, 0, 0, 'YXZ')]);
+    if (!s.castShadow) {
+      s.castShadow = true;
+      s.shadow.mapSize.set(1024, 1024);
+      s.shadow.bias = -0.0012;
+      s.shadow.normalBias = 0.006;
+      s.shadow.radius = 2;
+      Object.assign(s.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 12 });
+      s.shadow.camera.updateProjectionMatrix();
+      s.target.position.set(0, 1.1, 0.7);
+      this.scene.add(s.target);
+      this.scene.traverse((o) => {
+        if (!o.isMesh || !o.material.isMeshLambertMaterial) return;
+        o.castShadow = o.receiveShadow = true;
+      });
+    }
+    q[1].set(p.pitch * RAD, -p.head * RAD, -p.bank * RAD);
+    q[0].setFromEuler(q[1]).invert();
+    s.position.copy(Paint.u.uSun.value).applyQuaternion(q[0]).multiplyScalar(6).add(s.target.position);
+    const pow = { day: 5.2, dusk: 4.4, frost: 3.8, mist: 0.6, gray: 0.4, storm: 0.15 }[m] || 0.1;
+    s.intensity = pow;
+    s.color.setRGB(...({ dusk: [1, 0.56, 0.26], frost: [1, 0.9, 0.78] }[m] || (night ? [0.6, 0.72, 1] : [1, 0.94, 0.82])));
+    if (!night) this.lamp.intensity *= { day: 0.72, dusk: 0.5, frost: 0.8 }[m] || 0.85;
   }
 
   /* погода на стекле: мороз и дождь. Обогрев топит иней, дворники стирают капли */

@@ -194,14 +194,16 @@ const Bld = {
     if (this.at && Math.hypot(p.x - this.at[0], p.z - this.at[1]) < 10 && Math.abs(p.y - this.at[2]) < 30)
       return;
     this.at = [p.x, p.z, p.y];
+    /* подробные стены нужны с земли и из такси. Чем выше самолёт, тем их меньше, а с двухсот метров дома простые: окна рисует краска */
     const E = 1 + Kit.eco * 0.55,
+      low = clamp((200 - p.y) / 150, 0, 1),
       H = p.head * RAD,
       fx = Math.sin(H) * 120,
       fz = -Math.cos(H) * 120,
       x = p.x + fx,
       z = p.z + fz;
     for (const q of this.sets) {
-      const D = Math.sqrt(Math.max(0, ((640 * q.big) / E) ** 2 - p.y * p.y)),
+      const D = Math.sqrt(Math.max(0, ((640 * q.big * low) / E) ** 2 - p.y * p.y)),
         N = [];
       if (D > 0)
         for (const w of q.L) {

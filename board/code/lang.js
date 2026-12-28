@@ -1968,7 +1968,10 @@ const EN = {
   "Все звания получены": "All ranks earned",
   "Дальше только небо": "Only the sky is ahead",
   "Здесь появятся твои рейсы": "Your flights will appear here",
-  "Ждите. На полосу садится самолёт": "Hold position. A plane is landing"
+  "Ждите. На полосу садится самолёт": "Hold position. A plane is landing",
+  "Сзади": "Behind",
+  "Крыло": "Wing",
+  "С земли": "Ground"
 };
 
 const Lang = {

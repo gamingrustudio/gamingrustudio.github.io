@@ -51,13 +51,7 @@ class Port {
     K.land(168, -1230, 9, 1640, '#83888c', 3);
     for (let z = -420; z > -2040; z -= 24) K.land(168, z, 0.4, 10, W, 5);
     /* вокзал: длинный стеклянный корпус, высокий зал посередине, крылья, галереи к самолётам */
-    K.box(505, 0, -1200, 60, 15, 1180, '#dfe5ea', 2);
-    K.box(505, 15, -1200, 74, 2, 1200, '#f3f5f6');
-    K.box(505, 0, -1200, 61, 27, 230, '#cfd8df', 2);
-    K.box(505, 27, -1200, 88, 2.6, 254, '#ffffff');
-    for (let i = 0; i < 7; i++) K.box(505, 29.6, -1290 + i * 30, 56, 2.4, 9, '#b9c6cf', 2, 0, 1);
-    K.box(505, 17, -720, 16, 5, 30, '#9aa4ac');
-    K.box(505, 17, -1680, 16, 5, 30, '#9aa4ac');
+    Terminal.build(this.scene, 505, -1200, 600, 26);
     K.land(546, -1200, 26, 70, '#9a9fa3', 2.9);
     /* двери: к самолётам и на площадь */
     K.land(468, -1215, 16, 16, '#9a9fa3', 2.9);
@@ -70,11 +64,7 @@ class Port {
     }
     /* вышка диспетчера Марка */
     K.box(560, 0, -1930, 46, 9, 34, '#d5dbe0', 1);
-    K.box(560, 0, -1930, 11, 52, 11, '#eceff1', 9);
-    K.box(560, 52, -1930, 19, 2, 19, '#c9d0d6');
-    K.box(560, 54, -1930, 17, 6, 17, '#31505f', 2);
-    K.box(560, 60, -1930, 21, 1.6, 21, '#d3231c');
-    K.box(560, 61.6, -1930, 0.7, 14, 0.7, '#d3231c', 9, 0, 1);
+    Terminal.tower(this.scene, 560, -1930, 58);
     /* ангары: тёмные ворота, внутри виден самолёт, крыша двускатная */
     this.jets = [];
     const park = (x, z, r, c) => {
@@ -125,10 +115,7 @@ class Port {
       K.land(572, z, 3, 12, '#6f9450', 4);
       if (z < -1290 || z > -1110) Grove.add(z % 40 ? 'oak3' : 'bush', 572, z, 0.7);
     }
-    K.box(560, 8, -1200, 30, 1.4, 150, '#ffffff');
-    for (let z = -1140; z >= -1260; z -= 24) K.box(572, 0, z, 1, 8, 1, '#aeb7be', 9, 0, 1);
-    K.box(573, 9.4, -1200, 1.4, 6, 90, '#2b5c8f', 9, 0, 1);
-    for (let i = 0; i < 6; i++) K.land(575, -1150 - i * 5, 34, 2.4, W, 5);
+        for (let i = 0; i < 6; i++) K.land(575, -1150 - i * 5, 34, 2.4, W, 5);
     this.parked = [];
     for (let r = 0; r < 6; r++)
       for (let i = 0; i < 88; i++) {
@@ -163,15 +150,15 @@ class Port {
         van: []
       },
       M = [],
-      T = JETS;
+      T = JETS,
+      bridges = [];
     for (let i = 0; i < 15; i++) {
       const z = -640 - i * 78,
         far = i % 5 === 4;
       K.land(410, z, 100, 0.6, Y, 5);
       K.land(352, z - 39, 70, 0.3, '#c4342c', 5);
-      if (Math.abs(z + 1200) < 118) K.box(466, 4.9, z + 9, 18, 3.8, 3.7, '#cfd6dc', 1, 0, 1);
-      K.box(458, 4.6, z + 11, 34, 4, 4, '#cfd6dc', 1, 0, 1);
-      K.box(443, 0, z + 11, 1.6, 4.6, 1.6, '#7b858d', 9, 0, 1);
+      bridges.push([470, 0, z + 11, 0]);
+      K.block(457, z + 11, 28, 4, 8, 4.2);
       if (far) {
         V.tug.push([468, 0, z - 20, E]);
         M.push([466, z - 14, 1, 0]);
@@ -304,6 +291,7 @@ class Port {
       if (!far) this.small3.push(m);
       return m;
     };
+    this.scene.add(K.put(this.tube || (this.tube = Terminal.bridge()), bridges, true));
     add(G.flood, masts);
     this.floods = masts;
     this.small3.push(...Shed.build(this.scene));
@@ -350,6 +338,7 @@ class Port {
         true
       )
     );
+    this.sets.jet[2].material = Jet.gloss(new THREE.MeshPhongMaterial({ vertexColors: true }), 'jettails');
     this.sets.small = [add(G.small, this.small)];
     this.men = [];
     const P = PeopleBox,

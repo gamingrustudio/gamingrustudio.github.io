@@ -21,8 +21,7 @@ class Sound {
     const c = (this.c = new A());
     this.out = c.createGain();
     this.level();
-    const l = c.createDynamicsCompressor();
-    this.out.connect(l).connect(c.destination);
+    this.rich(c);
     const b = (this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)),
       d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -50,6 +49,59 @@ class Sound {
     this.w.connect(this.wg).connect(this.out);
     this.w.start();
   }
+  /* сочность. Маленький динамик не играет низкие ноты, поэтому добавляем к ним призвуки повыше: ухо само достраивает бас.
+     Потом чуть поднимаем низ и верх и мягко прижимаем громкие места. Отдельно эхо большого аэродрома */
+  rich(c) {
+    const sum = c.createGain(),
+      eq = (type, f, g) => {
+        const k = c.createBiquadFilter();
+        k.type = type;
+        k.frequency.value = f;
+        k.gain.value = g;
+        return k;
+      },
+      l = c.createDynamicsCompressor(),
+      low = eq('lowpass', 190, 0),
+      cut = eq('highpass', 170, 0),
+      w = c.createWaveShaper(),
+      g = c.createGain(),
+      d = c.createGain(),
+      K = new Float32Array(1025);
+    for (let i = 0; i < K.length; i++) {
+      const x = i / 512 - 1;
+      K[i] = Math.tanh(3.2 * x + 0.35) - Math.tanh(0.35);
+    }
+    w.curve = K;
+    d.gain.value = 1.6;
+    g.gain.value = 0.34;
+    this.out.connect(sum);
+    this.out.connect(low).connect(d).connect(w).connect(cut).connect(g).connect(sum);
+    l.threshold.value = -16;
+    l.knee.value = 18;
+    l.ratio.value = 4;
+    l.attack.value = 0.006;
+    l.release.value = 0.22;
+    sum.connect(eq('lowshelf', 120, 5)).connect(l);
+    l.connect(eq('highshelf', 5200, 2.5)).connect(c.destination);
+    /* эхо: затухающий шум, слева и справа разный */
+    const n = Math.floor(c.sampleRate * 2.2),
+      b = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const q = b.getChannelData(ch);
+      let s = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        s += (Math.random() * 2 - 1 - s) * (0.55 - 0.45 * t);
+        q[i] = s * Math.pow(1 - t, 3.2) * (i < 900 ? i / 900 : 1);
+      }
+    }
+    const v = c.createConvolver(),
+      vg = c.createGain();
+    v.buffer = b;
+    vg.gain.value = 0.55;
+    v.connect(vg).connect(sum);
+    this.echo = v;
+  }
   level() {
     if (this.c) this.out.gain.value = this.cfg.vol === undefined ? 0.5 : this.cfg.vol * 0.72;
   }
@@ -64,7 +116,8 @@ class Sound {
     this.w.frequency.setTargetAtTime(62 + power * 46, t, 0.4);
     this.wg.gain.setTargetAtTime(on * Math.max(0, power < -0.7 ? 0 : 0.03 + power * 0.03), t, 0.2);
   }
-  burst(f0, f1, len, vol, at) {
+  /* echo — сколько звука уходит в эхо */
+  burst(f0, f1, len, vol, at, echo) {
     if (!this.c || this.cfg.mute) return;
     const c = this.c,
       t = c.currentTime + (at || 0),
@@ -79,6 +132,11 @@ class Sound {
     g.gain.linearRampToValueAtTime(vol, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0005, t + len);
     s.connect(k).connect(g).connect(this.out);
+    if (echo && this.echo) {
+      const e = c.createGain();
+      e.gain.value = echo * (this.cfg.vol === undefined ? 0.7 : this.cfg.vol);
+      g.connect(e).connect(this.echo);
+    }
     s.start(t, Math.random());
     s.stop(t + len + 0.05);
   }
@@ -205,14 +263,61 @@ class Sound {
     }
     this.sr.gain.setTargetAtTime(this.cfg.mute ? 0 : v * 0.07, t, 0.5);
   }
+  /* удар: нота быстро падает вниз, как большой барабан */
+  thump(f, len, vol, at) {
+    if (!this.c || this.cfg.mute) return;
+    const c = this.c,
+      t = c.currentTime + (at || 0),
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 0.32, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+    o.connect(g).connect(this.out);
+    o.start(t);
+    o.stop(t + len + 0.03);
+  }
+  /* визг резины: узкий шум, который быстро съезжает вниз */
+  squeal(vol, at, pan) {
+    if (!this.c || this.cfg.mute) return;
+    const c = this.c,
+      t = c.currentTime + (at || 0);
+    for (const [f, q, v] of [
+      [1500, 14, 1],
+      [2300, 18, 0.55],
+      [860, 6, 0.7]
+    ]) {
+      const s = c.createBufferSource(),
+        k = c.createBiquadFilter(),
+        g = c.createGain(),
+        p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+      s.buffer = this.nb;
+      s.loop = true;
+      k.type = 'bandpass';
+      k.Q.value = q;
+      k.frequency.setValueAtTime(f * (1.1 + Math.random() * 0.1), t);
+      k.frequency.exponentialRampToValueAtTime(f * 0.62, t + 0.34);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * v * 3, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.36);
+      if (p.pan) p.pan.value = pan || 0;
+      s.connect(k).connect(g).connect(p).connect(this.out);
+      s.start(t, Math.random());
+      s.stop(t + 0.4);
+    }
+  }
   boom(k) {
-    this.burst(1600, 45, 1.5 * k, 1.5 * k);
+    this.thump(95, 0.9, 1.3 * k);
+    this.burst(1600, 45, 1.5 * k, 1.5 * k, 0, 0.9);
     this.burst(7000, 300, 0.35, 0.8 * k);
     this.burst(240, 38, 2.4 * k, 1.3 * k, 0.05);
   }
   thunder() {
     this.burst(5200, 120, 0.5, 1.3);
-    this.burst(420, 50, 2.6, 1.5, 0.08);
+    this.burst(420, 50, 2.6, 1.5, 0.08, 1);
+    this.thump(70, 1.4, 0.8, 0.1);
   }
   alarm() {
     this.beep(820, 0.16, 0.11);
@@ -222,8 +327,16 @@ class Sound {
     this.burst(3800, 900, 0.05, 0.35);
   }
   touch(vs) {
-    this.burst(900 + vs * 200, 70, 0.55, Math.min(1.4, 0.5 + vs * 0.2));
-    this.burst(6000, 2500, 0.28, 0.25, 0.03);
+    const k = Math.min(1.4, 0.5 + vs * 0.2);
+    /* шлепок, удар в стойках, визг двух тележек по очереди, потом носовое колесо и дребезг полок */
+    this.thump(120, 0.28, k * 0.9);
+    this.burst(900 + vs * 200, 70, 0.55, k, 0, 0.25);
+    if (vs > 0.55) {
+      this.squeal(Math.min(0.5, 0.16 + vs * 0.08), 0.01, -0.4);
+      this.squeal(Math.min(0.45, 0.13 + vs * 0.08), 0.09, 0.4);
+      this.thump(95, 0.2, k * 0.45, 0.85);
+    }
+    for (let i = 0; i < 5; i++) this.burst(3800 + Math.random() * 2600, 1800, 0.03, 0.05 * k, 0.06 + i * 0.05 + Math.random() * 0.03);
   }
   radio() {
     this.beep(1250, 0.05, 0.045);

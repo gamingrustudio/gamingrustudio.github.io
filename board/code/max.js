@@ -10,10 +10,11 @@ const Max = {
   start(view) {
     this.on = true;
     this.v = view;
+    Shine.v = view;
+    Shine.shadows = true;
+    Shine.make();
     const r = view.r;
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
-    Slim.near = this.R;
+    this.shadow(r);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     this.quad.frustumCulled = false;
@@ -59,8 +60,8 @@ const Max = {
         c = clamp(c + clamp((c - n) * 0.35, -0.06, 0.06), 0.0, 1.0);
         /* светящееся и небо не темнеют */
         c *= mix(1.0, texture2D(o, u).r, e * (1.0 - smoothstep(0.75, 1.0, max(c.r, max(c.g, c.b))) * 0.6));
-        vec3 g = texture2D(a, u).rgb * 0.30 + texture2D(b, u).rgb * 0.34; c = 1.0 - (1.0 - c) * (1.0 - g * 0.55);
-        vec2 q = u - 0.5; c *= 1.0 - dot(q, q) * 0.12;
+        vec3 g = texture2D(a, u).rgb * 0.0 + texture2D(b, u).rgb * 0.0; c = 1.0 - (1.0 - c) * (1.0 - g * 0.55);
+        vec2 q = u - 0.5; 
         gl_FragColor = vec4(c, 1.0); }`
     );
     const draw = view.draw;
@@ -75,6 +76,14 @@ const Max = {
       }
       this.show();
     };
+  },
+  /* включить настоящие тени от солнца. Телефону хватает карты поменьше */
+  shadow(r, R, N) {
+    if (R) this.R = R;
+    if (N) this.N = N;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = R ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    Slim.near = this.R;
   },
   /* холсты под размер экрана */
   fit() {
@@ -91,6 +100,11 @@ const Max = {
     T.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type);
     T.depthTexture.format = THREE.DepthStencilFormat;
     this.G = [4, 4, 12, 12, 2, 2].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
+    /* дальше картинку берёт Shine: лучи солнца, блики и краски */
+    if (Shine.T) [Shine.T, ...Shine.G].forEach((q) => q.dispose());
+    Shine.T = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+    Shine.T.texture.generateMipmaps = false;
+    Shine.G = [4, 4, 12, 12, 4, 4].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
   },
   pass(m, to) {
     this.quad.material = m;
@@ -138,7 +152,8 @@ const Max = {
     M.a.value = G[0].texture;
     M.b.value = G[2].texture;
     M.p.value.set(1 / this.T.width, 1 / this.T.height);
-    this.pass(this.mix, null);
+    this.pass(this.mix, Shine.T);
+    Shine.show();
     sm.autoUpdate = true;
   },
   /* кто бросает тень и на ком она видна. Земля здесь ни при чём: на ней тени уже нарисованы */
@@ -149,7 +164,7 @@ const Max = {
       const m = [].concat(o.material)[0],
         own = m.hasOwnProperty('customProgramCacheKey') ? m.customProgramCacheKey() : '';
       if (m.isShaderMaterial || m.isMeshBasicMaterial || m.transparent) return;
-      if (/^(crew|beast|pfield|pflat|pway|procko|ptree|pwater|wild|pyolka|pflora)/.test(own)) return;
+      if (/^(crew|beast|pfield|pflat|pway|procko|ptree|pwater|wild|pyolka|pflora|phall)/.test(own)) return;
       o.castShadow = o.receiveShadow = true;
     });
   },

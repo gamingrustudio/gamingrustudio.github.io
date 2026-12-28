@@ -85,7 +85,7 @@ class View {
     const high = this.set === 'high';
     if (this.set && this.set !== 'auto' && !high) return;
     const most = high ? 1 : 2,
-      low = high ? Math.min(1.2, this.dots(0.62)) : 0.7;
+      low = high ? Math.min(1.2, this.dots(0.85)) : 0.7;
     this.n++;
     if (dt > 0.0215) this.slow++;
     this.sum = (this.sum || 0) + Math.min(dt, 0.2);

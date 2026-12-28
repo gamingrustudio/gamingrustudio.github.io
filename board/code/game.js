@@ -88,9 +88,11 @@ class App {
       if (!['auto', 'high', 'low', 'max'].includes(c.gfx)) c.gfx = 'auto';
       c.mute = c.vol === 0;
     }
-    this.view = new View($('#field'), this.cfg.gfx !== 'low');
+    /* в «Красиво» и «Сама» края сглаживает холст из shine.js, второй раз на экране не нужно */
+    this.view = new View($('#field'), this.cfg.gfx === 'max');
     this.view.gfx(this.cfg.gfx);
     if (this.cfg.gfx === 'max') Max.start(this.view);
+    else Shine.start(this.view);
     this.world = new World();
     this.pit = new Cockpit();
     this.desk = new Desk(this.pit);
@@ -104,6 +106,7 @@ class App {
     this.leg = new Flight(this);
     this.others = new Others(this);
     this.hum = new Hum(this);
+    this.cams = new Cams(this);
     this.taxi = new Taxi(this);
     this.phone = new Phone(this);
     this.jobs = new Jobs(this);
@@ -820,7 +823,7 @@ class App {
       c.gfx = v;
       this.save();
       /* «Максимум» собирает картинку иначе, поэтому игра открывается заново */
-      if ((was === 'max') !== (v === 'max')) {
+      if ([was, v].includes('max') || [was, v].includes('high')) {
         location.reload();
         return;
       }
@@ -936,6 +939,7 @@ class App {
       if (a === 'sky') this.turn();
       if (a === 'look') this.look(this.view.to === v ? '' : v);
       if (a === 'cam') this.outside(!this.view.ext);
+      if (a === 'view') this.cams.next();
       this.hud(true);
     }
   }
@@ -1213,6 +1217,7 @@ class App {
     this.view.ext = on;
     this.spin = {};
     $('#b-cam').classList.toggle('on', on);
+    if (this.cams) this.cams.set(on);
     $('#hud').classList.toggle('ext', on);
 
     if (on && !this.tipCam) {
@@ -1713,6 +1718,7 @@ class App {
       );
     this.amb.step(dt);
     this.hum.step(dt, p);
+    this.cams.step(p);
     if (p.stall && this.state === 'fly' && this.view.t > (this.sa || 0)) {
       this.sa = this.view.t + 0.7;
       this.sound.alarm();

@@ -40,7 +40,7 @@ const SKIES = {
     glow: [0.9, 0.78, 0.55],
     puff: [0.98, 0.97, 0.95],
     dim: [0.45, 0.53, 0.66],
-    veil: 0.28,
+    veil: 0.2,
     sun: [1, 0.92, 0.77],
     up: [0.74, 0.87, 1],
     pow: [3.35, 1.12]
@@ -84,10 +84,10 @@ const SKIES = {
   dusk: {
     top: [0.05, 0.085, 0.23],
     mid: [0.3, 0.25, 0.35],
-    hor: [0.86, 0.43, 0.23],
-    glow: [1.5, 0.62, 0.2],
-    puff: [1, 0.66, 0.46],
-    dim: [0.34, 0.24, 0.32],
+    hor: [0.72, 0.35, 0.18],
+    glow: [2.3, 0.95, 0.28],
+    puff: [1.05, 0.56, 0.34],
+    dim: [0.27, 0.2, 0.32],
     veil: 0.42,
     sun: [1, 0.62, 0.36],
     up: [0.74, 0.7, 0.92],
@@ -211,8 +211,8 @@ class World {
     }
     this.peaks = Alps.chain();
     this.scene.add(this.peaks);
-    this.clouds = Paint.clouds(44);
-    this.scene.add(this.clouds);
+    this.clouds = Paint.clouds(Paint.lite ? 66 : 84);
+    this.scene.add(this.clouds, Paint.mist());
     for (let i = 0; i < 4; i++) {
       const m = new THREE.Mesh(box, this.mat(0xffffff, true));
       m.position.set(-RUNWAY.half - 34 + i * 8, 0, RUNWAY.mark);
@@ -486,11 +486,7 @@ class World {
           g.add(w);
           return w;
         };
-      const paint = (g.paint = new THREE.MeshPhongMaterial({
-        color: FLEET[k].b,
-        specular: 0x4a4a4a,
-        shininess: 60
-      }));
+      const paint = (g.paint = Jet.gloss(new THREE.MeshPhongMaterial({ color: FLEET[k].b }), 'jettail'));
       g.part = {};
       g.mid = J.mid;
       for (const n in J.parts) {
@@ -594,7 +590,7 @@ class World {
           return w;
         };
       add(J.body, Jet.mat(k));
-      add(J.tail, new THREE.MeshPhongMaterial({ color: f.b, specular: 0x4a4a4a, shininess: 60 }));
+      add(J.tail, Jet.gloss(new THREE.MeshPhongMaterial({ color: f.b }), 'jettail'));
       add(J.legs, Kit.mat());
       g.add(Paint.cast({ geometry: J.body }, true));
       g.position.set(x, 0, z);
@@ -611,7 +607,7 @@ class World {
     const g = new THREE.Group(),
       c = this.craft.clone();
     c.traverse((o) => {
-      if (o.material === this.craft.paint) o.material = o.material.clone();
+      if (o.material === this.craft.paint) o.material = Jet.gloss(new THREE.MeshPhongMaterial({ color: o.material.color }), 'jettail');
     });
     c.position.set(p.x, 0, p.z);
     c.rotation.set(0, -p.head * RAD, 0);
@@ -662,6 +658,7 @@ class World {
     }
     const U = Paint.u;
     U.uT.value += dt;
+    if (typeof app !== 'undefined' && app.view) this.white = Paint.inside(app.view.out.position, dt, p.v || 0, this.clouds.visible && !(app.view.room && app.view.ext));
     Glow.step(p);
     this.fall.step(p, this.eye);
     if ((this.sorted = (this.sorted || 0) - dt) <= 0) {
@@ -715,7 +712,8 @@ class World {
     Grove.sway(dt);
     Bld.step(dt, p);
     Flora.step(p);
-    this.grass.step(p);
+    /* кочки травы нужны только пешеходу: с самолёта это тёмный круг и лишняя работа */
+    this.grass.step(all && app.walk && app.walk.on ? p : this.offp || (this.offp = { x: 0, z: 0, y: 9999 }));
   }
   /* погода и время суток */
   look(w) {
@@ -745,6 +743,7 @@ class World {
                   ? 'frost'
                   : 'day',
       K = SKIES[S];
+    this.mood = S;
     set(U.uTop, K.top);
     set(U.uMid, K.mid);
     set(U.uHor, K.hor);
@@ -769,9 +768,20 @@ class World {
       this.scene.fog = new THREE.Fog(0, 1, 2);
       this.scene.background = new THREE.Color();
     }
+    /* у каждой погоды своё солнце: днём высоко, зимой ниже, на закате у самого горизонта */
+    {
+      const y = { dusk: 0.2, frost: 0.4 }[S] || 0.54,
+        k = Math.sqrt(1 - y * y);
+      if (Math.abs(U.uSun.value.y - y) > 0.01) {
+        U.uSun.value.set(-0.8365 * k, y, 0.548 * k);
+        this.sun.position.copy(U.uSun.value);
+        Alps.relight();
+      }
+    }
     this.scene.background.copy(U.uHor.value);
     this.scene.fog.color.copy(U.uHor.value);
-    this.scene.fog.near = near;
+    /* после запятой спрятана высота солнца: в ту сторону дымка теплее */
+    this.scene.fog.near = Math.floor(near) + U.uSun.value.y;
     this.scene.fog.far = far;
     this.sun.color.setRGB(...K.sun);
     this.sun.intensity = K.pow[0];

@@ -34,7 +34,7 @@ class Others {
         return w;
       };
     add(J.body, Jet.mat('liner'));
-    add(J.tail, new THREE.MeshPhongMaterial({ color: ['#b3352d', '#1f7a5a', '#5a3f86'][i % 3], shininess: 60 }));
+    add(J.tail, Jet.gloss(new THREE.MeshPhongMaterial({ color: ['#b3352d', '#1f7a5a', '#5a3f86'][i % 3] }), 'jettail'));
     g.legs = add(J.legs, Kit.mat());
     g.rotation.order = 'YXZ';
     /* белый след за двигателями на большой высоте */
@@ -52,6 +52,7 @@ class Others {
   add(q) {
     q.g = (this.free || (this.free = [])).pop() || this.make(this.n++);
     this.app.world.scene.add(q.g);
+    q.heard = 0;
     this.L.push(q);
     return q;
   }
@@ -104,6 +105,12 @@ class Others {
         q.x += Math.sin(h) * q.v * dt;
         q.z -= Math.cos(h) * q.v * dt;
         if (q.t > 45 || Math.hypot(q.x - p.x, q.z - p.z) > 9500) this.drop(q);
+      }
+      /* пролетает рядом: гул летит с одной стороны на другую */
+      if (!q.heard && q.v > 40 && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 620) {
+        q.heard = 1;
+        A.sound.pass(0, 5.5, 760, 0.9);
+        A.sound.pass(0.2, 6, 230, 1.5);
       }
       q.g.position.set(q.x, q.y, q.z);
       q.g.rotation.set(q.pitch || 0.02, -q.head * RAD, 0);

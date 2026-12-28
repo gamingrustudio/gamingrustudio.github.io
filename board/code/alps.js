@@ -65,15 +65,25 @@ const Alps = {
     [-5450, 3060, 420, 1080]
   ],
   isle(x, z) {
-    let h = 0;
+    let h = 0,
+      under = 0;
     for (const [a, b, top, R] of this.rocks) {
       if (this.kind === 'coast' && (a > 0 || b === 3060)) continue;
-      const r = Math.hypot(x - a, z - b) / R;
-      if (r >= 1) continue;
-      const n = this.ridge(x / 900 + a, z / 900 + b, 4);
-      h = Math.max(h, top * Math.pow(1 - r, 1.25) * (0.45 + 1.1 * n) + 8);
+      const q = Math.atan2(z - b, x - a),
+        /* берег с бухтами и мысами, а не круг */
+        r = (Math.hypot(x - a, z - b) / R) * (1 + 0.16 * Math.sin(3 * q + a) + 0.1 * Math.sin(5 * q + b) + 0.06 * Math.sin(9 * q));
+      if (r >= 1.35) continue;
+      /* за берегом дно уходит вниз: край у воды получается ровным */
+      if (r >= 1) {
+        under = -60 * (r - 1) - 3;
+        continue;
+      }
+      const n = this.ridge(x / 900 + a, z / 900 + b, 4),
+        s = this.ridge(x / 330 + b, z / 330 + a, 3),
+        k = 1 - r;
+      h = Math.max(h, top * Math.pow(k, 1.12) * (0.34 + 1.22 * n) + (s - 0.4) * 300 * Math.pow(k, 0.8) * clamp(k * 5, 0, 1) + 60 * Math.min(k, 0.12));
     }
-    return h;
+    return h || under;
   },
   /* пустыня: плоские красные горы ступенями */
   mesa(x, z) {
@@ -160,7 +170,7 @@ const Alps = {
       q = H[k + 1],
       r = H[k + this.NX],
       s = H[k + this.NX + 1];
-    return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b);
+    return Math.max(0, a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b));
   },
   /* где солнце закрыто хребтом: тень считаем один раз */
   shade() {
@@ -187,6 +197,12 @@ const Alps = {
       }
     return S;
   },
+  /* солнце сдвинулось: пересчитать, где лежит тень хребтов */
+  relight() {
+    if (!this.sh) return;
+    this.sh.array.set(this.shade());
+    this.sh.needsUpdate = true;
+  },
   build() {
     const g = new THREE.Group(),
       N = this.NX,
@@ -194,6 +210,7 @@ const Alps = {
       P = [],
       n = this.NZ;
     this.plan();
+    Paint.u.uSea.value = this.kind === 'isle' ? 1 : this.kind === 'coast' ? 2 : 0;
     for (let j = 0; j < n; j++)
       for (let i = 0; i < N; i++) P.push(this.xi(i), this.H[j * N + i], this.Z0 + j * this.SZ);
     const pos = new THREE.Float32BufferAttribute(P, 3),
@@ -201,7 +218,7 @@ const Alps = {
       cell = (i, j) => {
         if (Roads.hole(i, j)) return [];
         const k = j * N + i;
-        return this.H[k] + this.H[k + 1] + this.H[k + N] + this.H[k + N + 1] > 0
+        return Math.max(this.H[k], this.H[k + 1], this.H[k + N], this.H[k + N + 1]) > 0
           ? [k, k + N, k + 1, k + 1, k + N, k + N + 1]
           : [];
       };
@@ -211,7 +228,7 @@ const Alps = {
     base.setIndex(all);
     base.computeVertexNormals();
     const nor = base.attributes.normal,
-      sh = new THREE.Float32BufferAttribute(this.shade(), 1);
+      sh = (this.sh = new THREE.Float32BufferAttribute(this.shade(), 1));
     this.count = all.length / 3;
     for (let b = 0; b < n - 1; b += 22)
       for (const [i0, i1] of [
