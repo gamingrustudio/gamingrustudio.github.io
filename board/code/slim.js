@@ -101,7 +101,7 @@ const Slim = {
       cx = cam.position.x,
       cy = cam.position.y,
       cz = cam.position.z,
-      min = (s.dark ? 0.01 : o.small || 0.0029) * (1 + Kit.eco * 0.7) * this.zoom * s.far,
+      min = (s.dark ? 0.01 : o.small || 0.0029) * (Paint.lite ? 1.45 : 1) * (1 + Kit.eco * 0.7) * this.zoom * s.far,
       C = o.instanceColor,
       c = C && s.C.array;
     let w = 0;
@@ -191,9 +191,15 @@ const Slim = {
       this.scene = scene;
       this.dirty = false;
       this.all = [];
+      this.solo = [];
       scene.traverse((o) => {
         if (o.isMesh) this.form(o);
         if (o.isInstancedMesh && !o.whole) this.all.push(o);
+        /* отдельные вещи: если она меньше пары точек или её тень уже растаяла, не рисуем */
+        else if (o.isMesh && !o.isInstancedMesh && (o.frustumCulled || o.renderOrder === 8) && !o.whole && o.geometry.attributes.position) {
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          this.solo.push(o);
+        }
       });
     }
     /* чем быстрее летим, тем больше запас по краям и тем реже пересчёт */
@@ -223,6 +229,27 @@ const Slim = {
       P[k++] = q.normal.y;
       P[k++] = q.normal.z;
       P[k++] = q.constant;
+    }
+    const H = this.H || (this.H = []),
+      c0 = this.c0 || (this.c0 = new THREE.Vector3()),
+      lost = Paint.u.uFar.value.x * 1.2,
+      tiny = 0.0034 * (1 + Kit.eco * 0.6) * (Paint.lite ? 1.45 : 1) * this.zoom;
+    H.length = 0;
+    for (const o of this.solo) {
+      if (!o.visible) continue;
+      const b = o.geometry.boundingSphere,
+        d = c0.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position),
+        r = b.radius * o.matrixWorld.getMaxScaleOnAxis();
+      let off = r < tiny * d;
+      if (!off && o.renderOrder === 8) {
+        /* тень длиннее самой вещи, поэтому запас по краю большой */
+        off = d - r > lost;
+        for (let i = 0; i < 20 && !off; i += 4) off = P[i] * c0.x + P[i + 1] * c0.y + P[i + 2] * c0.z + P[i + 3] < -r * 2.6 - 20;
+      }
+      if (off) {
+        o.visible = false;
+        H.push(o);
+      }
     }
     const L = this.L;
     L.length = 0;
@@ -292,6 +319,7 @@ const Slim = {
     }
   },
   post() {
+    if (this.H) for (const o of this.H) o.visible = true;
     for (const [o, M, C, n, X] of this.L) {
       o.visible = true;
       o.instanceMatrix = M;

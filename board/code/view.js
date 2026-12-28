@@ -62,7 +62,7 @@ class View {
     this.set = k;
     const d = window.devicePixelRatio || 1;
     Kit.eco = k === 'low' ? 2 : k === 'high' || k === 'max' ? 0 : 0.3;
-    this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d, this.dots(1.35)) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d, this.dots(1.1));
+    this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d, this.dots(1.2)) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d, this.dots(0.95));
     if (k !== 'low' && k !== 'high' && k !== 'max') {
       try {
         const w = JSON.parse(localStorage.getItem('gs.board.pace'));
@@ -85,7 +85,7 @@ class View {
     const high = this.set === 'high';
     if (this.set && this.set !== 'auto' && !high) return;
     const most = high ? 1 : 2,
-      low = high ? Math.min(1.25, this.dots(0.8)) : 0.7;
+      low = high ? Math.min(1.2, this.dots(0.62)) : 0.7;
     this.n++;
     if (dt > 0.0215) this.slow++;
     this.sum = (this.sum || 0) + Math.min(dt, 0.2);
@@ -245,7 +245,9 @@ class View {
       }
     }
     Crew.step(this.out.position, this.foot);
-    this.r.clear();
+    /* кабина закрывает полэкрана. Рисуем её первой и помечаем: за ней телефон мир уже не считает */
+    const first = !ext && !cab && !this.film && !Max.on && this.ahead(pit, world);
+    if (!first) this.r.clear();
     /* зал без окон: город за стеной не рисуем */
     if (!(ext && this.room && this.room.closed)) {
       Slim.pre(world.scene, this.out);
@@ -266,11 +268,60 @@ class View {
       this.r.render(this.room.scene, q);
     }
     if (ext) return;
+    if (first) return this.behind(pit, world);
     this.r.clearDepth();
     if (cab) this.r.render(cab.scene, this.cam);
     /* кабину видно через открытую дверь из любого ряда. Раньше издалека её не рисовали, и там зияла дыра */
     const open = cab && cab.door && Math.abs(cab.door.rotation.y) > 0.05;
     if (!cab || (!cab.solo && (this.pose[2] < 11 || open))) this.r.render(pit.scene, this.cam);
+  }
+  /* непрозрачная кабина идёт раньше мира, в самой ближней доле глубины */
+  ahead(pit, world) {
+    const r = this.r,
+      gl = r.getContext();
+    if ((this.mk = (this.mk || 0) - 1) < 0) {
+      this.mk = 40;
+      pit.scene.traverse((o) => {
+        if (!o.material) return;
+        for (const m of [].concat(o.material)) {
+          if (m.transparent) {
+            o.layers.set(1);
+            continue;
+          }
+          if (m.stencilRef === 3) continue;
+          Object.assign(m, { stencilWrite: true, stencilRef: 3, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+        }
+      });
+    }
+    if (this.mk === 40)
+      /* свет фонарей и отблески на земле тоже не должны попадать на кабину */
+      world.scene.traverse((o) => {
+        if (!o.material) return;
+        for (const m of [].concat(o.material))
+          if (!m.stencilWrite && (m.transparent || !m.depthTest || m.blending !== THREE.NormalBlending))
+            Object.assign(m, { stencilWrite: true, stencilRef: 3, stencilFunc: THREE.NotEqualStencilFunc });
+      });
+    this.back = world.scene.background;
+    if (this.back) r.setClearColor(this.back, 1);
+    r.clear();
+    gl.depthRange(0, 0.02);
+    this.cam.layers.set(0);
+    r.render(pit.scene, this.cam);
+    gl.depthRange(0.02, 1);
+    world.scene.background = null;
+    return true;
+  }
+  /* мир готов: остались капли и иней на стекле */
+  behind(pit, world) {
+    const gl = this.r.getContext();
+    world.scene.background = this.back;
+    gl.depthRange(0, 0.02);
+    if (pit.window.visible) {
+      this.cam.layers.set(1);
+      this.r.render(pit.scene, this.cam);
+      this.cam.layers.set(0);
+    }
+    gl.depthRange(0, 1);
   }
   /* кино: где камера, решает сцена */
   shot() {

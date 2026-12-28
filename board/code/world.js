@@ -805,6 +805,7 @@ class World {
       if (!sky && (o.renderOrder < 0 || o.renderOrder >= 7.1 || o.flipped)) continue;
       m.stencilWrite = true;
       m.stencilRef = 2;
+      m.stencilFuncMask = 2;
       m.stencilFunc = THREE.NotEqualStencilFunc;
       m.stencilZPass = sky ? THREE.KeepStencilOp : THREE.ReplaceStencilOp;
       /* внутри одного слоя верхним был тот, кто нарисован позже: теперь он идёт раньше */

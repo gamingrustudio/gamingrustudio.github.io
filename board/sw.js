@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-9878b997';
+const NAME = 'board-b04b0fc3';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': 'f9c1098254',
@@ -21,7 +21,7 @@ const FILES = {
   'code/cases.js': 'b840131174',
   'code/charts.js': '3b184e54e0',
   'code/cockpit.js': '46abb01582',
-  'code/config.js': '0f76357e8b',
+  'code/config.js': 'e31b7d4d0a',
   'code/crew.js': '7b8ee744e8',
   'code/crowd.js': '1b1ed9542f',
   'code/desk.js': 'edcb3ce532',
@@ -52,7 +52,7 @@ const FILES = {
   'code/menu.js': '0b06fab577',
   'code/nature.js': '915977476a',
   'code/orders.js': '59977b4777',
-  'code/paint.js': 'd9536679e8',
+  'code/paint.js': 'f92fcedbfd',
   'code/people.js': '5f229d616d',
   'code/phone.js': '22e81dec02',
   'code/places.js': 'ca9aaa9fcd',
@@ -70,7 +70,7 @@ const FILES = {
   'code/ruin.js': '9f15b79b35',
   'code/saves.js': 'c981063e4d',
   'code/sea.js': '11aabcdca9',
-  'code/slim.js': 'fa7189a36d',
+  'code/slim.js': 'affb9878e8',
   'code/south.js': 'cea369a826',
   'code/speed.js': 'dcdfd64973',
   'code/story.js': '70ad713f0b',
@@ -80,7 +80,7 @@ const FILES = {
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
   'code/trials.js': '67a1cc2f91',
-  'code/view.js': '61a59d5c49',
+  'code/view.js': 'f964a6b7c8',
   'code/village.js': '8292931ddc',
   'code/voice.js': 'd1e1943527',
   'code/wagon.js': 'e216550c5a',
@@ -89,7 +89,7 @@ const FILES = {
   'code/ways.js': '9fd03566dd',
   'code/wild.js': '3ee5192c8d',
   'code/work.js': 'ab5576c8e8',
-  'code/world.js': '6efecad15f',
+  'code/world.js': '9c03ca1a2f',
   'code/wreck.js': '2ed62e4605',
   'data/anim-data.js': '6226c60f97',
   'data/beasts-data.js': '5e393047b8',
