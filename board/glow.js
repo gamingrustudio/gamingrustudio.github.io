@@ -18,7 +18,7 @@ const Glow = {
     /* на земле: пятно света (0) и блик, который тянется к глазам (1) */
     this.floor = this.mesh(L, `void main() { vK = aP.w; vU = position.xy; vec3 p = vec3(aP.x, 0.0, aP.y); vec2 d = cameraPosition.xz - p.xz; float D = length(d), H = max(cameraPosition.y, 1.0); d /= max(D, 0.01); vec2 s = vec2(-d.y, d.x);
       if (vK < 0.5) { p.xz += position.xy * 15.0; vA = uN * 0.30 * (1.0 - smoothstep(700.0, 1500.0, D)); }
-      else { float c = D * aP.z / (aP.z + H), len = min(6.0 + D * 0.16, 46.0) * mix(1.0, 0.35, clamp(H / (D + 1.0), 0.0, 1.0)); p.xz += d * (c + position.y * len) + s * position.x * (1.3 + D * 0.006); vA = uW * (0.35 + 0.65 * uN) * (1.0 - smoothstep(600.0, 1300.0, D)) * (1.0 - 0.75 * clamp(H / (D + 1.0), 0.0, 1.0)); }
+      else { float c = D * aP.z / (aP.z + H), low = 1.0 - smoothstep(3.0, 45.0, H), len = min(min(6.0 + D * 0.16, 46.0) * mix(1.0, 0.35, clamp(H / (D + 1.0), 0.0, 1.0)), mix(46.0, 0.6 * D * H / (aP.z + H), low)); p.xz += d * (c + position.y * len) + s * position.x * mix(1.3 + D * 0.006, 0.35 + D * 0.006, low); vA = uW * (0.35 + 0.65 * uN) * mix(1.0, 0.75, low) * (1.0 - smoothstep(mix(600.0, 60.0, low), mix(1300.0, 210.0, low), D)) * (1.0 - 0.75 * clamp(H / (D + 1.0), 0.0, 1.0)); }
       gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     `void main() { float a; if (vK < 0.5) { float r = dot(vU, vU); if (r > 1.0) discard; a = (1.0 - r) * (1.0 - r); } else { float x = 1.0 - abs(vU.x), y = 1.0 - vU.y * vU.y; a = x * x * y * 1.15; } gl_FragColor = vec4(vec3(1.0, 0.60, 0.24) * a * vA * 0.62, 1.0);` + Paint.end + '}', 2, 7.2, false);
     /* ореол у самой лампы */
