@@ -246,6 +246,7 @@ class View {
     }
     Crew.step(this.out.position, this.foot);
     /* кабина закрывает полэкрана. Рисуем её первой и помечаем: за ней телефон мир уже не считает */
+    pit.back.visible = !cab;
     const first = !ext && !cab && !this.film && !Max.on && this.ahead(pit, world);
     if (!first) this.r.clear();
     /* зал без окон: город за стеной не рисуем */
