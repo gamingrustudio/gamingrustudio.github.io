@@ -1348,7 +1348,7 @@ class Taxi {
     if (key !== this.keys) {
       this.keys = key;
       $('#use').innerHTML = this.bus && this.wait ? Bus.menu() :
-        `${this.inn ? '<button data-do="cab:next"><b>Пересесть</b></button>' : ''}<button data-do="cab:view"><b>${this.inn ? 'Снаружи' : 'Из салона'}</b></button><button data-do="cab:fast" class="${this.quick ? 'on' : ''}"><b>Быстрее</b></button><button data-do="cab:here"><b>Выйти здесь</b></button><button data-do="cab:skip"><b>Пропустить</b></button>`;
+        `${this.inn ? '<button data-do="cab:next"><b>Пересесть</b></button>' : ''}<button data-do="cab:view"><b>${this.inn ? 'Снаружи' : 'Из салона'}</b></button><button data-do="cab:fast" class="${this.quick ? 'on' : ''}"><b>Быстрее</b></button>${OPEN ? '<button data-do="cab:here"><b>Выйти здесь</b></button>' : ''}<button data-do="cab:skip"><b>Пропустить</b></button>`;
     }
     const kmh = String(Math.round(this.v * 3.6));
     if ($('#speed').textContent !== kmh) $('#speed').textContent = kmh;
@@ -1574,6 +1574,11 @@ class Taxi {
       yaw = Math.PI / 2;
     }
     this.at = { x, z };
+    /* вокруг места можно погулять, дальше только на такси */
+    {
+      const g = (k[0] === 'p' || k[0] === 'm') && this.goal(k);
+      w.fen = g ? { x, z, r: k[0] === 'p' ? 30 + Math.hypot(g[2], g[3]) / 2 : 70 } : null;
+    }
     w.x = x;
     w.z = z;
     w.h = 0;

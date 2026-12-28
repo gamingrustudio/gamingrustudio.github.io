@@ -511,7 +511,8 @@ class Cockpit {
     line(314, 'Шасси', p.gear >= 1 ? 'выпущено' : p.gear > 0 ? 'движется' : 'убрано', p.gear > 0 && p.gear < 1);
     const hp = this.state ? this.state() : 100;
     line(352, 'Самолёт', Math.round(hp) + '%', hp < 70);
-    line(390, 'За бортом', this.air(p) + '°');
+    if (p.fuel) line(390, 'Топливо', Math.round(p.fuel / 10) * 10 + ' кг', p.fuel < 900);
+    else line(390, 'За бортом', this.air(p) + '°');
     /* внизу строка тревоги или спокойное «Всё в порядке» */
     const bad = p.failed
       ? 'Двигатель'
@@ -660,7 +661,7 @@ class Cockpit {
     tape(554, 146, h, h > 600 ? 100 : 50, 48, 1);
     c.fillStyle = '#d8452f';
     if (v > 100) {
-      const Y = 192 + ((v - 215) / 20) * 44;
+      const Y = 192 + ((v - (p.free ? p.low * 1.1 * KMH : 215)) / 20) * 44;
       if (Y < 366) c.fillRect(148, Math.max(18, Y), 7, 366 - Math.max(18, Y));
     }
     const cell = (x, w, t, bad) => {
@@ -674,7 +675,7 @@ class Cockpit {
       c.textAlign = 'center';
       c.fillText(t, x + w / 2, 194);
     };
-    cell(14, 140, Math.round(v), v < 215 && p.air !== false);
+    cell(14, 140, Math.round(v), v < (p.free ? p.low * 1.1 * KMH : 215) && p.air !== false && !p.gnd);
     cell(554, 154, Math.round(h));
     /* вертикальная скорость и подписи */
     c.fillStyle = '#1b232b';
@@ -687,6 +688,35 @@ class Cockpit {
     c.textAlign = 'center';
     c.fillText('км/ч', 84, 242);
     c.fillText('м', 630, 242);
+    /* курс и глиссада: ромб в середине — летим точно к полосе */
+    const I = typeof app !== 'undefined' && app.leg && app.leg.ils();
+    if (I) {
+      const rhomb = (x, y, ok) => {
+        c.fillStyle = ok ? '#49e07c' : '#ff5ad0';
+        c.beginPath();
+        c.moveTo(x, y - 10);
+        c.lineTo(x + 10, y);
+        c.lineTo(x, y + 10);
+        c.lineTo(x - 10, y);
+        c.fill();
+      };
+      c.fillStyle = 'rgba(8, 11, 14, 0.62)';
+      c.fillRect(244, 334, 220, 24);
+      c.fillRect(492, 82, 24, 220);
+      c.fillStyle = '#fff';
+      for (const k of [-1, -0.5, 0.5, 1]) {
+        c.fillRect(354 + k * 96 - 2, 344, 4, 4);
+        c.fillRect(502, 192 + k * 96 - 2, 4, 4);
+      }
+      c.fillRect(353, 336, 2, 20);
+      c.fillRect(494, 191, 20, 2);
+      rhomb(354 - I.loc * 96, 346, Math.abs(I.loc) < 0.4);
+      rhomb(504, 192 + I.gs * 96, Math.abs(I.gs) < 0.5);
+      c.fillStyle = '#ff5ad0';
+      c.font = '400 20px ' + M;
+      c.textAlign = 'left';
+      c.fillText((Math.max(0, I.d) / 1000).toFixed(1) + ' км', 194, 346);
+    }
     if (p.ap) {
       c.fillStyle = '#49e07c';
       c.font = '700 21px ' + N;

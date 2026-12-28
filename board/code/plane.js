@@ -184,7 +184,8 @@ class Plane {
       return;
     }
     this.bank += (this.drag || 0) * 16 * dt;
-    this.gearOn =
+    /* в рейсе шасси выпускает и убирает сам пилот */
+    if (!this.hand) this.gearOn =
       this.y < 320 &&
       this.v < mix(this.range[0], this.range[1], this.range[1] < 200 ? 0.62 : 0.38) &&
       ((Math.abs(this.x) < 700 && this.z < 5200 && this.z > -4200) ||
@@ -226,8 +227,9 @@ class Plane {
       n = Math.max(1, Math.ceil((this.v * dt) / 4)),
       f = (this.v * Math.cos(this.gam * RAD) * dt) / n;
     for (let i = 0; i < n; i++) {
-      const nx = clamp(this.x + sx * f + ((this.kx || 0) * dt) / n, -6900, 6900),
-        nz = clamp(this.z + sz * f + ((this.kz || 0) * dt) / n, -9000, 12200),
+      const B = this.breeze || Plane.calm,
+        nx = clamp(this.x + sx * f + (((this.kx || 0) + B[0]) * dt) / n, -6900, 6900),
+        nz = clamp(this.z + sz * f + (((this.kz || 0) + B[1]) * dt) / n, -9000, 12200),
         w = this.wall(nx, nz, h),
         part = this.where,
         was = this.wall(this.x, this.z, h);
@@ -490,3 +492,4 @@ class Plane {
     };
   }
 }
+Plane.calm = [0, 0];

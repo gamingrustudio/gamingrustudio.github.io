@@ -56,6 +56,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <div id="state"><b>100%</b><svg viewBox="0 0 100 104" aria-label="Состояние самолёта"><path id="s-hull" d="M50 3c4 0 6 6 6 13v62c0 8-3 13-6 17-3-4-6-9-6-17V16c0-7 2-13 6-13z"/><path id="s-wl" d="M43 38v17L4 68v-7z"/><path id="s-wr" d="M57 38v17l39 13v-7z"/><path id="s-el" d="M24 41h9v15h-9z"/><path id="s-er" d="M67 41h9v15h-9z"/><path id="s-tail" d="M43 82v9l-15 8v-6zM57 82v9l15 8v-6z"/></svg><button id="b-fix" data-do="fix" hidden>Починить</button></div>
     <div id="work" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l7.500 18.500-7.500-4.500-7.500 4.500z"/></svg><p><b></b><span></span></p><em></em></div>
     <button id="pour" data-do="work:water" hidden>Тушить</button>
+    <div id="leg" hidden></div>
     <div id="order" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l7.500 18.500-7.500-4.500-7.500 4.500z"/></svg><p><b></b><span></span></p><em></em></div>
     <div id="calm"><span>Пассажиры</span><b>100%</b></div>
     <button id="b-round" data-do="round" hidden><b>Второй круг</b></button>
@@ -169,6 +170,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="code/purse.js"></script>
 <script src="code/trials.js"></script>
 <script src="code/orders.js"></script>
+<script src="code/flight.js"></script>
 <script src="code/replay.js"></script>
 <script src="code/calm.js"></script>
 <script src="code/aboard.js"></script>

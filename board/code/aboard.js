@@ -25,7 +25,7 @@ class Aboard {
   get full() {
     const A = this.app,
       q = A.orders.q;
-    return !!A.p && !!A.p.free && !A.p.k.old && (!!A.cfg.crowd || !!(q && q.k === 'trip'));
+    return !!A.p && !!A.p.free && !A.p.k.old && (!!A.cfg.crowd || A.leg.on || !!(q && q.k === 'trip'));
   }
   get belts() {
     return !!this.app.desk.on.belts;

@@ -48,7 +48,7 @@ class Orders {
   list() {
     const st = this.app.purse.d.st,
       K = Object.keys(ORDERS).filter(
-        (k) => !(k === 'school' && st.school) && !(k === 'fire' && REGIONS[Region.cur].snow)
+        (k) => !(k === 'school' && st.school) && !(k === 'fire' && REGIONS[Region.cur].snow) && !(k === 'trip' && !Region.has(Region.cur - 1) && !Region.has(Region.cur + 1))
       );
     return K.sort((a, b) => (b === 'school') - (a === 'school') || this.twice(b) - this.twice(a));
   }
@@ -65,6 +65,7 @@ class Orders {
   /* место и вещи заказа */
   start(k) {
     this.stop();
+    this.app.leg.stop();
     const A = this.app,
       p = A.p,
       R = Math.random,

@@ -125,7 +125,7 @@ class Purse {
       busy = d.day.map((q) => q.i);
     let i;
     do i = (d.n++ * 7) % TASKS.length;
-    while (busy.includes(i));
+    while (busy.includes(i) || (['cityN', 'clean'].includes(TASKS[i][0]) && !Object.keys(Region.open).length));
     d.day.push({ i, from: d.st[TASKS[i][0]] || 0 });
   }
   /* счётчики. most — рекорд, uniq — сколько разных */
@@ -161,7 +161,9 @@ class Purse {
   ach() {
     const S = this.d.st,
       G = this.d.got;
-    return ACH.map(([k, n, t, need, pay]) => {
+    /* без свободного мира эти достижения не получить */
+    const no = OPEN ? [] : ['rides', 'road', 'train', 'bus', 'help', 'ball', 'swim', 'hop', 'snow', 'work', 'tuned', 'shower', 'chute'];
+    return ACH.filter((q) => !no.includes(q[0])).map(([k, n, t, need, pay]) => {
       const i = G[k] || 0,
         have = Math.floor(S[k] || 0),
         all = i >= need.length,

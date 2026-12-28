@@ -19,7 +19,7 @@ const REGIONS = [
       campus: 'Морская Академия',
       air: 'Чайкино'
     },
-    cost: [15000, 25],
+    cost: [15000, 15],
     s: 41.7,
     core: 0.62,
     gold: 0,
@@ -75,7 +75,7 @@ const REGIONS = [
       campus: 'Обсерваторный',
       air: 'Перевальный'
     },
-    cost: [20000, 35],
+    cost: [20000, 25],
     s: 88.3,
     core: 1.5,
     gold: 0,
@@ -107,7 +107,7 @@ const REGIONS = [
       campus: 'Звездочётов',
       air: 'Миражный'
     },
-    cost: [40000, 60],
+    cost: [40000, 40],
     s: 133.1,
     core: 1.2,
     gold: 0,
@@ -179,7 +179,7 @@ const Region = {
       why = this.lock(app, i),
       d = Math.min(n, this.deeds(app)),
       free = this.deeds(app) >= n;
-    return `<h2>${r.n}</h2><p>${r.t}</p><p class="need"><b>${Purse.coin}${cost.toLocaleString('ru-RU')}</b><span>или</span><b>${d} / ${n}</b><span>заданий и добрых дел</span></p><button data-do="${go}.${i}" ${why ? 'disabled' : ''}>${why || (free ? 'Открыть бесплатно' : 'Открыть город')}</button>`;
+    return `<h2>${r.n}</h2><p>${r.t}</p><p class="need"><b>${Purse.coin}${cost.toLocaleString('ru-RU')}</b><span>или</span><b>${d} / ${n}</b><span>${OPEN ? 'заданий и добрых дел' : 'заданий и заказов'}</span></p><button data-do="${go}.${i}" ${why ? 'disabled' : ''}>${why || (free ? 'Открыть бесплатно' : 'Открыть город')}</button>`;
   },
   /* как называется район в этой точке. У каждого города свои названия, у каждого острова тоже */
   part(x, z, towns) {

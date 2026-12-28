@@ -48,7 +48,7 @@ class App {
       mode: 'easy',
       trouble: {},
       pull: false,
-      real: false,
+      real: true,
       vol: 0.7,
       sens: 0.5,
       buzz: true,
@@ -73,6 +73,11 @@ class App {
       if (h && typeof h === 'object' && this.cfg.free && Region.has(h.r)) Region.cur = h.r;
       else if (h && typeof h !== 'object') delete this.cfg.here;
     }
+    /* с версии 0.48 настоящий полёт включён сразу. Кто хочет проще, выключит в настройках */
+    if (!this.cfg.sim) {
+      this.cfg.sim = 1;
+      this.cfg.real = true;
+    }
     if (!MODES[this.cfg.mode]) this.cfg.mode = 'easy';
     if (!this.cfg.trouble || typeof this.cfg.trouble !== 'object') this.cfg.trouble = {};
     {
@@ -95,19 +100,15 @@ class App {
     this.replay = new Replay(this);
     this.calm = new Calm(this);
     this.aboard = new Aboard(this);
+    this.leg = new Flight(this);
     this.taxi = new Taxi(this);
     this.phone = new Phone(this);
     this.jobs = new Jobs(this);
     this.hero = new Hero();
     this.view.before = (dt, cab, ext) => {
       if (cab || ext) return;
-      if (this.state === 'menu') this.hero.hide();
-      else {
-        /* смотрим вбок, вниз или на потолок: тело и руки не закрывают приборы */
-        const h = this.view.head;
-        if (Math.abs(h[0]) > 0.42 || h[1] < -0.3 || h[1] > 0.35) this.hero.hide();
-        else this.hero.fly(dt, this.view, this.pit, this.desk, this.view.seat);
-      }
+      /* в кабине рук не видно: ничто не закрывает приборы и кнопки. Тело героя остаётся снаружи и на селфи */
+      this.hero.hide();
     };
     this.view.aim = { up: this.desk.up, side: this.desk.side };
     this.tablet = new Tablet(this);
@@ -179,7 +180,7 @@ class App {
       const [x, y] = Stage.at(e),
         H = this.view.head;
       H[0] = clamp(H[0] - (x - n[1]) * 0.0062, -2.35, 2.35);
-      H[1] = clamp(H[1] - (y - n[2]) * 0.005, -0.75, 0.95);
+      H[1] = clamp(H[1] - (y - n[2]) * 0.005, -0.75, 1.12);
       n[1] = x;
       n[2] = y;
       H[2] = 0.7;
@@ -324,6 +325,7 @@ class App {
     }
     this.trials.cur = null;
     this.orders.stop();
+    this.leg.stop();
     if (this.rescue) this.rescue.stop();
     this.walk.stop();
     this.outside(false);
@@ -426,6 +428,7 @@ class App {
   /* свободный полёт: без заданий и аварий, вся карта открыта */
   free(same) {
     this.walk.stop();
+    this.leg.stop();
     this.outside(false);
     this.view.film = null;
     $('#menu').hidden = $('#end').hidden = true;
@@ -816,7 +819,8 @@ class App {
         this.atlas.panel();
         this.atlas.draw();
       }
-    } else if (a === 'map-close') this.map(false);
+    } else if (a === 'leg') this.leg.act(v);
+    else if (a === 'map-close') this.map(false);
     else if (a === 'fly-to') {
       const t = this.atlas.pick;
       this.map(false);
@@ -1230,6 +1234,7 @@ class App {
       this.replay.mark(v);
       this.paid(v);
       this.orders.landed(v);
+      this.leg.down(v);
     }
     if (t === 'lake') {
       const p = this.p,
@@ -1414,7 +1419,7 @@ class App {
         '#n-s b',
         (p.vs > 0.05 ? '+' : p.vs < -0.05 ? '−' : '') + Math.abs(p.vs).toFixed(1).replace('.', ',')
       );
-      $('#n-v').classList.toggle('bad', p.air && (p.stall || p.v < 61));
+      $('#n-v').classList.toggle('bad', p.free ? !p.gnd && (p.stall || p.v < p.low * 1.12) : p.air && (p.stall || p.v < 61));
       $('#n-s').classList.toggle('bad', p.y < 40 && p.vs < -4.5);
       {
         const J = this.jobs,
@@ -1563,6 +1568,7 @@ class App {
       if (p.free) {
         this.aboard.step(dt);
         this.orders.step(dt);
+        this.leg.step(dt);
         this.replay.fresh();
       } else this.calm.step(dt);
       this.replay.note(dt);
@@ -1583,8 +1589,8 @@ class App {
       this.rail.step(dt);
       Bus.step(this.taxi, dt);
       this.work.step(dt);
-      this.cases.step(dt);
-      Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
+      if (OPEN) this.cases.step(dt);
+      if (OPEN) Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
       Nature.step(this, dt, (this.walk.on && this.walk.far) || p);
     }
     const T0 = this.taxi.mode === 'ride';

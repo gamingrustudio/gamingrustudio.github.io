@@ -21,7 +21,8 @@ class Radio {
     this.hold = s || 3;
     this.last = t;
     this.beep();
-    if (this.voice) this.voice(this.raw || t, !!this.raw);
+    if (this.voice) this.voice(this.raw || this.v || t, !!this.raw);
+    this.v = '';
     this.raw = '';
     this.el.lastElementChild.textContent = t;
     this.el.classList.toggle('loud', !!loud);

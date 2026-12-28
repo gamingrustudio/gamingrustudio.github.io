@@ -43,16 +43,16 @@ const Pages = {
         `<button data-do="mode:${free ? 'free' : c.mode}" aria-pressed="${free === !!c.free}">${n}${this.ring}</button>`,
       free = c.here
         ? `<p class="at">${icon('place')}<b>${Saves.place(c)}</b><span>${c.at ? Saves.ago(c.at) : ''}</span></p><button class="wide1" data-do="anew">Начать у самолёта</button>`
-        : `<p class="at">${icon('place')}<b>${REGIONS[Region.cur].a}, у самолёта</b><span>Летай, гуляй и катайся где хочешь</span></p>`,
+        : `<p class="at">${icon('place')}<b>${REGIONS[Region.cur].a}, у самолёта</b><span>${OPEN ? 'Летай, гуляй и катайся где хочешь' : 'Рейсы, заказы и свободный полёт'}</span></p>`,
       job = `<div class="hard">${Object.entries(MODES)
         .map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === c.mode}">${m.n}</button>`)
         .join('')}</div><p>${MODES[c.mode].t}</p>
         <div class="two"><button data-do="sky">${icon(Object.keys(T).find((k) => T[k]) || 'sky')}<b>${sky.length ? sky.join(', ') : 'Ясная погода'}</b></button><button data-do="trials">${icon('ok')}<b>Испытания</b></button></div>`;
     return `<div class="pass"><header><b>Посадочный талон</b><em>GM 215 место <s>14C</s><u>1A</u></em><span>Board 121.5</span></header>
-      <div class="modes">${tab(false, 'Рейс 215')}${tab(true, 'Свободный мир')}</div>
+      <div class="modes">${tab(false, 'Рейс 215')}${tab(true, OPEN ? 'Свободный мир' : 'Полёты')}</div>
       <div class="pane">${c.free ? free : job}</div>
       <div class="more"><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></div></div>
-      <button class="stub" data-do="go"><span>${c.free ? 'Вся долина открыта' : 'Пилоты без&nbsp;сознания'}</span><b>${c.free && c.here ? 'Дальше' : 'Играть'}</b><i></i></button>`;
+      <button class="stub" data-do="go"><span>${c.free ? OPEN ? 'Вся долина открыта' : 'Рейсы и свободный полёт' : 'Пилоты без&nbsp;сознания'}</span><b>${c.free && c.here ? 'Дальше' : 'Играть'}</b><i></i></button>`;
   },
   /* погода и неприятности для рейса */
   weather(c) {

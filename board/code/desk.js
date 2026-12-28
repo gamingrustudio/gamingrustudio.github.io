@@ -48,23 +48,25 @@ class Desk {
 
   /* потолочный щит повёрнут лицом к левому креслу: сверху пожарные ручки, ниже тумблеры */
   overhead() {
-    const U = (this.up = this.pit.pivot(-0.34, 1.8, -0.6));
+    /* щит висит ниже потолка и ближе к глазам: ни один угол не уходит в обшивку */
+    const U = (this.up = this.pit.pivot(-0.382, 1.705, -0.47));
     U.lookAt(this.eye);
-    this.face(U, 'up', 0.74, 0.62, 740, 620);
+    U.scale.setScalar(0.74);
+    this.face(U, 'up', 0.74, 0.7, 740, 700);
     SWITCH.forEach(([k], i) =>
-      this.toggle(k, U, -0.24 + (i % 3) * 0.24, 0.075 - Math.floor(i / 3) * 0.165)
+      this.toggle(k, U, -0.24 + (i % 3) * 0.24, 0.105 - Math.floor(i / 3) * 0.17)
     );
     for (const [k, x, c] of [
       ['fireL', -0.2, 0xc4242f],
       ['ext', 0, 0xe0a21a],
       ['fireR', 0.2, 0xc4242f]
     ]) {
-      const g = this.pit.pivot(x, 0.215, 0.012, U);
+      const g = this.pit.pivot(x, 0.27, 0.012, U);
       this.pit.box(k === 'ext' ? 0.1 : 0.14, 0.075, 0.022, 0, 0, 0, c, g);
       if (k !== 'ext') this.pit.box(0.1, 0.022, 0.05, 0, 0, 0.03, 0xf4f4ee, g);
       this.lampOf(k, g, 0, 0.05, 0.011);
       this.caps[k] = g;
-      this.hit(k, U, x, 0.215, 0.18, 0.13);
+      this.hit(k, U, x, 0.27, 0.19, 0.14);
     }
   }
 
@@ -213,13 +215,13 @@ class Desk {
     c.textBaseline = 'middle';
     c.fillStyle = '#fff';
     c.font = "700 25px 'PT Narrow', 'Arial Narrow', sans-serif";
-    c.fillText('Огонь левый', 170, 158);
-    c.fillText('Тушить', 370, 158);
-    c.fillText('Огонь правый', 570, 158);
+    c.fillText('Огонь левый', 170, 148);
+    c.fillText('Тушить', 370, 148);
+    c.fillText('Огонь правый', 570, 148);
     c.font = "700 36px 'PT Narrow', 'Arial Narrow', sans-serif";
-    SWITCH.forEach(([, n], i) => c.fillText(n, 130 + (i % 3) * 240, 300 + Math.floor(i / 3) * 165));
+    SWITCH.forEach(([, n], i) => c.fillText(n, 130 + (i % 3) * 240, 324 + Math.floor(i / 3) * 170));
     c.fillStyle = 'rgba(255,255,255,.14)';
-    for (let r = 0; r < 3; r++) c.fillRect(14, 178 + r * 165, 712, 2);
+    for (let r = 0; r < 3; r++) c.fillRect(14, 172 + r * 170, 712, 2);
     U.t.needsUpdate = true;
   }
   drawPilot() {

@@ -379,7 +379,7 @@ class Mall extends Hall {
       else if (Math.abs(24.9 - x) < 3 && Math.abs(-11.2 - z) < 1.6) L.push(['mall.gym.squat', 'Приседания, 5']);
       return L;
     } else if (x < -13 && z > 6) return [['mall.page.hair', 'Сесть в кресло']];
-    else if (x > 13 && z > 6) return [['mall.page.tune', 'Машина']];
+    else if (OPEN && x > 13 && z > 6) return [['mall.page.tune', 'Машина']];
     let b = 1.6,
       q = -1;
     this.seats.forEach((s, i) => {

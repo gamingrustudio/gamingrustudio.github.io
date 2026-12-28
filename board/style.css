@@ -329,3 +329,26 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 .why { color: #b3472a; }
 .lk button, #a-info button { width: 100%; min-height: 44px; border-radius: 14px; background: var(--green, #2fae5a); color: #fff; font-size: 18px; font-weight: 700; }
 .lk button:disabled, #a-info button:disabled { background: #c7c9ce; color: #6b6e75; }
+
+/* рейс: этап, проверки, кнопка диспетчера */
+#leg { position: absolute; z-index: 4; right: 76px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(430px, 50vw); }
+#leg p { margin: 0; display: flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 18px; background: var(--glass, rgba(28, 28, 30, 0.72)); color: #fff; font-size: 16px; line-height: 1.1; }
+#leg p b { font-size: 18px; white-space: nowrap; }
+#leg p span { opacity: 0.86; }
+#leg svg { flex: none; width: 24px; height: 24px; }
+#leg path { fill: #ffd24a; stroke: #1c1c1e; stroke-linejoin: round; }
+#leg div { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#leg .ck { min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: rgba(28, 28, 30, 0.72); color: #ffd24a; font-size: 16px; font-weight: 700; }
+#leg .ck.ok { background: rgba(38, 140, 78, 0.86); color: #fff; }
+#leg .ask { min-height: 42px; padding: 0 20px; border: 0; border-radius: 21px; background: #0a84ff; color: #fff; font-size: 18px; font-weight: 700; }
+#hud.leg ~ #radio#radio { left: 14px !important; top: 8px !important; transform: none !important; min-width: 0; max-width: min(300px, 38vw) !important; }
+.leg #leg { left: auto; right: 76px; transform: none; align-items: flex-end; max-width: 46vw; } .leg #leg div { justify-content: flex-end; } .leg #leg p span { white-space: nowrap; }
+.rep { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rep li { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 3px 8px 3px 12px; min-height: 0; border-radius: 14px; background: rgba(120, 120, 128, 0.12); font-size: 15px; line-height: 1.15; }
+.rep span { opacity: 0.75; } .rep b { grid-row: 2; font-size: 18px; }
+.rep i { grid-row: 1 / 3; grid-column: 2; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; background: #d8452f; }
+.rep .g5 { background: #2f9e58; } .rep .g4 { background: #6aa63a; } .rep .g3 { background: #e0a21a; } .rep .g2 { background: #e0752a; }
+.st3 { color: #f0a800; letter-spacing: 2px; font-size: 24px; }
+.sum { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; font-size: 18px; } .sum span { flex: 1; } .sum svg { width: 20px; height: 20px; vertical-align: -3px; }
+body:has(#end:not([hidden])) #toast { display: none; }
+#end .rh { display: flex; justify-content: space-between; align-items: center; margin: 0; } #end .word { margin: 0 0 4px; }

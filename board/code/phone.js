@@ -400,7 +400,7 @@ class Phone {
       else this.d.paper = 0;
     }
     if (!this.on) return;
-    this.el.innerHTML = `<div class="ph"><div class="sc" style="background:${this.paper()}">${this.bar(1)}<div class="apps">${APPS.map(([k, n, a, b, s]) => `<button data-do="ph:${k}"><i style="background:linear-gradient(${a}, ${b})"><svg viewBox="0 0 32 32" aria-hidden="true">${s}</svg></i><span>${n}</span></button>`).join('')}</div><button class="hm" data-do="ph:close" aria-label="Убрать телефон"><u></u></button></div></div>`;
+    this.el.innerHTML = `<div class="ph"><div class="sc" style="background:${this.paper()}">${this.bar(1)}<div class="apps">${APPS.filter((q) => OPEN || !['gar', 'work'].includes(q[0])).map(([k, n, a, b, s]) => `<button data-do="ph:${k}"><i style="background:linear-gradient(${a}, ${b})"><svg viewBox="0 0 32 32" aria-hidden="true">${s}</svg></i><span>${n}</span></button>`).join('')}</div><button class="hm" data-do="ph:close" aria-label="Убрать телефон"><u></u></button></div></div>`;
   }
   /* страница приложения */
   page(k, title, body, dark, tool) {
@@ -679,7 +679,7 @@ class Phone {
     this.page(
       'maps',
       'Карты',
-      `<div class="ct">${REGIONS.map((r, i) => `<button data-do="ph:city.${i}" class="${i === Region.cur ? 'on' : ''}">${Region.has(i) ? '' : '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v10H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>'}${r.n}</button>`).join('')}</div><div class="lk" hidden></div><div class="lg">${MARKS.map(([k, n, c]) => `<button data-do="ph:mark.${k}" class="${this.off && this.off[k] ? '' : 'on'}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>` +
+      `<div class="ct">${REGIONS.map((r, i) => `<button data-do="ph:city.${i}" class="${i === Region.cur ? 'on' : ''}">${Region.has(i) ? '' : '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v10H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>'}${r.n}</button>`).join('')}</div><div class="lk" hidden></div><div class="lg">${MARKS.filter((q) => OPEN || !['rail', 'bus'].includes(q[0])).map(([k, n, c]) => `<button data-do="ph:mark.${k}" class="${this.off && this.off[k] ? '' : 'on'}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>` +
         '<canvas width="1160" height="500" aria-label="Карта города"></canvas><div class="pin" hidden></div><div class="zb"><button data-do="ph:near.1.5" aria-label="Ближе">+</button><button data-do="ph:near.0.667" aria-label="Дальше">−</button><button data-do="ph:me" aria-label="Где я"><svg viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></svg></button></div>'
     );
     const R = A.taxi.mode === 'ride',
@@ -697,9 +697,9 @@ class Phone {
     add(Region.cur + '.0', 'Аэропорт', 560, -1200, 'air');
     add(Region.cur + '.1', 'Южный аэропорт', 540, 9600, 'air');
     if (Home.here) spot('Мой дом', Home.X, Home.Z + 36, 'home');
-    for (const q of A.rail.spots()) spot(q.n, q.foot[0], q.foot[1], 'rail');
+    for (const q of OPEN ? A.rail.spots() : []) spot(q.n, q.foot[0], q.foot[1], 'rail');
     for (const q of Mall.doors(A)) spot('Торговый центр', q[0] + 4, q[1], 'shop');
-    for (const q of Bus.spots(A)) spot('Автобус: ' + STOPS[q[0]], q[1], q[2], 'bus');
+    for (const q of OPEN ? Bus.spots(A) : []) spot('Автобус: ' + STOPS[q[0]], q[1], q[2], 'bus');
     for (const [k, n] of TRIPS) {
       const g = A.taxi.find(k);
       if (g) add('p.' + k, n.split(',')[0], ...Bend.at(g[0], g[1]));
@@ -898,7 +898,7 @@ class Phone {
     if (this.app.taxi.mode === 'ride') return;
     /* пустое место на карте тоже годится: ставим туда метку */
     m.P = m.P.filter((q) => q[5] !== 'any');
-    if (!best) {
+    if (!best && OPEN) {
       const a = m.x + (X - c.width / 2) / m.k / 2,
         b = m.y + (Y - c.height / 2) / m.k / 2,
         id = 'm.' + Math.round(a * 12 - 7000) + '_' + Math.round(b * 12 - 9300);

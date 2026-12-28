@@ -224,7 +224,7 @@ class Walk {
     if (this.man) this.man.inner.rotation.x = 0;
     if (k === 'out')
       setTimeout(() => {
-        if (this.on && this.place === 'out') Roam.rack();
+        if (OPEN && this.on && this.place === 'out') Roam.rack();
       }, 1500);
     const cab = k === 'cab' || k === 'train';
     A.hero.fresh();
@@ -308,6 +308,25 @@ class Walk {
     if (z < 4.5) return x < 0.2 && X < 1.1;
     return X < 0.17;
   }
+  /* аэропорт с площадью: здесь гуляем свободно */
+  static port(x, z) {
+    return (x > -700 && x < 640 && z > -3400 && z < 700) || (x > -260 && x < 640 && z > 8560 && z < 11640);
+  }
+  /* можно ли сюда пешком: аэропорт или круг у места, куда привезло такси */
+  mayGo(x, z) {
+    if (OPEN || this.place !== 'out') return true;
+    if (Walk.port(x, z)) return true;
+    const near = (a, b, m) => this.fen && Math.hypot(a - this.fen.x, b - this.fen.z) < this.fen.r + m;
+    /* оказались в новом месте (загрузка игры, выход из дома): круг ставим здесь */
+    if (!Walk.port(this.x, this.z) && !near(this.x, this.z, 6)) this.fen = { x: this.x, z: this.z, r: 70 };
+    if (near(x, z, 0)) return true;
+    const t = performance.now();
+    if (t - (this.told || 0) > 9000) {
+      this.told = t;
+      this.app.radio.say('Дальше на такси. Вызови его в телефоне', 2.6, 0, 'Такси');
+    }
+    return false;
+  }
   solid(x, z) {
     if (this.place === 'train') return this.app.rail.room.hit(x, z);
     if (this.place === 'cab') return !this.free(x, z);
@@ -375,7 +394,7 @@ class Walk {
     if (this.place === 'cab') {
       if (z < 1.5) L.push(['pilot', 'За штурвал'], ['right', 'Сесть справа']);
       else if (z > 3.3 && z < 4.5 && this.still() && !this.app.p.lake) L.push(['exit', 'Выйти']);
-      else if (z > 3.3 && z < 4.5 && !A.p.gnd && A.p.y > 150) L.push(['jump', 'Прыгнуть с парашютом']);
+      else if (OPEN && z > 3.3 && z < 4.5 && !A.p.gnd && A.p.y > 150) L.push(['jump', 'Прыгнуть с парашютом']);
       else if (z > 4.5) {
         const side = -Math.sin(this.yaw) < 0 ? -1 : 1;
         let b = 0.62,
@@ -394,7 +413,7 @@ class Walk {
       }
     } else if (this.place === 'out') {
       {
-        const R = A.rail.can(this);
+        const R = OPEN ? A.rail.can(this) : [];
         if (R.length) return R;
         /* машина с работы важнее остановки и магазина рядом */
         const m = A.work.car;
@@ -402,9 +421,9 @@ class Walk {
           this.car = m;
           return [['car', RIDES[m.k][0]]];
         }
-        const e = A.cases.can();
+        const e = OPEN && A.cases.can();
         if (e) return e;
-        const b = Bus.near(this);
+        const b = OPEN && Bus.near(this);
         if (b) return [['bus', 'Автобус']];
         const h = Home.can(A, this);
         if (h.length) return h;
@@ -425,7 +444,7 @@ class Walk {
       }
       {
         const q = Drive.near(A.world.port, x, z);
-        if (q && (GARAGE[q.k] || x > 474 || z > 420)) {
+        if (OPEN && q && (GARAGE[q.k] || x > 474 || z > 420)) {
           this.car = q;
           L.push(['car', GARAGE[q.k] ? RIDES[q.k][0] : 'Угнать: ' + RIDES[q.k][0]]);
           return L;
@@ -444,7 +463,7 @@ class Walk {
       }
       {
         const q = Drive.near(A.world.port, x, z);
-        if (q) {
+        if (OPEN && q) {
           this.car = q;
           L.push(['car', 'Угнать: ' + RIDES[q.k][0]]);
         }
@@ -846,8 +865,8 @@ class Walk {
           out = this.place === 'out';
         if (!this.air)
           for (let i = 0; i < n; i++) {
-            if (!this.solid(this.x + ax, this.z)) this.x += ax;
-            if (!this.solid(this.x, this.z + az)) this.z += az;
+            if (!this.solid(this.x + ax, this.z) && this.mayGo(this.x + ax, this.z)) this.x += ax;
+            if (!this.solid(this.x, this.z + az) && this.mayGo(this.x, this.z + az)) this.z += az;
             if (out) {
               this.h = Math.max(this.h || 0, Roam.ground(this.x, this.z, this.h || 0));
               this.shove();
