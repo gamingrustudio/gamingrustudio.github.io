@@ -77,7 +77,9 @@ class Mall extends Hall {
     }
     K.box(x + 17, 0, z - 48, 0.14, 3.4, 0.14, '#6b747c', 9, 0, true);
     K.box(x + 17, 2.6, z - 48, 0.1, 1.1, 1.1, '#0a5fd0', 9, 0, true);
-    scene.add(K.put(K.geo.auto, L));
+    /* на стоянке разные машины */
+    const F = ['sedan_', 'cross_', 'hatch_', 'suv_', 'city_', 'wagon_'];
+    F.forEach((k, i) => scene.add(K.put(Forge.model(k), L.filter((_, j) => j % F.length === i))));
   }
 
   /* ---------- зал ---------- */
@@ -135,6 +137,7 @@ class Mall extends Hall {
         if (Math.abs(x) < 29) {
           B(0.2, 5.6, z1 - z0, x, 0, (z0 + z1) / 2, '#ebe8df', 0.01);
           solid(x, (z0 + z1) / 2, 0.3, z1 - z0);
+          (this.tall = this.tall || []).push([x - 0.1, x + 0.1, z0, z1]);
         }
     };
     /* back = -1: магазин у дальней стены, витрина смотрит на вход */
@@ -486,7 +489,7 @@ class Mall extends Hall {
       T = 'Мастерская';
       const g = A.cfg.gar || {},
         t = d.tune || (d.tune = {}),
-        C = ['own', 'jeep', 'sport'].filter((q) => g[q]);
+        C = ['own', 'retro', 'jeep', 'pick', 'sport'].filter((q) => g[q]);
       L = C.length
         ? C.map((q) => {
             const v = t[q] || {},
@@ -534,7 +537,7 @@ class Mall extends Hall {
   /* краска и мотор своих машин */
   static tune(app) {
     const t = app.purse.d.tune || {};
-    for (const k of ['own', 'jeep', 'sport']) {
+    for (const k of ['own', 'retro', 'jeep', 'pick', 'sport']) {
       const b = this.base || (this.base = {});
       if (!b[k]) b[k] = [GARAGE[k][5], RIDES[k][1], RIDES[k][2]];
       const q = t[k] || {};
@@ -551,7 +554,7 @@ class Mall extends Hall {
   /* машина на помосте: своя, если есть */
   show() {
     const g = this.app.cfg.gar || {},
-      k = ['sport', 'jeep', 'own'].find((q) => g[q]) || 'own';
+      k = ['sport', 'pick', 'jeep', 'retro', 'own'].find((q) => g[q]) || 'own';
     if (this.car) this.scene.remove(this.car);
     const m = (this.car = new THREE.InstancedMesh(Forge.model(GARAGE[k][4]), Forge.gloss(), 1));
     m.frustumCulled = false;

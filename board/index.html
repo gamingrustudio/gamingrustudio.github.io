@@ -54,6 +54,8 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
     <b id="n-alt"></b><div id="moves"><button id="mv-dn" data-lift="-1"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v20M7 17l9 9 9-9"/></svg><b>Ниже</b></button><button id="mv-up" data-lift="1"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27V7M7 15l9-9 9 9"/></svg><b>Выше</b></button><button id="mv-horn" data-do="mv:horn"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 12h6l10-7v22l-10-7H4z"/><path d="M24 11c2.500 3 2.500 7 0 10"/></svg><b>Сигнал</b></button><button id="mv-low" data-do="mv:low"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="13" cy="9" r="3.200"/><path d="M12 14.500L10 22l8-2-1.500 8H21M12 15.500l7 2.500"/><path class="t" d="M27 5v11M23.500 12.500L27 16l3.500-3.500"/></svg><b>Присесть</b></button><button id="mv-jump" data-do="mv:jump"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="5" r="3.200"/><path d="M16 10.500V18M16 11.500L9 6.500M16 11.500l7-5M16 18l-6 2 1.500 5.500M16 18l6 2-1.500 5.500"/><path class="t" d="M8 30h16"/></svg><b>Прыжок</b></button><button id="mv-run" data-do="mv:run"><svg class="pi" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="21" cy="5" r="3.200"/><path d="M18.500 11L14 19M18.500 11.500l4.500 4 4.500-2.500M18 11.500l-6-.5-3 4.500M14 19l5.500 3.500L18 29M13.500 19.500L11 25H4.500"/><path class="t" d="M2 9h5M1 14h4"/></svg><b>Бег</b></button></div>
     <canvas id="map" data-do="map" width="176" height="176" aria-label="Карта"></canvas>
     <div id="state"><b>100%</b><svg viewBox="0 0 100 104" aria-label="Состояние самолёта"><path id="s-hull" d="M50 3c4 0 6 6 6 13v62c0 8-3 13-6 17-3-4-6-9-6-17V16c0-7 2-13 6-13z"/><path id="s-wl" d="M43 38v17L4 68v-7z"/><path id="s-wr" d="M57 38v17l39 13v-7z"/><path id="s-el" d="M24 41h9v15h-9z"/><path id="s-er" d="M67 41h9v15h-9z"/><path id="s-tail" d="M43 82v9l-15 8v-6zM57 82v9l15 8v-6z"/></svg><button id="b-fix" data-do="fix" hidden>Починить</button></div>
+    <div id="work" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l7.500 18.500-7.500-4.500-7.500 4.500z"/></svg><p><b></b><span></span></p><em></em></div>
+    <button id="pour" data-do="work:water" hidden>Тушить</button>
     <div id="order" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l7.500 18.500-7.500-4.500-7.500 4.500z"/></svg><p><b></b><span></span></p><em></em></div>
     <div id="calm"><span>Пассажиры</span><b>100%</b></div>
     <button id="b-round" data-do="round" hidden><b>Второй круг</b></button>
@@ -92,6 +94,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="data/faces-data.js"></script>
 <script src="data/anim-data.js"></script>
 <script src="code/people.js"></script>
+<script src="code/family.js"></script>
 <script src="code/crew.js"></script>
 <script src="data/things-data.js"></script>
 <script src="data/cars-data.js"></script>
@@ -99,6 +102,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="code/jet.js"></script>
 <script src="code/hangar.js"></script>
 <script src="code/livery.js"></script>
+<script src="code/autos.js"></script>
 <script src="code/forge.js"></script>
 <script src="code/ramp.js"></script>
 <script src="code/kit.js"></script>
@@ -122,6 +126,7 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="code/world.js"></script>
 <script src="code/hall.js"></script>
 <script src="code/mall.js"></script>
+<script src="code/home.js"></script>
 <script src="code/walk.js"></script>
 <script src="code/drive.js"></script>
 <script src="code/roam.js"></script>
@@ -146,6 +151,8 @@ if (/[?&]install\b/.test(location.search) && /^https?:$/.test(location.protocol)
 <script src="code/wagon.js"></script>
 <script src="code/rail.js"></script>
 <script src="code/bus.js"></script>
+<script src="code/village.js"></script>
+<script src="code/work.js"></script>
 <script src="code/saves.js"></script>
 <script src="code/back.js"></script>
 <script src="code/menu.js"></script>

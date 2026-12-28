@@ -331,6 +331,7 @@ class World {
     Roads.lay(this);
     Rail.draw(this.towns);
     Bus.draw(this.towns);
+    Home.front(this.scene);
     cars.posts(this.scene);
     this.villages.lamps.push(...Roads.lamps);
     for (const [a, g] of [
@@ -432,6 +433,7 @@ class World {
   }
   /* место занято аэропортом, городом или озером: тут ни леса, ни лугов */
   busy(x, z, m) {
+    if (Home.here && Math.abs(x - Home.X) < 44 + (m || 0) && Math.abs(z - Home.Z) < 36 + (m || 0)) return true;
     if (Math.abs(z - Roads.Z) < 24 + m) return true;
     if (this.towns.some((T) => T.covers(x, z, m))) return true;
     if (z > 8600 - m && z < (x < 690 ? 11640 : 10560) + m && x > -240 - m && x < 1130 + m) return true;

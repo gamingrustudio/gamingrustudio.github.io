@@ -174,6 +174,15 @@ class Tunes {
 }
 
 /* приложения: ключ, имя, два цвета значка, рисунок */
+/* условные знаки карты: ключ, подпись, цвет. Нажал — показать или спрятать */
+const MARKS = [
+  ['place', 'Места', '#0a84ff'],
+  ['air', 'Аэропорты', '#5e5ce6'],
+  ['home', 'Дом', '#2f9e58'],
+  ['rail', 'Поезд', '#ff453a'],
+  ['bus', 'Автобус', '#f0a800'],
+  ['shop', 'Магазины', '#c44ad0']
+];
 const APPS = [
   [
     'cam',
@@ -196,6 +205,7 @@ const APPS = [
     '#f0a800',
     '<path d="M4 21v-5l3-1 3-6h12l3 6 3 1v5zM13 9V6h6v3"/><circle cx="10" cy="22" r="2.500"/><circle cx="22" cy="22" r="2.500"/>'
   ],
+  ['work', 'Работа', '#30b050', '#1f7a4a', '<path d="M4 11h24v15H4zM11 11V7h10v4M4 18h24M14 17v3h4v-3"/>'],
   ['gar', 'Гараж', '#ff6b35', '#c4242f', '<path d="M3 14L16 5l13 9v13H3zM8 27v-9h16v9M8 22h16"/>'],
   [
     'maps',
@@ -456,7 +466,15 @@ class Phone {
         Roam.call(k, !!o);
         if (this.on) this.page('gar', 'Гараж', Roam.page());
       } else this.page('gar', 'Гараж', Roam.page());
-    } else if (a === 'maps') this.maps();
+    } else if (a === 'work') this.page('work', 'Работа', this.app.work.page());
+    else if (a === 'maps') this.maps();
+    else if (a === 'mark') {
+      this.off[b] = !this.off[b];
+      const m = this.m;
+      this.maps();
+      Object.assign(this.m, { x: m.x, y: m.y, k: m.k });
+      this.chart();
+    }
     else if (a === 'near') {
       this.m.k = clamp(this.m.k * Number(b), 0.35, 5);
       this.chart();
@@ -658,19 +676,27 @@ class Phone {
     this.page(
       'maps',
       'Карты',
-      '<canvas width="1160" height="500" aria-label="Карта города"></canvas><div class="pin" hidden></div><div class="zb"><button data-do="ph:near.1.5" aria-label="Ближе">+</button><button data-do="ph:near.0.667" aria-label="Дальше">−</button><button data-do="ph:me" aria-label="Где я"><svg viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></svg></button></div>'
+      `<div class="lg">${MARKS.map(([k, n, c]) => `<button data-do="ph:mark.${k}" class="${this.off && this.off[k] ? '' : 'on'}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>` +
+        '<canvas width="1160" height="500" aria-label="Карта города"></canvas><div class="pin" hidden></div><div class="zb"><button data-do="ph:near.1.5" aria-label="Ближе">+</button><button data-do="ph:near.0.667" aria-label="Дальше">−</button><button data-do="ph:me" aria-label="Где я"><svg viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></svg></button></div>'
     );
     const R = A.taxi.mode === 'ride',
       at = R ? A.taxi : A.rail.on ? A.rail.pose : w.place === 'cab' ? A.p : w,
       U = (x, z) => [(x + 7000) / 12, (z + 9300) / 12],
       [x, y] = U(at.x, at.z);
     this.m = { x, y, mx: x, my: y, k: 1.1, P: [] };
-    const add = (id, n, X, Z) => {
-      const [a, b] = U(X, Z);
-      this.m.P.push([id, n, a, b]);
-    };
-    add(Region.cur + '.0', 'Аэропорт', 560, -1200);
-    add(Region.cur + '.1', 'Южный аэропорт', 540, 9600);
+    const off = this.off || (this.off = { bus: 1 }),
+      add = (id, n, X, Z, k) => {
+        if (off[k || 'place'] && !this.app.taxi.bus) return;
+        const [a, b] = U(X, Z);
+        this.m.P.push([id, n, a, b, (MARKS.find((q) => q[0] === (k || 'place')) || MARKS[0])[2], k]);
+      },
+      spot = (n, X, Z, k) => add('m.' + Math.round(X) + '_' + Math.round(Z), n, X, Z, k);
+    add(Region.cur + '.0', 'Аэропорт', 560, -1200, 'air');
+    add(Region.cur + '.1', 'Южный аэропорт', 540, 9600, 'air');
+    if (Home.here) spot('Мой дом', Home.X, Home.Z + 36, 'home');
+    for (const q of A.rail.spots()) spot(q.n, q.foot[0], q.foot[1], 'rail');
+    for (const q of Mall.doors(A)) spot('Торговый центр', q[0] + 4, q[1], 'shop');
+    for (const q of Bus.spots(A)) spot('Автобус: ' + STOPS[q[0]], q[1], q[2], 'bus');
     for (const [k, n] of TRIPS) {
       const g = A.taxi.find(k);
       if (g) add('p.' + k, n.split(',')[0], ...Bend.at(g[0], g[1]));
@@ -752,7 +778,7 @@ class Phone {
     x.font = '700 25px "PT Narrow", sans-serif';
     x.textAlign = 'center';
     m.S = [];
-    for (const [id, n, a, b] of m.P) {
+    for (const [id, n, a, b, col, kind] of m.P) {
       const X = W / 2 + (a - m.x) * k,
         Y = H / 2 + (b - m.y) * k;
       if (X < -80 || X > W + 80 || Y < -40 || Y > H + 60) continue;
@@ -764,10 +790,12 @@ class Phone {
       x.lineTo(X, Y);
       x.lineTo(X + 11, Y - 14);
       x.fill();
-      x.fillStyle = m.on === id ? '#ffffff' : '#0a84ff';
+      x.fillStyle = m.on === id ? '#ffffff' : col;
       x.beginPath();
       x.arc(X, Y - 26, 8, 0, 7);
       x.fill();
+      /* издалека подписи не толпятся: мелкие места подписаны только вблизи */
+      if (m.k < (kind === 'bus' || kind === 'rail' ? 1 : 0.55) && m.on !== id && kind !== 'home') continue;
       x.lineWidth = 6;
       x.lineJoin = 'round';
       x.strokeStyle = 'rgba(20,28,20,0.75)';

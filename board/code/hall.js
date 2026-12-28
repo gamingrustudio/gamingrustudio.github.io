@@ -26,6 +26,11 @@ class Hall {
   solid(x, z, w, l) {
     this.walls.push([x - w / 2, x + w / 2, z - l / 2, z + l / 2]);
   }
+  /* высокие перегородки: камера за них не заходит */
+  high(x, z) {
+    for (const q of this.tall || []) if (x > q[0] - 0.12 && x < q[1] + 0.12 && z > q[2] - 0.12 && z < q[3] + 0.12) return true;
+    return false;
+  }
   hit(x, z, r) {
     if (x < this.X0 + r || x > this.X1 - r || z < this.Z0 + r || z > this.Z1 - r) return true;
     for (const q of this.walls) if (x > q[0] - r && x < q[1] + r && z > q[2] - r && z < q[3] + r) return true;

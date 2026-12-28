@@ -74,7 +74,7 @@ Object.assign(Walk.prototype, {
     Drive.free(q.x, q.z);
     Kit.lift(q.x, q.z);
     if (!q.own) {
-      const k = q.k === 'car' ? ['s1', 's2', 'suv', 'n1', 'n2'][Math.abs(Math.round(q.x * 3 + q.z)) % 5] : 0,
+      const k = q.k === 'car' ? q.kind || 'sedan' : 0,
         g = k ? Forge.model(k) : Kit.geo[q.k],
         m = new THREE.InstancedMesh(g, k ? Forge.gloss() : q.m.material, 1);
       m.whole = true;
@@ -103,7 +103,7 @@ Object.assign(Walk.prototype, {
     this.look0 = 0;
     this.keys = '';
     $('#hud').classList.add('drive');
-    $('#mv-horn b').textContent = sir ? 'Сирена' : 'Сигнал';
+    $('#mv-horn b').textContent = Village.seat[q.k] ? 'Погладить' : sir ? 'Сирена' : 'Сигнал';
     A.sound.burst(700, 180, 0.7, 0.5);
     A.buzz(25);
     A.radio.say(
@@ -168,7 +168,8 @@ Object.assign(Walk.prototype, {
     this.man.visible = this.place !== 'cab' && this.place !== 'train';
     this.man.inner.rotation.set(0, 0, 0);
     this.hy = undefined;
-    if (!['bike', 'scoot', 'boat', 'heli'].includes(q.k) && (q.y || 0) < 1)
+    if (Village.seat[q.k]) Village.pose(q);
+    if (!['bike', 'scoot', 'boat', 'heli', 'horse', 'donk'].includes(q.k) && (q.y || 0) < 1)
       Kit.block(q.x, q.z, Math.abs(c) * W + Math.abs(s) * L, Math.abs(s) * W + Math.abs(c) * L, 3);
     Object.assign(this.far, { v: 0, ride: 0 });
     this.film.f = 58;
@@ -199,7 +200,8 @@ Object.assign(Walk.prototype, {
     if (RIDES[q.k][5]) {
       q.sir = q.sir ? 0 : 1;
       S.siren(q.sir ? 1.4 : 0);
-    } else {
+    } else if (Village.seat[q.k]) S.touch(0.6);
+    else {
       const f = q.k === 'coach' || q.k === 'cargo' || q.k === 'trash' || q.k === 'fuel' ? 196 : 392;
       S.beep(f, 0.35, 0.16);
       S.beep(f * 1.26, 0.35, 0.12);
@@ -236,6 +238,7 @@ Object.assign(Walk.prototype, {
     const m = this.lamp,
       S = this.app.world.scene;
     if (m.parent !== S) S.add(m);
+    on = on && !Village.seat[q.k];
     m.visible = !!on;
     if (!on) return;
     const L = RIDES[q.k][3];
@@ -264,7 +267,7 @@ Object.assign(Walk.prototype, {
         if (
           Kit.at(X, Z, h + 2.5) > h + 1 ||
           (h < 1 && Kit.soft(X, Z)) ||
-          Alps.at(X, Z) - h > 0.6 + L * (k === 'jeep' || k === 'bike' ? 0.42 : 0.28) ||
+          Alps.at(X, Z) - h > 0.6 + L * (k === 'jeep' || k === 'bike' || k === 'horse' || k === 'donk' ? 0.42 : 0.28) ||
           Math.abs(X) > 6250 ||
           Z > 11800 ||
           Z < -8200
@@ -374,7 +377,8 @@ Object.assign(Walk.prototype, {
         this.jolt * 0.08 * Math.abs(Math.sin(this.t * 40)),
       q.z
     );
-    o.rotation.set(q.dive + sl, q.r, q.k === 'bike' || q.k === 'scoot' ? -q.lean * 4 : q.lean);
+    const beast = !!Village.seat[q.k];
+    o.rotation.set(beast ? -sl : q.dive + sl, q.r + (beast ? Math.PI : 0), beast ? 0 : q.k === 'bike' || q.k === 'scoot' ? -q.lean * 4 : q.lean);
     o.updateMatrix();
     q.own.setMatrixAt(0, o.matrix);
     q.own.instanceMatrix.needsUpdate = true;

@@ -316,10 +316,16 @@ class Port {
         if (k === 'biz') this.sets.biz = [m];
       }
     {
-      const m = add(G.auto, this.parked);
-      this.parked.forEach((q, i) =>
-        Drive.list(this).push({ k: 'car', m, i, x: q[0], z: q[2], r: q[3] || 0, c: q[5] })
-      );
+      /* на стоянках стоят разные машины */
+      const F = ['sedan', 'cross', 'hatch', 'suv', 'wagon', 'city'];
+      F.forEach((kind, n) => {
+        const P = this.parked.filter((_, i) => i % F.length === n);
+        if (!P.length) return;
+        const m = add(Forge.model(kind + '_'), P);
+        P.forEach((q, i) =>
+          Drive.list(this).push({ k: 'car', kind, m, i, x: q[0], z: q[2], r: q[3] || 0, c: q[5] })
+        );
+      });
     }
     {
       const m = add(

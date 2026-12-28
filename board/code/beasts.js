@@ -136,9 +136,8 @@ class Zoo {
     this.herds();
     this.props();
     for (const k in Beasts.K) for (const an in BEASTS[Beasts.K[k][0]].a) this.pool(k, an);
-    for (const k of ['pig', 'sheep', 'goose', 'hen', 'rooster', 'turtle', 'leash', 'trac', 'cart'])
+    for (const k of ['pig', 'sheep', 'goose', 'hen', 'rooster', 'turtle', 'leash', 'trac', 'trail', 'comb'])
       this.pool(k, '');
-    this.driver = this.man('s1', 8);
   }
   h(a, b) {
     return Kit.hash(a, b);
@@ -297,7 +296,10 @@ class Zoo {
         silo: [],
         mill: [],
         trac: [],
-        cart: [],
+        trail: [],
+        green: [],
+        line: [],
+        hive: [],
         trough: []
       }),
       E = Math.PI / 2;
@@ -329,9 +331,13 @@ class Zoo {
       if (i % 4 === 1) D.bed.push([X + a * 6, 0, z + 9, 0]);
       if (i % 9 === 4) D.well.push([X + a * 2, 0, z - 9, 0]);
       if (i % 11 === 3) D.trac.push([x - a * 8, 0, z - 9, 0.4]);
-      if (i % 13 === 6) D.cart.push([x - a * 8, 0, z - 9, 0.5]);
+      if (i % 13 === 6) D.trail.push([x - a * 8, 0, z - 9, 0.5]);
+      if (i % 6 === 3) D.green.push([X + a * 7, 0, z + 8, 0]);
+      if (i % 4 === 2) D.line.push([x - a * 5, 0, z - 9, E]);
+      if (i % 10 === 5) D.hive.push([X + a * 14, 0, z + 5, 0]);
       if (i % 5 === 2) this.graze(['cat'], x - a * 7, z - 6, 3, i + 200, 0.6);
     });
+    Home.beasts(this);
   }
   herds() {
     const w = this.w,
@@ -357,7 +363,13 @@ class Zoo {
       }
       if (v % 2) this.D.mill.push([x - s * 126, 0, z + 120, s > 0 ? 0.6 : -0.6]);
       this.file(['goose', 'goose', 'goose', 'goose', 'goose', 'goose'], x + 10, z + 60, 16, v + 3);
-      this.cart(x, z, v);
+      Village.haul(this, x, z, v);
+      Village.rider(this, x, z, v % 2 ? 'donk' : 'horse', v % 2 ? 'jock2' : 'jock', v % 2 ? 1.1 : 1.6, v + 1);
+      Village.lead(this, x, z, v % 2 ? 'horser' : 'donk', v % 2 ? 'lead' : 'lead2', v + 5);
+      if (side) {
+        Village.guard(this, x + side * 200, z + 40, 24, v + 1);
+        Village.reap(this, x + side * 190, z + 130, v);
+      }
     });
     /* берег озера: лошади и коровы */
     [
@@ -372,6 +384,7 @@ class Zoo {
         const [x, z] = Lake.edge(a, m);
         if (!free(x, z, 22)) continue;
         this.graze(L, x, z, 14, i * 11 + 60);
+        Village.guard(this, x, z, 17, i + 11);
         this.file(['goose', 'goose', 'goose', 'goose', 'goose'], ...Lake.edge(a + 0.05, 12), 7, i);
         return;
       }
@@ -387,21 +400,6 @@ class Zoo {
     ])
       if (free(x, z, 10))
         this.graze(i % 2 ? ['deer', 'deer', 'deer', 'deer', 'deer'] : S.slice(0, 6), x, z, 30, 320 + i);
-  }
-  /* телега с лошадью и возницей */
-  cart(x, z, v) {
-    const r = 2.7,
-      L = 290;
-    this.add(x, z, 170, (T) => {
-      const s = T * 1.35 + v * 200,
-        h = this.track(x, z, L, r, s + 3.5),
-        c = this.track(x, z, L, r, s + 0.4);
-      this.put(['horse', 'horser', 'horseb'][v % 3], 'walk', h[0], 0, h[1], h[2], h[3]);
-      this.put('cart', '', c[0], 0, c[1], c[2], c[3]);
-      const D = this.driver || (this.driver = this.man('s1', 8));
-      if (D.count < 8)
-        Kit.set(D, D.count++, c[0] + c[2] * 0.55, 1.12, c[1] + c[3] * 0.55, Math.atan2(c[2], c[3]));
-    });
   }
   man(k, n) {
     const m = Crew.mesh(k, n);
@@ -469,7 +467,7 @@ class Zoo {
   begin(dt) {
     this.T += dt;
     for (const k in this.M) this.M[k].count = 0;
-    if (this.driver) this.driver.count = 0;
+    Village.begin(this);
   }
   step(dt, p) {
     if (this.also) {
@@ -491,13 +489,10 @@ class Zoo {
       m.visible = m.count > 0;
       if (m.visible) m.instanceMatrix.needsUpdate = true;
     }
-    if (this.driver) {
-      this.driver.visible = this.driver.count > 0;
-      this.driver.instanceMatrix.needsUpdate = true;
-    }
+    Village.end(this);
   }
 }
-/* кого водят гулять: зверь, размер, высота ошейника и вынос вперёд. Без поводка — идёт рядом сам */
+/* в городе только домашние: собаки и кошки. Кого водят гулять: зверь, размер, высота ошейника и вынос вперёд. Без поводка — идёт рядом сам */
 Zoo.pets = [
   ['husky', 1, [0.52, 0.28]],
   ['shiba', 1, [0.36, 0.2]],
@@ -506,14 +501,9 @@ Zoo.pets = [
   ['husky', 1.05, [0.54, 0.3]],
   ['cat', 1, [0.24, 0.16]],
   ['catr', 1, [0.24, 0.16]],
-  ['alp', 0.95, [1.05, 0.5]],
-  ['goose', 1, 0],
-  ['pig', 0.42, [0.22, 0.2]],
-  ['fox', 1, [0.36, 0.22]],
-  ['sheep', 0.85, [0.6, 0.4]],
-  ['donk', 0.8, [0.85, 0.6]],
-  ['rooster', 1, 0],
-  ['turtle', 1.5, [0.2, 0.2]]
+  ['catr', 0.95, [0.24, 0.16]],
+  ['shibab', 0.8, [0.29, 0.16]],
+  ['husky', 0.9, [0.47, 0.25]]
 ];
 Zoo.solid = (() => {
   const G = {},
@@ -547,12 +537,10 @@ Zoo.solid = (() => {
       );
     return Forge.join(E);
   };
-  const wheel = (r, x, z) => {
-    const E = [[new THREE.TorusGeometry(r, 0.045, 5, 16), D, x, r + 0.04, z, 0, Math.PI / 2]];
-    for (let i = 0; i < 4; i++) E.push([S(0.04, r * 2, 0.05, 0.005), L, x, r + 0.04, z, (i * Math.PI) / 4]);
-    E.push([cyl(0.08, 0.08, 0.16, 8), D, x, r + 0.04, z, 0, 0, Math.PI / 2]);
-    return E;
-  };
+  const tyre = (x, z) => [
+    [cyl(0.42, 0.42, 0.26, 14), '#15181a', x, 0.42, z, 0, 0, Math.PI / 2],
+    [cyl(0.2, 0.2, 0.28, 10), '#c9b05a', x, 0.42, z, 0, 0, Math.PI / 2]
+  ];
   const O = {
     goose: () => bird({ y: 0.4, b: 0.3, n: 0.045, h: 0.44 }, '#f3f1ea', '#f7f5ef', '#f7f5ef', '#dcd8cd'),
     hen: () => bird({ y: 0.23, b: 0.19, n: 0.045, h: 0.17 }, '#a8602c', '#b9743a', '#b9743a', '#6e3a1c', 0.6),
@@ -668,24 +656,79 @@ Zoo.solid = (() => {
         [S(0.12, 0.35, 0.5), D, -0.9, 0.17, 0],
         [S(0.12, 0.35, 0.5), D, 0.9, 0.17, 0]
       ]),
-    cart: () => {
+    /* теплица */
+    green: () => {
+      const E = [[S(3, 0.2, 5, 0.02), W, 0, 0.1, 0]];
+      for (let i = 0; i < 6; i++) E.push([new THREE.TorusGeometry(1.45, 0.035, 4, 10, Math.PI), '#e9eef0', 0, 0.2, i - 2.5]);
+      E.push([new THREE.CylinderGeometry(1.42, 1.42, 4.9, 12, 1, true, -Math.PI / 2, Math.PI), '#c4e0e2', 0, 0.2, 0, Math.PI / 2]);
+      E.push([new THREE.CircleGeometry(1.42, 12, 0, Math.PI), '#b4d4d8', 0, 0.2, 2.46]);
+      E.push([new THREE.CircleGeometry(1.42, 12, 0, Math.PI), '#b4d4d8', 0, 0.2, -2.46, 0, Math.PI]);
+      E.push([S(0.8, 1.25, 0.05, 0.01), '#8fb4ba', 0, 0.8, 2.49]);
+      return Forge.join(E);
+    },
+    /* бельё на верёвке */
+    line: () => {
+      const E = [
+        [cyl(0.05, 0.06, 2, 6), D, -2.2, 1, 0],
+        [cyl(0.05, 0.06, 2, 6), D, 2.2, 1, 0],
+        [S(4.4, 0.015, 0.015, 0.002), '#e8e6df', 0, 1.9, 0]
+      ];
+      ['#f4f3ee', '#c4453d', '#4f7ea8', '#f0d9a0', '#f4f3ee', '#7fa36a'].forEach((c, i) =>
+        E.push([S(0.5, 0.55 + (i % 3) * 0.16, 0.025, 0.008), c, i * 0.66 - 1.65, 1.6 - (i % 3) * 0.08, 0])
+      );
+      return Forge.join(E);
+    },
+    /* ульи */
+    hive: () => {
+      const E = [];
+      ['#e0b23a', '#5f94b4', '#e8e2d2'].forEach((c, i) =>
+        E.push(
+          [S(0.55, 0.6, 0.55, 0.02), c, i * 1.1 - 1.1, 0.5, 0],
+          [S(0.68, 0.07, 0.68, 0.02), '#8c959b', i * 1.1 - 1.1, 0.84, 0],
+          [S(0.3, 0.04, 0.05, 0.01), D, i * 1.1 - 1.1, 0.3, 0.28],
+          [S(0.5, 0.2, 0.5, 0.01), W, i * 1.1 - 1.1, 0.1, 0]
+        )
+      );
+      return Forge.join(E);
+    },
+    /* комбайн: жатка впереди, кабина, бункер */
+    comb: () => {
+      const E = [
+        [S(2.3, 1.7, 4.6, 0.18), '#d8a01e', 0, 1.75, -0.7],
+        [S(2.1, 0.5, 2.6, 0.1), '#b98312', 0, 2.75, -1.3],
+        [S(1.7, 1.35, 1.35, 0.12), '#0d141a', 0, 2.75, 1.05],
+        [S(1.85, 0.12, 1.5, 0.05), '#d8a01e', 0, 3.48, 1.05],
+        [S(1, 0.5, 1.6, 0.06), '#b98312', 0, 0.95, 2.2, -0.35],
+        [S(4.4, 0.65, 0.85, 0.08), '#a8322a', 0, 0.55, 3.2],
+        [cyl(0.42, 0.42, 4.2, 8), '#d9c06a', 0, 0.95, 3.6, 0, 0, Math.PI / 2],
+        [cyl(0.08, 0.08, 0.9, 6), '#2a2e31', 0.7, 3.3, -1.4]
+      ];
+      for (const s of [-1, 1]) {
+        E.push([cyl(0.85, 0.85, 0.55, 16), '#15181a', s * 1.25, 0.86, 1.1, 0, 0, Math.PI / 2]);
+        E.push([cyl(0.4, 0.4, 0.57, 10), '#d9c06a', s * 1.26, 0.86, 1.1, 0, 0, Math.PI / 2]);
+        E.push([cyl(0.5, 0.5, 0.4, 12), '#15181a', s * 0.95, 0.5, -2.4, 0, 0, Math.PI / 2]);
+      }
+      return Forge.join(E);
+    },
+    /* прицеп с сеном */
+    trail: () => {
       const E = [
         [S(1.5, 0.09, 2.9), W, 0, 0.72, 0],
         [S(1.5, 0.3, 0.06), L, 0, 0.92, -1.42],
         [S(1.4, 0.1, 0.42), D, 0, 1.02, 0.62],
         [ball(1), '#d0ab52', 0, 0.98, -0.5, 0, 0, 0, 0.66, 0.42, 0.85],
-        ...wheel(0.42, 0.86, 0.95),
-        ...wheel(0.42, -0.86, 0.95),
-        ...wheel(0.5, 0.86, -0.9),
-        ...wheel(0.5, -0.86, -0.9),
+        ...tyre(0.86, 0.95),
+        ...tyre(-0.86, 0.95),
+        ...tyre(0.86, -0.9),
+        ...tyre(-0.86, -0.9),
         [S(1.8, 0.09, 0.09), D, 0, 0.46, 0.95],
         [S(1.8, 0.09, 0.09), D, 0, 0.54, -0.9]
       ];
       for (const s of [-1, 1])
         E.push(
-          [S(0.06, 0.34, 2.9), L, s * 0.76, 0.93, 0],
-          [cyl(0.035, 0.04, 2.6, 6), L, s * 0.42, 0.86, 2.6, Math.PI / 2 - 0.08]
+          [S(0.06, 0.34, 2.9), L, s * 0.76, 0.93, 0]
         );
+      E.push([S(0.09, 0.09, 1.8, 0.02), '#3a4045', 0, 0.6, 2.2]);
       return Forge.join(E);
     }
   };

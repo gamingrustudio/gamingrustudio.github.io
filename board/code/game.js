@@ -108,6 +108,7 @@ class App {
     this.wreck = new Wreck(this);
     this.radar = new Radar(this);
     this.rail = new Rail(this);
+    this.work = new Work(this);
     this.pit.radar = this.radar;
     this.pit.state = () => this.wreck.hp;
     this.orders = new Orders(this);
@@ -304,6 +305,7 @@ class App {
     this.ways();
   }
   menu() {
+    if (this.work) this.work.stop();
     if (this.p && this.state !== 'menu') {
       Saves.keep(this);
       this.save();
@@ -711,6 +713,7 @@ class App {
       if (this.replay.can()) this.replay.play();
     } else if (a === 'cab') this.taxi.act(v);
     else if (a === 'bus') Bus.act(this, v);
+    else if (a === 'work') this.work.act(v);
     else if (a === 'shop') this.mall.buy(v);
     else if (a === 'ph') this.phone.act(v);
     else if (a === 'phone') {
@@ -1551,6 +1554,7 @@ class App {
       Saves.step(this, dt);
       this.rail.step(dt);
       Bus.step(this.taxi, dt);
+      this.work.step(dt);
     }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);

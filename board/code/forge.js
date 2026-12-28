@@ -430,6 +430,7 @@ const Forge = {
   },
   /* готовая модель из cars-data.js. Кузов белый, краску даёт сам список машин */
   model(k) {
+    if (Autos.is(k)) return Autos.model(k);
     const d = CARS[k],
       B = PeopleBox.bytes,
       p = new Int16Array(B(d.p)),
@@ -662,7 +663,7 @@ const Forge = {
       (this.gm = Paint.mix(
         new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a5258, shininess: 60 }),
         'vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.04 + 0.5 * pow(1.0 - max(dot(-vv, wn), 0.0), 4.0); vec3 gr = vec3(0.10, 0.11, 0.10) * dot(uMid, vec3(0.7)); totalEmissiveRadiance += mix(gr, air(rr), smoothstep(-0.10, 0.12, rr.y)) * ff; float s = uSnow * 0.35 * smoothstep(0.6, 0.95, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.77, 0.86), s);',
-        { key: 'gloss', fh: Paint.air }
+        { key: 'gloss', fh: Paint.air, v: 'if (color.r < 0.0) vColor.xyz = -color.xyz;' }
       ))
     );
   }

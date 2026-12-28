@@ -281,3 +281,23 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 .pts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px; width: 176px; }
 .pts button { width: 38px !important; height: 38px; min-height: 0; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.15); }
 .pts .on { outline: 3px solid var(--amber); }
+
+/* условные знаки под картой */
+.lg { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 3; display: flex; gap: 5px; overflow-x: auto; }
+.lg button { flex: none; min-height: 34px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 17px; background: rgba(28, 28, 30, 0.8); color: #fff; font-size: 15px; opacity: 0.55; }
+.lg .on { opacity: 1; }
+.lg i { width: 13px; height: 13px; border-radius: 50%; }
+
+/* работа в городе */
+#work { position: absolute; z-index: 2; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 10px; border-radius: 22px; background: var(--glass); color: #fff; pointer-events: none; max-width: 340px; }
+#work[hidden], #pour[hidden] { display: none !important; }
+#work svg { flex: none; width: 30px; height: 30px; }
+#work path { fill: #ffd24a; stroke: #1c1c1e; stroke-width: 1; }
+#work p { margin: 0; line-height: 1.1; }
+#work b { display: block; font-size: 14px; font-weight: 400; opacity: 0.8; }
+#work span { display: block; font-size: 17px; font-weight: 700; }
+#work em { flex: none; font: 400 16px/1 'PT Mono', monospace; color: #ffd24a; }
+#work:not([hidden]) ~ #where { display: none; }
+#pour { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 64px; padding: 0 34px; border-radius: 35px; background: #0a84ff; color: #fff; font-size: 26px; font-weight: 700; }
+#hud.job ~ #radio { top: 70px; }
+#hud.pour ~ #toast { bottom: 92px; }

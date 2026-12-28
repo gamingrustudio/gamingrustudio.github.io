@@ -62,10 +62,29 @@ class Traffic {
       far: mk(1500, K.geo.auto),
       van: mk(60, K.geo.van, Forge.gloss())
     };
-    this.kinds = ['n1', 'n2', 'suv', 's1', 's2', 'taxi', 'cop'];
-    for (const k of this.kinds) {
-      this.pools[k] = mk(9, Forge.model(k), Forge.gloss());
-      this.pools[k + '_'] = mk(34, Forge.model(k + '_'), Forge.gloss());
+    /* вид машины и как часто он встречается */
+    this.often = [
+      ['sedan', 14],
+      ['hatch', 14],
+      ['city', 12],
+      ['cross', 12],
+      ['wagon', 7],
+      ['suv', 7],
+      ['mini', 6],
+      ['lux', 4],
+      ['retro', 4],
+      ['pick', 4],
+      ['jeep', 3],
+      ['coupe', 3],
+      ['sport', 2],
+      ['taxi', 6],
+      ['cop', 2]
+    ];
+    this.kinds = [];
+    for (const [k, n] of this.often) for (let i = 0; i < n; i++) this.kinds.push(k);
+    for (const [k] of this.often) {
+      this.pools[k] = mk(8, Forge.model(k), Forge.gloss());
+      this.pools[k + '_'] = mk(26, Forge.model(k + '_'), Forge.gloss());
     }
     this.own = { taxi: new THREE.Color('#e2a41c'), cop: C[0] };
   }
@@ -267,9 +286,7 @@ class Traffic {
           h2 = q.H[g + 2];
         let m = h > 0.9 ? P.van : P.far;
         const kind =
-          this.kinds[
-            h < 0.24 ? 0 : h < 0.46 ? 1 : h < 0.64 ? 2 : h < 0.72 ? 3 : h < 0.79 ? 4 : h < 0.875 ? 5 : 6
-          ];
+          this.kinds[Math.min(this.kinds.length - 1, Math.floor((h / 0.9) * this.kinds.length))];
         if (h > 0.9) {
           if (d < 110 && P.a3.count < P.a3.max) m = P.a3;
         } else if (d < 260 / (0.6 + 0.4 * e)) {
@@ -344,7 +361,9 @@ class Traffic {
         }
       }
     for (const k in P) {
-      P[k].instanceMatrix.needsUpdate = P[k].instanceColor.needsUpdate = true;
+      const m = P[k];
+      m.visible = m.count > 0;
+      if (m.visible) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
     }
   }
   look(e) {
@@ -464,6 +483,13 @@ class Folks {
       this.scene.add(m);
       return m;
     });
+    /* бабушки, дедушки и дети: рост и скорость свои */
+    this.kin = Object.keys(Family.K);
+    for (const k of this.kin) {
+      const m = Crew.mesh(k, 30);
+      this.scene.add(m);
+      this.M.push(m);
+    }
     this.o = new THREE.Object3D();
   }
   step(dt, p) {
@@ -471,7 +497,7 @@ class Folks {
     const on = p.y < 300,
       D = 420 / (1 + Kit.eco * 0.6);
     Crew.far.value = D * 0.9;
-    const n = this.n || (this.n = new Uint16Array(18));
+    const n = this.n || (this.n = new Uint16Array(this.M.length));
     if (!this.V) {
       this.V = new Float32Array(400 * 11);
       this.num = 0;
@@ -493,8 +519,10 @@ class Folks {
             for (let k = 0; k < q[4] && m < 400; k++) {
               const h = Kit.hash(id, k),
                 w = (h * 57.3) % 1,
-                i = s && h < 0.6 ? 14 + ((k + id) % 4) : Math.floor(w * 14);
-              if (n[i] >= 48) continue;
+                /* из десяти прохожих трое — пожилые или дети */
+                old = (h * 311.7) % 1 < 0.3,
+                i = s && h < 0.6 ? 14 + ((k + id) % 4) : old ? 18 + Math.floor(w * this.kin.length) : Math.floor(w * 14);
+              if (n[i] >= (i < 18 ? 48 : 26)) continue;
               n[i]++;
               const g = Kit.hash(k + 5, id),
                 o = m++ * 11,
@@ -502,7 +530,7 @@ class Folks {
               V[o] = i;
               V[o + 9] = h;
               V[o + 10] = g;
-              if (s && i > 13) {
+              if (s && i > 13 && i < 18) {
                 V[o + 1] = 1;
                 V[o + 2] = q[0] + (h - 0.3) * q[2] * 1.6 - q[2] * 0.15;
                 V[o + 3] = q[1] + (g - 0.5) * q[3];
@@ -539,7 +567,8 @@ class Folks {
           y = 0;
         if (!V[o + 1]) {
           const l = V[o + 8],
-            q = (T * (1.1 + V[o + 10] * 0.5) + V[o + 9] * 997) % (2 * l),
+            slow = i < 18 ? 1 : i < 23 ? 0.55 : 0.85,
+            q = (T * slow * (1.1 + V[o + 10] * 0.5) + V[o + 9] * 997) % (2 * l),
             back = q > l,
             u = back ? 2 * l - q : q;
           x += sx * u;
@@ -566,17 +595,18 @@ class Folks {
         }
         const A = this.M[i].instanceMatrix.array,
           a = n[i]++ * 16;
-        A[a] = cz;
-        A[a + 2] = -sx;
-        A[a + 5] = 1;
-        A[a + 8] = sx;
-        A[a + 10] = cz;
+        const S = i < 18 ? 1 : Family.K[this.kin[i - 18]][2];
+        A[a] = cz * S;
+        A[a + 2] = -sx * S;
+        A[a + 5] = S;
+        A[a + 8] = sx * S;
+        A[a + 10] = cz * S;
         A[a + 12] = x;
         A[a + 13] = y;
         A[a + 14] = z;
         A[a + 15] = 1;
       }
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < this.M.length; i++) {
       const m = this.M[i];
       m.count = n[i];
       m.visible = n[i] > 0;

@@ -63,7 +63,7 @@ const Crew = {
   },
   /* картинка: строка — кадр, по три точки на кость */
   bones(av, an, sit) {
-    const d = PEOPLE['c_' + av],
+    const d = PEOPLE['c_' + ((Family.K[av] || 0)[0] || av)],
       A = ANIM[an],
       q = this.quats(an),
       B = d.b,
@@ -105,6 +105,7 @@ const Crew = {
   geo(av, fine) {
     const id = fine ? 'm_' + av : av;
     if (this.geos[id]) return this.geos[id];
+    if (Family.K[av]) return (this.geos[id] = Family.geo(av, fine));
     const g = PeopleBox.geo(PEOPLE[fine ? id : 'c_' + av]),
       j = g.attributes.skinIndex,
       w = g.attributes.skinWeight;
@@ -119,10 +120,11 @@ const Crew = {
     if (this.mats[id]) return this.mats[id];
     const [av, an] = this.K[k],
       A = ANIM[an],
-      base = PeopleBox.mat(PEOPLE['c_' + av].x),
+      base = PeopleBox.mat(PEOPLE['c_' + ((Family.K[av] || 0)[0] || av)].x),
       m = base.clone(),
       B = this.B || (this.B = {});
     m.map = base.map;
+    m.vertexColors = !!Family.K[av];
     return (this.mats[id] = this.wear(
       m,
       B[k] || (B[k] = this.bones(av, an, an === 'sit')),
@@ -291,3 +293,5 @@ const Crew = {
     }
   }
 };
+
+Family.join();

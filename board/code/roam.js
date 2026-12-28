@@ -6,9 +6,11 @@
 const GARAGE = {
   scoot: ['Самокат', 'Лёгкий, для дворов и тротуаров', 300, 10, '', '#2fae7a'],
   bike: ['Велосипед', 'Быстрее самоката, проедет везде', 500, 15, '', '#d8281f'],
-  own: ['Машина', 'Спокойная, на каждый день', 2400, 50, 'n1', '#2f6a8c'],
-  jeep: ['Внедорожник', 'Лучше едет по траве и склонам', 3600, 70, 'suv', '#2f7d5b'],
-  sport: ['Спорткар', 'Самый быстрый на дороге', 8000, 150, 's1', '#d8281f'],
+  own: ['Машина', 'Спокойная, на каждый день', 2400, 50, 'sedan', '#2f6a8c'],
+  jeep: ['Внедорожник', 'Лучше едет по траве и склонам', 3600, 70, 'jeep', '#2f7d5b'],
+  retro: ['Ретро', 'Старая, круглая и очень добрая', 1800, 40, 'retro', '#8fc3b8'],
+  pick: ['Пикап', 'С большим кузовом, для полей', 4600, 90, 'pick', '#8d959b'],
+  sport: ['Спорткар', 'Самый быстрый на дороге', 8000, 150, 'sport', '#d8281f'],
   boat: ['Лодка', 'Ждёт у берега озера', 2000, 40, '', '#f2efe6'],
   heli: ['Вертолёт', 'Взлетает с любого места, садится на крыши', 14000, 250, '', '#c4242f']
 };
@@ -17,6 +19,8 @@ Object.assign(RIDES, {
   bike: ['Велосипед', 13, 5, 1.7, 0.5],
   own: ['Машина', 50, 11, 4.6, 1.95],
   jeep: ['Внедорожник', 46, 10, 4.7, 2.05],
+  retro: ['Ретро', 38, 8, 4, 1.7],
+  pick: ['Пикап', 44, 9, 5.3, 2.1],
   sport: ['Спорткар', 76, 19, 4.5, 1.95],
   boat: ['Лодка', 24, 6, 5.6, 2],
   heli: ['Вертолёт', 62, 12, 9, 2.4]
@@ -265,6 +269,7 @@ const Roam = {
   },
   /* ---------- гараж ---------- */
   mesh(k, c) {
+    if (Village.seat[k]) return Village.mesh(k);
     const F = Forge,
       S = Paint.soft,
       T = (r, w) => new THREE.TorusGeometry(r, w, 6, 16),
@@ -275,6 +280,7 @@ const Roam = {
       if (m) g = F.model(m);
       else if (k === 'bike') g = F.bike();
       else if (k === 'heli') g = F.heli();
+      else if (k === 'fire') g = F.fire();
       else if (k === 'scoot')
         g = F.join([
           [T(0.1, 0.03), '#1c2126', 0, 0.13, -0.45, 0, Y],
@@ -473,7 +479,7 @@ const Roam = {
     const o = this.o || (this.o = new THREE.Object3D());
     o.rotation.order = 'YXZ';
     o.position.set(q.x, (q.y || 0) + (bob || 0), q.z);
-    o.rotation.set(dive || 0, q.r, lean || 0);
+    o.rotation.set(dive || 0, q.r + (Village.seat[q.k] ? Math.PI : 0), lean || 0);
     o.updateMatrix();
     q.own.setMatrixAt(0, o.matrix);
     q.own.instanceMatrix.needsUpdate = true;
@@ -543,6 +549,7 @@ const Roam = {
       w = A.walk,
       P = A.world.port;
     if (P.racked || A.hold || A.world.towns.length < 2) return;
+    Village.stable();
     P.racked = 1;
     const at = { x: w.x, z: w.z, h: w.h, yaw: w.yaw },
       spots = [
@@ -725,7 +732,7 @@ const Roam = {
       k = q.k,
       M = w.man,
       T = this.tv || (this.tv = [0, 1, 2].map(() => new THREE.Vector3()));
-    if (k !== 'bike' && k !== 'scoot' && k !== 'boat') {
+    if (k !== 'bike' && k !== 'scoot' && k !== 'boat' && !Village.seat[k]) {
       return;
     }
     M.visible = true;
@@ -754,6 +761,15 @@ const Roam = {
       y0 = 0.2;
       M.legs[0].rotation.set(-0.12, 0, 0);
       M.legs[1].rotation.set(0.12, 0, 0);
+    } else if (Village.seat[k]) {
+      /* верхом: ноги врозь, покачиваемся в такт шагам */
+      Village.pose(q);
+      z0 = -Village.seat[k][1];
+      y0 = Village.seat[k][0] - M.hip + Math.abs(Math.sin(this.ped * 0.8)) * 0.045;
+      for (let i = 0; i < 2; i++) {
+        M.legs[i].rotation.set(-0.75, 0, (i ? -1 : 1) * 0.42);
+        M.knees[i].rotation.x = 0.95;
+      }
     } else {
       z0 = 0.12;
       y0 = 0.55 - M.hip + 0.12;
@@ -761,7 +777,7 @@ const Roam = {
     M.position.copy(at(0, 0, z0, T[0]));
     M.inner.position.y = y0;
     M.updateMatrixWorld(true);
-    const H = k === 'bike' ? [0.23, 1.0, -0.4] : k === 'scoot' ? [0.22, 1.14, -0.27] : [0.14, 0.9, -0.44];
+    const H = k === 'bike' ? [0.23, 1.0, -0.4] : k === 'scoot' ? [0.22, 1.14, -0.27] : Village.seat[k] ? [0.08, Village.seat[k][0] + 0.18, -0.42] : [0.14, 0.9, -0.44];
     for (let i = 0; i < 2; i++) {
       const g = i ? -1 : 1;
       M.reach(
