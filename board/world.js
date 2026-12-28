@@ -38,7 +38,7 @@ class World {
   }
   /* перелетели горы: старую долину убираем из памяти, новую собираем по частям */
   async move(i, rest) {
-    for (const o of this.made) { this.scene.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); } this.made = []; this.left = []; Kit.boxes = []; Kit.roofs = []; Kit.lands = []; Kit.parts = []; Kit.grid = new Map(); Bld.clear(); Grove.L = []; Grove.S = []; Grove.W = []; Grove.at = null; this.grass.at = null; Kit.ponds = []; Region.set(i); this.sorted = 0; for (const t of this.build()) await rest(t); this.look(this.sky0 || {});
+    for (const o of this.made) { this.scene.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); } this.made = []; this.left = []; Kit.boxes = []; Kit.roofs = []; Kit.lands = []; Kit.parts = []; Kit.grid = new Map(); Kit.things = new Map(); Bld.clear(); Grove.L = []; Grove.S = []; Grove.W = []; Grove.at = null; this.grass.at = null; Kit.ponds = []; Region.set(i); this.sorted = 0; for (const t of this.build()) await rest(t); this.look(this.sky0 || {});
   }
   /* одна долина: озеро, горы, аэропорт, города, люди и лес */
   *build() {

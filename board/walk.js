@@ -71,9 +71,11 @@ class Walk {
   }
   /* машины твёрдые: героя нельзя проехать насквозь, кузов отодвигает его в сторону */
   shove() {
-    const w = this.app.world, me = this, push = (x, z, fx, fz, L, W, side) => { const X = me.x - x, Z = me.z - z, a = X * fx + Z * fz, b = X * fz - Z * fx; if (Math.abs(a) > L + 0.4 || Math.abs(b) > W + 0.4) return; const da = L + 0.4 - Math.abs(a), db = W + 0.4 - Math.abs(b); let nx = me.x, nz = me.z; if (db < da || side) { const s = (b < 0 ? -1 : 1) * db; nx += fz * s; nz -= fx * s; } else { const s = (a < 0 ? -1 : 1) * da; nx += fx * s; nz += fz * s; } if (!me.solid(nx, nz)) { me.x = nx; me.z = nz; } };
+    const w = this.app.world, me = this, push = (x, z, fx, fz, L, W, side, deep) => { const X = me.x - x, Z = me.z - z, a = X * fx + Z * fz, b = X * fz - Z * fx, g = deep ? 0.28 : 0.4; if (Math.abs(a) > L + g || Math.abs(b) > W + g) return; const da = L + g - Math.abs(a), db = W + g - Math.abs(b); if (deep && Math.min(da, db) > 1.3) return; let nx = me.x, nz = me.z; if (db < da || side) { const s = (b < 0 ? -1 : 1) * db; nx += fz * s; nz -= fx * s; } else { const s = (a < 0 ? -1 : 1) * da; nx += fx * s; nz += fz * s; } if (!me.solid(nx, nz)) { me.x = nx; me.z = nz; } };
     for (const [q] of w.cars.around || []) if (q.sim) for (const c of q.sim) { const x = q.x + q.ux * c.u, z = q.z + q.uz * c.u; if (Math.abs(x - this.x) + Math.abs(z - this.z) < 9) { const big = Kit.hash(c.k, q.id) > 0.9; push(x, z, q.ux, q.uz, big ? 3.9 : 2.3, big ? 1.25 : 0.98); } }
     for (const [k, L, W] of [['cop', 2.5, 1.05], ['car', 2.3, 1], ['ebus', 5.6, 1.35], ['news', 2.8, 1.1], ['bike', 0.9, 0.3]]) { const m = w.life.M[k], A = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) { const o = i * 16; if (Math.abs(A[o + 12] - this.x) + Math.abs(A[o + 14] - this.z) < 9) push(A[o + 12], A[o + 14], A[o + 8], A[o + 10], L, W, 1); } }
+    /* столбы, заборы, стоящие машины и стволы деревьев */
+    for (const q of Kit.near(this.x, this.z)) push(q[0], q[1], q[2], q[3], q[4], q[5], 0, 1); const t = this.tk || (this.tk = [0, 0]); if (Grove.trunk(this.x, this.z, 0.24, t)) { this.x = t[0]; this.z = t[1]; }
     const T = this.app.taxi; if (T.car && T.mode !== 'ride') push(T.x, T.z, -Math.sin(T.r), -Math.cos(T.r), 2.35, 1);
     for (const q of w.port.men || []) { const X = this.x - q.x, Z = this.z - q.z, d = Math.hypot(X, Z); if (d < 0.6 && d > 0.01) { this.x += X / d * (0.6 - d); this.z += Z / d * (0.6 - d); } }
   }
