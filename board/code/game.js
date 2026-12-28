@@ -1294,6 +1294,7 @@ class App {
       );
     if (t === 'touch') {
       this.sound.touch(v);
+      if (!this.p.lake) Air.touch(this.p, v);
       if (!this.p.free) this.calm.touch(v);
     }
     if (t === 'engine') {
@@ -1481,6 +1482,18 @@ class App {
       a.classList.toggle('dim', p.y < 130);
     }
   }
+  /* под открытой карточкой меню картинка замирает: списки листаются плавно, телефон не греется */
+  still(dt) {
+    const e = $('#end'),
+      on = this.state === 'menu' && !Speed.on && !e.hidden && e.classList.contains('card'),
+      k = on ? e.innerHTML.length + '.' + innerWidth + '.' + this.view.q : '';
+    if (k !== this.stillK) {
+      this.stillK = k;
+      this.stillT = 0;
+    }
+    this.stillT += dt;
+    return on && this.stillT > 0.8;
+  }
   frame(t) {
     requestAnimationFrame((q) => this.frame(q));
     if (!this.ready || this.hold) {
@@ -1498,7 +1511,7 @@ class App {
       if (!e.hidden) e.textContent = this.fps + ' FPS';
     }
     this.last = t;
-    this.step(dt);
+    if (!this.still(dt)) this.step(dt);
   }
   step(dt) {
     const p = this.p,
@@ -1592,6 +1605,7 @@ class App {
       if (OPEN) this.cases.step(dt);
       if (OPEN) Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
       Nature.step(this, dt, (this.walk.on && this.walk.far) || p);
+      Air.step(this, dt, p);
     }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);

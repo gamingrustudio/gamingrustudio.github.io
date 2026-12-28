@@ -62,7 +62,7 @@ class View {
     this.set = k;
     const d = window.devicePixelRatio || 1;
     Kit.eco = k === 'low' ? 2 : k === 'high' || k === 'max' ? 0 : 0.3;
-    this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d);
+    this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d, this.dots(1.35)) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d, this.dots(1.1));
     if (k !== 'low' && k !== 'high' && k !== 'max') {
       try {
         const w = JSON.parse(localStorage.getItem('gs.board.pace'));
@@ -76,19 +76,27 @@ class View {
     }
     this.size();
   }
+  /* чёткость, при которой на экране столько миллионов точек. На компьютере не ограничиваем */
+  dots(n) {
+    return matchMedia('(pointer: coarse)').matches ? Math.sqrt((n * 1e6) / (Stage.w * Stage.h)) : 9;
+  }
   watch(dt) {
-    if (this.set && this.set !== 'auto') return;
+    /* «Красиво» тоже бережёт плавность, но ниже хорошей картинки не опускается */
+    const high = this.set === 'high';
+    if (this.set && this.set !== 'auto' && !high) return;
+    const most = high ? 1 : 2,
+      low = high ? Math.min(1.25, this.dots(0.8)) : 0.7;
     this.n++;
     if (dt > 0.0215) this.slow++;
     this.sum = (this.sum || 0) + Math.min(dt, 0.2);
     if (this.n < 60 && this.sum < 1.6) return;
     const mean = this.sum / this.n;
     this.sum = 0;
-    /* совсем медленно: не ждём, сразу большой шаг */ if (mean > 0.03 && Kit.eco < 1.3) {
+    /* совсем медленно: не ждём, сразу большой шаг */ if (mean > 0.03 && Kit.eco < most * 0.65) {
       this.n = this.slow = 0;
-      Kit.eco = Math.min(1.5, Kit.eco + 0.7);
-      if (this.q > 1.1) {
-        this.q = 1.1;
+      Kit.eco = Math.min(most * 0.75, Kit.eco + 0.7);
+      if (this.q > Math.max(low, 1.1)) {
+        this.q = Math.max(low, 1.1);
         this.size();
       }
       this.keep();
@@ -101,16 +109,17 @@ class View {
       return;
     }
     /* сначала убираем мелочь вдали, это незаметно. Чёткость трогаем последней и не чаще раза в несколько секунд */
-    if (Kit.eco < 1.4) Kit.eco += 0.3;
-    else if (++this.hard > 1 && this.q > 0.7) {
+    if (Kit.eco < most * 0.7) Kit.eco = Math.min(most, Kit.eco + 0.3);
+    else if (++this.hard > 1 && this.q > low) {
       this.hard = 0;
-      this.q = Math.max(0.7, this.q - 0.2);
+      this.q = Math.max(low, this.q - 0.2);
       this.size();
-    } else if (Kit.eco < 2) Kit.eco = Math.min(2, Kit.eco + 0.3);
+    } else if (Kit.eco < most) Kit.eco = Math.min(most, Kit.eco + 0.3);
     this.keep();
   }
   /* запомнить, что этому телефону по силам: в следующий раз начнём сразу с этого */
   keep() {
+    if (this.set === 'high') return;
     try {
       localStorage.setItem('gs.board.pace', JSON.stringify({ e: Kit.eco, q: this.q }));
     } catch (e) {

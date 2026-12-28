@@ -61,9 +61,18 @@ const Slim = {
       k: 0,
       src: null,
       dark: o.renderOrder === 8,
+      far: this.fine(g),
       pad: o.material.key === 'crew' || g.attributes.skinIndex || g.attributes.aJ ? 1.5 : 1.06,
       id: this.turn++
     });
+  },
+  /* во сколько раз раньше убирать вещь вдали: тонкий забор и сложная мелочь пропадают из виду раньше простого дома */
+  fine(g) {
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox,
+      d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((x, y) => y - x),
+      t = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    return clamp(d[0] / Math.max(0.01, d[1]) / 2, 1, 2.4) * clamp(Math.sqrt(t / 250), 1, 1.35);
   },
   /* середина и размер каждой вещи */
   measure(o, s) {
@@ -92,7 +101,7 @@ const Slim = {
       cx = cam.position.x,
       cy = cam.position.y,
       cz = cam.position.z,
-      min = (s.dark ? 0.01 : o.small || 0.0029) * (1 + Kit.eco * 0.7) * this.zoom,
+      min = (s.dark ? 0.01 : o.small || 0.0029) * (1 + Kit.eco * 0.7) * this.zoom * s.far,
       C = o.instanceColor,
       c = C && s.C.array;
     let w = 0;

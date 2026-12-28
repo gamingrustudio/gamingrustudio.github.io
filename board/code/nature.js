@@ -315,7 +315,7 @@ const Nature = {
       w = app.walk,
       q = w.on && w.ride;
     if (m.parent !== S) S.add(m);
-    this.col.value.set(app.world.night ? '#59636f' : snow || w.wade > 0 ? '#f4f8fc' : '#c9bfae');
+    this.col.value.set((app.p.w || {}).night ? '#59636f' : snow || w.wade > 0 ? '#f4f8fc' : '#c9bfae');
     m.material.uniforms.uH.value = app.view.r.domElement.height;
     this.clean = Math.max(0, (this.clean || 0) - dt);
     Waves.step(p);

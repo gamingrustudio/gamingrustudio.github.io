@@ -237,7 +237,7 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 
 /* салон в свободном полёте */
 .free #looks #b-crew { left: 300px; top: 78px; width: 54px; height: 54px; min-height: 0; border: 0; border-radius: 50%; background: #30b0c7; color: #fff; } .free #looks #b-crew b { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; font-size: 14px; line-height: 1; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; white-space: nowrap; }
-.free #order { left: 184px; top: 28px; transform: none; } .free:not(.walk):not(.away) ~ #radio { left: 50%; top: 142px; transform: translateX(-50%); max-width: 420px; } .free ~ #aboard:not([hidden]) ~ #radio { left: 196px; top: 38px; transform: none; z-index: 6; } .free.talk #looks, .free.talk #calm { display: none; } .free #looks #b-back { display: none; } .free.away #looks button { display: none; } .free.away #looks #b-back { display: flex; left: 12px; top: 78px; height: 50px; padding: 0 20px; border: 0; border-radius: 25px; background: #fff; color: #1c1c1e; }
+.free #order { left: 184px; top: 28px; transform: none; } .free:not(.walk):not(.away) ~ #radio { left: 50%; top: 34px; transform: translateX(-50%); min-width: 0; max-width: 380px; } .free ~ #aboard:not([hidden]) ~ #radio { left: 196px; top: 38px; transform: none; z-index: 6; } .free.talk #looks, .free.talk #calm { display: none; } .free #looks #b-back { display: none; } .free.away #looks button { display: none; } .free.away #looks #b-back { display: flex; left: 12px; top: 78px; height: 50px; padding: 0 20px; border: 0; border-radius: 25px; background: #fff; color: #1c1c1e; }
 
 /* вертолёт: выше и ниже */
 #mv-up, #mv-dn, #n-alt { display: none !important; } .heli #moves #mv-up, .heli #moves #mv-dn { display: flex !important; right: 16px; width: 84px; height: 84px; background: var(--blue); color: #fff; touch-action: none; } .heli #moves #mv-up { bottom: 112px; } .heli #moves #mv-dn { bottom: 16px; background: var(--glass); } #moves #mv-up .pi, #moves #mv-dn .pi { width: 34px; height: 34px; } .heli #moves #mv-horn { display: none !important; } .heli #use { right: 116px !important; bottom: 22px !important; } .heli #n-alt { display: block !important; position: absolute; left: 150px; top: 10px; padding: 10px 16px; border-radius: 18px; background: var(--glass); color: #fff; font: 400 22px/1 'PT Mono', monospace; }
@@ -320,15 +320,15 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 .ct button { flex: none; min-height: 36px; padding: 0 13px; display: flex; align-items: center; gap: 5px; border-radius: 18px; background: rgba(28, 28, 30, 0.72); color: #fff; font-size: 17px; }
 .ct .on { background: #fff; color: #1c1c1e; font-weight: 700; }
 .ct svg { width: 15px; height: 15px; fill: currentColor; }
-.lk { position: absolute; left: 10px; top: 50px; bottom: 8px; z-index: 3; width: 46%; min-width: 270px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.94); color: #1c1c1e; overflow-y: auto; }
-.lk h2 { margin: 0 0 3px; font-size: 23px; }
-.lk p { margin: 0 0 7px; font-size: 16px; line-height: 1.2; }
+.ct ~ .lk { position: absolute; left: 10px; top: 50px; bottom: 8px; z-index: 3; width: 46%; min-width: 270px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.94); color: #1c1c1e; overflow-y: auto; }
+.ct ~ .lk h2 { margin: 0 0 3px; font-size: 23px; }
+.ct ~ .lk p { margin: 0 0 7px; font-size: 16px; line-height: 1.2; }
 .need { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
 .need b { font-size: 19px; display: inline-flex; align-items: center; gap: 4px; }
 .need svg { width: 20px; height: 20px; }
 .why { color: #b3472a; }
-.lk button, #a-info button { width: 100%; min-height: 44px; border-radius: 14px; background: var(--green, #2fae5a); color: #fff; font-size: 18px; font-weight: 700; }
-.lk button:disabled, #a-info button:disabled { background: #c7c9ce; color: #6b6e75; }
+.ct ~ .lk button, #a-info button { width: 100%; min-height: 44px; border-radius: 14px; background: var(--green, #2fae5a); color: #fff; font-size: 18px; font-weight: 700; }
+.ct ~ .lk button:disabled, #a-info button:disabled { background: #c7c9ce; color: #6b6e75; }
 
 /* рейс: этап, проверки, кнопка диспетчера */
 #leg { position: absolute; z-index: 4; right: 76px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(430px, 50vw); }
@@ -352,3 +352,6 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 .sum { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; font-size: 18px; } .sum span { flex: 1; } .sum svg { width: 20px; height: 20px; vertical-align: -3px; }
 body:has(#end:not([hidden])) #toast { display: none; }
 #end .rh { display: flex; justify-content: space-between; align-items: center; margin: 0; } #end .word { margin: 0 0 4px; }
+/* настройки целиком влезают на экран телефона */
+#end .line { min-height: 52px; } #end .line span, #end .pick span { font-size: 18px; line-height: 1.1; } #end.wide .line input { height: 28px; }
+#end .cols .sw { min-height: 38px; } #end .cols .pick button { min-height: 36px; } #end .cols > div > button:not(.sw) { width: 100%; min-height: 38px; padding: 0 12px; margin-top: 6px; }
