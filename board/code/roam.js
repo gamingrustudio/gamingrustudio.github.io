@@ -373,6 +373,7 @@ const Roam = {
     q.renderOrder = 11;
     q.setColorAt(0, new THREE.Color(c || GARAGE[k][5]));
     if (k !== 'boat') q.add(Paint.cast({ geometry: g }, true));
+    if (m && Autos.is(m)) Rig.fit(q, m);
     if (k === 'heli') {
       const r = new THREE.Mesh(
         F.rotor(),
@@ -480,6 +481,7 @@ const Roam = {
     o.updateMatrix();
     q.own.setMatrixAt(0, o.matrix);
     q.own.instanceMatrix.needsUpdate = true;
+    Rig.step(q, 0);
     const f = q.own.fan;
     if (f) {
       f.matrixAutoUpdate = false;
@@ -507,13 +509,15 @@ const Roam = {
     }
     const L = Drive.list(A.world.port),
       old = L.findIndex((q) => q.mine && q.k === k);
+    const was = L[old];
     if (old >= 0) {
-      const q = L[old];
+      const q = was;
       A.world.scene.remove(q.own);
       Drive.free(q.x, q.z);
       L.splice(old, 1);
     }
     const q = this.spawn(k);
+    if (old >= 0) Rig.keep(was, q);
     if (!q) return;
     if (pay) {
       B.d.c -= pay;

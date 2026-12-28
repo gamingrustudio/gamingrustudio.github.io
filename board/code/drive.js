@@ -85,6 +85,7 @@ Object.assign(Walk.prototype, {
       A.world.made.push(m);
       const sh = Paint.cast({ geometry: g }, true);
       m.add(sh);
+      if (k && Autos.is(k)) Rig.fit(m, k);
       Kit.set(q.m, q.i, 0, -90, 0, 0, 0.001);
       q.m.instanceMatrix.needsUpdate = true;
       P.gear = P.gear.filter((w) => w.m !== q.m || w.i !== q.i);
@@ -327,6 +328,10 @@ Object.assign(Walk.prototype, {
         A.sound.touch(1 + p / 9);
         A.buzz(p > 12 ? [50, 30, 50] : 20);
         this.jolt = Math.min(1, p / 25);
+        /* какой угол упёрся: туда и вмятина */
+        const f = q.v > 0 ? -1 : 1,
+          side = this.stuck(q.x - Math.sin(r) * q.v * dt * 2 + Math.cos(r) * 0.8, q.z - Math.cos(r) * q.v * dt * 2 - Math.sin(r) * 0.8, r, L, W * 0.4) ? 0.55 : this.stuck(q.x - Math.sin(r) * q.v * dt * 2 - Math.cos(r) * 0.8, q.z - Math.cos(r) * q.v * dt * 2 + Math.sin(r) * 0.8, r, L, W * 0.4) ? -0.55 : 0;
+        Rig.dent(q, q.x + (Math.sin(q.r) * f * L) / 2 + Math.cos(q.r) * side, q.z + (Math.cos(q.r) * f * L) / 2 - Math.sin(q.r) * side, p);
       }
       if (hit === 2 && !(this.wetT > 0)) {
         this.wetT = 5;
@@ -362,8 +367,8 @@ Object.assign(Walk.prototype, {
       }
     /* кузов кренится в повороте и клюёт на тормозе */
     const a = (q.v - v0) / Math.max(dt, 0.001);
-    q.lean = mix(q.lean || 0, clamp(turn * q.v * 0.006, -0.06, 0.06), Math.min(1, dt * 6));
-    q.dive = mix(q.dive || 0, clamp(a * 0.0035, -0.045, 0.03), Math.min(1, dt * 6));
+    q.lean = mix(q.lean || 0, clamp(turn * q.v * 0.0085, -0.085, 0.085), Math.min(1, dt * 6));
+    q.dive = mix(q.dive || 0, clamp(a * 0.0045, -0.06, 0.045), Math.min(1, dt * 6));
     const o = this.ro || (this.ro = new THREE.Object3D());
     o.rotation.order = 'YXZ';
     const sl =
@@ -389,6 +394,8 @@ Object.assign(Walk.prototype, {
     o.updateMatrix();
     q.own.setMatrixAt(0, o.matrix);
     q.own.instanceMatrix.needsUpdate = true;
+    Rig.step(q, dt);
+    Rig.smoke(q, dt);
     Roam.rider(this, dt);
     if (Math.abs(q.x) > Roads.X + Roads.bore - 66 && Roam.bore(q.x, q.z)) Roam.cross(this, Math.sign(q.x));
     /* камера сзади, палец справа осматривается, потом она возвращается */

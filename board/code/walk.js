@@ -402,6 +402,8 @@ class Walk {
           this.car = m;
           return [['car', RIDES[m.k][0]]];
         }
+        const e = A.cases.can();
+        if (e) return e;
         const b = Bus.near(this);
         if (b) return [['bus', 'Автобус']];
         const h = Home.can(A, this);
@@ -612,7 +614,8 @@ class Walk {
       const s = H.seats[this.near];
       H.mine = this.near;
       this.down({ x: s[0], y: 0.5, z: s[1], yaw: s[2] > 0 ? Math.PI : 0 });
-    } else if (k === 'car') this.hop(this.car);
+    } else if (k === 'case') this.app.cases.act();
+    else if (k === 'car') this.hop(this.car);
     else if (k === 'sit4') A.taxi.choose();
     else if (k === 'chute') Roam.chute(this);
     else if (k === 'jump') Roam.jump(this);

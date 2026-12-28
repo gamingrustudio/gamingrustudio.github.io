@@ -22,8 +22,9 @@ const Stage = {
 };
 
 class View {
-  constructor(canvas) {
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  /* smooth — гладкие края. В режиме «Быстро» их нет: слабой видеокарте так легче */
+  constructor(canvas, smooth = true) {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance' });
     this.r.autoClear = false;
     Film.on(this.r);
     this.q = Math.min(1.5, window.devicePixelRatio || 1);
@@ -127,7 +128,13 @@ class View {
       f = E(this.seat / 0.72),
       r = E((this.seat - 0.5) / 0.5),
       s = p.shake,
-      j = () => (Math.random() - 0.5) * s;
+      /* тряска плавная, а не дёрганая: несколько волн разной частоты */
+      T = this.t;
+    let ji = 0;
+    const j = () => {
+      const i = ++ji * 1.7;
+      return (Math.sin(T * 31 + i * 2.3) * 0.5 + Math.sin(T * 47 + i * 5.1) * 0.3 + Math.sin(T * 71 + i) * 0.2) * 0.62 * s;
+    };
     const hop = -Math.sin(r * Math.PI) * 0.06;
     this.cam.position.set(
       mix(0, -0.5, r) + j() * 0.012,
@@ -182,7 +189,7 @@ class View {
         z = s * 0.5;
       this.cam.position.set(q[0] + j() * 0.03, q[1] + j() * 0.045, q[2]);
       this.cam.rotation.set(q[3] + j() * 0.025, q[4], q[5] + j() * 0.04, 'YXZ');
-      this.cam.rotation.y += z * (Math.random() - 0.5) * 0.02;
+      this.cam.rotation.y += z * Math.sin(T * 39) * 0.009;
     }
     const far = cab ? 60 : 12;
     if (this.cam.far !== far) {
@@ -198,9 +205,15 @@ class View {
     world.ground.position.set(p.x, 0, p.z);
     const ext = this.ext && !cab;
     if (ext) this.film ? this.shot() : this.orbit(dt, p);
-    if (!this.film && this.out.fov !== this.cam.fov) {
-      this.out.fov = this.cam.fov;
-      this.out.updateProjectionMatrix();
+    {
+      /* снаружи на большой скорости угол обзора шире: скорость видно */
+      const go = ext && !this.film ? clamp(((p.v || 0) - 60) / 170, 0, 1) * 13 : 0;
+      this.wide = (this.wide || 0) + (go - (this.wide || 0)) * (1 - Math.exp(-dt * 1.6));
+      const F = this.cam.fov + (ext ? this.wide : 0);
+      if (!this.film && Math.abs(this.out.fov - F) > 0.02) {
+        this.out.fov = F;
+        this.out.updateProjectionMatrix();
+      }
     }
     /* в поезде камера едет отдельно, а самолёт стоит на своём месте */
     world.show(p.real || p, ext || !!p.real);
@@ -306,9 +319,9 @@ class View {
     {
       const s = p.shake * 1.3;
       this.out.position.set(
-        X1 + (Math.random() - 0.5) * s,
-        Y + (Math.random() - 0.5) * s,
-        Z1 + (Math.random() - 0.5) * s
+        X1 + Math.sin(this.t * 33) * 0.3 * s,
+        Y + (Math.sin(this.t * 41 + 1) + Math.sin(this.t * 67)) * 0.2 * s,
+        Z1 + Math.sin(this.t * 37 + 2) * 0.3 * s
       );
     }
     this.out.up.set(0, 1, 0);

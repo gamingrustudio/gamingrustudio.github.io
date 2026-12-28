@@ -118,6 +118,7 @@ const Nature = {
         c.v = 0;
         q.v *= big ? -0.25 : 0.3;
         w.jolt = Math.min(1, p / 16);
+        Rig.dent(q, x, z, p);
         w.app.sound.touch(1 + p / 8);
         w.app.sound.burst(3200, 700, 0.22, Math.min(0.5, p / 40));
         w.app.buzz(p > 10 ? [60, 30, 50] : 30);

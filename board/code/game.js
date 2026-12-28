@@ -78,7 +78,7 @@ class App {
       if (!['auto', 'high', 'low'].includes(c.gfx)) c.gfx = 'auto';
       c.mute = c.vol === 0;
     }
-    this.view = new View($('#field'));
+    this.view = new View($('#field'), this.cfg.gfx !== 'low');
     this.view.gfx(this.cfg.gfx);
     this.world = new World();
     this.pit = new Cockpit();
@@ -110,6 +110,7 @@ class App {
     this.rail = new Rail(this);
     this.work = new Work(this);
     this.amb = new Ambient(this);
+    this.cases = new Cases(this);
     this.pit.radar = this.radar;
     this.pit.state = () => this.wreck.hp;
     this.orders = new Orders(this);
@@ -1568,6 +1569,7 @@ class App {
       this.rail.step(dt);
       Bus.step(this.taxi, dt);
       this.work.step(dt);
+      this.cases.step(dt);
       Toys.step(this, dt, (this.walk.on && this.walk.far) || p);
       Nature.step(this, dt, (this.walk.on && this.walk.far) || p);
     }

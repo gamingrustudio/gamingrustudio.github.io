@@ -25,19 +25,20 @@ const Autos = {
   same: { n1: 'sedan', n2: 'hatch', s1: 'sport', s2: 'coupe', taxi: 'sedan', cop: 'cross' },
   own: { taxi: '#f0b51e', cop: '#f4f6f7' },
   is(k) {
-    const q = k.replace('_', '');
+    const q = k.replace(/[_*]/, '');
     return !!(this.K[q] || this.same[q]);
   },
   M: {},
   model(name) {
     if (this.M[name]) return this.M[name];
+    /* _ — простая издали, * — без колёс: у своей машины колёса отдельно */
     const far = name.endsWith('_'),
-      k = name.replace('_', ''),
+      k = name.replace(/[_*]/, ''),
       q = this.K[this.same[k] || k],
       B = new Shell(this.own[k]);
     this.body(B, q, far, k);
     this.cabin(B, q, far);
-    this.wheel(B, q, far);
+    if (!name.endsWith('*')) this.wheel(B, q, far);
     this.front(B, q, far);
     if (!far) this.extra(B, q);
     this.mark(B, q, k);
@@ -240,36 +241,37 @@ const Autos = {
       }
   },
   wheel(B, q, far) {
-    const n = far ? 8 : 16;
     for (const z of [q.f, q.b])
-      for (const s of [-1, 1]) {
-        const x = s * (q.W / 2 - 0.03),
-          i = x - s * 0.22,
-          at = (r, a, X) => [X, q.r + Math.cos(a) * r, z + Math.sin(a) * r],
-          ring = (r, X) => Array.from({ length: n + 1 }, (_, j) => at(r, (j / n) * Math.PI * 2, X));
-        B.sheet([ring(q.r, i), ring(q.r, x - s * 0.02)], '#101214', -s, true);
-        if (far) {
-          B.sheet([ring(q.r, x - s * 0.02), ring(0.001, x)], '#4c5358', -s, true);
-          continue;
-        }
-        B.sheet([ring(q.r, x - s * 0.02), ring(q.r * 0.7, x)], '#17191b', -s, true);
-        /* диск со спицами: светлые и тёмные дольки */
-        B.sheet([ring(q.r * 0.7, x), ring(q.r * 0.62, x - s * 0.03)], '#c3c9cd', -s, true);
-        for (let j = 0; j < 10; j++) {
-          const a = (j / 10) * Math.PI * 2,
-            d = j % 2 ? 0.42 : 0.2;
-          B.sheet(
-            [
-              [at(q.r * 0.63, a - d, x - s * 0.03), at(q.r * 0.63, a + d, x - s * 0.03)],
-              [at(q.r * 0.14, a - 0.3, x - s * 0.012), at(q.r * 0.14, a + 0.3, x - s * 0.012)]
-            ],
-            j % 2 ? '#1a1d20' : '#d4d9dc',
-            -s,
-            true
-          );
-        }
-        B.sheet([ring(q.r * 0.16, x - s * 0.008), ring(0.001, x)], '#8f979c', -s, true);
-      }
+      for (const s of [-1, 1]) this.tyre(B, q, far, s * (q.W / 2 - 0.03), z, s);
+  },
+  /* одно колесо: внешняя сторона в точке x */
+  tyre(B, q, far, x, z, s) {
+    const n = far ? 8 : 16,
+      i = x - s * 0.22,
+      at = (r, a, X) => [X, q.r + Math.cos(a) * r, z + Math.sin(a) * r],
+      ring = (r, X) => Array.from({ length: n + 1 }, (_, j) => at(r, (j / n) * Math.PI * 2, X));
+    B.sheet([ring(q.r, i), ring(q.r, x - s * 0.02)], '#101214', -s, true);
+    if (far) {
+      B.sheet([ring(q.r, x - s * 0.02), ring(0.001, x)], '#4c5358', -s, true);
+      return;
+    }
+    B.sheet([ring(q.r, x - s * 0.02), ring(q.r * 0.7, x)], '#17191b', -s, true);
+    /* диск со спицами: светлые и тёмные дольки */
+    B.sheet([ring(q.r * 0.7, x), ring(q.r * 0.62, x - s * 0.03)], '#c3c9cd', -s, true);
+    for (let j = 0; j < 10; j++) {
+      const a = (j / 10) * Math.PI * 2,
+        d = j % 2 ? 0.42 : 0.2;
+      B.sheet(
+        [
+          [at(q.r * 0.63, a - d, x - s * 0.03), at(q.r * 0.63, a + d, x - s * 0.03)],
+          [at(q.r * 0.14, a - 0.3, x - s * 0.012), at(q.r * 0.14, a + 0.3, x - s * 0.012)]
+        ],
+        j % 2 ? '#1a1d20' : '#d4d9dc',
+        -s,
+        true
+      );
+    }
+    B.sheet([ring(q.r * 0.16, x - s * 0.008), ring(0.001, x)], '#8f979c', -s, true);
   },
   /* фары, решётка, бампер, номера */
   front(B, q, far) {
@@ -359,6 +361,140 @@ const Autos = {
       B.box(1.05, 0.05, 0.24, '#14171a', 0, q.H + 0.04, z - 0.2);
       B.box(0.42, 0.1, 0.22, '#1d5cff', -0.3, q.H + 0.11, z - 0.2);
       B.box(0.42, 0.1, 0.22, '#e8202a', 0.3, q.H + 0.11, z - 0.2);
+    }
+  }
+};
+
+/* своя машина: колёса крутятся и поворачивают, кузов качается отдельно и мнётся от ударов */
+const Rig = {
+  W: {},
+  wheel(k) {
+    if (this.W[k]) return this.W[k];
+    const B = new Shell(),
+      q = Autos.K[Autos.same[k] || k];
+    Autos.tyre(B, Object.assign({}, q), false, 0, 0, 1);
+    const g = B.geo(),
+      P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) - q.r);
+    return (this.W[k] = g);
+  },
+  /* m — кузов на сцене, k — вид машины */
+  fit(m, k) {
+    const K = Autos.K[Autos.same[k] || k],
+      w = new THREE.InstancedMesh(this.wheel(k), Forge.gloss(), 4);
+    w.frustumCulled = false;
+    w.renderOrder = 11;
+    w.setColorAt(0, new THREE.Color('#ffffff'));
+    w.instanceColor.array.fill(1);
+    m.geometry = Autos.model(k + '*').clone();
+    m.geometry.shiny = true;
+    m.add(w);
+    m.rig = { k, K, w, spin: 0, dmg: 0, base: null };
+    return m;
+  },
+  /* поставить колёса: q — машина, dt — сколько прошло */
+  step(q, dt) {
+    const R = q.own && q.own.rig;
+    if (!R) return;
+    const { K, w } = R,
+      o = this.o || (this.o = new THREE.Object3D()),
+      c = Math.cos(q.r),
+      s = Math.sin(q.r);
+    R.spin = (R.spin - ((q.v || 0) * (dt || 0)) / K.r) % 6.2832;
+    let i = 0;
+    o.rotation.order = 'YXZ';
+    for (const z of [K.f, K.b])
+      for (const e of [-1, 1]) {
+        const x = e * (K.W / 2 - 0.03),
+          /* колесо остаётся на дороге, а в прыжке чуть провисает */
+          y = (q.y || 0) + K.r - (q.fly ? 0.07 : 0);
+        o.position.set(q.x + c * x + s * z, y, q.z - s * x + c * z);
+        o.rotation.set(e > 0 ? R.spin : -R.spin, q.r + (e > 0 ? 0 : Math.PI) + (z < 0 ? -(q.st || 0) * 0.5 : 0), 0);
+        o.updateMatrix();
+        w.setMatrixAt(i++, o.matrix);
+      }
+    w.instanceMatrix.needsUpdate = true;
+  },
+  /* вмятина: точка в мире, откуда бьют, сила удара в метрах в секунду */
+  dent(q, X, Z, v) {
+    const R = q.own && q.own.rig;
+    if (!R || v < 4) return;
+    const g = q.own.geometry,
+      P = g.attributes.position,
+      C = g.attributes.color,
+      c = Math.cos(q.r),
+      s = Math.sin(q.r),
+      dx = X - q.x,
+      dz = Z - q.z,
+      K = R.K,
+      /* в координаты машины */
+      lx = clamp(dx * c - dz * s, -K.W / 2, K.W / 2),
+      lz = clamp(dx * s + dz * c, -K.L / 2, K.L / 2),
+      ly = 0.62,
+      l = Math.hypot(lx, lz) || 1,
+      nx = Math.abs(lz) > K.L * 0.36 ? 0 : -Math.sign(lx),
+      nz = nx ? 0 : -Math.sign(lz),
+      deep = Math.min(0.34, 0.05 + v * 0.011),
+      far = 0.75 + v * 0.018;
+    if (!R.base) {
+      R.base = P.array.slice();
+      R.ink = C.array.slice();
+    }
+    for (let i = 0; i < P.count; i++) {
+      const j = i * 3,
+        a = R.base[j] - lx,
+        b = R.base[j + 1] - ly,
+        e = R.base[j + 2] - lz,
+        d = Math.sqrt(a * a + b * b * 1.4 + e * e) / far;
+      if (d >= 1) continue;
+      const n = 0.6 + 0.8 * Kit.hash(Math.round(R.base[j] * 7), Math.round(R.base[j + 1] * 9 + R.base[j + 2] * 5)),
+        f = deep * (1 - d) * (1 - d) * n;
+      /* мнём вглубь, но не бесконечно */
+      P.array[j] = clamp(P.array[j] + nx * f, R.base[j] - 0.4, R.base[j] + 0.4);
+      P.array[j + 1] -= f * 0.18;
+      P.array[j + 2] = clamp(P.array[j + 2] + nz * f, R.base[j + 2] - 0.45, R.base[j + 2] + 0.45);
+      const k = 1 - 0.3 * (1 - d);
+      C.array[j] *= k;
+      C.array[j + 1] *= k;
+      C.array[j + 2] *= k;
+    }
+    P.needsUpdate = C.needsUpdate = true;
+    g.computeVertexNormals();
+    R.dmg += v;
+  },
+  /* мастер выправляет кузов и красит заново */
+  fix(q) {
+    const R = q.own && q.own.rig;
+    if (!R || !R.base) return;
+    const g = q.own.geometry;
+    g.attributes.position.array.set(R.base);
+    g.attributes.color.array.set(R.ink);
+    g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+    g.computeVertexNormals();
+    R.dmg = R.told = 0;
+    R.base = R.ink = null;
+  },
+  /* вызвали из гаража: машина та же, со всеми вмятинами */
+  keep(old, q) {
+    const a = old && old.own && old.own.rig,
+      b = q && q.own && q.own.rig;
+    if (!a || !b) return;
+    q.own.geometry.dispose();
+    q.own.geometry = old.own.geometry;
+    Object.assign(b, { dmg: a.dmg, told: a.told, base: a.base, ink: a.ink });
+  },
+  /* сильно побитая машина дымит из-под капота */
+  smoke(q, dt) {
+    const R = q.own && q.own.rig;
+    if (!R || R.dmg < 60) return;
+    this.t = (this.t || 0) - dt;
+    if (this.t > 0) return;
+    this.t = 0.12;
+    const d = R.K.f - 0.1;
+    Nature.puff(q.x + Math.sin(q.r) * d, (q.y || 0) + 1, q.z + Math.cos(q.r) * d, 0.3, 1.3, 0.2, 0.5, 1.3, 1.5, 0.3);
+    if (!R.told) {
+      R.told = 1;
+      app.radio.say('Машина дымит. Её починят в мастерской торгового центра', 4, 1, 'Мастер');
     }
   }
 };

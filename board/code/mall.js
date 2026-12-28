@@ -494,7 +494,7 @@ class Mall extends Hall {
         ? C.map((q) => {
             const v = t[q] || {},
               n = v.m || 0;
-            return `<li><div><b>${GARAGE[q][0]}</b><span>Мотор: ${n} из 3</span></div><p class="pts">${PAINTS.map((c) => `<button data-do="shop:paint.${q}.${c.slice(1)}" class="${v.c === c ? 'on' : ''}" style="background:${c}" aria-label="Покрасить"></button>`).join('')}</p>${n < 3 ? `<button data-do="shop:motor.${q}" ${d.c < 400 ? 'disabled' : ''}>Мотор ${Purse.coin}400</button>` : ''}</li>`;
+            return `<li><div><b>${GARAGE[q][0]}</b><span>Мотор: ${n} из 3</span></div>${Mall.hurt(q) ? `<button data-do="shop:fix.${q}" ${d.c < 40 ? 'disabled' : ''}>Починить кузов ${Purse.coin}40</button>` : ''}<p class="pts">${PAINTS.map((c) => `<button data-do="shop:paint.${q}.${c.slice(1)}" class="${v.c === c ? 'on' : ''}" style="background:${c}" aria-label="Покрасить"></button>`).join('')}</p>${n < 3 ? `<button data-do="shop:motor.${q}" ${d.c < 400 ? 'disabled' : ''}>Мотор ${Purse.coin}400</button>` : ''}</li>`;
           }).join('')
         : '<li><div><b>Своей машины пока нет</b><span>Купи её в телефоне, в приложении «Гараж»</span></div></li>';
       if (C.length) T += ', покраска 80';
@@ -520,7 +520,12 @@ class Mall extends Hall {
     } else {
       const t = d.tune || (d.tune = {}),
         q = t[b] || (t[b] = {});
-      if (a === 'paint') {
+      if (a === 'fix') {
+        const car = Mall.hurt(b);
+        if (!car || !this.pay(40)) return;
+        Rig.fix(car);
+        A.radio.say('Кузов как новый', 2.4, 0, 'Мастер');
+      } else if (a === 'paint') {
         if (q.c === '#' + c || !this.pay(80)) return;
         q.c = '#' + c;
       } else {
@@ -533,6 +538,10 @@ class Mall extends Hall {
     }
     A.save();
     this.page(this.b);
+  }
+  /* своя машина на улице с вмятинами */
+  static hurt(k) {
+    return Drive.list(app.world.port).find((q) => q.mine && q.k === k && q.own && q.own.rig && q.own.rig.base);
   }
   /* краска и мотор своих машин */
   static tune(app) {
