@@ -102,6 +102,10 @@ class View {
       this.keep();
       return;
     }
+    /* чёткость уже снижена, а всё равно меньше тридцати кадров: убираем самое дорогое, сглаженный холст */
+    if (Shine.on && Shine.aa && mean > 0.034 && this.q <= low + 0.02 && Kit.eco >= most * 0.6) {
+      if ((this.poor = (this.poor || 0) + 1) > 3) Shine.plain();
+    } else this.poor = 0;
     const bad = this.slow > 36;
     this.n = this.slow = 0;
     if (!bad) {
@@ -240,8 +244,8 @@ class View {
     if (world.cars) world.cars.eye = this.out.position;
     world.step(dt, (ext && this.walkP) || p, ext);
     {
-      const o = this.out,
-        q =
+      const o = this.out;
+      let q =
           this.film || this.walkP || this.room
             ? this.close || 1.2
             : ext
@@ -249,6 +253,8 @@ class View {
               : p.y > 40
                 ? 6
                 : 1.5;
+      /* ближняя граница не дальше земли под камерой, иначе внизу экрана дыра */
+      if (ext) q = Math.min(q, Math.max(0.4, (o.position.y - Math.max(Alps.at(o.position.x, o.position.z), Kit.at(o.position.x, o.position.z, o.position.y))) * 0.8));
       if (Math.abs(o.near - q) > o.near * 0.12) {
         o.near = q;
         o.updateProjectionMatrix();

@@ -703,11 +703,37 @@ const Jet = {
     m.shininess = 150;
     return Paint.mix(
       m,
-      `vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.075 + 0.62 * pow(1.0 - max(dot(-vv, wn), 0.0), 4.0), glassy = 1.0 - smoothstep(0.008, 0.015, dot(diffuseColor.rgb, vec3(0.333))); ff = mix(ff, max(ff, 0.42), glassy);
+      `vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.075 + 0.46 * pow(1.0 - max(dot(-vv, wn), 0.0), 4.0), glassy = 1.0 - smoothstep(0.008, 0.015, dot(diffuseColor.rgb, vec3(0.333))); ff = mix(ff, max(ff, 0.42), glassy);
       vec3 sk = air(vec3(rr.x, max(rr.y, 0.0), rr.z)); float cl = texture2D(tB, rr.xz / (max(rr.y, 0.0) + 0.25) * 0.35).a; sk = mix(sk, uPuff, smoothstep(0.50, 0.70, cl) * 0.6 * smoothstep(0.04, 0.3, rr.y));
       vec3 gr = mix(vec3(0.12, 0.125, 0.12), vec3(0.42, 0.48, 0.56), uSnow) * dot(uMid, vec3(0.8)); totalEmissiveRadiance += mix(gr, sk, smoothstep(-0.10, 0.07, rr.y)) * ff; diffuseColor.rgb *= mix(vec3(0.66, 0.70, 0.78), vec3(1.0), smoothstep(-0.95, 0.15, wn.y));`,
       { key: key || 'jet', fh: Paint.air + 'uniform vec3 uPuff;\n' }
     );
+  },
+  /* огни самолёта с сиянием: ровные цветные на крыльях, красный маяк и белые вспышки. N — точки: левое крыло, правое, маяк */
+  flares(N, tail) {
+    const g = new THREE.Group(),
+      put = (L) => {
+        const q = new THREE.BufferGeometry();
+        q.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap((v) => v[0]), 3));
+        q.setAttribute('color', new THREE.Float32BufferAttribute(L.flatMap((v) => v[1]), 3));
+        const m = new THREE.Points(q, Glow.dots());
+        m.frustumCulled = false;
+        m.renderOrder = 41;
+        g.add(m);
+        return m;
+      },
+      [a, b, c] = N;
+    put([[a, [1, 0.12, 0.08]], [b, [0.1, 1, 0.35]], [tail, [1, 1, 0.95]]]);
+    g.beacon = put([[c, [1, 0.08, 0.05]]]);
+    g.strobe = put([[[a[0], a[1] + 0.05, a[2] + 0.3], [1, 1, 1]], [[b[0], b[1] + 0.05, b[2] + 0.3], [1, 1, 1]], [[a[0], a[1], a[2] + 0.35], [1, 1, 1]], [[b[0], b[1], b[2] + 0.35], [1, 1, 1]]]);
+    return g;
+  },
+  /* маяк раз в секунду, белые вспышки парами */
+  blink(g, t, on) {
+    g.visible = !!on;
+    g.beacon.visible = t % 1.1 < 0.14;
+    const k = t % 1.35;
+    g.strobe.visible = k < 0.06 || (k > 0.16 && k < 0.22);
   },
   mats: {},
   mat(k) {

@@ -259,6 +259,16 @@ const Hangar = {
         g.applyMatrix4(o.matrix);
         Q[n].push(g);
       },
+      /* стекло по форме обшивки: f(u, v) — точка, края от 0 до 1. Наружу смотрит та сторона, что выше */
+      pane: (n, f, a, b, c) => {
+        const R = Array.from({ length: b + 1 }, (_, j) => Array.from({ length: a + 1 }, (_, i) => f(i / a, j / b)));
+        let g = Jet.loft(R, null, c, false),
+          s = 0;
+        const N = g.attributes.normal;
+        for (let i = 0; i < N.count; i++) s += N.getY(i);
+        if (s < 0) g = Jet.loft(R, null, c, true);
+        Q[n].push(g);
+      },
       /* палка от точки до точки */
       bar: (n, a, b, r, c) => {
         const A = new THREE.Vector3(...a),
@@ -798,7 +808,20 @@ const Hangar = {
       W,
       22
     );
-    A.box('hull', 1.5, 0.34, 1.5, 0, y + 0.86, -16.7, '#10181f', 0.2);
+    /* лобовое стекло: лежит на носу, четыре части */
+    for (let i = 0; i < 4; i++)
+      A.pane(
+        'hull',
+        (u, v) => {
+          const z = -17.9 + v * 1.7,
+            r = z < -15.5 ? mix(0.78, 1.2, (z + 19) / 3.5) : 1.2,
+            g = (38 + i * 27 + u * 24) * RAD;
+          return [Math.cos(g) * (r + 0.02), y + Math.sin(g) * (r + 0.02), z];
+        },
+        3,
+        2,
+        '#0b1218'
+      );
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'wl' : 'wr';
       A.wing(
@@ -899,7 +922,17 @@ const Hangar = {
     const A = this.start(),
       W = '#eef2f4',
       D = '#2b3440',
-      y = f.y;
+      y = f.y,
+      /* точка на верхней обшивке: x поперёк, k — доля хорды от передней кромки */
+      skin = (x, k, up) => {
+        const S = [[0, -12.5, 24, 4.3, 0], [2.6, -11.2, 21.8, 4.0, 0], [5.2, -7.6, 16.8, 3.1, 0.05], [7.6, -3.2, 11, 1.8, 0.15]],
+          a = Math.abs(x),
+          n = a < 2.6 ? 0 : a < 5.2 ? 1 : 2,
+          t = (a - S[n][0]) / (S[n + 1][0] - S[n][0]),
+          q = S[n].map((v, m) => mix(v, S[n + 1][m], t)),
+          h = k < 0.04 ? (k / 0.04) * 0.42 : 0.42 + ((k - 0.04) / 0.21) * 0.58;
+        return [x, y + q[4] + h * q[3] * 0.5 + up, q[1] + k * q[2] - up];
+      };
     for (const s of [-1, 1]) {
       A.wing(
         'hull',
@@ -923,19 +956,8 @@ const Hangar = {
         W,
         s
       );
-      for (let i = 0; i < 12; i++)
-        A.box(
-          'hull',
-          0.3,
-          0.32,
-          0.1,
-          s * (1.4 + i * 0.34),
-          y + 0.45 + i * 0.008,
-          -11.45 + i * 0.52 + (i > 4 ? (i - 4) * 0.16 : 0),
-          '#1d2a36',
-          0.5,
-          s * 0.75
-        );
+      /* окна салона вдоль передней кромки лежат прямо на обшивке */
+      for (let i = 0; i < 11; i++) A.pane('hull', (u, v) => skin(s * (2.5 + i * 0.42 + u * 0.27), 0.052 + v * 0.03, 0.02), 1, 1, '#0b1218');
       const e = s < 0 ? 'el' : 'er';
       A.tube(
         e,
@@ -981,7 +1003,8 @@ const Hangar = {
           Math.PI / 2
         ]);
     }
-    A.box('hull', 3.4, 0.5, 0.2, 0, y + 0.75, -11.9, '#10181f', 0.9);
+    /* лобовое стекло из шести частей */
+    for (let i = 0; i < 6; i++) A.pane('hull', (u, v) => skin(-2.02 + i * 0.68 + u * 0.62, 0.05 + v * 0.05, 0.025), 2, 3, '#0b1218');
     A.strut([0, 0.42, -8.5], [0, y - 0.9, -8.5], 0.15);
     A.legs.push([
       new THREE.CylinderGeometry(0.44, 0.44, 0.6, 14),

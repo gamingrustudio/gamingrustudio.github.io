@@ -5,6 +5,7 @@
 
 const Shine = {
   on: false,
+  aa: 4,
   start(view) {
     this.v = view;
     this.on = true;
@@ -144,7 +145,7 @@ const Shine = {
       h = c.height;
     if (this.T && this.T.width === w && this.T.height === h) return;
     if (this.T) [this.T, ...this.G].forEach((q) => q.dispose());
-    const T = (this.T = new THREE.WebGLRenderTarget(w, h, { samples: 4, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace }));
+    const T = (this.T = new THREE.WebGLRenderTarget(w, h, { samples: this.aa, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace }));
     T.texture.internalFormat = 'RGBA8';
     T.texture.generateMipmaps = false;
     T.isXRRenderTarget = true;
@@ -152,6 +153,13 @@ const Shine = {
     T.once = 1;
     this.v.r.properties.get(T).__ignoreDepthValues = true;
     this.G = [4, 4, 12, 12, 4, 4].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
+  },
+  /* слабому телефону: без сглаживания краёв, остальное остаётся */
+  plain() {
+    this.aa = 0;
+    this.T.dispose();
+    this.G.forEach((q) => q.dispose());
+    this.T = null;
   },
   pass(m, to) {
     const r = this.v.r;

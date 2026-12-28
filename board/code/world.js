@@ -536,6 +536,10 @@ class World {
         w.position.set(x, y, z);
         return w;
       });
+      if (!FLEET[k].old) {
+        g.flare = Jet.flares(J.nav, [0, J.nav[2][1] + 2.2, 17.5 * (FLEET[k].L || 1)]);
+        g.add(g.flare);
+      }
       g.spin = J.props.map(([x, y, z, r]) => {
         const w = new THREE.Group();
         w.position.set(x, y, z);
@@ -695,6 +699,7 @@ class World {
     for (const w of c.navs) w.visible = !!own;
     const n = (this.blink = (this.blink || 0) + 0.016) % 1.1 < 0.12;
     c.navs[2].visible = n && !!own;
+    if (c.flare) Jet.blink(c.flare, this.blink * 1, own && p.power !== false && app.desk && app.desk.on.nav !== false);
     for (const s of c.shades) s.visible = own && p.y < 900 && Paint.u.uK.value > 0 && Alps.at(p.x, p.z) === 0;
     for (const w of c.spin) w.rotation.z += p.end && p.v < 1 ? 0 : 0.9;
   }

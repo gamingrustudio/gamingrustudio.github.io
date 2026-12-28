@@ -46,6 +46,45 @@ const Air = {
     }
     this.bm = m;
   },
+  /* четыре скрещённые ленты: след виден с любой стороны */
+  trail() {
+    const P = [],
+      U = [],
+      L = 1100;
+    for (const s of [-1, 1])
+      for (const a of [0, Math.PI / 2]) {
+        const c = Math.cos(a),
+          n = Math.sin(a),
+          v = (w, z) => {
+            const r = w * (1.1 + z * 0.012);
+            P.push(s * (5.8 + z * 0.004) + c * r, 1.8 + n * r, 9 + z);
+            U.push(w, z / L);
+          };
+        for (let i = 0; i < 10; i++) {
+          const z0 = (i / 10) ** 2 * L,
+            z1 = ((i + 1) / 10) ** 2 * L;
+          v(-1, z0), v(1, z0), v(1, z1), v(-1, z0), v(1, z1), v(-1, z1);
+        }
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    this.tm = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 0 }, uS: { value: 0 }, tB: Paint.u.tB, uPuff: Paint.u.uPuff },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader:
+        'uniform float uA; uniform float uS; uniform sampler2D tB; uniform vec3 uPuff; varying vec2 u; void main() { float n = texture2D(tB, vec2(u.x * 0.07, (u.y * 1100.0 - uS) / 190.0)).a, e = 1.0 - u.x * u.x, a = uA * e * e * smoothstep(0.0, 0.02, u.y) * pow(1.0 - u.y, 1.4) * smoothstep(0.25, 0.62, n + 0.22 * (1.0 - u.y)) * 0.62; gl_FragColor = vec4(uPuff, a);' +
+        Paint.end +
+        '}'
+    });
+    this.tr = new THREE.Mesh(g, this.tm);
+    this.tr.rotation.order = 'YXZ';
+    this.tr.frustumCulled = false;
+    this.tr.renderOrder = 42;
+  },
   step(app, dt, p) {
     const W = p.w || {},
       dark = W.night,
@@ -70,6 +109,21 @@ const Air = {
         this.b.rotation.set(p.pitch * RAD, -p.head * RAD, -p.bank * RAD);
         this.b.scale.setScalar(Math.max(0.5, p.k.L || 1));
         this.bm.uniforms.uA.value = W.fog ? 0.5 : dark ? 0.3 : 0.22;
+      }
+    }
+    /* высоко и холодно: за двигателями тянется белый след */
+    {
+      const up = !far && app.view.ext && !p.gnd && p.y > 2300 && !p.k.D ? clamp((p.y - 2300) / 500, 0, 1) * clamp((p.v - 70) / 50, 0, 1) : 0;
+      if (up && !this.tr) this.trail();
+      if (this.tr) {
+        this.tr.visible = up > 0.01;
+        if (up) {
+          if (this.tr.parent !== app.world.scene) app.world.scene.add(this.tr);
+          this.tr.position.set(p.x, p.y, p.z);
+          this.tr.rotation.set(-p.gam * RAD, -p.head * RAD, 0);
+          this.tm.uniforms.uA.value = up;
+          this.tm.uniforms.uS.value = (this.tm.uniforms.uS.value + dt * p.v) % 1000;
+        }
       }
     }
     if (far || !app.view.ext) return;

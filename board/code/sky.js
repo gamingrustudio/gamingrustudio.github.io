@@ -36,6 +36,9 @@ class Others {
     add(J.body, Jet.mat('liner'));
     add(J.tail, Jet.gloss(new THREE.MeshPhongMaterial({ color: ['#b3352d', '#1f7a5a', '#5a3f86'][i % 3] }), 'jettail'));
     g.legs = add(J.legs, Kit.mat());
+    g.flare = Jet.flares(J.nav, [0, 5.4, 17.5]);
+    g.add(g.flare);
+    g.shift = Math.random() * 3;
     g.rotation.order = 'YXZ';
     /* белый след за двигателями на большой высоте */
     const t = new THREE.PlaneGeometry(5, 900, 1, 1);
@@ -72,7 +75,7 @@ class Others {
   }
   /* полоса ещё занята садящимся */
   get busy() {
-    return this.L.some((q) => q.k === 'land' && q.z > -760);
+    return this.L.some((q) => q.k === 'land' && !q.x0 && q.z > -760);
   }
   step(dt, p) {
     const A = this.app,
@@ -98,8 +101,17 @@ class Others {
             q.x += Math.sin(q.head * RAD) * q.v * dt;
           }
           q.z -= Math.cos(q.head * RAD) * q.v * dt;
-          if (q.x > 125) this.drop(q);
+          if (q.x > (q.x0 ? q.x0 + 78 : 125)) this.drop(q);
         }
+      } else if (q.k === 'up') {
+        /* взлёт со второй полосы: разбег, нос вверх, шасси убираются */
+        q.v = Math.min(92, q.v + dt * (q.t < 3 ? 1.2 : 2.5));
+        q.z -= q.v * dt;
+        const fly = q.v > 72;
+        q.pitch = clamp((q.pitch || 0) + (fly ? dt * 0.05 : 0), 0, 0.2);
+        q.up = clamp((q.up || 0) + (fly ? dt * 2.2 : 0), 0, 9);
+        q.y += q.up * dt;
+        if (q.t > 75) this.drop(q);
       } else {
         const h = q.head * RAD;
         q.x += Math.sin(h) * q.v * dt;
@@ -114,8 +126,18 @@ class Others {
       }
       q.g.position.set(q.x, q.y, q.z);
       q.g.rotation.set(q.pitch || 0.02, -q.head * RAD, 0);
-      q.g.legs.visible = q.k === 'land';
-      q.g.trail.visible = q.k !== 'land' && q.y > 1500;
+      Jet.blink(q.g.flare, q.t + q.g.shift, true);
+      q.g.legs.visible = q.k === 'land' || (q.k === 'up' && q.y < 45);
+      q.g.trail.visible = q.k === 'pass' && q.y > 1500;
+    }
+    /* аэродром живёт: на второй полосе по очереди взлетают и садятся другие */
+    if (A.state === 'fly' && p.y < 700 && Math.hypot(p.x, p.z + 1400) < 5200) {
+      this.beat = (this.beat === undefined ? 6 : this.beat) - dt;
+      if (this.beat < 0 && !this.L.some((q) => q.k === 'up' || q.x0)) {
+        this.beat = 38 + Math.random() * 40;
+        if ((this.turn = !this.turn)) this.add({ k: 'up', t: 0, x: -240, y: 0, z: -290, head: 0, v: 0 });
+        else this.add({ k: 'land', t: 0, x: -240, x0: -240, y: 0, z: 2400, head: 0, v: 70 });
+      }
     }
     if (!F.on || A.state !== 'fly') return;
     /* встречный: всегда в стороне и на другой высоте */
