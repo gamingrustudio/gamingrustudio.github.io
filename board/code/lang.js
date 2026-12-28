@@ -1282,7 +1282,19 @@ const EN = {
   "Спасибо, я ждал эту посылку": "Thanks, I was waiting for this parcel",
   "Как быстро!": "So fast!",
   "Хорошего дня, курьер": "Have a nice day, courier",
-  "Мой дом": "My home"
+  "Мой дом": "My home",
+  "Скользко. Отпусти газ и рули плавно": "Slippery. Ease off and steer gently",
+  "Дорога": "Road",
+  "Ого! Все целы. Езжай потише": "Whoa! Everyone is fine. Slow down a bit",
+  "Осторожнее, вмятину выправят": "Careful, the dent will be fixed",
+  "Снег остановился. Отряхнись, ты цел": "The snow has stopped. Shake it off, you are fine",
+  "Спасатели": "Rescuers",
+  "Смотри на горы: сошла лавина!": "Look at the mountains: an avalanche!",
+  "Летучий водитель": "Flying driver",
+  "Прыгни на машине с горки": "Jump off a hill in a car",
+  "Снежный человек": "Snowman",
+  "Попади в лавину и выберись": "Get caught in an avalanche and get out",
+  "за опыт": "for experience"
 };
 
 const Lang = {
@@ -1375,6 +1387,7 @@ const Lang = {
     [/^Пожар: (.+)$/, (m, a) => 'Fire at: ' + Lang.t(a)],
     [/^Огонь (\d+)%$/, 'Fire $1%'],
     [/^(Таксист|Курьер|Пожарный) (\d) из (\d)$/, (m, a, b, c) => Lang.t(a) + ' ' + b + ' of ' + c],
+    [/^Хватит, чтобы прокатиться: (.+)$/, (m, a) => 'Enough for a ride: ' + Lang.t(a)],
     [/^Ошибка: (.+)$/, 'Error: $1']
   ],
   t(s) {

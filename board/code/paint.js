@@ -428,10 +428,11 @@ class Fall {
         uV: { value: new THREE.Vector3() },
         uC: { value: new THREE.Color() },
         uK: { value: 0 },
-        uS: { value: 1 }
+        uS: { value: 1 },
+        uW: { value: 0 }
       }),
       body =
-        'uniform float uT; uniform vec3 uV; uniform float uS; varying float vA; vec3 spot(float e) { vec3 q = position * 44.0; q.y -= uT * (uS > 0.5 ? 3.2 : 26.0); if (uS > 0.5) q.xz += vec2(sin(uT * 1.3 + position.x * 40.0), cos(uT * 1.1 + position.z * 40.0)) * 0.7; q = mod(q - cameraPosition, 44.0) - 22.0 + cameraPosition; float d = length(q - cameraPosition); vA = smoothstep(22.0, 9.0, d) * smoothstep(1.5, 4.0, d); return q + uV * e; }\n';
+        'uniform float uT; uniform vec3 uV; uniform float uS; uniform float uW; varying float vA; vec3 spot(float e) { vec3 q = position * 44.0; q.y -= uT * (uS > 0.5 ? 3.2 : 26.0); if (uS > 0.5) q.xz += vec2(sin(uT * 1.3 + position.x * 40.0), cos(uT * 1.1 + position.z * 40.0)) * 0.7; q.x += uT * uW; q.y += sin(uT * 2.1 + position.z * 30.0) * uW * 0.05; q = mod(q - cameraPosition, 44.0) - 22.0 + cameraPosition; float d = length(q - cameraPosition); vA = smoothstep(22.0, 9.0, d) * smoothstep(1.5, 4.0, d); return q + uV * e; }\n';
     this.rain = new THREE.LineSegments(
       g,
       new THREE.ShaderMaterial({
@@ -456,7 +457,7 @@ class Fall {
         depthWrite: false,
         vertexShader:
           body +
-          'void main() { vec4 v = viewMatrix * vec4(spot(0.0), 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(34.0 / -v.z, 1.5, 7.0); }',
+          'void main() { vec4 v = viewMatrix * vec4(spot(0.0), 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp((34.0 + uW * 2.6) / -v.z, 1.5 + uW * 0.05, 7.0 + uW * 0.2); }',
         fragmentShader:
           'uniform vec3 uC; uniform float uK; varying float vA; void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uC, vA * uK * smoothstep(0.5, 0.15, r));' +
           Paint.end +
@@ -476,6 +477,8 @@ class Fall {
     this.u.uS.value = w.snow ? 1 : 0;
     this.u.uC.value.setRGB(...(w.night ? [0.25, 0.3, 0.4] : w.snow ? [0.95, 0.97, 1] : [0.62, 0.7, 0.78]));
     this.u.uK.value = w.snow ? 0.85 : 0.34;
+    /* ветер вместе со снегом — метель: снег летит почти вбок */
+    this.u.uW.value = w.wind ? (w.snow ? 17 : 6) : 0;
   }
   /* капли вытягиваются навстречу полёту */
   step(p) {

@@ -733,15 +733,16 @@ class World {
     U.uK.value = { day: 0.52, frost: 0.34, dusk: 0.42 }[S] || 0;
     if (Kit.eco > 1) U.uK.value = 0;
     U.uCl.value = { day: 0.42, dusk: 0.3, frost: 0.26 }[S] || 0;
-    U.uVeil.value = K.veil;
+    U.uVeil.value = w.snow && w.wind ? 1 : K.veil;
     U.uStar.value = S === 'night' ? 1 : 0;
     U.uSnow.value = w.snow ? 1 : 0;
     U.uWet.value = w.rain || w.storm ? 1 : 0;
     this.fall.set(w);
     this.bolts = w.storm;
     this.sun.position.copy(U.uSun.value);
-    const near = fog ? 150 : w.storm || w.rain ? 1200 : 2600,
-      far = fog ? 2300 : w.storm || w.rain ? 13000 : night ? 20000 : 27000;
+    const blizz = w.snow && w.wind && !fog,
+      near = fog ? 150 : blizz ? 20 : w.storm || w.rain ? 1200 : 2600,
+      far = fog ? 2300 : blizz ? 1300 : w.storm || w.rain ? 13000 : night ? 20000 : 27000;
     U.uFar.value.set(near, far);
     if (!this.scene.fog) {
       this.scene.fog = new THREE.Fog(0, 1, 2);
@@ -757,7 +758,7 @@ class World {
     this.pf0 = U.uPuff.value.clone();
     this.zap = undefined;
     this.sky.color.setRGB(...K.up);
-    this.clouds.visible = !fog;
+    this.clouds.visible = !fog && !blizz;
     this.clouds.position.y = 0;
     this.dome.visible = true;
     const lamp = Glow.dot.uniforms;

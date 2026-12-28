@@ -1,7 +1,7 @@
 /* Board 121.5 — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-87122ea1';
+const NAME = 'board-e97de148';
 const FILES = [
   'code/aboard.js',
   'code/alps.js',
@@ -42,6 +42,7 @@ const FILES = [
   'code/livery.js',
   'code/mall.js',
   'code/menu.js',
+  'code/nature.js',
   'code/orders.js',
   'code/paint.js',
   'code/people.js',
@@ -100,6 +101,9 @@ const FILES = [
   'style.css',
   'voice/en1.js',
   'voice/en10.js',
+  'voice/en11.js',
+  'voice/en12.js',
+  'voice/en13.js',
   'voice/en2.js',
   'voice/en3.js',
   'voice/en4.js',
@@ -109,13 +113,15 @@ const FILES = [
   'voice/en8.js',
   'voice/en9.js',
   'voice/ru1.js',
+  'voice/ru10.js',
   'voice/ru2.js',
   'voice/ru3.js',
   'voice/ru4.js',
   'voice/ru5.js',
   'voice/ru6.js',
   'voice/ru7.js',
-  'voice/ru8.js'
+  'voice/ru8.js',
+  'voice/ru9.js'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(['./'].concat(FILES).map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((K) => Promise.all(K.filter((k) => k.startsWith('board-') && k !== NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

@@ -811,6 +811,19 @@ class Walk {
       dz = (-C * my - S * mx) * v * dt;
     this.moving = m > 0.08 && !this.sit ? m : 0;
     this.pace = v * m;
+    /* зимой на улице ноги скользят: разгон и остановка мягче */
+    if (this.place === 'out' && !this.sit && !this.auto && !this.busy && Paint.u.uSnow.value > 0.5) {
+      const k = Math.min(1, dt * (this.run ? 2.6 : 5.5)),
+        ice = this.ice || (this.ice = [0, 0]);
+      ice[0] += (dx / Math.max(dt, 0.001) - ice[0]) * k;
+      ice[1] += (dz / Math.max(dt, 0.001) - ice[1]) * k;
+      dx = ice[0] * dt;
+      dz = ice[1] * dt;
+      if (!this.moving && Math.hypot(...ice) > 1.2) {
+        if (!this.solid(this.x + dx, this.z)) this.x += dx;
+        if (!this.solid(this.x, this.z + dz)) this.z += dz;
+      }
+    } else if (this.ice) this.ice = null;
     if (this.auto) this.follow(dt);
     this.leap(dt);
     this.slide(dt);

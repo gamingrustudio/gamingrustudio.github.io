@@ -60,7 +60,8 @@ class Traffic {
     this.pools = {
       a3: mk(10, Forge.auto(3), Forge.gloss()),
       far: mk(1500, K.geo.auto),
-      van: mk(60, K.geo.van, Forge.gloss())
+      van: mk(60, K.geo.van, Forge.gloss()),
+      plow: (Nature.plows = mk(12, Nature.plow(), Forge.gloss()))
     };
     /* вид машины и как часто он встречается */
     this.often = [
@@ -203,6 +204,10 @@ class Traffic {
       if (mu > c.u) a = Math.min(a, Traffic.pull(c.v, v0, mu - c.u - 5, mv));
       if (wait > c.u && c.v * c.v < (wait - c.u + 2) * 17)
         a = Math.min(a, Traffic.pull(c.v, v0, wait - c.u + 1, 0));
+      if (c.hit) {
+        Nature.shove(c, dt);
+        if (c.hit && c.hit.t < 3) a = -9;
+      }
       for (const [u, j, ax] of D) {
         const d = u - c.u;
         if (d < -0.5 || d > 120) continue;
@@ -273,8 +278,9 @@ class Traffic {
     if (this.show) this.show(p);
     const T = this.t,
       eye = this.eye && this.look(this.eye),
+      snow = Paint.u.uSnow.value > 0.5,
       R1 = 1900 / (0.6 + 0.4 * e),
-      put = (q, k, u, R0, R2) => {
+      put = (q, k, u, R0, R2, hit) => {
         const x = q.x + q.ux * u,
           z = q.z + q.uz * u,
           X = x - p.x,
@@ -288,7 +294,9 @@ class Traffic {
         const kind =
           this.kinds[Math.min(this.kinds.length - 1, Math.floor((h / 0.9) * this.kinds.length))];
         if (h > 0.9) {
-          if (d < 110 && P.a3.count < P.a3.max) m = P.a3;
+          /* зимой половина грузовиков — снегоуборщики */
+          if (snow && h2 < 0.42 && d < 420 && P.plow.count < P.plow.max) m = P.plow;
+          else if (d < 110 && P.a3.count < P.a3.max) m = P.a3;
         } else if (d < 260 / (0.6 + 0.4 * e)) {
           let w = d < 60 || (eye && Math.abs(x - eye.x) + Math.abs(z - eye.z) < 75) ? P[kind] : P[kind + '_'];
           if (w.count >= w.max) w = P[kind + '_'];
@@ -301,6 +309,10 @@ class Traffic {
           at = Bend.car(x, z, q.ux, q.uz, Traffic.w),
           ux = at[2],
           uz = at[3];
+        if (hit) {
+          at[0] += hit.x;
+          at[1] += hit.z;
+        }
         M[o] = -uz;
         M[o + 1] = 0;
         M[o + 2] = ux;
@@ -317,9 +329,21 @@ class Traffic {
         M[o + 13] = 0;
         M[o + 14] = at[1];
         M[o + 15] = 1;
-        const fine = m !== P.far && m !== P.van && m !== P.a3,
+        if (hit) {
+          const c = Math.cos(hit.r),
+            s = Math.sin(hit.r),
+            a0 = M[o],
+            a2 = M[o + 2],
+            b0 = M[o + 8],
+            b2 = M[o + 10];
+          M[o] = a0 * c - b0 * s;
+          M[o + 2] = a2 * c - b2 * s;
+          M[o + 8] = b0 * c + a0 * s;
+          M[o + 10] = b2 * c + a2 * s;
+        }
+        const fine = m !== P.far && m !== P.van && m !== P.a3 && m !== P.plow,
           c =
-            h <= 0.9 && this.own[kind]
+            m === P.plow ? this.C[0] : h <= 0.9 && this.own[kind]
               ? fine
                 ? this.C[0]
                 : this.own[kind]
@@ -329,7 +353,7 @@ class Traffic {
         A[i * 3 + 1] = c.g;
         A[i * 3 + 2] = c.b;
       };
-    for (const [q] of near) for (const c of q.sim) put(q, c.k, c.u, 0, 420);
+    for (const [q] of near) for (const c of q.sim) put(q, c.k, c.u, 0, 420, c.hit);
     for (const [R0, R2] of [
       [0, 420],
       [420, R1]

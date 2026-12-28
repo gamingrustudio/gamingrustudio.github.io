@@ -1344,8 +1344,19 @@ class App {
       const row = (n, k, t) => `<li><span>${n}</span><em>${t}</em>${star(k)}</li>`;
       e.innerHTML = `<strong class="stamp">Все живы</strong><h2>${s.soft ? ['', 'Сели', 'Хорошая посадка', 'Идеальная посадка'][s.stars] : 'Сели, но жёстко'}</h2>${this.trials.done(p, s)}<p class="word">${s.stars === 3 ? '<b>Капитан</b> Ни капли не пролил' : s.soft ? '<b>Лена</b> Слышишь? Весь салон хлопает' : '<b>Лена</b> Кофе на потолке, зато все целы'}</p><ul>${row('Мягкость', s.soft, `${L.vs.toFixed(1).replace('.', ',')} м/с`)}${row('Точность', s.spot, `${Math.round(Math.abs(L.z - RUNWAY.spot))} м от места`)}${row('Ось полосы', s.axis, `${Math.round(Math.abs(L.x))} м вбок`)}${J ? row('Работа', w, `${J.done} из ${J.total}`) : ''}</ul>${this.calm.row()}<p class="coins sum">${Purse.coin}<b>+${sum}</b></p><div class="row"><button class="go" data-do="again">Ещё раз</button>${this.replay.can() ? '<button data-do="replay">Повтор</button>' : ''}<button data-do="home">В меню</button></div>`;
     } else {
-      const w = WHY[p.end] || WHY.far;
-      e.innerHTML = `<h2>${w[0]}</h2><p>${w[1]}</p><div class="row"><button class="go" data-do="again">Ещё раз с последней минуты</button><button data-do="home">В меню</button></div>`;
+      const w = WHY[p.end] || WHY.far,
+        B = this.purse;
+      /* неудача тоже чего-то стоит: монеты за опыт и подсказка, на что их хватит */
+      if (!p.paid) {
+        p.paid = 1;
+        B.d.c += 10;
+        this.save();
+      }
+      const own = this.cfg.gar || {},
+        k = Object.keys(GARAGE)
+          .filter((q) => !own[q] && q !== 'boat' && q !== 'heli' && GARAGE[q][3] <= B.d.c)
+          .pop();
+      e.innerHTML = `<h2>${w[0]}</h2><p>${w[1]}</p><p class="coins sum">${Purse.coin}<b>+10</b> <span>за опыт</span></p>${k ? `<p class="sm">Хватит, чтобы прокатиться: ${Lang.t(GARAGE[k][0])}</p>` : ''}<div class="row"><button class="go" data-do="again">Ещё раз с последней минуты</button><button data-do="home">В меню</button></div>`;
     }
   }
   /* числа и кнопки обновляем 8 раз в секунду, метки каждый кадр */
@@ -1555,6 +1566,7 @@ class App {
       this.rail.step(dt);
       Bus.step(this.taxi, dt);
       this.work.step(dt);
+      Nature.step(this, dt, this.walk.on ? this.walk.far : p);
     }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);

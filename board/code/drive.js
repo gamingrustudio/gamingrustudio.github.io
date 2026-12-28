@@ -308,13 +308,17 @@ Object.assign(Walk.prototype, {
               ? 15
               : 4
             : 2.6;
-    q.v += clamp(want - q.v, -rate * dt, rate * dt);
+    /* на льду и колёса буксуют, и тормоза хуже */
+    const land = q.k !== 'boat' && !Village.seat[q.k],
+      grip = land ? Nature.grip(q.x, q.z) : 1;
+    if (!q.fly) q.v += clamp(want - q.v, -rate * (0.35 + 0.65 * grip) * dt, rate * (0.35 + 0.65 * grip) * dt);
     q.st += (mx - q.st) * Math.min(1, dt * 7);
-    const grip = Paint.u.uSnow.value > 0.5 ? 0.62 : A.world.night ? 1 : 1,
-      turn = ((q.st * 0.6 * q.v) / (L * 0.62) / (1 + Math.abs(q.v) / 9)) * grip,
+    const turn = q.fly ? 0 : ((q.st * 0.6 * q.v) / (L * 0.62) / (1 + Math.abs(q.v) / 9)) * (0.55 + 0.45 * grip),
       r = q.r - turn * dt,
-      x = q.x - Math.sin(r) * q.v * dt,
-      z = q.z - Math.cos(r) * q.v * dt,
+      go = land && !q.fly ? Nature.way(this, q, r, grip, dt) : q.way !== undefined && q.fly ? q.way : r,
+      side = land ? Nature.side(q, dt, A.p.w.wind) : 0,
+      x = q.x - Math.sin(go) * q.v * dt + side,
+      z = q.z - Math.cos(go) * q.v * dt,
       hit = this.stuck(x, z, r, L, W);
     if (hit && !this.stuck(q.x, q.z, q.r, L, W)) {
       const p = Math.abs(q.v);
@@ -334,10 +338,10 @@ Object.assign(Walk.prototype, {
       q.r = r;
       if (q.k !== 'boat') {
         const g = Roam.ground(x, z, q.y || 0);
-        q.y =
-          g < (q.y || 0) - 0.3 ? Math.max(g, q.y - (q.vy = (q.vy || 0) + 9.8 * dt) * dt) : ((q.vy = 0), g);
+        Nature.hop(this, q, g, dt);
       }
     }
+    if (q.k !== 'boat') Nature.bump(this, q, dt);
     this.wetT = Math.max(0, (this.wetT || 0) - dt);
     this.jolt = Math.max(0, (this.jolt || 0) - dt * 1.8);
     if (Math.abs(q.v) > 2)
@@ -378,7 +382,9 @@ Object.assign(Walk.prototype, {
       q.z
     );
     const beast = !!Village.seat[q.k];
-    o.rotation.set(beast ? -sl : q.dive + sl, q.r + (beast ? Math.PI : 0), beast ? 0 : q.k === 'bike' || q.k === 'scoot' ? -q.lean * 4 : q.lean);
+    if (q.fly) q.tip = mix(q.tip || 0, clamp((q.vy || 0) * 0.03, -0.22, 0.2), Math.min(1, dt * 4));
+    else q.tip = mix(q.tip || 0, sl, Math.min(1, dt * 12));
+    o.rotation.set(beast ? -sl : q.dive + q.tip, q.r + (beast ? Math.PI : 0), beast ? 0 : q.k === 'bike' || q.k === 'scoot' ? -q.lean * 4 : q.lean);
     o.updateMatrix();
     q.own.setMatrixAt(0, o.matrix);
     q.own.instanceMatrix.needsUpdate = true;
