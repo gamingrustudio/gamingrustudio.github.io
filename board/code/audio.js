@@ -62,7 +62,7 @@ class Sound {
     this.air.g.gain.setTargetAtTime(on * wind * 0.12, t, 0.2);
     this.air.k.frequency.setTargetAtTime(600 + wind * 900, t, 0.3);
     this.w.frequency.setTargetAtTime(62 + power * 46, t, 0.4);
-    this.wg.gain.setTargetAtTime(on * Math.max(0, 0.03 + power * 0.03), t, 0.2);
+    this.wg.gain.setTargetAtTime(on * Math.max(0, power < -0.7 ? 0 : 0.03 + power * 0.03), t, 0.2);
   }
   burst(f0, f1, len, vol, at) {
     if (!this.c || this.cfg.mute) return;

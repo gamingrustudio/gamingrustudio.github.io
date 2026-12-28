@@ -109,6 +109,7 @@ class App {
     this.radar = new Radar(this);
     this.rail = new Rail(this);
     this.work = new Work(this);
+    this.amb = new Ambient(this);
     this.pit.radar = this.radar;
     this.pit.state = () => this.wreck.hp;
     this.orders = new Orders(this);
@@ -1575,7 +1576,10 @@ class App {
     const R0 = this.walk.on && this.walk.ride;
     if (T0 && this.state === 'fly') {
       /* едем в такси */
-    } else if (R0 && this.state === 'fly')
+    } else if (R0 && this.state === 'fly' && R0.k !== 'heli') this.sound.fly(-0.8, 0);
+    /* гуляем пешком: самолёт далеко, его не слышно */
+    else if (this.walk.on && this.state === 'fly' && this.walk.place !== 'cab') this.sound.fly(-0.8, 0);
+    else if (R0 && this.state === 'fly')
       this.sound.fly(-0.45 + (Math.abs(R0.v) / RIDES[R0.k][1]) * 0.5, Math.abs(R0.v) / 90);
     else
       this.sound.fly(
@@ -1584,6 +1588,7 @@ class App {
           : p.th * (p.failed ? 0.6 : 1),
         ['pause', 'end', 'menu', 'atlas'].includes(this.state) ? 0 : p.v / 110
       );
+    this.amb.step(dt);
     if (p.stall && this.state === 'fly' && this.view.t > (this.sa || 0)) {
       this.sa = this.view.t + 0.7;
       this.sound.alarm();
