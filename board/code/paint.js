@@ -1,0 +1,478 @@
+/* Board 121.5 — paint.js: Paint — всё, что рисует видеокарта сама: земля, скалы, снег, лёд, вода, небо и облака.
+   Картинки одни на всех, поэтому памяти уходит мало. uSnow: 0 — лето, 1 — зима */
+'use strict';
+
+const Paint = {
+  u: {
+    tA: { value: null },
+    tB: { value: null },
+    tC: { value: null },
+    uSnow: { value: 0 },
+    uGold: { value: 0 },
+    uWet: { value: 0 },
+    uLit: { value: 0 },
+    tL: { value: null },
+    uT: { value: 0 },
+    uSun: { value: new THREE.Vector3(-0.58, 0.54, 0.38).normalize() },
+    uTop: { value: new THREE.Color() },
+    uMid: { value: new THREE.Color() },
+    uHor: { value: new THREE.Color() },
+    uGlow: { value: new THREE.Color() },
+    uVeil: { value: 0.3 },
+    uStar: { value: 0 },
+    uPuff: { value: new THREE.Color(1, 1, 1) },
+    uDim: { value: new THREE.Color(0.6, 0.68, 0.78) },
+    uFar: { value: new THREE.Vector2(3000, 26000) },
+    uK: { value: 0.5 },
+    /* сила теней от облаков */
+    uCl: { value: 0 }
+  },
+  /* картинки приходят чуть позже, до этого всё ровного серого цвета */
+  load() {
+    const u = this.u,
+      one = (v) => {
+        const t = new THREE.DataTexture(new Uint8Array(v), 1, 1);
+        t.needsUpdate = true;
+        return t;
+      };
+    u.tA.value = one([128, 128, 128, 140]);
+    u.tB.value = one([128, 128, 0, 128]);
+    u.tC.value = one([255, 255, 255, 0]);
+    this.ready = false;
+    const pic = (n) =>
+        new Promise((ok) => {
+          const i = new Image();
+          i.onload = () => ok(i);
+          i.onerror = () => ok(null);
+          i.src = PICS[n];
+        }),
+      S = 512,
+      gray = (i) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = S;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        if (i) x.drawImage(i, 0, 0, S, S);
+        const d = x.getImageData(0, 0, S, S).data,
+          o = new Uint8Array(S * S);
+        for (let k = 0; k < o.length; k++) o[k] = d[k * 4];
+        return o;
+      };
+    const tex = (d) => {
+      const t = new THREE.DataTexture(d, S, S);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.generateMipmaps = true;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+      return t;
+    };
+    return Promise.all(['grass', 'rock', 'wood', 'road', 'ice', 'cloud'].map(pic)).then((I) => {
+      const [g, r, w, a, c] = I.slice(0, 5).map(gray),
+        A = new Uint8Array(S * S * 4),
+        B = new Uint8Array(S * S * 4),
+        m = S - 1;
+      for (let y = 0; y < S; y++)
+        for (let x = 0; x < S; x++) {
+          const k = y * S + x,
+            q = k * 4,
+            h = (i, j) => r[((y + j) & m) * S + ((x + i) & m)];
+          A[q] = g[k];
+          A[q + 1] = r[k];
+          A[q + 2] = w[k];
+          A[q + 3] = a[k];
+          B[q] = clamp(128 + (h(-1, 0) - h(1, 0)) * 2.4, 0, 255);
+          B[q + 1] = clamp(128 + (h(0, -1) - h(0, 1)) * 2.4, 0, 255);
+          B[q + 2] = c[k];
+          B[q + 3] =
+            (g[k] +
+              g[y * S + ((x + 3) & m)] +
+              g[((y + 3) & m) * S + x] +
+              g[((y + 3) & m) * S + ((x + 3) & m)]) >>
+            2;
+        }
+      u.tA.value = tex(A);
+      u.tB.value = tex(B);
+      if (I[5]) {
+        const t = new THREE.Texture(I[5]);
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.needsUpdate = true;
+        u.tC.value = t;
+      }
+      this.ready = true;
+    });
+  },
+  /* тени облаков медленно ползут по земле, домам и горам */
+  shade:
+    'uniform float uCl; uniform float uT; float cloudy(vec3 p) { if (uCl <= 0.0) return 1.0; vec2 q = (p.xz + p.y * vec2(1.07, -0.7)) / 5600.0 + uT * vec2(0.00095, 0.0004); float a = texture2D(tB, q, 3.5).a; return 1.0 - uCl * smoothstep(0.49, 0.60, a); }\n',
+  head: 'uniform sampler2D tL; uniform float uLit; /* карта света: сколько света от фонарей в этой точке города */ vec3 lit(vec3 p, vec3 n) { vec2 q = (p.xz + n.xz * 5.0 - vec2(-4096.0, -4600.0)) / vec2(8192.0, 16384.0); float h = smoothstep(17.0, 5.0, p.y) * (0.35 + 0.65 * smoothstep(10.5, 7.0, p.y)); return h > 0.001 ? vec3(1.0, 0.62, 0.27) * (texture2D(tL, q).r * h * uLit * 2.6) : vec3(0.0); }\n uniform sampler2D tA; uniform sampler2D tB; uniform float uSnow; uniform float uGold; varying vec3 vW; vec3 fall(vec3 c, float n) { float k = uGold * smoothstep(1.02, 1.35, c.g / max(0.001, max(c.r, c.b))); return mix(c, c.g * mix(vec3(1.75, 0.98, 0.20), vec3(1.55, 0.56, 0.16), n), k); }\n',
+  /* добавить к обычному материалу место в мире и свой кусок краски после расчёта нормали */
+  mix(m, code, o) {
+    const old = m.onBeforeCompile,
+      q = o || {};
+    m.onBeforeCompile = (s, r) => {
+      if (old) old.call(m, s, r);
+      Object.assign(s.uniforms, this.u);
+      s.vertexShader =
+        'varying vec3 vW;\n' +
+        (q.vh || '') +
+        s.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>\n vec4 wq = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n wq = instanceMatrix * wq;\n #endif\n vW = ${q.own ? 'wq.xyz' : '(modelMatrix * wq).xyz'};` +
+            (q.v || '')
+        );
+      s.fragmentShader =
+        this.head +
+        (q.fh || '') +
+        (/uniform float uT;/.test(q.fh || '') ? this.shade.replace('uniform float uT; ', '') : this.shade) +
+        s.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\n { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n' +
+            code +
+            (q.dry ? '' : '\n diffuseColor.rgb *= cloudy(vW);') +
+            '\n if (uLit > 0.0) totalEmissiveRadiance += diffuseColor.rgb * lit(vW, wn);\n }'
+        );
+    };
+    m.customProgramCacheKey = () => 'p' + (q.key || code.length) + (q.own ? 'o' : '');
+    return m;
+  },
+  /* десять видов стекла: цвет и сила отражения. 0 синее, 1 зеркальное серебро, 2 зелёное, 3 бронзовое, 4 золотое зеркало, 5 чёрное, 6 бирюзовое, 7 матовое белое, 8 серое дымчатое, 9 голубое матовое */
+  glass: `vec4 pane(float k) { return k < 0.5 ? vec4(0.05, 0.17, 0.30, 0.42) : k < 1.5 ? vec4(0.30, 0.34, 0.37, 0.85) : k < 2.5 ? vec4(0.05, 0.22, 0.17, 0.40) : k < 3.5 ? vec4(0.26, 0.14, 0.06, 0.45) : k < 4.5 ? vec4(0.55, 0.34, 0.09, 0.62) : k < 5.5 ? vec4(0.012, 0.016, 0.022, 0.50) : k < 6.5 ? vec4(0.06, 0.32, 0.36, 0.35) : k < 7.5 ? vec4(0.48, 0.54, 0.56, 0.0) : k < 8.5 ? vec4(0.10, 0.11, 0.13, 0.22) : vec4(0.20, 0.36, 0.48, 0.0); }
+    vec3 city(vec3 r) { r.y = max(r.y, -0.2); float az = atan(r.x, r.z), roof = 0.05 + 0.16 * fract(sin(floor(az * 9.0) * 12.9) * 43.7) * step(0.35, fract(sin(floor(az * 9.0) * 7.3) * 91.1)); vec3 s = air(normalize(vec3(r.x, max(r.y, 0.0), r.z))); float c = texture2D(tB, r.xz / (max(r.y, 0.0) + 0.25) * 0.35).a; s = mix(s, vec3(dot(uMid, vec3(0.6)) + 0.12), smoothstep(0.52, 0.75, c) * 0.5 * smoothstep(0.05, 0.3, r.y)); return mix(vec3(0.16, 0.18, 0.19) * (0.35 + dot(uMid, vec3(0.8))), s, smoothstep(roof - 0.015, roof + 0.015, r.y)); }\n`,
+  /* коробка со скруглёнными рёбрами, r — радиус в метрах */
+  soft(w, h, d, r) {
+    if (Math.min(r === undefined ? 0.018 : r, w * 0.35, h * 0.35, d * 0.35) < 0.0085)
+      return new THREE.BoxGeometry(w, h, d);
+    const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3),
+      P = g.attributes.position,
+      N = g.attributes.normal,
+      H = [w / 2, h / 2, d / 2],
+      v = [0, 0, 0],
+      q = Math.min(r === undefined ? 0.018 : r, w * 0.35, h * 0.35, d * 0.35),
+      n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      const p = [P.getX(i), P.getY(i), P.getZ(i)],
+        a = p.map((x, k) => {
+          const s = Math.sign(x),
+            out = Math.abs(Math.abs(x) - H[k]) < 1e-6;
+          v[k] = out ? s : 0;
+          return out ? s * (H[k] - q) : s * (H[k] - q);
+        });
+      n.set(...v).normalize();
+      P.setXYZ(i, a[0] + n.x * q, a[1] + n.y * q, a[2] + n.z * q);
+      const f = [N.getX(i), N.getY(i), N.getZ(i)];
+      if (v.filter(Boolean).length > 1) N.setXYZ(i, n.x, n.y, n.z);
+      else N.setXYZ(i, ...f);
+    }
+    return g;
+  },
+  /* отделка кабины и салона: зерно пластика, светлая кромка на рёбрах, мягкая тень в углах. k — сколько зерна */
+  trim(m, k) {
+    return this.mix(
+      m,
+      `vec3 q = abs(wn); vec2 g = q.y > 0.6 ? vW.xz : q.x > 0.6 ? vW.zy : vW.xy; float a = texture2D(tA, g * 2.3).a, b = texture2D(tB, g * 0.9).a; vec2 e = min(vQ, 1.0 - vQ), w = max(fwidth(vQ), vec2(0.00001)); float px = min(e.x / w.x, e.y / w.y), in1 = smoothstep(0.0, 0.16, e.x) * smoothstep(0.0, 0.16, e.y);
+      diffuseColor.rgb *= (1.0 + (a - 0.55) * ${(k || 0.32).toFixed(2)} + (b - 0.5) * 0.07) * mix(0.80, 1.03, in1); diffuseColor.rgb += vec3(0.055, 0.060, 0.066) * (1.0 - smoothstep(0.6, 1.9, px));`,
+      { key: 'trim' + (k || ''), dry: 1, vh: 'varying vec2 vQ;\n', v: '\n vQ = uv;', fh: 'varying vec2 vQ;\n' }
+    );
+  },
+  /* снег сверху на домах, крышах и деревьях */
+  snowy(m, k, key, lo, hi, pre, fh) {
+    return this.mix(
+      m,
+      (pre || '') +
+        `${key === 'tree' ? 'diffuseColor.rgb = fall(diffuseColor.rgb, 0.5 + 0.5 * sin(floor(vW.x / 9.0) * 1.7 + floor(vW.z / 9.0) * 2.9)); ' : ''}float s = uSnow * ${k.toFixed(2)} * smoothstep(${lo || 0.25}, ${hi || 0.7}, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.77, 0.86), s);`,
+      { key, fh }
+    );
+  },
+  /* склоны, скалы и вершины */
+  rock() {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: false });
+    return this.mix(
+      m,
+      `
+      float D = length(vViewPosition), near = 1.0 - smoothstep(500.0, 2600.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), mid = texture2D(tB, vW.xz / 760.0); float n1 = big.r - 0.5, n2 = mid.a - 0.5, y = vW.y + n1 * 260.0 + n2 * 120.0;
+      vec3 a = abs(wn); float wx = a.x * a.x / (a.x * a.x + a.z * a.z + 0.001); vec2 ux = vW.zy / 420.0, uz = vW.xy / 420.0 + 0.37; vec4 rk = mix(texture2D(tA, uz), texture2D(tA, ux), wx), nr = mix(texture2D(tB, uz), texture2D(tB, ux), wx), r2 = mix(texture2D(tB, uz * 4.7), texture2D(tB, ux * 4.7), wx); vec4 r0 = texture2D(tB, vW.xz / 1500.0 + 0.2); vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3 * near; vec2 b0 = (r0.rg - 0.5) * 2.0;
+      float steep = 1.0 - smoothstep(0.60, 0.80, wn.y + n2 * 0.18); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
+      float line = mix(690.0, -400.0, uSnow), sn = smoothstep(line - 60.0, line + 130.0, y + (bn.y - 0.6) * 420.0) * smoothstep(0.50, 0.72, bn.y + n2 * 0.25);
+      float wood = smoothstep(12.0, 40.0, vW.y) * (1.0 - smoothstep(330.0, 440.0, y)) * smoothstep(0.52, 0.66, wn.y) * smoothstep(-0.16, 0.02, n1 * 0.8 + n2 + 0.12); vec4 w1 = texture2D(tA, vW.xz / 210.0);
+      vec3 grass = mix(vec3(0.105, 0.180, 0.052), vec3(0.205, 0.262, 0.088), clamp(0.5 + n1 * 1.6 + n2, 0.0, 1.0)); grass = mix(grass, vec3(0.30, 0.30, 0.135), smoothstep(300.0, 640.0, y) * 0.75); grass *= 0.72 + 0.56 * w1.r;
+      vec3 trees = mix(vec3(0.022, 0.058, 0.026), vec3(0.085, 0.150, 0.052), w1.b) * (0.85 + n1 * 0.8);
+      grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); vec3 stone = mix(vec3(0.115, 0.118, 0.128), vec3(0.42, 0.405, 0.385), rk.g * 0.85 + n1 * 0.35 + 0.08); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
+      float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.50, 0.60, 0.74), vec3(0.76, 0.80, 0.86), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
+      vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.46, 0.54, 0.68), vec3(1.06), vShade);`,
+      {
+        own: true,
+        key: 'rock',
+        vh: 'attribute float aShade; varying float vShade;\n',
+        v: '\n vShade = aShade;',
+        fh: 'varying float vShade;\n'
+      }
+    );
+  },
+  /* дно долины: луга разного цвета, полосы от косилки, вдали всё сливается */
+  field() {
+    return this.mix(
+      new THREE.MeshLambertMaterial({ depthTest: false, depthWrite: false }),
+      `
+      float D = length(vViewPosition), near = 1.0 - smoothstep(60.0, 420.0, D), mid = 1.0 - smoothstep(900.0, 5200.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), m2 = texture2D(tB, vW.xz / 760.0), m3 = texture2D(tA, vW.xz / 97.0), m4 = texture2D(tA, vW.xz / 13.0);
+      vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz / vec2(330.0, 520.0) + (m2.a - 0.5) * 0.10; g.x += floor(g.y) * 0.37; vec2 id = floor(g), f = fract(g); float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), e = min(min(f.x, 1.0 - f.x) * 330.0, min(f.y, 1.0 - f.y) * 520.0), stripe = sin((mix(vW.x, vW.z, step(0.5, fract(h * 7.0))) * 0.42) + h * 9.0);
+      vec3 c = mix(vec3(0.112, 0.168, 0.052), vec3(0.215, 0.248, 0.090), clamp(0.5 + (big.r - 0.5) * 1.7 + (m2.a - 0.5) * 0.9, 0.0, 1.0)); vec3 crop = h < 0.30 ? vec3(0.250, 0.270, 0.100) : h < 0.55 ? vec3(0.100, 0.195, 0.055) : h < 0.72 ? vec3(0.165, 0.240, 0.070) : h < 0.80 ? vec3(0.330, 0.285, 0.140) : c; c = mix(c, crop * (1.0 + stripe * 0.05 * mid), 0.62 * smoothstep(1.0, 5.0, e)); c *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 5.0, e)) * mid;
+      c *= 0.70 + 0.60 * mix(0.5, m3.r, 0.35 + 0.65 * mid); c *= mix(1.0, 0.55 + 0.9 * m4.r, near * 0.8); c = fall(c, 0.12) * mix(1.0, 0.86, uGold); float s = uSnow * smoothstep(0.0, 0.25, 0.92 - m3.r * 0.55 + (m2.a - 0.5) * 0.5); vec3 white = vec3(0.66, 0.74, 0.84) * (0.90 + 0.16 * m3.r + (m2.a - 0.5) * 0.12); c = mix(c, white, s * 0.96); diffuseColor.rgb = c; if (uWet > 0.0) { vec3 v = normalize(vW - cameraPosition); float pud = puddle(vW.xz * 0.8 + 40.0, 0.70, D); vec2 rp = drops(vW.xz, D) * pud; diffuseColor.rgb *= mix(0.80, 0.30, pud); totalEmissiveRadiance += air(normalize(vec3(v.x + rp.x, abs(v.y) + 0.02, v.z + rp.y))) * pud * (0.14 + 0.80 * pow(1.0 - abs(v.y), 3.5)); }`,
+      { key: 'field', fh: this.air + this.wet }
+    );
+  },
+  /* полосы, дороги, газоны: цвет даёт деталь, а рисунок поверхности — картинка */
+  flat(m) {
+    return this.mix(
+      m,
+      `
+      vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = texture2D(tA, vW.xz / 17.0), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
+      float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * vec3(0.50, 0.53, 0.36), 0.12) * (0.62 + 0.70 * b.r) * mix(1.0, 0.55 + 0.9 * a.r, near * 0.8);
+      float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } c = mix(road, lawn, green);
+      float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,
+      { key: 'flat', fh: this.air + this.wet }
+    );
+  },
+  /* тень: ту же фигуру кладём на землю вдоль солнца. Трафарет не даёт теням темнеть дважды */
+  shadow() {
+    return (
+      this.sm ||
+      (this.sm = new THREE.ShaderMaterial({
+        uniforms: { uSun: this.u.uSun, uFar: this.u.uFar, uK: this.u.uK },
+        transparent: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.SrcAlphaFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        depthTest: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        stencilWrite: true,
+        stencilRef: 1,
+        stencilFunc: THREE.NotEqualStencilFunc,
+        stencilZPass: THREE.ReplaceStencilOp,
+        vertexShader:
+          'uniform vec3 uSun; varying float vL; void main() { vec4 w = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n w = modelMatrix * w; w.xz -= uSun.xz / uSun.y * max(w.y, 0.0); w.y = 0.0; vL = length(w.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader:
+          'uniform vec2 uFar; uniform float uK; varying float vL; void main() { gl_FragColor = vec4(0.012, 0.022, 0.045, uK * (1.0 - smoothstep(uFar.x * 0.2, uFar.x * 1.2, vL))); }'
+      }))
+    );
+  },
+  cast(m, all) {
+    const s = m.isInstancedMesh
+      ? new THREE.InstancedMesh(m.geometry, this.shadow(), 1)
+      : new THREE.Mesh(m.geometry, this.shadow());
+    if (m.isInstancedMesh) {
+      s.instanceMatrix = m.instanceMatrix;
+      s.count = m.count;
+      s.boundingSphere = m.boundingSphere;
+    }
+    s.frustumCulled = !all && !!m.boundingSphere;
+    s.renderOrder = 8;
+    return s;
+  },
+  /* цвет неба в эту сторону, один для купола и для отражения в озере */
+  air: 'uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSun; vec3 air(vec3 d) { float h = clamp(d.y, 0.0, 1.0), s = max(dot(d, uSun), 0.0); vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.22, h)); c = mix(c, uTop, smoothstep(0.16, 0.85, h)); return c + uGlow * (pow(s, 6.0) * 0.22 + pow(s, 48.0) * 0.35); }\n',
+  /* дождь на земле: край лужи и круги от капель */
+  wet: `uniform float uWet; uniform float uT; float vh(vec2 p) { return fract(sin(dot(p, vec2(12.71, 31.17))) * 4375.85); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + 1.0), f.x), f.y); }
+    float puddle(vec2 p, float k, float D) { float v = vn(p / 11.0) * 0.62 + vn(p / 4.3 + 5.0) * 0.27 + vn(p / 1.7) * 0.11, e = 0.012 + D * 0.00035; return smoothstep(k - e, k + e, v) * (1.0 - smoothstep(260.0, 900.0, D)); }
+    vec2 drops(vec2 p, float D) { if (D > 34.0) return vec2(0.0); vec2 s = vec2(0.0); for (int i = 0; i < 2; i++) { vec2 g = p * (i == 0 ? 0.9 : 1.37) + float(i) * 7.3, id = floor(g), f = fract(g) - 0.5; float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), t = fract(uT * 1.1 + h), r = length(f - (vec2(fract(h * 13.0), fract(h * 29.0)) - 0.5) * 0.4), w = r - t * 0.42; s += normalize(f + 0.001) * sin(w * 60.0) * smoothstep(0.06, 0.0, abs(w)) * (1.0 - t); } return s * 0.16 * smoothstep(34.0, 12.0, D); }\n`,
+  /* краски сцены считаются в линейном свете, поэтому в конце обычный перевод для экрана */
+  end: '\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n',
+  sky() {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(20000, 32, 20),
+      new THREE.ShaderMaterial({
+        uniforms: this.u,
+        side: THREE.BackSide,
+        depthWrite: false,
+        depthTest: false,
+        vertexShader:
+          'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
+        fragmentShader:
+          this.air +
+          `uniform sampler2D tB; uniform sampler2D tA; uniform float uVeil; uniform float uStar; uniform float uT; uniform vec3 uPuff; varying vec3 vD;
+      void main() { vec3 d = normalize(vD), c = air(d); float s = dot(d, uSun); c += uGlow * smoothstep(0.99925, 0.99965, s) * 3.0;
+        if (d.y > 0.02) { vec2 q = d.xz / (d.y + 0.12); float a = texture2D(tB, q * 0.10 + uT * 0.0006).a, b = texture2D(tA, q * vec2(0.34, 0.21) + a * 0.12).r, k = smoothstep(0.72 - uVeil * 0.55, 1.12 - uVeil * 0.45, a * 0.95 + b * 0.18) * smoothstep(0.03, 0.28, d.y); c = mix(c, uPuff * (0.93 + uGlow * 0.25), k * min(1.0, 0.35 + uVeil * 0.7)); }
+        if (uStar > 0.0 && d.y > 0.0) { vec3 g = floor(d * 190.0); float r = fract(sin(dot(g, vec3(12.98, 78.23, 37.71))) * 43758.5); c += uStar * step(0.9972, r) * smoothstep(0.5, 0.1, length(fract(d * 190.0) - 0.5)) * smoothstep(0.02, 0.25, d.y) * vec3(0.8, 0.88, 1.0); }
+        gl_FragColor = vec4(c, 1.0);` +
+          this.end +
+          '}'
+      })
+    );
+    m.renderOrder = -20;
+    m.frustumCulled = false;
+    return m;
+  },
+  /* облака: восемь готовых снимков, повёрнутых к камере */
+  clouds(n) {
+    let sd = 91;
+    const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+      g = new THREE.InstancedBufferGeometry();
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)
+    );
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.C = [];
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + R(),
+        r = 2200 + Math.sqrt((i + 0.5) / n) * 13500,
+        w = 1500 + R() * 2300;
+      this.C.push([
+        Math.cos(a) * r,
+        1250 + R() * 750 + r * 0.03,
+        Math.sin(a) * r + 1500,
+        w,
+        Math.floor(R() * 8) + (R() < 0.5 ? 0.5 : 0)
+      ]);
+    }
+    g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('aK', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2));
+    g.instanceCount = n;
+    const m = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: this.u,
+        transparent: true,
+        depthWrite: false,
+        vertexShader:
+          'attribute vec3 aP; attribute vec2 aK; varying vec2 vU; varying float vL; void main() { vec3 q = aP - cameraPosition; float L = length(q); vec3 f = q / L, r = normalize(cross(f, vec3(0.0, 1.0, 0.0))), u = cross(r, f); vec3 w = aP + r * position.x * aK.x + u * position.y * aK.x * 0.5; float k = floor(aK.y), fl = step(0.25, fract(aK.y)); vec2 t = vec2(mix(position.x + 0.5, 0.5 - position.x, fl), position.y); vU = vec2((mod(k, 2.0) + t.x) * 0.5, 1.0 - (floor(k * 0.5) + 1.0 - t.y) * 0.25); vL = L; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }',
+        fragmentShader:
+          'uniform sampler2D tC; uniform vec3 uPuff; uniform vec3 uDim; uniform vec3 uHor; uniform vec2 uFar; varying vec2 vU; varying float vL; void main() { vec4 t = texture2D(tC, vU); vec3 c = mix(uDim, uPuff, smoothstep(0.55, 0.98, t.r)); float f = smoothstep(uFar.x, uFar.y * 0.95, vL); c = mix(c, uHor, f * 0.75); gl_FragColor = vec4(c, t.a * (1.0 - f * 0.4) * smoothstep(120.0, 900.0, vL));' +
+          this.end +
+          '}'
+      })
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 30;
+    this.cm = m;
+    this.sort({ x: 0, z: 0 });
+    return m;
+  },
+  /* дальние облака рисуем первыми */
+  sort(p) {
+    const L = this.C,
+      d = (q) => (q[0] - p.x) ** 2 + (q[2] - p.z) ** 2;
+    L.sort((a, b) => d(b) - d(a));
+    const P = this.cm.geometry.attributes.aP,
+      K = this.cm.geometry.attributes.aK;
+    L.forEach((q, i) => {
+      P.setXYZ(i, q[0], q[1], q[2]);
+      K.setXY(i, q[3], q[4]);
+    });
+    P.needsUpdate = K.needsUpdate = true;
+  },
+  /* вода: рябь в четыре слоя, у берега мелко и видно песок, дальше бирюза и глубина, пена у кромки, солнечная дорожка. Зимой лёд с трещинами */
+  water() {
+    return new THREE.ShaderMaterial({
+      uniforms: this.u,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader:
+        'attribute float aD; varying vec3 vW; varying float vD; void main() { vec4 w = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n w = modelMatrix * w; vW = w.xyz; vD = aD; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader:
+        this.air +
+        `uniform sampler2D tA; uniform sampler2D tB; uniform float uT; uniform float uSnow; uniform float uWet; uniform vec2 uFar; varying vec3 vW; varying float vD;
+      vec2 rip(vec2 p, float t) { return (texture2D(tB, p / 19.0 + vec2(t * 0.021, t * 0.013)).rg + texture2D(tB, p.yx / 33.0 - vec2(t * 0.012, t * 0.019)).rg - 1.0); }
+      void main() { vec3 e = vW - cameraPosition; float D = length(e); vec3 v = e / D; float far = clamp(D / 2200.0, 0.0, 1.0), nr = 1.0 - smoothstep(40.0, 420.0, D), t = uT; vec2 p = vW.xz; float day = dot(uMid, vec3(0.6));
+        vec4 slow = texture2D(tB, p / 610.0 + t * 0.0009); vec2 n1 = rip(p, t) * nr, n2 = texture2D(tB, p / 97.0 + vec2(t * 0.0075, -t * 0.0052)).rg + texture2D(tB, p.yx / 173.0 - vec2(t * 0.0044, t * 0.0061)).rg - 1.0, big = vec2(cos(p.x * 0.13 + p.y * 0.05 + t * 1.1) + cos(p.x * 0.071 - p.y * 0.11 + t * 0.8), cos(p.y * 0.12 - p.x * 0.04 + t * 0.95) + cos(p.y * 0.063 + p.x * 0.09 + t * 0.7)) * 0.22;
+        float wind = mix(0.55, 1.15, smoothstep(0.38, 0.62, slow.a)) * (1.0 + uWet * 0.8), amp = mix(0.20, 0.030, sqrt(far)) * wind; vec3 n = normalize(vec3((n1 * 0.8 + n2 * 0.9 + big * 0.35) * amp, 1.0)).xzy, r = reflect(v, n); r.y = abs(r.y) + 0.01; r = normalize(r);
+        float az = atan(r.x, r.z), ridge = 0.075 + 0.11 * texture2D(tB, vec2(az * 0.55, 0.3)).a + 0.05 * texture2D(tA, vec2(az * 2.1, 0.7)).r + 0.05 * abs(sin(az)); vec3 hill = mix(vec3(0.045, 0.085, 0.060), vec3(0.24, 0.28, 0.33), smoothstep(0.03, 0.12, r.y)) * (0.35 + 0.9 * dot(uMid, vec3(0.45))); vec3 R = mix(hill, air(r), smoothstep(ridge - 0.03, ridge + 0.05, r.y)); float F = 0.025 + 0.975 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
+        float bed = texture2D(tA, p / 9.0).r, d = clamp(vD + (slow.a - 0.5) * 0.10 * step(0.02, vD), 0.0, 1.0), caus = pow(1.0 - abs(texture2D(tB, p / 6.0 + n1 * 0.12 + t * 0.013).a * 2.0 - 1.0), 5.0) * nr; vec3 sand = vec3(0.46, 0.40, 0.26) * (0.75 + 0.5 * bed) + caus * 0.16, shoal = vec3(0.075, 0.36, 0.34), mid2 = vec3(0.018, 0.205, 0.275), deep = vec3(0.008, 0.085, 0.165);
+        vec3 c = mix(sand, shoal + caus * 0.05, smoothstep(0.0, 0.16, d)); c = mix(c, mid2, smoothstep(0.10, 0.45, d)); c = mix(c, deep, smoothstep(0.40, 1.0, d)); c *= day * 1.55; c += vec3(0.02, 0.10, 0.09) * day * max(0.0, big.x * 0.5 + n2.y) * 0.6; c = mix(c, R, F);
+        float sun = max(dot(r, uSun), 0.0); c += uGlow * (pow(sun, 420.0) * 5.0 + pow(sun, 60.0) * 0.35) * (1.0 - uSnow * 0.6); float spark = step(0.985, texture2D(tA, p / 3.1 + n1 * 0.5 + t * 0.05).a) * nr; c += uGlow * spark * pow(sun, 8.0) * 1.6;
+        float fo = texture2D(tA, p / 11.0 + n1 * 0.06 + t * 0.006).r, line = sin(vD * 70.0 - t * 1.3 + slow.a * 14.0) * 0.5 + 0.5, foam = smoothstep(0.075, 0.0, vD + (fo - 0.5) * 0.05) * 0.85 + smoothstep(0.80, 1.0, line) * smoothstep(0.24, 0.05, vD) * smoothstep(0.42, 0.62, fo) * 0.6 + smoothstep(0.80, 0.92, fo + (n2.x + n2.y) * 0.12) * wind * 0.10 * nr; c = mix(c, vec3(0.86, 0.92, 0.95) * min(1.0, day * 1.35), clamp(foam, 0.0, 0.9) * step(vD, 1.5));
+        if (uSnow > 0.0) { float k = max(texture2D(tB, vW.xz / 330.0).b, texture2D(tB, vW.zx / 97.0 + 0.3).b * 0.55), s = smoothstep(0.52, 0.72, texture2D(tB, vW.xz / 620.0).a + texture2D(tA, vW.xz / 75.0).r * 0.22 - 0.05); vec3 ice = mix(vec3(0.022, 0.115, 0.260), vec3(0.075, 0.270, 0.430), texture2D(tB, vW.xz / 1500.0).a) * day * 1.55; ice = mix(ice, R, F * 0.75); ice = mix(ice, vec3(0.62, 0.78, 0.90) * min(1.0, day * 1.3), k * 0.7); ice = mix(ice, vec3(0.62, 0.70, 0.80) * min(1.0, day * 1.35), s * 0.92); c = mix(c, ice, uSnow); }
+        c = mix(c, uHor, 1.0 - (1.0 - smoothstep(uFar.x, uFar.y, D)) * exp(-D * 1.5 / uFar.y)); gl_FragColor = vec4(c, 1.0);` +
+        this.end +
+        '}'
+    });
+  }
+};
+
+/* дождь и снег: полторы тысячи капель летают в кубе вокруг камеры, считает видеокарта */
+class Fall {
+  constructor() {
+    const n = 1500,
+      P = new Float32Array(n * 6),
+      E = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const a = [Math.random(), Math.random(), Math.random()];
+      P.set([...a, ...a], i * 6);
+      E[i * 2 + 1] = 1;
+    }
+    const g = new THREE.BufferGeometry(),
+      h = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('aE', new THREE.BufferAttribute(E, 1));
+    h.setAttribute(
+      'position',
+      new THREE.BufferAttribute(
+        P.filter((_, i) => i % 6 < 3),
+        3
+      )
+    );
+    const U = (this.u = {
+        uT: Paint.u.uT,
+        uV: { value: new THREE.Vector3() },
+        uC: { value: new THREE.Color() },
+        uK: { value: 0 },
+        uS: { value: 1 }
+      }),
+      body =
+        'uniform float uT; uniform vec3 uV; uniform float uS; varying float vA; vec3 spot(float e) { vec3 q = position * 44.0; q.y -= uT * (uS > 0.5 ? 3.2 : 26.0); if (uS > 0.5) q.xz += vec2(sin(uT * 1.3 + position.x * 40.0), cos(uT * 1.1 + position.z * 40.0)) * 0.7; q = mod(q - cameraPosition, 44.0) - 22.0 + cameraPosition; float d = length(q - cameraPosition); vA = smoothstep(22.0, 9.0, d) * smoothstep(1.5, 4.0, d); return q + uV * e; }\n';
+    this.rain = new THREE.LineSegments(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        vertexShader:
+          'attribute float aE;\n' +
+          body +
+          'void main() { gl_Position = projectionMatrix * viewMatrix * vec4(spot(aE), 1.0); }',
+        fragmentShader:
+          'uniform vec3 uC; uniform float uK; varying float vA; void main() { gl_FragColor = vec4(uC, vA * uK);' +
+          Paint.end +
+          '}'
+      })
+    );
+    this.flakes = new THREE.Points(
+      h,
+      new THREE.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        vertexShader:
+          body +
+          'void main() { vec4 v = viewMatrix * vec4(spot(0.0), 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(34.0 / -v.z, 1.5, 7.0); }',
+        fragmentShader:
+          'uniform vec3 uC; uniform float uK; varying float vA; void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uC, vA * uK * smoothstep(0.5, 0.15, r));' +
+          Paint.end +
+          '}'
+      })
+    );
+    this.m = new THREE.Group();
+    for (const m of [this.rain, this.flakes]) {
+      m.frustumCulled = false;
+      m.renderOrder = 50;
+      this.m.add(m);
+    }
+  }
+  set(w) {
+    this.rain.visible = !!(w.rain || w.storm);
+    this.flakes.visible = !!w.snow;
+    this.u.uS.value = w.snow ? 1 : 0;
+    this.u.uC.value.setRGB(...(w.night ? [0.25, 0.3, 0.4] : w.snow ? [0.95, 0.97, 1] : [0.62, 0.7, 0.78]));
+    this.u.uK.value = w.snow ? 0.85 : 0.34;
+  }
+  /* капли вытягиваются навстречу полёту */
+  step(p) {
+    const h = p.head * RAD,
+      v = Math.min(90, p.v || 0),
+      k = this.rain.visible ? 0.045 : 0;
+    this.u.uV.value.set(-Math.sin(h) * v * k, 26 * 0.045, Math.cos(h) * v * k);
+  }
+}

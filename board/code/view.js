@@ -1,0 +1,320 @@
+/* Board 121.5 — view.js: Stage и View — экран, камера и два прохода: сначала мир, потом кабина.
+   Поэтому приборы в полуметре и горы в десяти километрах не мешают друг другу */
+'use strict';
+
+/* игра всегда лежит боком. Телефон держат прямо — поворачиваем сами */
+const Stage = {
+  fit() {
+    const W = innerWidth,
+      H = innerHeight,
+      e = document.getElementById('stage');
+    this.turn = H > W;
+    this.w = this.turn ? H : W;
+    this.h = this.turn ? W : H;
+    e.style.width = this.w + 'px';
+    e.style.height = this.h + 'px';
+    e.style.transform = this.turn ? `translateX(${W}px) rotate(90deg)` : '';
+    e.style.setProperty('--fit', Math.min(1.35, this.w / 720, this.h / 366).toFixed(3));
+  },
+  at(e) {
+    return this.turn ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+  }
+};
+
+class View {
+  constructor(canvas) {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.r.autoClear = false;
+    Film.on(this.r);
+    this.q = Math.min(1.5, window.devicePixelRatio || 1);
+    this.out = new THREE.PerspectiveCamera(62, 2, 1.5, 34000);
+    this.cam = new THREE.PerspectiveCamera(62, 2, 0.04, 12);
+    this.seat = 0;
+    this.head = [0, 0, 0];
+    this.ext = false;
+    this.o2 = { a: 0.5, e: 0.22, d: 70, A: 0.5, E: 0.22, D: 70 };
+    this.gaze = { up: 0, side: 0 };
+    this.to = '';
+    this.q1 = new THREE.Quaternion();
+    this.o1 = new THREE.Object3D();
+    this.pose = [0, 0, 0, 0, 0, 0];
+    this.flash = this.shade = 0;
+    this.e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.pq = new THREE.Quaternion();
+    this.v = new THREE.Vector3();
+    this.t = 0;
+    this.slow = this.n = this.hard = 0;
+    this.size();
+  }
+  size() {
+    Stage.fit();
+    this.r.setPixelRatio(this.q);
+    this.r.setSize(Stage.w, Stage.h, false);
+    for (const c of [this.out, this.cam]) {
+      c.aspect = Stage.w / Stage.h;
+      c.updateProjectionMatrix();
+    }
+  }
+  /* телефону тяжело — чуть снижаем чёткость, игра остаётся плавной */
+  gfx(k) {
+    this.set = k;
+    const d = window.devicePixelRatio || 1;
+    Kit.eco = k === 'low' ? 2 : k === 'high' ? 0 : 0.3;
+    this.q = k === 'high' ? Math.min(2, d) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d);
+    if (k !== 'low' && k !== 'high') {
+      try {
+        const w = JSON.parse(localStorage.getItem('gs.board.pace'));
+        if (w && w.e > 0.3) {
+          Kit.eco = Math.min(2, Math.max(0.3, w.e - 0.3));
+          this.q = Math.min(this.q, Math.max(0.7, w.q));
+        }
+      } catch (e) {
+        /* первый запуск */
+      }
+    }
+    this.size();
+  }
+  watch(dt) {
+    if (this.set && this.set !== 'auto') return;
+    this.n++;
+    if (dt > 0.0215) this.slow++;
+    this.sum = (this.sum || 0) + Math.min(dt, 0.2);
+    if (this.n < 60 && this.sum < 1.6) return;
+    const mean = this.sum / this.n;
+    this.sum = 0;
+    /* совсем медленно: не ждём, сразу большой шаг */ if (mean > 0.03 && Kit.eco < 1.3) {
+      this.n = this.slow = 0;
+      Kit.eco = Math.min(1.5, Kit.eco + 0.7);
+      if (this.q > 1.1) {
+        this.q = 1.1;
+        this.size();
+      }
+      this.keep();
+      return;
+    }
+    const bad = this.slow > 36;
+    this.n = this.slow = 0;
+    if (!bad) {
+      this.hard = 0;
+      return;
+    }
+    /* сначала убираем мелочь вдали, это незаметно. Чёткость трогаем последней и не чаще раза в несколько секунд */
+    if (Kit.eco < 1.4) Kit.eco += 0.3;
+    else if (++this.hard > 1 && this.q > 0.7) {
+      this.hard = 0;
+      this.q = Math.max(0.7, this.q - 0.2);
+      this.size();
+    } else if (Kit.eco < 2) Kit.eco = Math.min(2, Kit.eco + 0.3);
+    this.keep();
+  }
+  /* запомнить, что этому телефону по силам: в следующий раз начнём сразу с этого */
+  keep() {
+    try {
+      localStorage.setItem('gs.board.pace', JSON.stringify({ e: Kit.eco, q: this.q }));
+    } catch (e) {
+      /* память закрыта */
+    }
+  }
+  /* seat: 0 — в проходе, 1 — в левом кресле */
+  draw(dt, p, world, pit, cab) {
+    this.t += dt;
+    const E = (v) => {
+        v = clamp(v, 0, 1);
+        return v * v * (3 - 2 * v);
+      },
+      k = E(this.seat),
+      f = E(this.seat / 0.72),
+      r = E((this.seat - 0.5) / 0.5),
+      s = p.shake,
+      j = () => (Math.random() - 0.5) * s;
+    const hop = -Math.sin(r * Math.PI) * 0.06;
+    this.cam.position.set(
+      mix(0, -0.5, r) + j() * 0.012,
+      mix(1.5, 1.3, k) + hop + j() * 0.02 + Math.sin(this.t * 1.3) * 0.003,
+      mix(1.35, -0.14, f)
+    );
+    this.cam.rotation.set(
+      mix(-0.1, -0.165, k) + j() * 0.012,
+      mix(0, 0.02, k) - Math.sin(r * Math.PI) * 0.12,
+      mix(0.01, 0, k) + j() * 0.01,
+      'YXZ'
+    );
+    /* взгляд на потолок или пульт: голова поворачивается и чуть приближается */
+    let zoom = 0;
+    if (!cab)
+      for (const g of ['up', 'side']) {
+        const w = (this.gaze[g] = clamp(this.gaze[g] + (this.to === g ? dt : -dt) * 4.5, 0, 1)),
+          y = w * w * (3 - 2 * w),
+          T = this.aim && this.aim[g];
+        if (!w || !T) continue;
+        const o = this.o1;
+        T.updateWorldMatrix(true, false);
+        const L = g === 'up' ? 0.6 : 0.58;
+        o.position.set(-0.03, 0.055, L).applyMatrix4(T.matrixWorld);
+        this.cam.position.lerp(o.position, y);
+        T.getWorldQuaternion(this.q1);
+        this.cam.quaternion.slerp(this.q1, y);
+        zoom = Math.max(zoom, y);
+      }
+    {
+      /* голова остаётся там, куда посмотрел игрок. Взялся за ручку — взгляд плавно возвращается вперёд */ const H = this.head;
+      if (cab || this.ext || this.to) H[0] = H[1] = H[2] = 0;
+      else if (H[0] || H[1]) {
+        if (H[3] && (H[2] -= dt) <= 0) {
+          const q = 1 - Math.min(1, dt * 3.2);
+          H[0] = Math.abs(H[0]) < 0.004 ? 0 : H[0] * q;
+          H[1] = Math.abs(H[1]) < 0.004 ? 0 : H[1] * q;
+        }
+        this.cam.rotation.y += H[0];
+        this.cam.rotation.x += H[1];
+        this.cam.position.x += Math.sin(-H[0]) * 0.1;
+      }
+    }
+    const fov = (this.cam.aspect < 1.6 ? 68 : 60) - zoom * 12;
+    if (Math.abs(this.cam.fov - fov) > 0.01) {
+      this.cam.fov = this.out.fov = fov;
+      this.cam.updateProjectionMatrix();
+      this.out.updateProjectionMatrix();
+    }
+    if (cab) {
+      const q = this.pose,
+        z = s * 0.5;
+      this.cam.position.set(q[0] + j() * 0.03, q[1] + j() * 0.045, q[2]);
+      this.cam.rotation.set(q[3] + j() * 0.025, q[4], q[5] + j() * 0.04, 'YXZ');
+      this.cam.rotation.y += z * (Math.random() - 0.5) * 0.02;
+    }
+    const far = cab ? 60 : 12;
+    if (this.cam.far !== far) {
+      this.cam.far = far;
+      this.cam.updateProjectionMatrix();
+    }
+    this.e.set(p.pitch * RAD, -p.head * RAD, -p.bank * RAD);
+    this.pq.setFromEuler(this.e);
+    this.out.quaternion.copy(this.pq).multiply(this.cam.quaternion);
+    this.out.position.set(p.x, p.y + 5, p.z);
+    this.out.updateMatrixWorld();
+    world.lights(p);
+    world.ground.position.set(p.x, 0, p.z);
+    const ext = this.ext && !cab;
+    if (ext) this.film ? this.shot() : this.orbit(dt, p);
+    if (!this.film && this.out.fov !== this.cam.fov) {
+      this.out.fov = this.cam.fov;
+      this.out.updateProjectionMatrix();
+    }
+    world.show(p, ext);
+    if (this.before) this.before(dt, cab, ext);
+    if (world.cars) world.cars.eye = this.out.position;
+    world.step(dt, (ext && this.walkP) || p, ext);
+    {
+      const o = this.out,
+        q =
+          this.film || this.walkP || this.room
+            ? this.close || 1.2
+            : ext
+              ? clamp(this.o2.D * 0.2, 1.5, 12)
+              : p.y > 40
+                ? 6
+                : 1.5;
+      if (Math.abs(o.near - q) > o.near * 0.12) {
+        o.near = q;
+        o.updateProjectionMatrix();
+      }
+    }
+    Crew.step(this.out.position, this.foot);
+    this.r.clear();
+    Slim.pre(world.scene, this.out);
+    this.r.render(world.scene, this.out);
+    Slim.post();
+    if (ext && this.room) {
+      /* зал аэропорта поверх мира: через стёкла видно перрон */ const q =
+          this.in || (this.in = new THREE.PerspectiveCamera(58, 2, 0.12, 260)),
+        o = this.out;
+      q.fov = o.fov;
+      q.aspect = o.aspect;
+      q.updateProjectionMatrix();
+      q.position.copy(o.position);
+      q.quaternion.copy(o.quaternion);
+      q.updateMatrixWorld();
+      this.r.clearDepth();
+      this.r.render(this.room.scene, q);
+    }
+    if (ext) return;
+    this.r.clearDepth();
+    if (cab) this.r.render(cab.scene, this.cam);
+    if (!cab || (this.pose[2] < 11 && !cab.solo)) this.r.render(pit.scene, this.cam);
+  }
+  /* кино: где камера, решает сцена */
+  shot() {
+    const f = this.film,
+      o = this.out;
+    o.position.copy(f.p);
+    o.up.set(0, 1, 0);
+    o.lookAt(f.a);
+    if (o.fov !== f.f) {
+      o.fov = f.f;
+      o.updateProjectionMatrix();
+    }
+    o.updateMatrixWorld();
+  }
+  /* вид снаружи: камера летит вокруг самолёта, палец её крутит, двумя пальцами ближе и дальше */
+  /* расстояние по размеру самолёта */
+  fit3(k) {
+    this.min = k.D ? k.D * 0.5 : 30;
+    this.o2.d = this.o2.D = k.D || Math.max(42, 70 * k.L);
+  }
+  turn(dx, dy, z) {
+    const o = this.o2;
+    o.a -= dx * 0.007;
+    o.e = clamp(o.e + dy * 0.006, -1.35, 1.5);
+    o.d = clamp(o.d * (z || 1), this.min || 30, 220);
+  }
+  orbit(dt, p) {
+    const o = this.o2,
+      k = Math.min(1, dt * 9),
+      y = p.y + (p.k && p.k.D ? p.k.y * 1.15 : 5);
+    o.A += (o.a - o.A) * k;
+    o.E += (o.e - o.E) * k;
+    o.D += (o.d - o.D) * k;
+    const a = -p.head * RAD + o.A,
+      c = Math.cos(o.E) * o.D;
+    let Y = y + Math.sin(o.E) * o.D;
+    const X = p.x + Math.sin(a) * c,
+      Z = p.z + Math.cos(a) * c;
+    Y = Math.max(Y, Alps.at(X, Z) + 2.2);
+    /* камера не заходит в дома: подъезжает ближе к самолёту */ let X1 = X,
+      Z1 = Z,
+      free = 1;
+    for (let i = 3; i <= 12; i++) {
+      const t = i / 12;
+      if (Kit.at(mix(p.x, X, t), mix(p.z, Z, t)) > mix(y, Y, t) - 1.5) {
+        free = Math.max(0.2, (i - 1) / 12);
+        break;
+      }
+    }
+    this.near3 = this.near3 === undefined ? 1 : this.near3;
+    this.near3 += (free - this.near3) * (free < this.near3 ? 0.5 : 0.06);
+    X1 = mix(p.x, X, this.near3);
+    Z1 = mix(p.z, Z, this.near3);
+    Y = mix(y, Y, this.near3);
+    {
+      const s = p.shake * 1.3;
+      this.out.position.set(
+        X1 + (Math.random() - 0.5) * s,
+        Y + (Math.random() - 0.5) * s,
+        Z1 + (Math.random() - 0.5) * s
+      );
+    }
+    this.out.up.set(0, 1, 0);
+    this.out.lookAt(p.x, y, p.z);
+    this.out.updateMatrixWorld();
+  }
+  /* где на экране точка, видная в эту сторону от самолёта. gam — вверх, head — вправо, в градусах */
+  spot(gam, head) {
+    const c = Math.cos(gam * RAD);
+    this.v
+      .set(Math.sin(head * RAD) * c * 900, Math.sin(gam * RAD) * 900, -Math.cos(head * RAD) * c * 900)
+      .add(this.out.position)
+      .project(this.out);
+    return [((this.v.x + 1) / 2) * Stage.w, ((1 - this.v.y) / 2) * Stage.h, this.v.z < 1];
+  }
+}
