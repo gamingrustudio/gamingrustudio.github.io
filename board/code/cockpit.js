@@ -9,6 +9,10 @@ class Cockpit {
     this.side = new THREE.DirectionalLight(0xffffff, 1.3);
     this.side.position.set(0.4, 1, 0.8);
     this.scene.add(this.lamp, this.side);
+    /* ночная подсветка: тёплый свет из-под козырька на приборы и рычаги */
+    this.glowL = new THREE.PointLight(0xffa552, 0, 3.4, 1.4);
+    this.glowL.position.set(0, 1.02, -0.5);
+    this.scene.add(this.glowL);
     this.mats = {};
     this.solid = [];
     this.build();
@@ -455,6 +459,7 @@ class Cockpit {
     const on = d.dome !== false,
       li = night ? (on ? 0.62 : 0.28) : 2.1;
     this.dome.material.color.set(on ? 0xdfe8ee : 0x59636b);
+    this.glowL.intensity = night && p.power !== false ? 0.55 : 0;
     if (p.emer) {
       this.lamp.intensity = blink ? 0.9 : 0.5;
       this.side.intensity = 0.3;
@@ -472,10 +477,10 @@ class Cockpit {
       q = this.sq || (this.sq = [new THREE.Quaternion(), new THREE.Euler(0, 0, 0, 'YXZ')]);
     if (!s.castShadow) {
       s.castShadow = true;
-      s.shadow.mapSize.set(1024, 1024);
+      s.shadow.mapSize.set(2048, 2048);
       s.shadow.bias = -0.0012;
-      s.shadow.normalBias = 0.006;
-      s.shadow.radius = 2;
+      s.shadow.normalBias = 0.01;
+      s.shadow.radius = 3.2;
       Object.assign(s.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 12 });
       s.shadow.camera.updateProjectionMatrix();
       s.target.position.set(0, 1.1, 0.7);
