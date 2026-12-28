@@ -1,7 +1,7 @@
 /* Board 121.5 — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-38ce4a82';
+const NAME = 'board-53be0b92';
 const FILES = [
   'aboard.js',
   'alps.js',
@@ -68,6 +68,7 @@ const FILES = [
   'region.js',
   'replay.js',
   'rescue.js',
+  'roam.js',
   'slim.js',
   'south.js',
   'story.js',
