@@ -863,6 +863,15 @@ class Phone {
       }
     }
     if (this.app.taxi.mode === 'ride') return;
+    /* пустое место на карте тоже годится: ставим туда метку */
+    m.P = m.P.filter((q) => q[5] !== 'any');
+    if (!best) {
+      const a = m.x + (X - c.width / 2) / m.k / 2,
+        b = m.y + (Y - c.height / 2) / m.k / 2,
+        id = 'm.' + Math.round(a * 12 - 7000) + '_' + Math.round(b * 12 - 9300);
+      m.P.push([id, 'Точка на карте', a, b, '#ff453a', 'any']);
+      best = [id, 'Точка на карте'];
+    }
     m.on = best ? best[0] : '';
     m.L = null;
     let plan = null;
@@ -874,6 +883,8 @@ class Phone {
     const p = this.el.querySelector('.pin'),
       w = this.app.walk;
     p.hidden = !best;
+    /* карточка места встаёт туда же, где подписи */
+    this.el.querySelector('.lg').hidden = !!best;
     if (best) {
       const d =
           (Math.hypot(

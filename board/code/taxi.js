@@ -479,6 +479,7 @@ class Taxi {
       this.quick = !this.quick;
       this.keys = '';
     } else if (a === 'skip') this.skip();
+    else if (a === 'here') this.here2();
   }
   /* ---------- вызов ---------- */
   mesh() {
@@ -1341,7 +1342,7 @@ class Taxi {
     if (key !== this.keys) {
       this.keys = key;
       $('#use').innerHTML = this.bus && this.wait ? Bus.menu() :
-        `${this.inn ? '<button data-do="cab:next"><b>Пересесть</b></button>' : ''}<button data-do="cab:view"><b>${this.inn ? 'Снаружи' : 'Из салона'}</b></button><button data-do="cab:fast" class="${this.quick ? 'on' : ''}"><b>Быстрее</b></button><button data-do="cab:skip"><b>Пропустить</b></button>`;
+        `${this.inn ? '<button data-do="cab:next"><b>Пересесть</b></button>' : ''}<button data-do="cab:view"><b>${this.inn ? 'Снаружи' : 'Из салона'}</b></button><button data-do="cab:fast" class="${this.quick ? 'on' : ''}"><b>Быстрее</b></button><button data-do="cab:here"><b>Выйти здесь</b></button><button data-do="cab:skip"><b>Пропустить</b></button>`;
     }
     const kmh = String(Math.round(this.v * 3.6));
     if ($('#speed').textContent !== kmh) $('#speed').textContent = kmh;
@@ -1464,6 +1465,17 @@ class Taxi {
     A.world.port.takes = A.world.port.takes;
     this.w.man.visible = false;
     A.ways();
+  }
+  /* «Остановите здесь»: выйти можно в любом месте дороги */
+  here2() {
+    if (this.wait || this.bus || this.mode !== 'ride') return;
+    if (Alps.at(this.wx, this.wz) > 5) {
+      this.app.radio.say('В тоннеле останавливаться нельзя', 2.4, 1, 'Водитель');
+      return;
+    }
+    this.to = 'm.' + Math.round(this.wx) + '_' + Math.round(this.wz);
+    this.R = Region.cur;
+    this.arrive();
   }
   skip() {
     const w = this.w;

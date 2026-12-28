@@ -76,11 +76,12 @@ class App {
       for (const k of ['vol', 'sens'])
         if (typeof c[k] !== 'number' || !(c[k] >= 0 && c[k] <= 1)) c[k] = base[k];
       if (!FLEET[c.kind]) c.kind = 'liner';
-      if (!['auto', 'high', 'low'].includes(c.gfx)) c.gfx = 'auto';
+      if (!['auto', 'high', 'low', 'max'].includes(c.gfx)) c.gfx = 'auto';
       c.mute = c.vol === 0;
     }
     this.view = new View($('#field'), this.cfg.gfx !== 'low');
     this.view.gfx(this.cfg.gfx);
+    if (this.cfg.gfx === 'max') Max.start(this.view);
     this.world = new World();
     this.pit = new Cockpit();
     this.desk = new Desk(this.pit);
@@ -770,8 +771,14 @@ class App {
         location.reload();
       }
     } else if (a === 'gfx') {
+      const was = c.gfx;
       c.gfx = v;
       this.save();
+      /* «Максимум» собирает картинку иначе, поэтому игра открывается заново */
+      if ((was === 'max') !== (v === 'max')) {
+        location.reload();
+        return;
+      }
       this.view.gfx(v);
       this.world.look(c.trouble);
       $('#end').innerHTML = Pages.set(c);

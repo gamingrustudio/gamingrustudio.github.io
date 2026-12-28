@@ -208,7 +208,78 @@ const Crew = {
     this.twins.push(q);
   },
   /* каждый кадр: список ближних. me — герой пешком: люди сторонятся и не проходят сквозь него */
+  /* тени людей рядом: мягкое пятно от ног в сторону от солнца. Все сразу за один вызов */
+  dusk(c, me) {
+    const w = app.walk,
+      m =
+        this.sh ||
+        (this.sh = (() => {
+          const g = new THREE.PlaneGeometry(1, 1);
+          g.rotateX(-Math.PI / 2);
+          g.translate(0, 0, 0.5);
+          const M = Paint.shadow().clone();
+          M.uniforms = { uK: Paint.u.uK };
+          M.vertexShader =
+            'varying vec2 q; varying float d; void main() { q = uv; vec4 w = instanceMatrix * vec4(position, 1.0); d = length(w.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }';
+          M.fragmentShader =
+            'uniform float uK; varying vec2 q; varying float d; void main() { float t = 1.0 - q.y, x = abs(q.x - 0.5) * 2.0, legs = mix(0.42, 1.0, smoothstep(0.05, 0.45, t)) * (1.0 - 0.45 * smoothstep(0.72, 0.80, t)), a = (1.0 - smoothstep(legs * 0.55, legs, x)) * (1.0 - smoothstep(0.86, 1.0, t)) * smoothstep(0.0, 0.03, t); if (a < 0.04) discard; gl_FragColor = vec4(0.012, 0.022, 0.045, uK * a * (1.0 - smoothstep(38.0, 58.0, d))); }';
+          M.stencilWrite = true;
+          const q = new THREE.InstancedMesh(g, M, 64);
+          q.frustumCulled = false;
+          q.whole = true;
+          q.renderOrder = 8.5;
+          return q;
+        })()),
+      S = app.world.scene,
+      U = Paint.u.uSun.value,
+      D = m.instanceMatrix.array;
+    if (m.parent !== S) S.add(m);
+    m.visible = Paint.u.uK.value > 0 && !app.view.room;
+    if (!m.visible) return;
+    const k = 1.72 / Math.max(0.35, U.y),
+      L = Math.hypot(U.x, U.z) * k,
+      dx = -U.x * k,
+      dz = -U.z * k,
+      l = L || 1;
+    let n = 0;
+    const put = (x, y, z, s) => {
+      if (n >= 64) return;
+      const b = n++ * 16,
+        W = 0.62 * s;
+      D[b] = (dz / l) * W;
+      D[b + 1] = 0;
+      D[b + 2] = (-dx / l) * W;
+      D[b + 3] = 0;
+      D[b + 4] = 0;
+      D[b + 5] = 1;
+      D[b + 6] = 0;
+      D[b + 7] = 0;
+      D[b + 8] = dx * s;
+      D[b + 9] = 0;
+      D[b + 10] = dz * s;
+      D[b + 11] = 0;
+      D[b + 12] = x;
+      D[b + 13] = y + 0.02;
+      D[b + 14] = z;
+      D[b + 15] = 1;
+    };
+    if (w && w.on && w.place === 'out' && !w.ride && w.man.visible) put(w.x, w.air ? 0 : w.h || 0, w.z, 1);
+    for (const q of this.twins) {
+      if (!q.visible || !q.count || q.seat || q.parent !== S) continue;
+      const A = q.instanceMatrix.array;
+      for (let j = 0; j < q.count && n < 64; j++) {
+        const a = j * 16,
+          x = A[a + 12] - c.x,
+          z = A[a + 14] - c.z;
+        if (x * x + z * z > 3300) continue;
+        put(A[a + 12], A[a + 13], A[a + 14], Math.hypot(A[a + 4], A[a + 5], A[a + 6]));
+      }
+    }
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+  },
   step(c, me) {
+    this.dusk(c, me);
     const R = (this.near.value = [18, 12, 8][Kit.eco] || 8),
       R2 = (R + 2) * (R + 2);
     for (let i = this.twins.length - 1; i >= 0; i--) {

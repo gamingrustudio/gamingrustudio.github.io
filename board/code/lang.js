@@ -1359,7 +1359,10 @@ const EN = {
   "Починить кузов": "Fix the body",
   "Кузов как новый": "The body is as good as new",
   "Настоящий полёт": "Realistic flight",
-  "Вес, инерция и срыв": "Weight, inertia and stall"
+  "Вес, инерция и срыв": "Weight, inertia and stall",
+  "Выйти здесь": "Get out here",
+  "В тоннеле останавливаться нельзя": "No stopping in the tunnel",
+  "Максимум": "Maximum"
 };
 
 const Lang = {

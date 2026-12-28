@@ -61,9 +61,9 @@ class View {
   gfx(k) {
     this.set = k;
     const d = window.devicePixelRatio || 1;
-    Kit.eco = k === 'low' ? 2 : k === 'high' ? 0 : 0.3;
-    this.q = k === 'high' ? Math.min(2, d) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d);
-    if (k !== 'low' && k !== 'high') {
+    Kit.eco = k === 'low' ? 2 : k === 'high' || k === 'max' ? 0 : 0.3;
+    this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d);
+    if (k !== 'low' && k !== 'high' && k !== 'max') {
       try {
         const w = JSON.parse(localStorage.getItem('gs.board.pace'));
         if (w && w.e > 0.3) {

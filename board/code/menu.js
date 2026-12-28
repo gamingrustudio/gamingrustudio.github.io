@@ -69,7 +69,8 @@ const Pages = {
     return `<h2>Настройки</h2><div class="cols"><div>${line('vol', 'Звук', 'тихо', 'громко')}${line('sens', 'Ручка', 'мягко', 'резко')}<div class="pick"><span>Графика</span><div>${[
       ['auto', 'Сама'],
       ['high', 'Красиво'],
-      ['low', 'Быстро']
+      ['low', 'Быстро'],
+      ...(c.gfx === 'max' || matchMedia('(pointer: fine)').matches ? [['max', 'Максимум']] : [])
     ]
       .map(([k, n]) => `<button data-do="gfx:${k}" aria-pressed="${c.gfx === k}">${n}</button>`)
       .join(

@@ -106,7 +106,8 @@ const Slim = {
         dy = y - cy,
         dz = z - cz;
       if (this.one ? w > 0 : r * r < min * min * (dx * dx + dy * dy + dz * dz)) continue;
-      if (!this.one) {
+      /* near — для настоящих теней: рядом с героем не убираем ничего */
+      if (!this.one && !(this.near && dx * dx + dy * dy + dz * dz < this.near * this.near)) {
         let out = false;
         for (let k = 0; k < 20; k += 4)
           if (P[k] * x + P[k + 1] * y + P[k + 2] * z + P[k + 3] < -r - s.slack) {
