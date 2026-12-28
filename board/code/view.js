@@ -195,7 +195,7 @@ class View {
         lf = clamp((H[0] - 0.62) / 0.25, 0, 1) * clamp((0.4 - H[1]) / 0.2, 0, 1) * clamp((1.5 - H[0]) / 0.3, 0, 1),
         want = Math.max(up, dn * 0.9, lf);
       this.lean = (this.lean || 0) + (want - (this.lean || 0)) * Math.min(1, dt * 5);
-      if (this.lean > 0.01) zoom = Math.max(zoom, this.lean * 1.25);
+      if (this.lean > 0.01) zoom = Math.max(zoom, this.lean * 0.9);
     }
     const fov = (this.cam.aspect < 1.6 ? 68 : 60) - zoom * 12;
     if (Math.abs(this.cam.fov - fov) > 0.01) {

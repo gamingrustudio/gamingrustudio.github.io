@@ -183,7 +183,7 @@ class App {
       const [x, y] = Stage.at(e),
         H = this.view.head;
       H[0] = clamp(H[0] - (x - n[1]) * 0.0062, -2.35, 2.35);
-      H[1] = clamp(H[1] - (y - n[2]) * 0.005, -0.75, 1.12);
+      H[1] = clamp(H[1] - (y - n[2]) * 0.005, -0.75, 1.25);
       n[1] = x;
       n[2] = y;
       H[2] = 0.7;
