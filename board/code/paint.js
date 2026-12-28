@@ -106,7 +106,7 @@ const Paint = {
   /* тени облаков медленно ползут по земле, домам и горам */
   shade:
     'uniform float uCl; uniform float uT; float cloudy(vec3 p) { if (uCl <= 0.0) return 1.0; vec2 q = (p.xz + p.y * vec2(1.07, -0.7)) / 5600.0 + uT * vec2(0.00095, 0.0004); float a = texture2D(tB, q, 3.5).a; return 1.0 - uCl * smoothstep(0.49, 0.60, a); }\n',
-  head: 'uniform sampler2D tL; uniform float uLit; /* карта света: сколько света от фонарей в этой точке города */ vec3 lit(vec3 p, vec3 n) { vec2 q = (p.xz + n.xz * 5.0 - vec2(-4096.0, -4600.0)) / vec2(8192.0, 16384.0); float h = smoothstep(17.0, 5.0, p.y) * (0.35 + 0.65 * smoothstep(10.5, 7.0, p.y)); return h > 0.001 ? vec3(1.0, 0.62, 0.27) * (texture2D(tL, q).r * h * uLit * 2.6) : vec3(0.0); }\n uniform sampler2D tA; uniform sampler2D tB; uniform float uSnow; uniform float uGold; varying vec3 vW; vec3 fall(vec3 c, float n) { float k = uGold * smoothstep(1.02, 1.35, c.g / max(0.001, max(c.r, c.b))); return mix(c, c.g * mix(vec3(1.75, 0.98, 0.20), vec3(1.55, 0.56, 0.16), n), k); }\n',
+  head: 'uniform sampler2D tL; uniform float uLit; /* карта света: сколько света от фонарей в этой точке города */ vec3 lit(vec3 p, vec3 n) { vec2 q = (p.xz + n.xz * 5.0 - vec2(-4096.0, -4600.0)) / vec2(8192.0, 16384.0); float h = smoothstep(26.0, 4.0, p.y) * (0.30 + 0.70 * smoothstep(11.0, 6.0, p.y)); return h > 0.001 ? vec3(1.0, 0.56, 0.21) * (texture2D(tL, q).r * h * uLit * 2.0) : vec3(0.0); }\n uniform sampler2D tA; uniform sampler2D tB; uniform float uSnow; uniform float uGold; varying vec3 vW; vec3 fall(vec3 c, float n) { float k = uGold * smoothstep(1.02, 1.35, c.g / max(0.001, max(c.r, c.b))); return mix(c, c.g * mix(vec3(1.75, 0.98, 0.20), vec3(1.55, 0.56, 0.16), n), k); }\n',
   /* добавить к обычному материалу место в мире и свой кусок краски после расчёта нормали */
   mix(m, code, o) {
     const old = m.onBeforeCompile,
@@ -131,7 +131,7 @@ const Paint = {
           '#include <normal_fragment_maps>\n { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n' +
             code +
             (q.dry ? '' : '\n diffuseColor.rgb *= cloudy(vW);') +
-            '\n if (uLit > 0.0) totalEmissiveRadiance += diffuseColor.rgb * lit(vW, wn);\n }'
+            '\n if (uLit > 0.0) totalEmissiveRadiance += (mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 0.62) + 0.022) * lit(vW, wn);\n }'
         );
     };
     m.customProgramCacheKey = () => 'p' + (q.key || code.length) + (q.own ? 'o' : '');
@@ -140,6 +140,15 @@ const Paint = {
   /* десять видов стекла: цвет и сила отражения. 0 синее, 1 зеркальное серебро, 2 зелёное, 3 бронзовое, 4 золотое зеркало, 5 чёрное, 6 бирюзовое, 7 матовое белое, 8 серое дымчатое, 9 голубое матовое */
   glass: `vec4 pane(float k) { return k < 0.5 ? vec4(0.05, 0.17, 0.30, 0.42) : k < 1.5 ? vec4(0.30, 0.34, 0.37, 0.85) : k < 2.5 ? vec4(0.05, 0.22, 0.17, 0.40) : k < 3.5 ? vec4(0.26, 0.14, 0.06, 0.45) : k < 4.5 ? vec4(0.55, 0.34, 0.09, 0.62) : k < 5.5 ? vec4(0.012, 0.016, 0.022, 0.50) : k < 6.5 ? vec4(0.06, 0.32, 0.36, 0.35) : k < 7.5 ? vec4(0.48, 0.54, 0.56, 0.0) : k < 8.5 ? vec4(0.10, 0.11, 0.13, 0.22) : vec4(0.20, 0.36, 0.48, 0.0); }
     vec3 city(vec3 r) { r.y = max(r.y, -0.2); float az = atan(r.x, r.z), roof = 0.05 + 0.16 * fract(sin(floor(az * 9.0) * 12.9) * 43.7) * step(0.35, fract(sin(floor(az * 9.0) * 7.3) * 91.1)); vec3 s = air(normalize(vec3(r.x, max(r.y, 0.0), r.z))); float c = texture2D(tB, r.xz / (max(r.y, 0.0) + 0.25) * 0.35).a; s = mix(s, vec3(dot(uMid, vec3(0.6)) + 0.12), smoothstep(0.52, 0.75, c) * 0.5 * smoothstep(0.05, 0.3, r.y)); return mix(vec3(0.16, 0.18, 0.19) * (0.35 + dot(uMid, vec3(0.8))), s, smoothstep(roof - 0.015, roof + 0.015, r.y)); }\n`,
+  /* свет в окне ночью. a, b, c — случайные числа этого окна, f — точка внутри окна: x слева направо, y снизу вверх.
+     Лампа под потолком, поэтому сверху светлее; шторы, ночники и телевизоры делают окна разными */
+  room: `vec3 room(float a, float b, float c, vec2 f) { vec3 t = b < 0.52 ? vec3(1.0, 0.50, 0.17) : b < 0.80 ? vec3(1.0, 0.71, 0.40) : b < 0.90 ? vec3(0.30, 0.50, 1.0) * 0.7 : b < 0.96 ? vec3(1.0, 0.86, 0.68) : vec3(0.95, 0.30, 0.35) * 0.6;
+      float power = mix(0.34, 1.35, a * a), top = mix(0.42, 1.12, smoothstep(0.0, 1.0, f.y)), side = 1.0 - 0.45 * abs(f.x * 2.0 - 1.0) * step(0.4, c), curtain = c > 0.62 ? mix(0.30, 1.0, smoothstep(0.16, 0.26, abs(f.x - 0.5) < 0.24 ? 1.0 : 0.0)) : 1.0, folds = c > 0.62 ? 0.88 + 0.12 * sin(f.x * 46.0) : 1.0;
+      return t * power * top * side * curtain * folds; }
+    /* контора: свет горит целыми кусками этажей, холодный и ровный */
+    vec3 desk(float a, vec2 f) { return mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.86, 0.62), step(0.5, a)) * (0.24 + 0.34 * a) * mix(0.55, 1.15, f.y); }
+    /* витрина: полки с товаром, свет сверху */
+    vec3 shop(float a, vec2 f) { float shelf = 0.62 + 0.38 * smoothstep(0.10, 0.20, abs(fract(f.y * 3.0) - 0.5)), goods = 0.72 + 0.28 * fract(sin(floor(f.x * 9.0) * 12.9 + floor(f.y * 3.0) * 7.7 + a * 40.0) * 43.7); return vec3(1.0, 0.76, 0.46) * (0.34 + 0.40 * a) * mix(0.45, 1.2, f.y) * shelf * goods; }\n`,
   /* коробка со скруглёнными рёбрами, r — радиус в метрах */
   soft(w, h, d, r) {
     if (Math.min(r === undefined ? 0.018 : r, w * 0.35, h * 0.35, d * 0.35) < 0.0085)
@@ -215,7 +224,7 @@ const Paint = {
     return this.mix(
       new THREE.MeshLambertMaterial({ depthTest: false, depthWrite: false }),
       `
-      float D = length(vViewPosition), near = 1.0 - smoothstep(60.0, 420.0, D), mid = 1.0 - smoothstep(900.0, 5200.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), m2 = texture2D(tB, vW.xz / 760.0), m3 = texture2D(tA, vW.xz / 97.0), m4 = texture2D(tA, vW.xz / 13.0);
+      float D = length(vViewPosition), near = 1.0 - smoothstep(60.0, 420.0, D), mid = 1.0 - smoothstep(900.0, 5200.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), m2 = texture2D(tB, vW.xz / 760.0), m3 = texture2D(tA, vW.xz / 97.0), m4 = D < 420.0 ? texture2D(tA, vW.xz / 13.0) : vec4(0.5);
       vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz / vec2(330.0, 520.0) + (m2.a - 0.5) * 0.10; g.x += floor(g.y) * 0.37; vec2 id = floor(g), f = fract(g); float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), e = min(min(f.x, 1.0 - f.x) * 330.0, min(f.y, 1.0 - f.y) * 520.0), stripe = sin((mix(vW.x, vW.z, step(0.5, fract(h * 7.0))) * 0.42) + h * 9.0);
       vec3 c = mix(vec3(0.112, 0.168, 0.052), vec3(0.215, 0.248, 0.090), clamp(0.5 + (big.r - 0.5) * 1.7 + (m2.a - 0.5) * 0.9, 0.0, 1.0)); vec3 crop = h < 0.30 ? vec3(0.250, 0.270, 0.100) : h < 0.55 ? vec3(0.100, 0.195, 0.055) : h < 0.72 ? vec3(0.165, 0.240, 0.070) : h < 0.80 ? vec3(0.330, 0.285, 0.140) : c; c = mix(c, crop * (1.0 + stripe * 0.05 * mid), 0.62 * smoothstep(1.0, 5.0, e)); c *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 5.0, e)) * mid;
       c *= 0.70 + 0.60 * mix(0.5, m3.r, 0.35 + 0.65 * mid); c *= mix(1.0, 0.55 + 0.9 * m4.r, near * 0.8); c = fall(c, 0.12) * mix(1.0, 0.86, uGold); float s = uSnow * smoothstep(0.0, 0.25, 0.92 - m3.r * 0.55 + (m2.a - 0.5) * 0.5); vec3 white = vec3(0.66, 0.74, 0.84) * (0.90 + 0.16 * m3.r + (m2.a - 0.5) * 0.12); c = mix(c, white, s * 0.96); diffuseColor.rgb = c; if (uWet > 0.0) { vec3 v = normalize(vW - cameraPosition); float pud = puddle(vW.xz * 0.8 + 40.0, 0.70, D); vec2 rp = drops(vW.xz, D) * pud; diffuseColor.rgb *= mix(0.80, 0.30, pud); totalEmissiveRadiance += air(normalize(vec3(v.x + rp.x, abs(v.y) + 0.02, v.z + rp.y))) * pud * (0.14 + 0.80 * pow(1.0 - abs(v.y), 3.5)); }`,
@@ -227,7 +236,7 @@ const Paint = {
     return this.mix(
       m,
       `
-      vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = texture2D(tA, vW.xz / 17.0), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
+      vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = D < 380.0 ? texture2D(tA, vW.xz / 17.0) : vec4(0.5), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
       float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * vec3(0.50, 0.53, 0.36), 0.12) * (0.62 + 0.70 * b.r) * mix(1.0, 0.55 + 0.9 * a.r, near * 0.8);
       float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } c = mix(road, lawn, green);
       float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,

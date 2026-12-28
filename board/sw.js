@@ -1,15 +1,17 @@
 /* Board 121.5 — sw.js: вся игра хранится на телефоне и открывается без интернета.
    Файл делает make_sw.py. Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-d4fdb809';
+const NAME = 'board-8a60d83e';
 const FILES = [
   'code/aboard.js',
   'code/alps.js',
   'code/arena.js',
   'code/audio.js',
+  'code/back.js',
   'code/beasts.js',
   'code/bend.js',
   'code/bld.js',
+  'code/bus.js',
   'code/cabin.js',
   'code/calm.js',
   'code/cockpit.js',
@@ -35,6 +37,7 @@ const FILES = [
   'code/lang.js',
   'code/life.js',
   'code/livery.js',
+  'code/mall.js',
   'code/menu.js',
   'code/orders.js',
   'code/paint.js',
@@ -45,12 +48,14 @@ const FILES = [
   'code/port.js',
   'code/purse.js',
   'code/radio.js',
+  'code/rail.js',
   'code/ramp.js',
   'code/ready.js',
   'code/region.js',
   'code/replay.js',
   'code/rescue.js',
   'code/roam.js',
+  'code/saves.js',
   'code/slim.js',
   'code/south.js',
   'code/story.js',
@@ -60,6 +65,7 @@ const FILES = [
   'code/trials.js',
   'code/view.js',
   'code/voice.js',
+  'code/wagon.js',
   'code/walk.js',
   'code/wild.js',
   'code/world.js',

@@ -251,3 +251,33 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 @keyframes aim { 50% { transform: scale(0.72); } }
 /* в кабине экран чистый, поэтому радио стоит вверху по центру */
 #hud.seat ~ #radio { left: 50% !important; top: 12px !important; transform: translateX(-50%) !important; max-width: calc(100% - 330px) !important; }
+
+/* главный экран 0.37: два режима крупно, лишнее убрано на свои страницы */
+.pass .modes { padding: 6px 16px 0; gap: 8px; }
+.pass .modes button { font-size: 26px; min-height: 60px; }
+.pane { flex: 1; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 6px; }
+.pane p { margin: 0; padding: 0 !important; font-size: 17px; }
+.hard { display: flex; gap: 6px; }
+.hard button { flex: 1; min-height: 50px; font-size: 20px; border-radius: 16px; background: #e9e4d5; color: #57534a; }
+.hard [aria-pressed='true'] { background: #17406b; color: #fff; }
+.two { display: flex; gap: 6px; }
+.two button { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #e9e4d5; }
+.two b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane .at { display: grid; grid-template-columns: 30px 1fr; align-items: center; column-gap: 8px; padding: 12px 0 4px !important; }
+.at b { font-size: 23px; }
+.at span { grid-column: 2; font-size: 17px; color: #57534a; }
+.wide1 { min-height: 50px; font-size: 19px; border-radius: 16px; background: #e9e4d5; }
+/* стрелка «Назад» одна на всех окнах */
+#goback { position: absolute; left: 14px; top: 12px; z-index: 60; width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(28, 28, 30, 0.86); display: grid; place-items: center; }
+#goback[hidden] { display: none; }
+#goback svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* сохранения */
+.sv .cc { font-style: normal; display: flex; align-items: center; gap: 5px; margin-left: auto; font-size: 19px; }
+.sv .ag { opacity: 0.7; margin-left: 10px; }
+.skyp .sky { margin: 10px 0; }
+
+.list .rn { flex: none; width: 40px !important; height: 40px !important; border-radius: 12px; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 700; font-size: 22px; margin-right: 10px; }
+
+.pts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px; width: 176px; }
+.pts button { width: 38px !important; height: 38px; min-height: 0; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.15); }
+.pts .on { outline: 3px solid var(--amber); }

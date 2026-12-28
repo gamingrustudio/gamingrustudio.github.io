@@ -11,7 +11,7 @@ const TRIAL = [
     kind: 'liner',
     w: { wind: true },
     harm: 1,
-    pay: 300,
+    pay: 150,
     win: (p) => p.land.vs <= 1.35
   },
   {
@@ -22,7 +22,7 @@ const TRIAL = [
     kind: 'small',
     w: { storm: true, night: true, engine: true },
     harm: 1,
-    pay: 500,
+    pay: 250,
     book: 3,
     code: '500',
     win: (p, s) => s.soft >= 1
@@ -35,7 +35,7 @@ const TRIAL = [
     kind: 'giant',
     w: { wind: true, rain: true },
     harm: 1,
-    pay: 600,
+    pay: 300,
     book: 2,
     code: '7191',
     set: (p) => {
@@ -51,7 +51,7 @@ const TRIAL = [
     kind: 'prop',
     w: { fog: true, night: true },
     harm: 2,
-    pay: 700,
+    pay: 350,
     book: 0,
     code: '1215',
     blind: 1,
@@ -65,7 +65,7 @@ const TRIAL = [
     kind: 'liner',
     w: {},
     harm: 0,
-    pay: 900,
+    pay: 450,
     book: 1,
     code: '21519',
     set: (p) => {
@@ -82,7 +82,7 @@ const TRIAL = [
     kind: 'giant',
     w: { storm: true, wind: true, night: true, engine: true },
     harm: 3,
-    pay: 2000,
+    pay: 1000,
     win: () => true
   }
 ];

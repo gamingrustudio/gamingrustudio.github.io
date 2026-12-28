@@ -57,14 +57,14 @@ const SKIES = {
   night: {
     top: [0.0025, 0.005, 0.016],
     mid: [0.006, 0.0115, 0.032],
-    hor: [0.018, 0.029, 0.06],
-    glow: [0.1, 0.12, 0.16],
+    hor: [0.042, 0.040, 0.060],
+    glow: [0.16, 0.19, 0.25],
     puff: [0.06, 0.075, 0.115],
     dim: [0.012, 0.017, 0.032],
     veil: 0.15,
-    sun: [0.62, 0.74, 1],
-    up: [0.6, 0.72, 1],
-    pow: [0.3, 0.3]
+    sun: [0.58, 0.72, 1],
+    up: [0.56, 0.68, 1],
+    pow: [0.46, 0.23]
   },
   dim: {
     top: [0.01, 0.014, 0.024],
@@ -329,6 +329,8 @@ class World {
     this.fields = new Fields(folks);
     this.villages = new Villages(this.scene, cars, folks);
     Roads.lay(this);
+    Rail.draw(this.towns);
+    Bus.draw(this.towns);
     cars.posts(this.scene);
     this.villages.lamps.push(...Roads.lamps);
     for (const [a, g] of [
@@ -402,16 +404,7 @@ class World {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3));
-    this.lamps = new THREE.Points(
-      g,
-      new THREE.PointsMaterial({
-        size: 3,
-        sizeAttenuation: false,
-        vertexColors: true,
-        fog: false,
-        transparent: true
-      })
-    );
+    this.lamps = new THREE.Points(g, Glow.dots());
     this.lamps.frustumCulled = false;
     this.scene.add(this.lamps);
     Glow.build(
@@ -424,7 +417,9 @@ class World {
           Festive.spots(this.towns).map((q) => [q[0], q[1], 9, 1])
         )
     );
+    Glow.flow(this.scene, this.cars.L.filter((q) => q.v >= 10 && q.l > 60));
     Festive.build(this.scene, this.towns);
+    this.once();
     this.made = this.scene.children.filter((o) => !keep.has(o));
     /* всё, что стоит на месте, не пересчитываем каждый кадр */
     this.scene.updateMatrixWorld(true);
@@ -763,15 +758,35 @@ class World {
     this.clouds.visible = !fog;
     this.clouds.position.y = 0;
     this.dome.visible = true;
-    this.lamps.material.opacity = night ? 1 : fog ? 0.75 : 0.35;
-    this.lamps.material.size = night ? 3.4 : 2.4;
+    const lamp = Glow.dot.uniforms;
+    lamp.uK.value = night ? 1 : fog ? 0.75 : 0.35;
+    lamp.uFog.value = fog ? 2300 : w.storm || w.rain ? 9000 : 30000;
     this.lamps.geometry.setDrawRange(0, night || w.rain || w.storm || w.dusk ? 1e6 : this.rows);
-    if (w.rain || w.storm || w.dusk) this.lamps.material.opacity = Math.max(this.lamps.material.opacity, 0.8);
+    if (w.rain || w.storm || w.dusk) lamp.uK.value = Math.max(lamp.uK.value, 0.8);
     Glow.set(w, U.uWet.value);
     Festive.set(w);
     this.night = night;
     Kit.light.value = night ? 1 : w.storm ? 0.5 : w.dusk ? 0.35 : w.rain ? 0.45 : 0;
     this.reach = fog ? 2300 : 1e9;
+  }
+  /* Земля сложена из слоёв: поле, озеро, кварталы, дороги, разметка. Раньше телефон красил все слои друг поверх друга,
+     и одна точка экрана считалась по пять раз. Теперь рисуем сверху вниз и помечаем готовые точки трафаретом:
+     то, что закрыто верхним слоем, не считается совсем. Картинка та же */
+  once() {
+    let n = 0;
+    for (const o of this.scene.children) {
+      const m = o.material;
+      if (!m || Array.isArray(m) || m.depthTest !== false || m.transparent || m.blending !== THREE.NormalBlending) continue;
+      const sky = o === this.dome;
+      if (!sky && (o.renderOrder < 0 || o.renderOrder >= 7.1 || o.flipped)) continue;
+      m.stencilWrite = true;
+      m.stencilRef = 2;
+      m.stencilFunc = THREE.NotEqualStencilFunc;
+      m.stencilZPass = sky ? THREE.KeepStencilOp : THREE.ReplaceStencilOp;
+      /* внутри одного слоя верхним был тот, кто нарисован позже: теперь он идёт раньше */
+      o.renderOrder = sky ? -1 : -10 - o.renderOrder - n++ * 0.00001;
+      o.flipped = 1;
+    }
   }
   /* четыре огня: два белых и два красных — высота верная */
   lights(p) {

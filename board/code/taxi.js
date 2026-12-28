@@ -375,7 +375,8 @@ const CABS = {
   taxi: ['Комфорт', 'taxi', '#e2a41c', 27, '#3b3f45'],
   suv: ['Внедорожник', 'suv', '#2f7d5b', 27, '#5a4634'],
   biz: ['Бизнес', 's2', '#16191d', 30, '#7a1f22'],
-  fast: ['Спорт', 's1', '#d8281f', 36, '#17191c']
+  fast: ['Спорт', 's1', '#d8281f', 36, '#17191c'],
+  bus: ['', '', '#ffffff', 20, '']
 };
 /* места: имя, что искать в городе */
 const TRIPS = [
@@ -426,6 +427,7 @@ class Taxi {
     e.className = 'card wide prize phone';
     e.hidden = false;
     const cars = Object.keys(CABS)
+        .filter((k) => k !== 'bus')
         .map(
           (k) => `<button data-do="cab:kind.${k}" aria-pressed="${k === this.kind}">${CABS[k][0]}</button>`
         )
@@ -479,8 +481,7 @@ class Taxi {
     else if (a === 'seat') this.board(Number(b));
     else if (a === 'tip') this.tip(Number(b));
     else if (a === 'next') {
-      do this.seat = (this.seat + 1) % 4;
-      while (0);
+      this.seat = (this.seat + 1) % (this.bus ? Bus.seats.length : 4);
       this.w.yaw2 = 0;
     } else if (a === 'view') {
       this.inn = !this.inn;
@@ -495,7 +496,7 @@ class Taxi {
   mesh() {
     const [, k, c] = CABS[this.kind],
       S = this.app.world.scene,
-      m = new THREE.InstancedMesh(Forge.model(k), Forge.gloss(), 1);
+      m = new THREE.InstancedMesh(this.bus ? Kit.geo.coach : Forge.model(k), Forge.gloss(), 1);
     m.whole = true;
     m.frustumCulled = false;
     m.renderOrder = 11;
@@ -507,6 +508,7 @@ class Taxi {
     );
     this.plate = b;
     b.renderOrder = 11;
+    b.visible = !this.bus;
     m.add(b);
     this.box = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position).max.y;
     b.matrixAutoUpdate = false;
@@ -651,8 +653,11 @@ class Taxi {
   look() {
     const V = this.app.view,
       w = this.w;
-    if (this.inn && !this.inside) this.inside = new Salon();
-    if (this.inn) this.inside.paint(CABS[this.kind][4]);
+    if (this.bus) this.inside = Bus.room(this.app);
+    else if (this.inn) {
+      this.inside = this.salon || (this.salon = new Salon());
+      this.inside.paint(CABS[this.kind][4]);
+    }
     V.ext = !this.inn;
     V.film = this.inn ? null : w.film;
     V.walkP = w.far;
@@ -1347,7 +1352,7 @@ class Taxi {
     const key = [this.inn, this.quick, this.wait].join();
     if (key !== this.keys) {
       this.keys = key;
-      $('#use').innerHTML =
+      $('#use').innerHTML = this.bus && this.wait ? Bus.menu() :
         `${this.inn ? '<button data-do="cab:next"><b>Пересесть</b></button>' : ''}<button data-do="cab:view"><b>${this.inn ? 'Снаружи' : 'Из салона'}</b></button><button data-do="cab:fast" class="${this.quick ? 'on' : ''}"><b>Быстрее</b></button><button data-do="cab:skip"><b>Пропустить</b></button>`;
     }
     const kmh = String(Math.round(this.v * 3.6));
@@ -1361,10 +1366,10 @@ class Taxi {
       V = A.view;
     this.tt = (this.tt || 0) + dt;
     if (this.inn) {
-      const [, sx, sz] = SEATS[this.seat],
+      const [, sx, sz] = (this.bus ? Bus.seats : SEATS)[this.seat],
         c = Math.cos(this.wr),
         s = Math.sin(this.wr);
-      far.y = -3.74;
+      far.y = this.bus ? -2.85 : -3.74;
       far.x = this.wx + c * sx + s * sz;
       far.z = this.wz - s * sx + c * sz;
       far.pitch = 0;
@@ -1485,6 +1490,10 @@ class Taxi {
     });
   }
   arrive() {
+    if (this.bus) {
+      Bus.stop(this);
+      return;
+    }
     const A = this.app;
     this.wait = true;
     this.v = 0;
@@ -1569,6 +1578,7 @@ class Taxi {
     w.go('out');
     w.man.visible = true;
     this.leave = 0;
+    Bus.end(this);
     this.gone();
     if (this.goal && k === 'p.stadium')
       A.radio.say('Матч идёт. Подойди и смотри с трибуны', 3.4, 0, 'Стадион');
@@ -1585,6 +1595,7 @@ class Taxi {
     if (this.app.world.cars) this.app.world.cars.rate = 1;
     this.drop();
     this.mode = '';
+    Bus.end(this);
     this.wait = false;
     $('#hud').classList.remove('drive', 'cab');
     this.w.zone = null;

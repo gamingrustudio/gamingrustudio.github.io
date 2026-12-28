@@ -468,6 +468,7 @@ const Kit = {
           '#include <begin_vertex>\n vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vM = position * vS; vNl = normal; vSt = aSt; vSd = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 4375.5);'
         );
       s.fragmentShader =
+        Paint.room +
         'vec4 pane(float k); uniform float uNight; varying vec3 vM; varying vec3 vS; varying vec3 vNl; varying float vSt; varying float vSd; float sD() { return floor(vSd * 997.0 + 0.5) / 997.0; } float h21(vec2 p) { return fract(sin(dot(p, vec2(12.71, 31.17)) + sD() * 40.0) * 4375.85); }\n' +
         s.fragmentShader
           .replace(
@@ -480,7 +481,9 @@ const Kit = {
           vec2 e = smoothstep(r.xy - w, r.xy + w, f) * (1.0 - smoothstep(r.zw - w, r.zw + w, f)); float part = (r.z - r.x) * (r.w - r.y), far = clamp(max(w.x, w.y) * 1.7 - 0.45, 0.0, 1.0), g = mix(e.x * e.y, part, far), k = h21(id);
           gG = g; gH = k * (1.0 - far); gK = vSt > 0.5 && vSt < 2.5 ? floor(fract(sD() * 7.31) * 9.999) : -1.0; vec3 tone = vSt > 0.5 && vSt < 2.5 ? pane(gK).rgb * (0.80 + 0.35 * k * (1.0 - far)) : mix(vec3(0.03, 0.06, 0.09), vec3(0.16, 0.26, 0.34), mix(k, 0.4, far));
           if (vSt > 2.5 && vSt < 3.5) { float b = step(0.64, f.x) * step(f.y, 0.36) * (1.0 - far); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3(0.12), b); }
-          diffuseColor.rgb = mix(diffuseColor.rgb, tone, g); float on = mix(step(vSt > 3.5 ? 0.15 : 0.62, h21(id + 7.0)), 0.15, far); glow = g * on * uNight * mix(vec3(0.95, 0.62, 0.25), vec3(0.8, 0.85, 0.7), h21(id + 3.0) * 0.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, tone, g); if (uNight > 0.0) { vec2 u = clamp((f - r.xy) / (r.zw - r.xy), 0.0, 1.0); float h1 = h21(id + 7.0), h2 = h21(id + 3.0), h3 = h21(id + 11.0); vec3 l;
+            if (vSt > 3.5) l = shop(h2, u) * step(0.12, h1); else if (vSt > 0.5 && vSt < 2.5) l = desk(h21(vec2(floor(id.x / 5.0), id.y + 2.0)), u) * step(0.60, mix(h21(vec2(floor(id.x / 5.0), id.y)), h1, 0.25)) + room(h2, h3, h1, u) * step(0.94, h1); else l = room(h2, h3, h1, u) * step(0.60, h1);
+            glow = g * uNight * mix(l, vec3(0.34, 0.20, 0.09) * (0.35 + 0.8 * h21(vec2(floor(sD() * 97.0), floor(id.y / 3.0)))), far); }
         }`
           )
           .replace(

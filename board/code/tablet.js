@@ -7,7 +7,6 @@ const PADS = [
   ['orders', 'Заказы', '#5e5ce6'],
   ['crew', 'Салон', '#30b0c7'],
   ['sky', 'Погода', '#3a8fd9'],
-  ['site', 'Место', '#ff453a'],
   ['cam', 'Снаружи', '#636366'],
   ['walk', 'Встать', '#ff9f0a'],
   ['fast', 'Быстрее', '#30a050']
@@ -42,7 +41,9 @@ class Tablet {
   list() {
     const p = this.app.p;
     if (!p.free) return PADS.filter(([k]) => k === 'cam');
-    return PADS.filter(([k]) => k !== 'fast' || this.app.auto2.on);
+    /* шесть крупных кнопок. На автопилоте вместо заказов — «Быстрее» */
+    const far = this.app.auto2.on;
+    return PADS.filter(([k]) => k !== (far ? 'orders' : 'fast'));
   }
   /* рисуем, только когда что-то изменилось */
   step(dt) {
@@ -80,9 +81,9 @@ class Tablet {
       c.roundRect(x, y, W, H, 22);
       c.fill();
       c.fillStyle = this.hot === k ? '#10161c' : '#ffffff';
-      c.font = "700 34px 'PT Narrow', sans-serif";
+      c.font = `700 ${W > 180 ? 44 : 34}px 'PT Narrow', sans-serif`;
       const a = n.split(' ');
-      if (a.length > 1 && W < 200) {
+      if (a.length > 1 && W < 180) {
         c.fillText(a[0], x + W / 2, y + H / 2 - 18);
         c.fillText(a.slice(1).join(' '), x + W / 2, y + H / 2 + 20);
       } else c.fillText(n, x + W / 2, y + H / 2);
@@ -118,7 +119,7 @@ class Tablet {
       const d = new Date();
       title(REGIONS[Region.cur].a, d.toTimeString().slice(0, 5));
       this.list().forEach(([k, n, col], i) =>
-        pad(k, n, 20 + (i % 4) * 152, 72 + Math.floor(i / 4) * 200, 144, 184, k === 'fast' && A.fast ? '#d07800' : col)
+        pad(k, n, 20 + (i % 3) * 204, 72 + Math.floor(i / 3) * 200, 192, 186, k === 'fast' && A.fast ? '#d07800' : col)
       );
     }
     t.needsUpdate = true;

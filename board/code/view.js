@@ -50,6 +50,7 @@ class View {
     Stage.fit();
     this.r.setPixelRatio(this.q);
     this.r.setSize(Stage.w, Stage.h, false);
+    Glow.dots().uniforms.uH.value = this.r.domElement.height;
     for (const c of [this.out, this.cam]) {
       c.aspect = Stage.w / Stage.h;
       c.updateProjectionMatrix();
@@ -201,7 +202,8 @@ class View {
       this.out.fov = this.cam.fov;
       this.out.updateProjectionMatrix();
     }
-    world.show(p, ext);
+    /* в поезде камера едет отдельно, а самолёт стоит на своём месте */
+    world.show(p.real || p, ext || !!p.real);
     if (this.before) this.before(dt, cab, ext);
     if (world.cars) world.cars.eye = this.out.position;
     world.step(dt, (ext && this.walkP) || p, ext);
@@ -222,9 +224,12 @@ class View {
     }
     Crew.step(this.out.position, this.foot);
     this.r.clear();
-    Slim.pre(world.scene, this.out);
-    this.r.render(world.scene, this.out);
-    Slim.post();
+    /* зал без окон: город за стеной не рисуем */
+    if (!(ext && this.room && this.room.closed)) {
+      Slim.pre(world.scene, this.out);
+      this.r.render(world.scene, this.out);
+      Slim.post();
+    }
     if (ext && this.room) {
       /* зал аэропорта поверх мира: через стёкла видно перрон */ const q =
           this.in || (this.in = new THREE.PerspectiveCamera(58, 2, 0.12, 260)),
@@ -241,7 +246,9 @@ class View {
     if (ext) return;
     this.r.clearDepth();
     if (cab) this.r.render(cab.scene, this.cam);
-    if (!cab || (this.pose[2] < 11 && !cab.solo)) this.r.render(pit.scene, this.cam);
+    /* кабину видно через открытую дверь из любого ряда. Раньше издалека её не рисовали, и там зияла дыра */
+    const open = cab && cab.door && Math.abs(cab.door.rotation.y) > 0.05;
+    if (!cab || (!cab.solo && (this.pose[2] < 11 || open))) this.r.render(pit.scene, this.cam);
   }
   /* кино: где камера, решает сцена */
   shot() {

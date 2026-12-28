@@ -14,8 +14,8 @@ const JOBS = [
   {
     id: 'power',
     view: 'up',
-    say: 'Молния выбила питание. Включи питание и генератор',
-    need: ['power', 'gen'],
+    say: 'Молния выбила питание. Включи питание',
+    need: ['power'],
     sec: 13
   },
   {
@@ -25,7 +25,7 @@ const JOBS = [
     need: ['belts', 'lights'],
     sec: 12
   },
-  { id: 'pumps', view: 'up', say: 'Топливо: включи оба насоса', need: ['pumpL', 'pumpR'], sec: 11 },
+  { id: 'pumps', view: 'up', say: 'Включи топливо', need: ['pump'], sec: 11 },
   { id: 'hyd', view: 'up', say: 'Гидравлика, иначе шасси не выйдет', need: ['hyd'], sec: 10 },
   { id: 'spoil', view: 'side', say: 'Приготовь щитки, они помогут затормозить', need: ['spoil'], sec: 11 }
 ];
@@ -149,7 +149,7 @@ class Jobs {
       p.ap = on.ap;
       if (!on.ap) this.app.radio.say('Управление у тебя. Веди мягко', 2.4);
     }
-    p.power = on.power && on.gen;
+    p.power = on.power;
     p.hyd = on.hyd;
     p.spoil = on.spoil;
     if (k === 'ice' && on.ice && p.ice === 1) p.ice = false;

@@ -23,6 +23,7 @@ const ICON = {
   up: 'M4 15l8-8 8 8',
   place:
     'M12 21.500s7-6.700 7-12a7 7 0 1 0-14 0c0 5.300 7 12 7 12zM12 7a2.600 2.600 0 1 0 0 5.200A2.600 2.600 0 0 0 12 7z',
+  disk: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
   sky: 'M7 18a4.500 4.500 0 0 1 .3-9 5.500 5.500 0 0 1 10.500 1.300A4 4 0 0 1 17.500 18z'
 };
 const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
@@ -30,15 +31,34 @@ const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><pat
 const FREE = { n: 'Свободный', t: 'Летай где хочешь, без заданий' };
 
 const Pages = {
+  /* обводка ручкой вокруг выбранного */
+  ring: '<svg viewBox="0 0 120 50" preserveAspectRatio="none"><path d="M70 4C28 1 4 11 5 26s34 21 66 19 47-12 44-24S82 3 44 7"/></svg>',
+  /* главный экран: два режима, под ними только то, что нужно выбранному */
   main(c) {
-    const T = c.trouble;
+    const T = c.trouble,
+      sky = Object.entries(TROUBLE)
+        .filter(([k]) => T[k])
+        .map(([, n]) => n),
+      tab = (free, n) =>
+        `<button data-do="mode:${free ? 'free' : c.mode}" aria-pressed="${free === !!c.free}">${n}${this.ring}</button>`,
+      free = c.here
+        ? `<p class="at">${icon('place')}<b>${Saves.place(c)}</b><span>${c.at ? Saves.ago(c.at) : ''}</span></p><button class="wide1" data-do="anew">Начать у самолёта</button>`
+        : `<p class="at">${icon('place')}<b>${REGIONS[Region.cur].a}, у самолёта</b><span>Летай, гуляй и катайся где хочешь</span></p>`,
+      job = `<div class="hard">${Object.entries(MODES)
+        .map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === c.mode}">${m.n}</button>`)
+        .join('')}</div><p>${MODES[c.mode].t}</p>
+        <div class="two"><button data-do="sky">${icon(Object.keys(T).find((k) => T[k]) || 'sky')}<b>${sky.length ? sky.join(', ') : 'Ясная погода'}</b></button><button data-do="trials">${icon('ok')}<b>Испытания</b></button></div>`;
     return `<div class="pass"><header><b>Посадочный талон</b><em>GM 215 место <s>14C</s><u>1A</u></em><span>Board 121.5</span></header>
-      <div class="modes">${[...Object.entries(MODES), ['free', FREE]].map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === (c.free ? 'free' : c.mode)}">${m.n}<svg viewBox="0 0 120 50" preserveAspectRatio="none"><path d="M70 4C28 1 4 11 5 26s34 21 66 19 47-12 44-24S82 3 44 7"/></svg></button>`).join('')}<button data-do="trials" class="tr">Испытания</button></div><p>${c.free ? FREE.t : MODES[c.mode].t}</p>
-      <div class="sky">${Object.entries(TROUBLE)
-        .map(([k, n]) => `<button data-do="tr:${k}" aria-pressed="${!!T[k]}">${icon(k)}<b>${n}</b></button>`)
-        .join('')}</div>
-      <div class="more"><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="intro">${icon('play')}<b>Заставка</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></div></div>
-      <button class="stub" data-do="go"><span>${c.free ? 'Вся долина открыта' : 'Пилоты без&nbsp;сознания'}</span><b>Играть</b><i></i></button>`;
+      <div class="modes">${tab(false, 'Рейс 215')}${tab(true, 'Свободный мир')}</div>
+      <div class="pane">${c.free ? free : job}</div>
+      <div class="more"><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></div></div>
+      <button class="stub" data-do="go"><span>${c.free ? 'Вся долина открыта' : 'Пилоты без&nbsp;сознания'}</span><b>${c.free && c.here ? 'Дальше' : 'Играть'}</b><i></i></button>`;
+  },
+  /* погода и неприятности для рейса */
+  weather(c) {
+    return `<header><h2>Погода</h2><p class="rank"><span>Можно несколько сразу</span></p></header><div class="sky">${Object.entries(TROUBLE)
+      .map(([k, n]) => `<button data-do="tr:${k}" aria-pressed="${!!c.trouble[k]}">${icon(k)}<b>${n}</b></button>`)
+      .join('')}</div><button class="go" data-do="back">Готово</button>`;
   },
   /* настройки: ползунки, переключатели и выбор графики */
   set(c) {
@@ -63,7 +83,7 @@ const Pages = {
       )
       .join(
         ''
-      )}</div></div></div></div><div class="row"><p class="docs"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a><a href="https://tally.so/r/0VPAqQ?game=Board%20121.5" target="_blank" rel="noopener">Отзыв или баг</a></p><button class="go" data-do="back">Готово</button></div>`;
+      )}</div></div></div></div><div class="row"><button data-do="intro">${icon('play')}Заставка</button><p class="docs"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a><a href="https://tally.so/r/0VPAqQ?game=Board%20121.5" target="_blank" rel="noopener">Отзыв или баг</a></p><button class="go" data-do="back">Готово</button></div>`;
   },
   hangar(c) {
     const f = FLEET[c.kind],

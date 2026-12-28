@@ -142,10 +142,10 @@ class Aboard {
     }
     if (k === 'tab') return;
     const was = p.cut;
-    p.power = on.power && on.gen;
+    p.power = on.power;
     p.hyd = on.hyd;
     p.spoil = on.spoil;
-    p.cut = on.fireL || on.fireR || (!on.pumpL && !on.pumpR);
+    p.cut = on.fireL || on.fireR || !on.pump;
     if (p.cut && !was)
       A.radio.say(
         k.startsWith('fire') ? 'Подача топлива закрыта. Тяга упала' : 'Оба насоса выключены. Тяга упала',

@@ -172,6 +172,27 @@ class Cockpit {
     this.spoil = this.pivot(-0.13, 0.5, -0.42);
     this.box(0.014, 0.12, 0.02, 0, 0.06, 0, steel, this.spoil);
     this.box(0.05, 0.03, 0.04, 0, 0.13, 0, 0x2a3036, this.spoil);
+    /* подписи у рычагов: сразу видно, что есть что */
+    const L = this.display('names', 720, 96),
+      c = L.c;
+    c.fillStyle = '#2b3239';
+    c.fillRect(0, 0, 720, 96);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    [
+      ['Щитки', 110, '#ffffff'],
+      ['ТЯГА', 360, '#ffd60a'],
+      ['Закрылки', 610, '#ffffff']
+    ].forEach(([n, x, k]) => {
+      c.fillStyle = k;
+      c.font = "700 56px 'PT Narrow', sans-serif";
+      c.fillText(n, x, 50, 210);
+    });
+    const T = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.05), new THREE.MeshBasicMaterial({ map: L.t }));
+    T.rotation.x = -Math.PI / 2;
+    T.position.set(0, 0.5225, -0.235);
+    this.scene.add(T);
+    this.names = L;
     /* стояночный тормоз */
     this.park = this.pivot(-0.13, 0.53, -0.14);
     this.box(0.07, 0.025, 0.05, 0, 0.02, 0, 0xc8203a, this.park);

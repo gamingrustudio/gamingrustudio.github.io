@@ -34,6 +34,7 @@ const NAMES = {
   spoil: 'Щитки',
   freqUp: 'Радио: 121.5',
   ap: 'Автопилот',
+  park: 'Тормоз стоянки',
   fireL: 'Огонь левый',
   fireR: 'Огонь правый',
   ext: 'Тушить',
@@ -57,9 +58,15 @@ class App {
     };
     this.cfg = Object.assign({}, base);
     try {
-      Object.assign(this.cfg, JSON.parse(localStorage.getItem('gs.board') || '{}'));
+      Object.assign(this.cfg, Saves.read() || {});
     } catch (e) {
       /* первая игра */
+    }
+    /* мир сразу строим там, где остановился игрок */
+    {
+      const h = this.cfg.here;
+      if (h && typeof h === 'object' && this.cfg.free && Region.has(h.r)) Region.cur = h.r;
+      else if (h && typeof h !== 'object') delete this.cfg.here;
     }
     if (!MODES[this.cfg.mode]) this.cfg.mode = 'easy';
     if (!this.cfg.trouble || typeof this.cfg.trouble !== 'object') this.cfg.trouble = {};
@@ -89,12 +96,18 @@ class App {
     this.view.before = (dt, cab, ext) => {
       if (cab || ext) return;
       if (this.state === 'menu') this.hero.hide();
-      else this.hero.fly(dt, this.view, this.pit, this.desk, this.view.seat);
+      else {
+        /* смотрим вбок, вниз или на потолок: тело и руки не закрывают приборы */
+        const h = this.view.head;
+        if (Math.abs(h[0]) > 0.42 || h[1] < -0.3 || h[1] > 0.35) this.hero.hide();
+        else this.hero.fly(dt, this.view, this.pit, this.desk, this.view.seat);
+      }
     };
     this.view.aim = { up: this.desk.up, side: this.desk.side };
     this.tablet = new Tablet(this);
     this.wreck = new Wreck(this);
     this.radar = new Radar(this);
+    this.rail = new Rail(this);
     this.pit.radar = this.radar;
     this.pit.state = () => this.wreck.hp;
     this.orders = new Orders(this);
@@ -210,6 +223,10 @@ class App {
       this.input.show(0, 0, false);
     });
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        Saves.keep(this);
+        this.save();
+      }
       if (document.hidden && this.state === 'fly' && !this.passing) this.pause(true);
     });
     $('#stage').addEventListener('click', (e) => {
@@ -244,11 +261,7 @@ class App {
     if (this.cfg.buzz && navigator.vibrate) navigator.vibrate(v);
   }
   save() {
-    try {
-      localStorage.setItem('gs.board', JSON.stringify(this.cfg));
-    } catch (e) {
-      /* память закрыта */
-    }
+    Saves.write(this.cfg);
   }
   /* job — настоящая посадка: старинные самолёты в неё не пускаем */
   fresh(from, job) {
@@ -291,6 +304,10 @@ class App {
     this.ways();
   }
   menu() {
+    if (this.p && this.state !== 'menu') {
+      Saves.keep(this);
+      this.save();
+    }
     this.trials.cur = null;
     this.orders.stop();
     if (this.rescue) this.rescue.stop();
@@ -370,6 +387,13 @@ class App {
       e.hidden = false;
       e.className = 'card wide prize';
       e.innerHTML = this[k === 'awards' ? 'purse' : 'trials'].page();
+    } else if (k === 'saves' || k === 'sky') {
+      this.back = this.state;
+      const e = $('#end');
+      $('#menu').hidden = true;
+      e.hidden = false;
+      e.className = 'card wide prize ' + k + 'p';
+      e.innerHTML = k === 'saves' ? Saves.page(this) : Pages.weather(this.cfg);
     } else if (k === 'set') {
       this.back = this.state;
       const e = $('#end');
@@ -386,7 +410,7 @@ class App {
     }
   }
   /* свободный полёт: без заданий и аварий, вся карта открыта */
-  free() {
+  free(same) {
     this.walk.stop();
     this.outside(false);
     this.view.film = null;
@@ -416,10 +440,11 @@ class App {
     this.view.o2.A = this.view.o2.a = 0.5;
     this.ways();
     this.purse.wear();
+    Mall.tune(this);
     this.from = Region.cur;
     this.radio.clear();
     this.radio.say('Тягу вверх, разгонись, потом ручку вверх', 4, 0, REGIONS[Region.cur].a);
-    this.tips('fly');
+    if (!same || !Saves.back(this)) this.tips('fly');
   }
   /* задели деревья: большое бьёт по крылу и сбивает с курса, маленькое только качнёт */
   trees(p) {
@@ -661,6 +686,7 @@ class App {
           $('#menu').innerHTML = Pages.main(c);
           this.purse.show();
         }
+        if (!$('#end').hidden && $('#end').classList.contains('skyp')) $('#end').innerHTML = Pages.weather(c);
       };
     if (a === 'trials') {
       if (this.state === 'menu' && $('#end').hidden) this.page(a);
@@ -684,6 +710,8 @@ class App {
     } else if (a === 'replay') {
       if (this.replay.can()) this.replay.play();
     } else if (a === 'cab') this.taxi.act(v);
+    else if (a === 'bus') Bus.act(this, v);
+    else if (a === 'shop') this.mall.buy(v);
     else if (a === 'ph') this.phone.act(v);
     else if (a === 'phone') {
       if (this.state === 'fly') this.taxi.open();
@@ -704,7 +732,15 @@ class App {
       if (T[v]) for (const q of APART[v] || []) T[q] = false;
       this.world.look(T);
       redo();
-    } else if (a === 'set' || a === 'hangar' || a === 'awards') this.page(a);
+    } else if (['set', 'hangar', 'awards', 'saves', 'sky'].includes(a)) {
+      Saves.sure = 0;
+      this.page(a);
+    } else if (a === 'slot') Saves.pick(this, Number(v));
+    else if (a === 'drop') Saves.drop(this, Number(v));
+    else if (a === 'anew') {
+      delete c.here;
+      redo();
+    }
     else if (a === 'tab') {
       this.purse.tab = v;
       $('#end').innerHTML = this.purse.page();
@@ -746,7 +782,7 @@ class App {
       $('#menu').classList.add('torn');
       setTimeout(() => {
         this.torn = false;
-        if (this.state === 'menu') this.cfg.free ? this.free() : this.cfg.seen ? this.go() : this.intro();
+        if (this.state === 'menu') this.cfg.free ? this.free(true) : this.cfg.seen ? this.go() : this.intro();
       }, 420);
     } else if (a === 'again')
       p.free
@@ -855,7 +891,22 @@ class App {
       return;
     }
     this.press(k);
+    this.tell(k);
     if (this.tour && this.tour[0][0] === k) this.nextTip();
+  }
+  /* что ты сейчас нажал: подпись рядом с прибором */
+  tell(k) {
+    const p = this.p,
+      on = this.desk.on,
+      q = SWITCH.find((s) => s[0] === k);
+    let t = '';
+    if (q) t = `${q[1]}: ${on[k] ? 'включено' : 'выключено'}. ${q[2]}`;
+    else if (k === 'spoil') t = on.spoil ? 'Щитки готовы: тормозят самолёт' : 'Щитки убраны';
+    else if (k === 'park') t = on.park ? 'Стояночный тормоз затянут' : 'Стояночный тормоз отпущен';
+    else if (k === 'flap') t = `Закрылки: ${p.flap} из 3. Помогают лететь медленно`;
+    else if (k === 'gear') t = p.gearOn ? 'Шасси выпускаем' : 'Шасси убираем';
+    else if (k === 'ap') t = this.desk.hold.on || this.auto2.on ? 'Автопилот включён' : 'Автопилот выключен';
+    if (t) this.told2 = { k, t, end: performance.now() + 2600 };
   }
   /* одно нажатие на прибор */
   press(k) {
@@ -867,7 +918,7 @@ class App {
     else this.jobs.press(k);
     this.p.park = this.desk.on.park;
     const m = this.desk.hits.find((q) => q.key === k);
-    if (m) this.hero.poke(m);
+    if (m && this.hero.man.visible) this.hero.poke(m);
   }
   /* автопилот в свободном полёте: в воздухе держит курс, высоту и скорость; на земле предлагает выбрать город */
   keep() {
@@ -931,7 +982,9 @@ class App {
     let k = '',
       t = '';
     if (this.state === 'fly' && !this.view.ext && !this.walk.on) {
-      if (this.tour) {
+      const N = this.told2;
+      if (N && performance.now() < N.end) [k, t] = [N.k, N.t];
+      else if (this.tour) {
         [k, t] = this.tour[0];
         /* каждую подсказку показываем шесть секунд или пока игрок не нажмёт этот прибор */
         const now = performance.now();
@@ -971,13 +1024,13 @@ class App {
     e.className = inside ? 'on' : 'off';
     e.style.transform = `translate(${X}px, ${Y}px)`;
     e.firstElementChild.style.transform = inside ? '' : `rotate(${Math.atan2(y - Y / Stage.h, x)}rad)`;
+    const n = t || NAMES[k] || (SWITCH.find((q) => q[0] === k) || ['', ''])[1];
+    if (e.lastElementChild.textContent !== n) e.lastElementChild.textContent = n;
     /* подпись не вылезает за край: у низа встаёт над стрелкой, у боков отодвигается внутрь */
     const b = e.lastElementChild,
       half = b.offsetWidth / 2 + 10;
     b.style.top = Y > Stage.h - 90 ? '-66px' : '34px';
     b.style.left = clamp(X, half, Stage.w - half) - X + 'px';
-    const n = t || NAMES[k] || (SWITCH.find((q) => q[0] === k) || ['', ''])[1];
-    if (e.lastElementChild.textContent !== n) e.lastElementChild.textContent = n;
   }
   /* игрок взял управление */
   manual() {
@@ -1122,22 +1175,22 @@ class App {
       own = !this.auto2.on,
       crew = this.aboard.bonus(v);
     B.add('land');
-    let n = 15;
+    let n = 10;
     if (v < 1.5) {
       B.add('soft');
-      n += 15;
+      n += 10;
     }
     B.uniq('cities', Region.cur);
     if (p.k.old) {
       B.add('old');
-      n += 15;
+      n += 10;
     }
     if (far) {
       B.add('cityN');
-      n += 70;
+      n += 35;
       if (this.wreck.hp >= 100) {
         B.add('clean');
-        n += 40;
+        n += 20;
       }
     }
     this.from = Region.cur;
@@ -1169,7 +1222,7 @@ class App {
       this.purse.add('lake');
       if (performance.now() - (this.lakeT || -1e6) > 45000) {
         this.lakeT = performance.now();
-        this.purse.pay(ice ? 60 : 40, ice ? 'Посадка на лёд' : 'Посадка на воду');
+        this.purse.pay(ice ? 30 : 20, ice ? 'Посадка на лёд' : 'Посадка на воду');
       }
       this.radio.say(ice ? 'Сели прямо на лёд! Тормози плавно' : 'Сели на воду! Красота', 3, 0, 'Озеро');
       this.sound.burst(ice ? 500 : 1400, 120, 1.1, 0.8);
@@ -1273,7 +1326,7 @@ class App {
         W = p.w,
         hard = { easy: 1, norm: 2, pilot: 4 }[this.cfg.mode] || 1,
         bad = Object.keys(TROUBLE).filter((k) => W[k]).length,
-        sum = Math.round(s.stars * 40 * hard * (1 + bad * 0.25));
+        sum = Math.round(s.stars * 20 * hard * (1 + bad * 0.25));
       if (!p.paid) {
         p.paid = 1;
         B.add('save');
@@ -1494,6 +1547,11 @@ class App {
     }
     this.purse.step(dt);
     this.bonus.step(this.state === 'pause' ? 0 : dt);
+    if (this.state === 'fly') {
+      Saves.step(this, dt);
+      this.rail.step(dt);
+      Bus.step(this.taxi, dt);
+    }
     const T0 = this.taxi.mode === 'ride';
     if (T0 && this.state === 'fly') this.sound.fly(-0.5 + (this.taxi.v / 60) * 0.35, this.taxi.v / 110);
     const R0 = this.walk.on && this.walk.ride;
@@ -1522,16 +1580,18 @@ class App {
         inn = T.mode === 'ride' && T.inn && T.inside;
       this.view.draw(
         dt,
-        inn ? this.walk.far : p,
+        inn ? this.walk.far : this.rail.on ? this.rail.pose : p,
         this.world,
         this.pit,
-        inn || (this.walk.on && this.walk.place === 'cab' ? this.walk.cab : undefined)
+        inn ||
+          (this.walk.on && (this.walk.place === 'cab' || this.walk.place === 'train') ? this.walk.cab : undefined)
       );
       if (this.phone.want) this.phone.grab();
     }
   }
 }
 const app = new App();
+Back.start(app);
 if (
   (location.protocol === 'https:' && /github\.io$/.test(location.hostname)) ||
   location.hostname === 'localhost'

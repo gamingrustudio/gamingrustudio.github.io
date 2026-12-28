@@ -2,23 +2,17 @@
    Ловит палец и двигает рычажки. Что от этого меняется, решают Jobs (рейс) и Aboard (свободный полёт) */
 'use strict';
 
-/* потолок: три ряда по пять тумблеров */
+/* потолок: девять крупных тумблеров. Ключ, подпись и что он делает — это показываем при нажатии */
 const SWITCH = [
-  ['power', 'Питание'],
-  ['gen', 'Генератор'],
-  ['pumpL', 'Насос левый'],
-  ['pumpR', 'Насос правый'],
-  ['hyd', 'Гидравлика'],
-  ['belts', 'Ремни'],
-  ['call', 'Салон'],
-  ['lights', 'Фары'],
-  ['nav', 'Огни'],
-  ['dome', 'Свет'],
-  ['ice', 'Антилёд'],
-  ['heat', 'Обогрев стекла'],
-  ['wiper', 'Дворники'],
-  ['park', 'Стояночный тормоз'],
-  ['test', 'Проверка ламп']
+  ['power', 'Питание', 'Питание экранов и огней'],
+  ['pump', 'Топливо', 'Топливо идёт в двигатели'],
+  ['hyd', 'Гидравлика', 'Нужна, чтобы выпустить шасси'],
+  ['belts', 'Ремни', 'Табло «Пристегните ремни»'],
+  ['call', 'Салон', 'Вызвать Лену'],
+  ['lights', 'Фары', 'Фары освещают дорогу'],
+  ['heat', 'Обогрев', 'Убирает лёд со стекла'],
+  ['ice', 'Антилёд', 'Убирает лёд с крыльев'],
+  ['wiper', 'Дворники', 'Чистят стекло от дождя и снега']
 ];
 /* пульт автопилота под козырьком: ключ и подпись */
 const PILOT = [
@@ -31,7 +25,7 @@ const PILOT = [
   ['spdUp', '+']
 ];
 /* что не включено само в начале свободного полёта */
-const COLD = new Set(['ice', 'heat', 'wiper', 'call', 'park', 'test']);
+const COLD = new Set(['ice', 'heat', 'wiper', 'call']);
 
 class Desk {
   constructor(pit) {
@@ -58,7 +52,7 @@ class Desk {
     U.lookAt(this.eye);
     this.face(U, 'up', 0.74, 0.62, 740, 620);
     SWITCH.forEach(([k], i) =>
-      this.toggle(k, U, -0.288 + (i % 5) * 0.144, 0.075 - Math.floor(i / 5) * 0.165)
+      this.toggle(k, U, -0.24 + (i % 3) * 0.24, 0.075 - Math.floor(i / 3) * 0.165)
     );
     for (const [k, x, c] of [
       ['fireL', -0.2, 0xc4242f],
@@ -156,19 +150,18 @@ class Desk {
   }
   toggle(k, g, x, y) {
     const p = this.pit;
-    p.box(0.05, 0.05, 0.008, x, y, 0.004, 0x20262c, g);
+    p.box(0.07, 0.06, 0.008, x, y, 0.004, 0x20262c, g);
     const s = p.pivot(x, y, 0.008, g);
-    p.box(0.017, 0.02, 0.046, 0, 0, 0.026, 0xe6e9ec, s);
+    p.box(0.024, 0.026, 0.05, 0, 0, 0.028, 0xe6e9ec, s);
     this.sw[k] = s;
-    this.lampOf(k, g, x, y + 0.044, 0.011);
-    this.hit(k, g, x, y - 0.012, 0.138, 0.16);
+    this.lampOf(k, g, x, y + 0.05, 0.014);
+    this.hit(k, g, x, y - 0.012, 0.23, 0.16);
   }
 
   reset(all) {
     this.on = {};
     for (const [k] of SWITCH) this.on[k] = !!all && !COLD.has(k);
-    this.on.dome = true;
-    Object.assign(this.on, { ap: !all, spoil: !!all, fireL: false, fireR: false, ext: false });
+    Object.assign(this.on, { gen: true, dome: true, park: false, ap: !all, spoil: !!all, fireL: false, fireR: false, ext: false });
     this.freq = all ? 121.5 : 118;
     this.want = {};
     this.burn = '';
@@ -223,15 +216,8 @@ class Desk {
     c.fillText('Огонь левый', 170, 158);
     c.fillText('Тушить', 370, 158);
     c.fillText('Огонь правый', 570, 158);
-    SWITCH.forEach(([, n], i) => {
-      const x = 82 + (i % 5) * 144,
-        y = 292 + Math.floor(i / 5) * 165,
-        w = n.split(' ');
-      if (w.length > 1) {
-        c.fillText(w[0], x, y);
-        c.fillText(w.slice(1).join(' '), x, y + 25);
-      } else c.fillText(n, x, y + 8);
-    });
+    c.font = "700 36px 'PT Narrow', 'Arial Narrow', sans-serif";
+    SWITCH.forEach(([, n], i) => c.fillText(n, 130 + (i % 3) * 240, 300 + Math.floor(i / 3) * 165));
     c.fillStyle = 'rgba(255,255,255,.14)';
     for (let r = 0; r < 3; r++) c.fillRect(14, 178 + r * 165, 712, 2);
     U.t.needsUpdate = true;
@@ -310,13 +296,8 @@ class Desk {
       let c = 0x20262c;
       if (k === this.burn) c = blink ? 0xff2a1a : 0x551510;
       else if (this.want[k]) c = blink ? 0xffb000 : 0x4a3500;
-      else if (on.test || (on[k] && !k.startsWith('fire'))) c = 0x49e07c;
+      else if (on[k] && !k.startsWith('fire')) c = 0x49e07c;
       this.lamps[k].material.color.set(c);
-    }
-    /* проверка ламп сама гаснет */
-    if (on.test && (this.tt = (this.tt || 0) + dt) > 2.5) {
-      on.test = false;
-      this.tt = 0;
     }
   }
 }

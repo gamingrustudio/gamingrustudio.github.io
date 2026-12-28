@@ -118,7 +118,8 @@ const Bld = {
     const m = Paint.mix(
       new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
       `int k = int(vK + 0.5); float D = length(vViewPosition), near = 1.0 - smoothstep(120.0, 520.0, D); vec3 b = abs(wn); vec2 g = b.y > 0.6 ? vW.xz : b.x > b.z ? vW.zy : vW.xy; vec4 a = texture2D(tA, g / 5.3), d = texture2D(tB, g / 23.0); vec3 c = diffuseColor.rgb;
-      if (k == 2) { vec3 e = normalize(vW - cameraPosition), r = reflect(e, wn); float F = 0.10 + 0.75 * pow(1.0 - abs(dot(e, wn)), 3.0), q = fract(sin(dot(floor(vW.xz / 2.6 + floor(vW.y / 3.0) * 7.0), vec2(12.98, 78.23))) * 4375.5); if (vJ > -0.5 && b.y < 0.7) { vec4 P = pane(vJ); c = mix(c, P.rgb, 0.75); F = max(P.a * 0.8, F * step(0.01, P.a)); } c *= 1.0 - F; totalEmissiveRadiance += city(normalize(r)) * F * (b.y > 0.7 ? 0.3 : 0.85); totalEmissiveRadiance += step(0.45, q) * uNight * (b.y > 0.7 ? 0.0 : 1.0) * mix(vec3(0.95, 0.62, 0.25), vec3(0.8, 0.85, 0.7), q * 0.5); }
+      if (k == 2) { vec3 e = normalize(vW - cameraPosition), r = reflect(e, wn); float F = 0.10 + 0.75 * pow(1.0 - abs(dot(e, wn)), 3.0), q = fract(sin(dot(floor(vW.xz / 2.6 + floor(vW.y / 3.0) * 7.0), vec2(12.98, 78.23))) * 4375.5); if (vJ > -0.5 && b.y < 0.7) { vec4 P = pane(vJ); c = mix(c, P.rgb, 0.75); F = max(P.a * 0.8, F * step(0.01, P.a)); } c *= 1.0 - F; totalEmissiveRadiance += city(normalize(r)) * F * (b.y > 0.7 ? 0.3 : 0.85); if (uNight > 0.0 && b.y < 0.7) { vec2 w0 = vec2(b.x > b.z ? vW.z : vW.x, vW.y) / vec2(2.6, 3.0), u = fract(w0), i = floor(w0); vec3 h = fract(sin(vec3(dot(i, vec2(12.98, 78.23)), dot(i, vec2(39.34, 11.13)), dot(i, vec2(73.15, 52.23)))) * 4375.5); float m = smoothstep(0.02, 0.07, u.x) * smoothstep(0.98, 0.93, u.x) * smoothstep(0.03, 0.09, u.y);
+          vec3 l = vW.y < 4.6 ? shop(h.y, u) * step(0.2, h.x) : vJ > -0.5 ? desk(h.y, u) * step(0.58, mix(fract(sin(dot(vec2(floor(i.x / 4.0), i.y), vec2(12.98, 78.23))) * 4375.5), h.x, 0.25)) : room(h.y, h.z, h.x, u) * step(0.58, h.x); totalEmissiveRadiance += l * m * uNight; } }
       else if (k == 3) { float u = (b.x > b.z ? vW.z : vW.x), v = vW.y * 2.6, row = floor(v), f = fract(v), s = abs(fract(u * 1.7 + row * 0.5) - 0.5); c *= mix(1.0, (0.70 + 0.42 * f) * (0.86 + 0.28 * smoothstep(0.46, 0.30, s)), near * (1.0 - step(0.985, b.y))) * (0.84 + 0.34 * a.r); }
       else { float foot = smoothstep(0.0, 2.2, vW.y); c *= (0.86 + 0.16 * a.g + 0.20 * (d.a - 0.5)) * mix(0.80, 1.0, foot) * (1.0 - 0.10 * smoothstep(0.45, 0.75, a.r) * near); }
       diffuseColor.rgb = c; float s = uSnow * 0.95 * smoothstep(0.25, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.77, 0.86), s);`,
@@ -126,7 +127,7 @@ const Bld = {
         key: 'bld',
         vh: 'attribute float aK; attribute vec3 aT; varying float vK; varying float vJ;\n',
         v: '\n vK = aK; vJ = -1.0; vec3 aC = aT;\n #ifdef USE_INSTANCING\n if (aT.x > 1.5) { aC.x -= 2.0; vJ = floor(fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 4375.5) * 9.999); }\n #endif\n if (aK > 0.5 && aK < 1.5) vColor.rgb *= aC;',
-        fh: Paint.air + Paint.glass + 'uniform float uNight; varying float vK; varying float vJ;\n'
+        fh: Paint.air + Paint.glass + Paint.room + 'uniform float uNight; varying float vK; varying float vJ;\n'
       }
     );
     const old = m.onBeforeCompile;

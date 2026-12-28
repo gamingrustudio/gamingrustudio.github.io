@@ -165,7 +165,7 @@ Object.assign(Walk.prototype, {
     }
     this.face = q.r;
     this.man.rotation.y = q.r + Math.PI;
-    this.man.visible = this.place !== 'cab';
+    this.man.visible = this.place !== 'cab' && this.place !== 'train';
     this.man.inner.rotation.set(0, 0, 0);
     this.hy = undefined;
     if (!['bike', 'scoot', 'boat', 'heli'].includes(q.k) && (q.y || 0) < 1)

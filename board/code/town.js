@@ -97,10 +97,11 @@ class Town {
         cutV(i, (A, B) => K.land(x, (A + B) / 2, big ? 24 : 13, A - B + 13, big ? '#53585d' : '#646a6f', 2));
       if (big) {
         for (let z = z0; z > Z1; z -= 30) if (!offV(i, z)) K.land(x, z, 0.5, 13, W, 3);
-        for (let z = z0 - 40; z > Z1; z -= 96) {
-          if (offV(i, z) || offV(i, z - 48)) continue;
-          lamps.push([x - 13.5, 0, z, 0], [x + 13.5, 0, z - 48, Math.PI]);
-          this.lamps.push(Bend.at(x - 12, z), Bend.at(x + 12, z - 48));
+        /* на большой улице фонари с двух сторон через 48 метров */
+        for (let z = z0 - 40; z > Z1; z -= 48) {
+          if (offV(i, z) || offV(i, z - 24)) continue;
+          lamps.push([x - 13.5, 0, z, 0], [x + 13.5, 0, z - 24, Math.PI]);
+          this.lamps.push(Bend.at(x - 12, z), Bend.at(x + 12, z - 24));
           this.arcs.push([x, z]);
         }
         for (let z = z0 - 18; z > Z1 + 10; z -= 27) {
@@ -136,10 +137,11 @@ class Town {
         if (!this.low)
           for (let j = 0; j < nz; j++)
             if (!shutV.has(i + '_' + j)) {
-              const s = (i + j) % 2 ? 1 : -1,
-                z = z0 - (j + 0.5) * bz;
-              lamps.push([x + s * 7.6, 0, z, s > 0 ? Math.PI : 0]);
-              this.lamps.push(Bend.at(x + s * 6, z));
+              for (const s of [-1, 1]) {
+                const z = z0 - (j + 0.5 + s * 0.24) * bz;
+                lamps.push([x + s * 7.6, 0, z, s > 0 ? Math.PI : 0]);
+                this.lamps.push(Bend.at(x + s * 6, z));
+              }
             }
         for (let j = 0; j < nz; j++)
           for (const s of [-1, 1])
@@ -163,6 +165,18 @@ class Town {
             for (let k = 0; k < 5; k++)
               K.land(x0 + i * bx + (i % 4 === 2 ? 15 : 9), z - 8 + k * 4, 3, 1.8, W, 3.1);
       }
+      /* поперечные улицы тоже освещены */
+      if (!this.low)
+        for (let i = 0; i < nx; i++) {
+          if (shutH.has(i + '_' + j)) continue;
+          for (const f of big ? [0.2, 0.4, 0.6, 0.8] : [0.28, 0.72]) {
+            const X = x0 + (i + f) * bx,
+              s = Math.round(f * 10) % 4 === 2 || f === 0.28 ? 1 : -1,
+              o = big ? 12.6 : 7.4;
+            lamps.push([X, 0, z + s * o, (s * Math.PI) / 2]);
+            this.lamps.push(Bend.at(X, z + s * (o - 1.6)));
+          }
+        }
       const T = this.cars;
       cutH(j, (A, B) => {
         const g = this.far ? (big ? [120, 11, 0] : [260, 9, 0]) : big ? [76, 11, 0] : [120, 9, 0];
@@ -673,19 +687,7 @@ class Town {
     const K = Kit;
     K.land(x, z, 262, 106, '#7c8287', 2.6);
     Bld.add('mall', x - 62, z + 4, 2, '#efeae0', 0.88);
-    const L = [];
-    for (let i = 0; i < 9; i++)
-      for (let k = 0; k < 7; k++)
-        if (R() < 0.7)
-          L.push([
-            x + 32 + i * 11,
-            0,
-            z - 42 + k * 14,
-            0,
-            1,
-            ['#f2f3f4', '#30363c', '#b4302a', '#2c5a8c', '#c9ced2'][Math.floor(R() * 5)]
-          ]);
-    this.scene.add(K.put(K.geo.auto, L));
+    Mall.front(this.scene, x, z, R);
   }
   /* вокзал и поезд */
   station(x, z, R) {

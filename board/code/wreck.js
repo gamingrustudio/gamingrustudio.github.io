@@ -530,7 +530,7 @@ class Radar {
     this.t = 0.1;
     const A = this.app,
       w0 = A.walk,
-      p = w0.on && w0.place !== 'cab' ? w0.far : A.p,
+      p = A.rail.on ? A.rail.pose : w0.on && w0.place !== 'cab' ? w0.far : A.p,
       W = A.wreck;
     if (!this.map) this.draw();
     const c = this.c,

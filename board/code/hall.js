@@ -3,13 +3,15 @@
 'use strict';
 
 class Hall {
-  constructor() {
+  /* o — размеры зала, если это не аэропорт */
+  constructor(o) {
     const S = (this.scene = new THREE.Scene());
     this.X0 = 477;
     this.X1 = 533;
     this.Z0 = -1260;
     this.Z1 = -1140;
     this.L = 504;
+    Object.assign(this, o);
     this.T = (Date.now() / 1000) % 200000;
     this.walls = [];
     this.seats = [];
@@ -364,6 +366,20 @@ class Hall {
       this.scene.add(q);
       return q;
     };
+    this.folk();
+  }
+  /* люди зала: заготовки для каждой позы */
+  folk() {
+    const P = Paint.soft,
+      inst = (g, m, n) => {
+        const q = new THREE.InstancedMesh(g, m, n);
+        q.frustumCulled = false;
+        q.count = 0;
+        q.setColorAt(0, new THREE.Color(1, 1, 1));
+        q.instanceColor.setUsage(THREE.DynamicDrawUsage);
+        this.scene.add(q);
+        return q;
+      };
     this.M = {};
     for (const k of [
       'n1',

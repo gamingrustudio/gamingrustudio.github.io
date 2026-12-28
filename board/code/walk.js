@@ -76,6 +76,7 @@ class Walk {
       const on =
         this.on &&
         this.place !== 'cab' &&
+        this.place !== 'train' &&
         d.hall === (this.place === 'hall') &&
         Math.hypot(this.x - d.x, this.z - d.z) < 6.5;
       d.k += clamp((on ? 1 : 0) - d.k, -dt * 1.5, dt * 2.2);
@@ -127,8 +128,12 @@ class Walk {
     this.pace = a.v;
     this.face = Math.atan2(-dx, -dz);
   }
+  /* зал, в котором герой сейчас: аэропорт или торговый центр */
+  get H() {
+    return this.place === 'mall' ? this.app.mall : this.app.hall;
+  }
   get cab() {
-    return this.app.story.cab;
+    return this.place === 'train' ? this.app.rail.room : this.app.story.cab;
   }
   still() {
     const p = this.app.p;
@@ -170,6 +175,7 @@ class Walk {
       A.p.v = 0;
     }
     this.body();
+    Mall.dress(A);
     this.on = true;
     A.outside(false);
     A.view.to = '';
@@ -216,13 +222,14 @@ class Walk {
       setTimeout(() => {
         if (this.on && this.place === 'out') Roam.rack();
       }, 1500);
-    const cab = k === 'cab';
+    const cab = k === 'cab' || k === 'train';
     A.hero.fresh();
     A.view.ext = !cab;
     A.view.film = cab ? null : (this.film = { p: new THREE.Vector3(), a: new THREE.Vector3(), f: 58 });
-    A.view.room = k === 'hall' ? A.hall : null;
+    A.view.room = k === 'hall' ? A.hall : k === 'mall' ? A.mall : null;
     A.view.walkP = cab ? null : (this.far = Object.create(A.p));
-    (k === 'hall' ? A.hall.scene : A.world.scene).add(this.man);
+    Mall.dress(A);
+    (A.view.room ? A.view.room.scene : A.world.scene).add(this.man);
     this.man.visible = !cab;
     this.stairs.visible = k === 'out' && !A.p.k.old;
     for (const t of this.tips) t.visible = false;
@@ -259,6 +266,7 @@ class Walk {
     this.on = false;
     this.sit = null;
     this.busy = false;
+    A.rail.stop();
     A.view.film = null;
     A.view.room = null;
     A.view.walkP = null;
@@ -283,7 +291,7 @@ class Walk {
     }
     this.yaw -= dx * 0.0062;
     this.pitch =
-      this.place === 'cab'
+      this.place === 'cab' || this.place === 'train'
         ? clamp(this.pitch - dy * 0.005, -1.35, 1.2)
         : clamp(this.pitch + dy * 0.004, -0.12, 1.15);
   }
@@ -297,8 +305,9 @@ class Walk {
     return X < 0.17;
   }
   solid(x, z) {
+    if (this.place === 'train') return this.app.rail.room.hit(x, z);
     if (this.place === 'cab') return !this.free(x, z);
-    if (this.place === 'hall') return this.app.hall.hit(x, z, 0.32);
+    if (this.place === 'hall' || this.place === 'mall') return this.H.hit(x, z, 0.32);
     return Roam.wall(this, x, z);
   }
   /* где дверь самолёта: точка внизу лестницы */
@@ -344,12 +353,15 @@ class Walk {
   }
   /* что можно сделать здесь и сейчас */
   can() {
+    if (this.place === 'train')
+      return this.busy || this.app.passing ? [] : this.cab.can(this, this.app.rail.state());
     const A = this.app,
       c = this.cab,
       L = [],
       x = this.x,
       z = this.z;
     if (this.busy || this.pass || this.auto || this.y0 > 0) return L;
+    if (this.place === 'mall') return A.mall.can(this);
     if (this.sit) {
       if (this.sit.lie) return [['up', 'Встать']];
       if (this.sit.bed && !this.sit.lie) L.push(['lie', 'Лечь']);
@@ -377,6 +389,13 @@ class Walk {
         this.near = q;
       }
     } else if (this.place === 'out') {
+      {
+        const R = A.rail.can(this);
+        if (R.length) return R;
+        const b = Bus.near(this);
+        if (b) return [['bus', 'Автобус']];
+        if (Mall.near(A, this)) return [['shop', 'В торговый центр']];
+      }
       if (this.watch) return [['leave', 'Уйти с трибуны']];
       if (A.taxi.near()) return [['sit4', 'Сесть в такси']];
       if (this.air)
@@ -474,6 +493,11 @@ class Walk {
     }
     if (!this.on || !this.can().some((q) => q[0] === k)) return;
     A.buzz(12);
+    if (this.place === 'train') return this.cab.act(k, this, A.rail);
+    if (['up1', 'down1', 'train'].includes(k)) return A.rail.act(k, this);
+    if (k.startsWith('mall.')) return A.mall.act(k, this);
+    if (k === 'shop') return this.shop();
+    if (k === 'bus') return Bus.open(A, Bus.near(this)[0]);
     if (k === 'pilot') {
       this.stop();
       A.look('');
@@ -620,6 +644,22 @@ class Walk {
       A.sound.radio();
     }
   }
+  /* входим в торговый центр: зал строится при первом входе */
+  shop() {
+    const A = this.app,
+      d = Mall.near(A, this);
+    this.fade(() => {
+      if (!A.mall) A.mall = new Mall(A);
+      A.mall.door = d;
+      this.x = 0;
+      this.z = 16;
+      this.yaw = 0;
+      this.pitch = 0.15;
+      this.go('mall');
+      this.man.rotation.y = Math.PI;
+      A.radio.say('Кафе, одежда, спортзал, парикмахер и мастерская', 3, 0, 'Торговый центр');
+    });
+  }
   /* паспорт со штампом */
   card(t) {
     const d = new Date(),
@@ -639,7 +679,7 @@ class Walk {
     this.app.purse.add('sit');
     this.sit = Object.assign({ x0: this.x, z0: this.z }, s);
     this.k = 0;
-    if (this.place === 'cab') {
+    if (this.place === 'cab' || this.place === 'train') {
       this.want = s.yaw;
     }
   }
@@ -700,8 +740,11 @@ class Walk {
     const s = this.sit;
     this.sit = null;
     this.k = 0;
-    this.app.hall.mine = -1;
-    if (this.place === 'cab') {
+    if (this.app.hall) this.app.hall.mine = -1;
+    if (this.place === 'train') {
+      this.x = 0;
+      this.z = s.z;
+    } else if (this.place === 'cab') {
       this.x = s.z < 1 ? 0.15 : 0;
       this.z = s.z < 1 ? 0.95 : s.z;
     } else {
@@ -728,13 +771,13 @@ class Walk {
     const inv = A.cfg.pull ? -1 : 1;
     let mx = I.sx,
       my = I.sy * inv;
-    if (this.busy || this.watch || this.tel > 0 || this.pass || this.auto) mx = my = 0;
+    if (this.busy || this.watch || this.tel > 0 || this.pass || this.auto || (this.place === 'mall' && (A.mall.gym || A.mall.eat))) mx = my = 0;
     this.keys2(I);
     const m = Math.min(1, Math.hypot(mx, my)),
       S = Math.sin(this.yaw),
       C = Math.cos(this.yaw),
-      cab = this.place === 'cab',
-      hall = this.place === 'hall',
+      cab = this.place === 'cab' || this.place === 'train',
+      hall = this.place === 'hall' || this.place === 'mall',
       v = cab
         ? this.low
           ? 1.1
@@ -748,7 +791,7 @@ class Walk {
               ? 8.8
               : 4.4
             : this.run
-              ? 17.6
+              ? 17.6 * Mall.power(A)
               : 8.8;
     let dx = (-S * my + C * mx) * v * dt,
       dz = (-C * my - S * mx) * v * dt;
@@ -781,7 +824,7 @@ class Walk {
             }
           }
       }
-      if (cab && Math.abs(this.x) > 0.02 && this.z > 2.5)
+      if (this.place === 'cab' && Math.abs(this.x) > 0.02 && this.z > 2.5)
         this.x *= 1 - Math.min(1, dt * 1.6) * (this.z > 3.35 && this.z < 4.4 ? 0 : 1);
       if (this.edge && x0 === this.x && z0 === this.z) A.radio.say('Дальше только горы', 2, 1, 'Край карты');
       this.face = Math.atan2(-(-S * my + C * mx), -(-C * my - S * mx));
@@ -1064,7 +1107,7 @@ class Walk {
     const A = this.app,
       M = this.man,
       f = this.film,
-      hall = this.place === 'hall',
+      hall = this.place === 'hall' || this.place === 'mall',
       s = this.sit;
     A.view.foot = s || this.watch ? null : this;
     if (this.face !== undefined && !s) {
@@ -1077,7 +1120,7 @@ class Walk {
     this.k = Math.min(1, this.k + dt * 2.2);
     if (s) {
       M.position.set(s.x, 0, s.z);
-      M.rotation.y = s.yaw ? 0 : Math.PI;
+      M.rotation.y = s.side ? (s.side > 0 ? Math.PI / 2 : -Math.PI / 2) : s.yaw ? 0 : Math.PI;
       M.play('sit', this.t / ANIM.sit.t);
       M.inner.position.y = s.y - M.hip + 0.12;
       this.x = s.x;
@@ -1120,7 +1163,7 @@ class Walk {
         z = this.z + Z * q;
       if (
         hall
-          ? x < A.hall.X0 + 0.3 || x > A.hall.X1 - 0.3 || z < A.hall.Z0 + 0.3 || z > A.hall.Z1 - 0.3
+          ? x < this.H.X0 + 0.3 || x > this.H.X1 - 0.3 || z < this.H.Z0 + 0.3 || z > this.H.Z1 - 0.3
           : Kit.at(x, z, h + Y * q) > h + Y * q
       ) {
         k = Math.max(0.35, (i - 1) / 8);
@@ -1145,7 +1188,12 @@ class Walk {
     this.far.ride = 0;
     this.far.v = 0;
     this.far.head = -this.yaw / RAD;
-    if (hall) A.hall.step(dt);
+    if (hall) this.H.step(dt);
+    if (this.place === 'mall') {
+      /* мир за стенами считаем там, где стоит здание */
+      this.far.x = A.mall.door[0];
+      this.far.z = A.mall.door[1];
+    }
     if (!hall && this.auto && this.h > 0.1) this.pitch += (0.32 - this.pitch) * Math.min(1, dt * 2);
     if (this.auto && !this.auto.end && !hall && !A.p.k.old) {
       let d = (this.face - this.yaw) % 6.283;

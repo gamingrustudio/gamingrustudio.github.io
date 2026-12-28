@@ -363,6 +363,12 @@ class Phone {
     if (this.at === 'call') Voice.stop();
     this.at = '';
   }
+  /* шаг назад внутри телефона: снимок → галерея → главный экран → убрать телефон */
+  up() {
+    if (this.at === 'pic') this.pics();
+    else if (this.at) this.home();
+    else this.close();
+  }
   paper() {
     const p = this.d.paper;
     return typeof p === 'string' && p.startsWith('pic:') && this.wall
@@ -390,7 +396,7 @@ class Phone {
   page(k, title, body, dark, tool) {
     this.leave();
     this.at = k;
-    this.el.innerHTML = `<div class="ph"><div class="sc in${dark ? ' dk' : ''}">${this.bar(dark)}<header><button data-do="ph:home" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>${title}</h2>${tool || ''}</header><div class="bd b-${k}">${body}</div><button class="hm" data-do="ph:home" aria-label="На главный экран"><u></u></button></div></div>`;
+    this.el.innerHTML = `<div class="ph"><div class="sc in${dark ? ' dk' : ''}">${this.bar(dark)}<header><button data-do="ph:up" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>${title}</h2>${tool || ''}</header><div class="bd b-${k}">${body}</div><button class="hm" data-do="ph:home" aria-label="На главный экран"><u></u></button></div></div>`;
   }
   act(v) {
     const [a, ...r] = v.split('.'),
@@ -399,12 +405,14 @@ class Phone {
     if (a === 'open') this.open();
     else if (a === 'close') this.close();
     else if (a === 'home') this.home();
+    else if (a === 'up') this.up();
     else if (a === 'taxi') {
       if (A.taxi.mode === 'ride' || A.walk.ride) {
         this.page('taxi', 'Такси', '<p class="big">Ты уже едешь</p>');
         return;
       }
       this.close();
+      Back.from = 'phone';
       A.taxi.open();
     } else if (a === 'cam') this.lens(true);
     else if (a === 'snap') this.want = 1;
@@ -522,14 +530,14 @@ class Phone {
       $('#stage').classList.remove('lens');
       $('#lens').hidden = true;
       A.view.close = 0;
-      if (w.man && A.taxi.mode !== 'ride' && !w.ride && w.on && w.place !== 'cab') w.man.visible = true;
+      if (w.man && A.taxi.mode !== 'ride' && !w.ride && w.on && w.place !== 'cab' && w.place !== 'train') w.man.visible = true;
     }
   }
   /* первый взгляд героя есть только снаружи и в здании: в машине и в салоне снимаем то, что видно */
   get eyes() {
     const A = this.app,
       w = A.walk;
-    return w.on && w.place !== 'cab' && !w.ride && A.taxi.mode !== 'ride' && !w.watch && !w.sit;
+    return w.on && w.place !== 'cab' && w.place !== 'train' && !w.ride && A.taxi.mode !== 'ride' && !w.watch && !w.sit;
   }
   tools() {
     const e = $('#lens'),
@@ -653,7 +661,7 @@ class Phone {
       '<canvas width="1160" height="500" aria-label="Карта города"></canvas><div class="pin" hidden></div><div class="zb"><button data-do="ph:near.1.5" aria-label="Ближе">+</button><button data-do="ph:near.0.667" aria-label="Дальше">−</button><button data-do="ph:me" aria-label="Где я"><svg viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></svg></button></div>'
     );
     const R = A.taxi.mode === 'ride',
-      at = R ? A.taxi : w.place === 'cab' ? A.p : w,
+      at = R ? A.taxi : A.rail.on ? A.rail.pose : w.place === 'cab' ? A.p : w,
       U = (x, z) => [(x + 7000) / 12, (z + 9300) / 12],
       [x, y] = U(at.x, at.z);
     this.m = { x, y, mx: x, my: y, k: 1.1, P: [] };
