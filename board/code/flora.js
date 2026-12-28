@@ -591,7 +591,7 @@ class Grass {
     return !Lake.wet(x, z, 9) && Kit.at(x, z) < 1 ? g : 0;
   }
   step(p) {
-    const on = p.y < 46 && Kit.eco < 1.9;
+    const on = p.y < 46 && Kit.eco < 1.9 && Paint.u.uSnow.value < 0.5;
     this.m.visible = this.f.visible = on;
     if (!on) return;
     if (this.at && Math.hypot(p.x - this.at[0], p.z - this.at[1]) < 3) return;

@@ -214,7 +214,7 @@ class World {
     this.clouds = Paint.clouds(Paint.lite ? 66 : 84);
     this.scene.add(this.clouds, Paint.mist());
     for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(box, this.mat(0xffffff, true));
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).translate(0, 0.62, 0.5), this.mat(0xffffff, true));
       m.position.set(-RUNWAY.half - 34 + i * 8, 0, RUNWAY.mark);
       this.scene.add(m);
       this.papi.push(m);
@@ -592,6 +592,20 @@ class World {
       add(J.body, Jet.mat(k));
       add(J.tail, Jet.gloss(new THREE.MeshPhongMaterial({ color: f.b }), 'jettail'));
       add(J.legs, Kit.mat());
+      /* винты стоят на месте */
+      if (J.props.length) {
+        const L = [],
+          B = new THREE.CylinderGeometry(0.09, 0.15, 1, 6),
+          H = new THREE.SphereGeometry(1, 10, 6);
+        for (const [a, b, c, r] of J.props) {
+          L.push([H, '#c9ced3', a, b, c, 0.32, 0.32, 0.5]);
+          for (let i = 0; i < (f.D ? 2 : 6); i++) {
+            const t = (i / (f.D ? 2 : 6)) * Math.PI * 2 + 0.3;
+            L.push([B, '#20262c', a - Math.sin(t) * r * 0.5, b + Math.cos(t) * r * 0.5, c, 1.3, r, 0.5, 0, 0, t]);
+          }
+        }
+        add(Kit.merge(L), Kit.mat());
+      }
       g.add(Paint.cast({ geometry: J.body }, true));
       g.position.set(x, 0, z);
       g.rotation.set(0, Math.PI / 2, 0);
@@ -719,6 +733,8 @@ class World {
   look(w) {
     this.sky0 = w;
     if (REGIONS[Region.cur].snow) w = Object.assign({}, w, { snow: true, rain: false, storm: false });
+    /* в пустыне снега не бывает */
+    if (Region.dry()) w = Object.assign({}, w, { snow: false });
     const night = w.night,
       fog = w.fog,
       U = Paint.u,
@@ -803,6 +819,10 @@ class World {
     Kit.light.value = night ? 1 : w.storm ? 0.5 : w.dusk ? 0.35 : w.rain ? 0.45 : 0;
     this.reach = fog ? 2300 : 1e9;
   }
+  /* лежит на земле: проверяет глубину, но всегда уступает тому, что на ней стоит */
+  static lay(m) {
+    Object.assign(m, { depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6, laid: 1 });
+  }
   /* Земля сложена из слоёв: поле, озеро, кварталы, дороги, разметка. Раньше телефон красил все слои друг поверх друга,
      и одна точка экрана считалась по пять раз. Теперь рисуем сверху вниз и помечаем готовые точки трафаретом:
      то, что закрыто верхним слоем, не считается совсем. Картинка та же */
@@ -810,7 +830,7 @@ class World {
     let n = 0;
     for (const o of this.scene.children) {
       const m = o.material;
-      if (!m || Array.isArray(m) || m.depthTest !== false || m.transparent || m.blending !== THREE.NormalBlending) continue;
+      if (!m || Array.isArray(m) || (m.depthTest !== false && !m.laid) || m.transparent || m.blending !== THREE.NormalBlending) continue;
       const sky = o === this.dome;
       if (!sky && (o.renderOrder < 0 || o.renderOrder >= 7.1 || o.flipped)) continue;
       m.stencilWrite = true;
@@ -819,19 +839,23 @@ class World {
       m.stencilFunc = THREE.NotEqualStencilFunc;
       m.stencilZPass = sky ? THREE.KeepStencilOp : THREE.ReplaceStencilOp;
       /* внутри одного слоя верхним был тот, кто нарисован позже: теперь он идёт раньше */
-      o.renderOrder = sky ? -1 : -10 - o.renderOrder - n++ * 0.00001;
+      /* сначала дома и горы, потом земля: за домом и за горой телефон землю уже не считает. Небо последним */
+      o.renderOrder = sky ? 31 : 30 - o.renderOrder - n++ * 0.00001;
+      World.lay(m);
       o.flipped = 1;
     }
   }
   /* четыре огня: два белых и два красных — высота верная */
   lights(p) {
-    const d = Math.max(60, p.z - RUNWAY.mark),
-      k = clamp(d * 0.0042, 2, 26);
+    /* издалека огонь крупнее, чтобы его было видно, а рядом это обычный фонарь по колено */
+    const e = typeof app !== 'undefined' && app.view ? app.view.out.position : p,
+      d = Math.max(20, Math.hypot(e.x + RUNWAY.half + 24, e.z - RUNWAY.mark)),
+      k = clamp(d * 0.0042, 0.7, 26);
     [3.5, 3.17, 2.83, 2.5].forEach((a, i) => {
       const m = this.papi[i];
       m.material.color.set(p.slope > a ? 0xffffff : 0xff1f1f);
       m.scale.set(k * 0.9, k * 0.9, 1);
-      m.position.x = -RUNWAY.half - 12 - (3 - i) * k * 1.7;
+      m.position.x = -RUNWAY.half - 12 - (3 - i) * Math.max(6, k * 1.7);
       m.visible = d < this.reach * 1.5;
     });
   }

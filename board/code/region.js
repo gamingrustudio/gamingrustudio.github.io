@@ -131,6 +131,10 @@ const Region = {
   get at() {
     return REGIONS[this.cur];
   },
+  /* пустыня */
+  dry() {
+    return this.at.land === 'sand';
+  },
   /* есть ли такая долина вообще */
   is(i) {
     return i >= 0 && i < REGIONS.length;

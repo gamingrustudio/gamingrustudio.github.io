@@ -1971,7 +1971,9 @@ const EN = {
   "Ждите. На полосу садится самолёт": "Hold position. A plane is landing",
   "Сзади": "Behind",
   "Крыло": "Wing",
-  "С земли": "Ground"
+  "С земли": "Ground",
+  "Без солнечных теней": "No sun shadows",
+  "Без сияния и лучей": "No glow or rays"
 };
 
 const Lang = {

@@ -32,6 +32,8 @@ const Speed = {
     ['houses', 'Без домов'],
     ['things', 'Без мелочей'],
     ['ground', 'Без земли и гор'],
+    ['sunny', 'Без солнечных теней'],
+    ['shine', 'Без сияния и лучей'],
     ['half', 'Картинка вдвое мельче'],
     ['none', 'Совсем без картинки']
   ],
@@ -95,15 +97,29 @@ const Speed = {
         V.q = q / 2;
         V.size();
       } else if (k === 'none') R.render = () => {};
-      else if (k) back = this.hide(k);
+      else if (k === 'shine') {
+        V.set = 'low';
+        back = () => (V.set = 'test');
+      } else if (k === 'sunny') {
+        const m = R.shadowMap,
+          a = m.autoUpdate;
+        m.autoUpdate = false;
+        back = () => (m.autoUpdate = a);
+      } else if (k) back = this.hide(k);
       await wait(350);
       const info = { c: 0, t: 0 };
       if (k !== 'none') {
         R.info.autoReset = false;
         R.info.reset();
-        const n0 = R.info.render.frame;
+        const S0 = app.step;
+        let n = 0;
+        app.step = function (dt) {
+          n++;
+          S0.call(app, dt);
+        };
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const n = Math.max(1, R.info.render.frame - n0);
+        delete app.step;
+        n = Math.max(1, n);
         info.c = Math.round(R.info.render.calls / n);
         info.t = R.info.render.triangles / n;
         R.info.autoReset = true;

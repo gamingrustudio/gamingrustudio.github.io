@@ -93,7 +93,7 @@ const Ruin = {
         const j = i * 16;
         if (Math.abs(A[j + 12] - cx) > r || Math.abs(A[j + 14] - cz) > r) continue;
         const M = new THREE.Matrix4().fromArray(A, j);
-        S.push({ o, i, M, shade: o.renderOrder === 8 || k === 'shade' });
+        S.push({ o, i, M, shade: o.renderOrder === 38 || k === 'shade' });
       }
     });
     q[4] = 0;

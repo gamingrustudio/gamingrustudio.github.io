@@ -205,14 +205,17 @@ const Paint = {
       m,
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(500.0, 2600.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), mid = texture2D(tB, vW.xz / 760.0); float n1 = big.r - 0.5, n2 = mid.a - 0.5, y = vW.y + n1 * 260.0 + n2 * 120.0;
-      vec3 a = abs(wn); float wx = a.x * a.x / (a.x * a.x + a.z * a.z + 0.001); vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), ux = vW.zy / 420.0 + wb, uz = vW.xy / 420.0 + 0.37 + wb; vec4 rk = mix(texture2D(tA, uz * vec2(1.0, 0.55)), texture2D(tA, ux * vec2(1.0, 0.55)), wx), r3 = mix(texture2D(tA, uz * 5.3), texture2D(tA, ux * 5.3), wx), nr = mix(texture2D(tB, uz), texture2D(tB, ux), wx), r2 = mix(texture2D(tB, uz * 4.7), texture2D(tB, ux * 4.7), wx); vec4 r0 = texture2D(tB, vW.xz / 1500.0 + 0.2); vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3 * near; vec2 b0 = (r0.rg - 0.5) * 2.0;
+      /* картинку кладём на ту сторону склона, что шире: одно обращение вместо двух, а швов не видно, потому что шаг картинки считаем сами */
+      vec3 a = abs(wn); float wx = step(a.z, a.x); vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55);
+      vec4 rk = textureGrad(tA, uv * sq, gx * sq, gy * sq), nr = textureGrad(tB, uv, gx, gy), r2 = vec4(0.5), r3 = vec4(0.5); if (near > 0.0) { r2 = mix(r2, textureGrad(tB, uv * 4.7, gx * 4.7, gy * 4.7), near); r3 = mix(r3, textureGrad(tA, uv * 5.3, gx * 5.3, gy * 5.3), near); }
+      vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3, b0 = (mid.rg - 0.5) * 1.6;
       float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
       float line = mix(690.0, -400.0, uSnow), sn = smoothstep(line - 60.0, line + 130.0, y + (bn.y - 0.6) * 420.0) * smoothstep(0.50, 0.72, bn.y + n2 * 0.25);
       float wood = smoothstep(12.0, 40.0, vW.y) * (1.0 - smoothstep(330.0, 440.0, y)) * smoothstep(0.52, 0.66, wn.y) * smoothstep(-0.16, 0.02, n1 * 0.8 + n2 + 0.12); vec4 w1 = texture2D(tA, vW.xz / 210.0);
       vec3 grass = mix(vec3(0.105, 0.180, 0.052), vec3(0.205, 0.262, 0.088), clamp(0.5 + n1 * 1.6 + n2, 0.0, 1.0)); grass = mix(grass, vec3(0.30, 0.30, 0.135), smoothstep(300.0, 640.0, y) * 0.75); grass *= 0.72 + 0.56 * w1.r;
       vec3 trees = mix(vec3(0.022, 0.058, 0.026), vec3(0.085, 0.150, 0.052), w1.b) * (0.85 + n1 * 0.8);
-      grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); float cr = clamp((rk.g - 0.5) * 1.5 + (r3.g - 0.5) * 0.9 + 0.5 + n1 * 0.3, 0.0, 1.0); vec3 stone = mix(vec3(0.070, 0.072, 0.082), vec3(0.47, 0.445, 0.405), cr * cr * 0.55 + cr * 0.45); stone *= 0.86 + 0.28 * smoothstep(0.35, 0.65, texture2D(tB, vec2(vW.y / 260.0 + n1 * 0.6, 0.3)).a); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
-      if (uSand > 0.0) { float st = sin(vW.y * 0.115 + n1 * 5.0 + nr.a * 2.0) * 0.5 + 0.5, s2 = sin(vW.y * 0.041 + n2 * 3.0) * 0.5 + 0.5; vec3 red = mix(vec3(0.33, 0.105, 0.045), vec3(0.66, 0.33, 0.15), st * 0.55 + s2 * 0.35 + (rk.g - 0.5) * 0.5); stone = mix(stone, red, uSand); grass = mix(grass, vec3(0.55, 0.37, 0.185) * (0.8 + 0.4 * w1.r), uSand); wood *= 1.0 - uSand; sn *= 1.0 - uSand; } float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.50, 0.60, 0.74), vec3(0.76, 0.80, 0.86), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
+      grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); float cr = clamp((rk.g - 0.5) * 1.5 + (r3.g - 0.5) * 0.9 + 0.5 + n1 * 0.3, 0.0, 1.0); vec3 stone = mix(vec3(0.070, 0.072, 0.082), vec3(0.47, 0.445, 0.405), cr * cr * 0.55 + cr * 0.45); stone *= 0.86 + 0.28 * smoothstep(0.35, 0.65, 0.5 + 0.32 * (1.0 - smoothstep(4000.0, 11000.0, D)) * sin(vW.y * 0.024 + n1 * 7.0) * sin(vW.y * 0.071 + n2 * 5.0)); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
+      if (uSand > 0.0) { float fa = 1.0 - smoothstep(3500.0, 9000.0, D), st = sin(vW.y * 0.115 + n1 * 5.0 + nr.a * 2.0) * 0.5 * fa + 0.5, s2 = sin(vW.y * 0.041 + n2 * 3.0) * 0.5 * (1.0 - smoothstep(6000.0, 14000.0, D)) + 0.5; vec3 red = mix(vec3(0.33, 0.105, 0.045), vec3(0.66, 0.33, 0.15), st * 0.55 + s2 * 0.35 + (rk.g - 0.5) * 0.5); stone = mix(stone, red, uSand); grass = mix(grass, vec3(0.55, 0.37, 0.185) * (0.8 + 0.4 * w1.r), uSand); wood *= 1.0 - uSand; sn *= 1.0 - uSand; } float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.50, 0.60, 0.74), vec3(0.76, 0.80, 0.86), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
       vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.42, 0.50, 0.66), vec3(1.10), vShade); if (vW.y < 0.45) discard; diffuseColor.rgb = mix(vec3(0.42, 0.36, 0.25) * (0.7 + 0.6 * r3.g), diffuseColor.rgb, max(smoothstep(2.0, 9.0, vW.y + n2 * 6.0), 1.0 - uSea * (1.0 - step(1.5, uSea) * step(0.0, vW.x))));`,
       {
         own: true,
@@ -239,7 +242,7 @@ const Paint = {
   flatCode: `
       vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = D < 380.0 ? texture2D(tA, vW.xz / 17.0) : vec4(0.5), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
       float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * mix(vec3(0.40, 0.385, 0.27), vec3(0.50, 0.44, 0.27), smoothstep(0.35, 0.7, d.a)), 0.12) * (0.52 + 0.90 * b.r) * mix(1.0, 0.45 + 1.1 * a.r, near * 0.9); lawn *= 1.0 + 0.07 * sign(sin(vW.x * 0.42)) * (1.0 - smoothstep(150.0, 900.0, D)) * (1.0 - uSand);
-      { float ap = (1.0 - step(0.03, distance(c0, vec3(0.323, 0.347, 0.366)))) + (1.0 - step(0.03, distance(c0, vec3(0.275, 0.296, 0.314)))); if (ap > 0.0) { vec2 q = vW.xz / 7.5, w = fwidth(q), t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7), nj = 1.0 - smoothstep(0.06, 0.30, max(w.x, w.y)), joint = max(smoothstep(0.488 - w.x, 0.495, t.x), smoothstep(0.488 - w.y, 0.495, t.y)); road *= mix(1.0, (0.90 + 0.17 * cell) * (1.0 - 0.30 * joint), nj); vec4 oil = texture2D(tB, vW.xz / 61.0); road *= 1.0 - 0.20 * smoothstep(0.56, 0.76, oil.a) * (0.4 + 0.6 * b.r); road = mix(road, road * vec3(1.05, 1.02, 0.96), d.a); } }
+      { float ap = (1.0 - step(0.03, distance(c0, vec3(0.323, 0.347, 0.366)))) + (1.0 - step(0.03, distance(c0, vec3(0.275, 0.296, 0.314)))); if (ap > 0.0) { vec2 q = vW.xz / 7.5, w = fwidth(q) * 0.45, t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7), nj = 1.0 - smoothstep(0.03, 0.14, max(w.x, w.y)), joint = max(smoothstep(0.488 - w.x, 0.495, t.x), smoothstep(0.488 - w.y, 0.495, t.y)); road *= mix(1.0, (0.90 + 0.17 * cell) * (1.0 - 0.30 * joint), nj); vec4 oil = texture2D(tB, vW.xz / 61.0); road *= 1.0 - 0.20 * smoothstep(0.56, 0.76, oil.a) * (0.4 + 0.6 * b.r); road = mix(road, road * vec3(1.05, 1.02, 0.96), d.a); } }
       float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } lawn = mix(lawn, vec3(0.50, 0.345, 0.175) * (0.72 + 0.5 * b.r) * mix(1.0, 0.8 + 0.4 * a.r, near), uSand * smoothstep(0.30, 0.55, d.a + (b.r - 0.5) * 0.5)); c = mix(road, lawn, green);
       float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,
   flat(m) {
@@ -259,7 +262,11 @@ const Paint = {
         blending: THREE.CustomBlending,
         blendSrc: THREE.SrcAlphaFactor,
         blendDst: THREE.OneMinusSrcAlphaFactor,
-        depthTest: false,
+        /* дома и горы уже нарисованы: тень ложится только на землю */
+        depthTest: true,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 6,
         depthWrite: false,
         side: THREE.DoubleSide,
         stencilWrite: true,
@@ -284,7 +291,7 @@ const Paint = {
       s.boundingSphere = m.boundingSphere;
     }
     s.frustumCulled = !all && !!m.boundingSphere;
-    s.renderOrder = 8;
+    s.renderOrder = 38;
     return s;
   },
   /* цвет неба в эту сторону, один для купола и для отражения в озере */
@@ -304,7 +311,7 @@ const Paint = {
         depthWrite: false,
         depthTest: false,
         vertexShader:
-          'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
+          'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = gl_Position.w; }',
         fragmentShader:
           this.air +
           `uniform sampler2D tB; uniform sampler2D tA; uniform float uVeil; uniform float uStar; uniform float uT; uniform vec3 uPuff; varying vec3 vD;

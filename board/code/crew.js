@@ -227,7 +227,7 @@ const Crew = {
           const q = new THREE.InstancedMesh(g, M, 64);
           q.frustumCulled = false;
           q.whole = true;
-          q.renderOrder = 8.5;
+          q.renderOrder = 38.5;
           return q;
         })()),
       S = app.world.scene,

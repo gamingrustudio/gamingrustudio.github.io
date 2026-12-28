@@ -38,6 +38,11 @@ class Port {
     }
     K.land(-150, Z2, 20, 2300, A, 2);
     K.land(-150, Z2, 0.6, 2300, Y, 5);
+    /* корпуса четырёх огней высоты у полосы */
+    for (let i = 0; i < 4; i++) {
+      K.box(-RUNWAY.half - 12 - i * 6, 0.2, RUNWAY.mark, 1.0, 0.8, 0.9, '#e07b1e', 9, 0, 1);
+      K.box(-RUNWAY.half - 12 - i * 6, 0, RUNWAY.mark, 0.7, 0.2, 0.6, '#5a6066', 9, 0, 1);
+    }
     /* рулёжка вдоль главной полосы, перрон, разметка стоянок */
     K.land(80, -200, 110, 26, A, 2);
     for (const z of [-900, -1500, -2300]) {
@@ -47,6 +52,8 @@ class Port {
     K.land(130, -1450, 0.6, 2700, Y, 5.2);
     K.land(300, -1230, 330, 1700, '#9a9fa3', 2);
     K.land(300, -2400, 330, 620, '#9a9fa3', 2);
+    /* бетон доходит до самых стен */
+    K.land(471, -1200, 16, 1230, '#9a9fa3', 2.1);
     K.land(205, -1230, 0.6, 1640, Y, 5);
     K.land(168, -1230, 9, 1640, '#83888c', 3);
     for (let z = -420; z > -2040; z -= 24) K.land(168, z, 0.4, 10, W, 5);
@@ -445,13 +452,24 @@ class Port {
     this.beacon.visible = near && (p.z < 200 || south) && t % 0.5 < 0.28;
     if (!near) return;
     this.dish.rotation.y = t * 1.6;
+    /* пешеход: машина тормозит перед ним, а сквозь борт пройти нельзя */
+    const W = app.walk,
+      me = W && W.on && W.place === 'out' && !W.ride ? W : null;
     for (const q of this.movers) {
+      const long = q.g === 'coach' ? 6.4 : q.g === 'carts' ? 5 : 3,
+        wide = q.g === 'coach' ? 1.75 : 1.45;
       q.L.forEach((l, i) => {
         const d = Math.sign(l.b - l.a),
           z = mix(l.a, l.b, l.s),
           far = (p.z - z) * d,
-          stop = p.free && p.gnd && Math.abs(p.x - l.x) < 26 && far > -14 && far < 46;
-        l.k = clamp((l.k === undefined ? 1 : l.k) + (stop ? -dt * 1.6 : dt * 0.7), 0, 1);
+          stop = p.free && p.gnd && Math.abs(p.x - l.x) < 26 && far > -14 && far < 46,
+          man = me && Math.abs(me.x - l.x) < 3 && (me.z - z) * d > -long && (me.z - z) * d < long + 9;
+        if (me && Math.abs(me.x - l.x) < wide && Math.abs(me.z - z) < long + 0.4) {
+          const x = l.x + (me.x < l.x ? -wide : wide);
+          me.x = x;
+          if (me.far) me.far.x = x;
+        }
+        l.k = clamp((l.k === undefined ? 1 : l.k) + (stop || man ? -dt * 1.6 : dt * 0.7), 0, 1);
         l.s = (l.s + (dt * l.v * l.k) / Math.abs(l.b - l.a)) % 1;
         Kit.set(q.m, i, l.x, 0, mix(l.a, l.b, l.s), l.b < l.a ? 0 : Math.PI);
       });

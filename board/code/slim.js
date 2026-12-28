@@ -60,7 +60,7 @@ const Slim = {
       b,
       k: 0,
       src: null,
-      dark: o.renderOrder === 8,
+      dark: o.renderOrder === 38,
       far: this.fine(g),
       pad: o.material.key === 'crew' || g.attributes.skinIndex || g.attributes.aJ ? 1.5 : 1.06,
       id: this.turn++
@@ -196,7 +196,7 @@ const Slim = {
         if (o.isMesh) this.form(o);
         if (o.isInstancedMesh && !o.whole) this.all.push(o);
         /* отдельные вещи: если она меньше пары точек или её тень уже растаяла, не рисуем */
-        else if (o.isMesh && !o.isInstancedMesh && (o.frustumCulled || o.renderOrder === 8) && !o.whole && o.geometry.attributes.position) {
+        else if (o.isMesh && !o.isInstancedMesh && (o.frustumCulled || o.renderOrder === 38) && !o.whole && o.geometry.attributes.position) {
           if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
           this.solo.push(o);
         }
@@ -241,7 +241,7 @@ const Slim = {
         d = c0.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position),
         r = b.radius * o.matrixWorld.getMaxScaleOnAxis();
       let off = r < tiny * d;
-      if (!off && o.renderOrder === 8) {
+      if (!off && o.renderOrder === 38) {
         /* тень длиннее самой вещи, поэтому запас по краю большой */
         off = d - r > lost;
         for (let i = 0; i < 20 && !off; i += 4) off = P[i] * c0.x + P[i + 1] * c0.y + P[i + 2] * c0.z + P[i + 3] < -r * 2.6 - 20;

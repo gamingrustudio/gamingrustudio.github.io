@@ -469,7 +469,7 @@ const Grove = {
       const m = new THREE.InstancedMesh(q, Paint.shadow(), 400);
       m.count = 0;
       m.frustumCulled = false;
-      m.renderOrder = 8;
+      m.renderOrder = 38;
       scene.add(m);
       return m;
     });

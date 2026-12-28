@@ -148,8 +148,8 @@ const Glow = {
         Paint.end +
         '}',
       2,
-      7.2,
-      false
+      37.2,
+      true
     );
     /* ореол у самой лампы */
     this.halo = this.mesh(
@@ -162,6 +162,7 @@ const Glow = {
       40,
       true
     );
+    World.lay(this.floor.material);
     scene.add(this.floor, this.halo);
   },
   /* ночью светят в полную силу, в дождь и на закате слабее */
@@ -187,6 +188,20 @@ const Film = {
       'vec3 CustomToneMapping( vec3 color ) { return color; }',
       `vec3 CustomToneMapping( vec3 color ) { vec3 c = max(color * toneMappingExposure, vec3(0.0)), x = c * 0.72, f = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); c = mix(min(c, vec3(1.0)), clamp(f, 0.0, 1.0), 0.55); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.10); return max(c * mix(vec3(0.95, 0.99, 1.07), vec3(1.035, 1.0, 0.955), smoothstep(0.02, 0.55, l)), vec3(0.0)); }`
     );
+    /* мягкий край у настоящих теней: пять проб вместо семнадцати */
+    {
+      const K = THREE.ShaderChunk.shadowmap_pars_fragment,
+        a = K.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'),
+        b = K.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a);
+      if (a > 0 && b > a)
+        THREE.ShaderChunk.shadowmap_pars_fragment =
+          K.slice(0, a) +
+          `#if defined( SHADOWMAP_TYPE_PCF )
+          vec2 tx = shadowRadius / shadowMapSize;
+          shadow = ( texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z ) * 2.0 + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( 0.9, 0.35 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( -0.35, 0.9 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( -0.9, -0.35 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( 0.35, -0.9 ), shadowCoord.z ) ) / 6.0;
+          ` +
+          K.slice(b);
+    }
     /* воздух: чем дальше и ниже, тем гуще голубая дымка; в сторону солнца она теплее. Высоко в горах воздух чистый */
     const C = THREE.ShaderChunk;
     C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vAir;\n#endif';

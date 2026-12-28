@@ -7,7 +7,7 @@ class Plane {
     this.kind = FLEET[kind] ? kind : 'liner';
     this.k = FLEET[this.kind];
     this.m = MODES[mode];
-    this.w = trouble || {};
+    this.w = Region.dry() && trouble && trouble.snow ? Object.assign({}, trouble, { snow: false }) : trouble || {};
     this.rnd = rnd || Math.random;
     const d = from || FLY.start,
       s = this.rnd() < 0.5 ? -1 : 1;

@@ -85,6 +85,7 @@ const Kit = {
         });
         q.frustumCulled = false;
         q.renderOrder = order;
+        World.lay(m);
         scene.add(q);
       };
     const F = new THREE.PlaneGeometry(1, 1);
@@ -99,7 +100,7 @@ const Kit = {
           new THREE.MeshLambertMaterial({ color: 0xb3a684, depthTest: false, depthWrite: false })
         )),
       A,
-      7.4,
+      37.4,
       1.08
     );
     put(
@@ -111,10 +112,10 @@ const Kit = {
       ]),
       mat,
       A,
-      7.5,
+      37.5,
       1
     );
-    put(F, mat, B, 7.5, 1);
+    put(F, mat, B, 37.5, 1);
     this.ponds = [];
   },
   /* bottom — откуда начинается: под навесом и крышей ангара пройти можно */

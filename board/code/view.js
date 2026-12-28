@@ -85,7 +85,7 @@ class View {
     const high = this.set === 'high';
     if (this.set && this.set !== 'auto' && !high) return;
     const most = high ? 1 : 2,
-      low = high ? Math.min(1.2, this.dots(0.85)) : 0.7;
+      low = high ? Math.min(1.2, this.dots(0.7)) : 0.7;
     this.n++;
     if (dt > 0.0215) this.slow++;
     this.sum = (this.sum || 0) + Math.min(dt, 0.2);
@@ -245,7 +245,7 @@ class View {
           this.film || this.walkP || this.room
             ? this.close || 1.2
             : ext
-              ? clamp(this.o2.D * 0.2, 1.5, 12)
+              ? clamp((this.o2.D * (this.near3 || 1) - 21 * ((p.k && p.k.L) || 1)) * 0.5, 0.7, 12)
               : p.y > 40
                 ? 6
                 : 1.5;
@@ -367,21 +367,30 @@ class View {
     o.E += (o.e - o.E) * k;
     o.D += (o.d - o.D) * k;
     const a = -p.head * RAD + o.A,
-      c = Math.cos(o.E) * o.D;
-    let Y = y + Math.sin(o.E) * o.D;
-    const X = p.x + Math.sin(a) * c,
+      /* дом на пути: камера сначала поднимается выше, и только если сверху тоже закрыто, подъезжает ближе */
+      clear = (e) => {
+        const c = Math.cos(e) * o.D,
+          X = p.x + Math.sin(a) * c,
+          Z = p.z + Math.cos(a) * c,
+          Y = Math.max(y + Math.sin(e) * o.D, Alps.at(X, Z) + 2.2);
+        for (let i = 3; i <= 12; i++) {
+          const t = i / 12,
+            h = mix(y, Y, t);
+          if (Kit.at(mix(p.x, X, t), mix(p.z, Z, t), h) > h - 1.5) return Math.max(0.2, (i - 1) / 12);
+        }
+        return 1;
+      };
+    let up = 0,
+      free = clear(o.E);
+    for (let e = 0.12; free < 1 && o.E + e < 1.3; e += 0.12) if (clear(o.E + e) === 1) (up = e), (free = 1);
+    this.up3 = (this.up3 || 0) + (up - (this.up3 || 0)) * (1 - Math.exp(-dt * 5));
+    const el = o.E + this.up3,
+      c = Math.cos(el) * o.D,
+      X = p.x + Math.sin(a) * c,
       Z = p.z + Math.cos(a) * c;
-    Y = Math.max(Y, Alps.at(X, Z) + 2.2);
-    /* камера не заходит в дома: подъезжает ближе к самолёту */ let X1 = X,
-      Z1 = Z,
-      free = 1;
-    for (let i = 3; i <= 12; i++) {
-      const t = i / 12;
-      if (Kit.at(mix(p.x, X, t), mix(p.z, Z, t)) > mix(y, Y, t) - 1.5) {
-        free = Math.max(0.2, (i - 1) / 12);
-        break;
-      }
-    }
+    let Y = Math.max(y + Math.sin(el) * o.D, Alps.at(X, Z) + 2.2),
+      X1 = X,
+      Z1 = Z;
     this.near3 = this.near3 === undefined ? 1 : this.near3;
     this.near3 += (free - this.near3) * (free < this.near3 ? 0.5 : 0.06);
     X1 = mix(p.x, X, this.near3);

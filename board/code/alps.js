@@ -254,7 +254,7 @@ const Alps = {
         q.setIndex(I);
         q.boundingSphere = B.getBoundingSphere(new THREE.Sphere());
         const w = new THREE.Mesh(q, m);
-        w.renderOrder = 10;
+        w.renderOrder = 10.5;
         g.add(w);
       }
     return g;
@@ -292,7 +292,7 @@ const Alps = {
     g.setAttribute('aShade', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3).fill(1), 1));
     const m = new THREE.Mesh(g, Paint.rock());
     m.frustumCulled = false;
-    m.renderOrder = 9.9;
+    m.renderOrder = 10.6;
     m.scale.set(1.24, 1.12, 1.24);
     m.position.set(0, 0, 1600);
     return m;

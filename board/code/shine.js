@@ -99,7 +99,7 @@ const Shine = {
         vec3 h = texture2D(a, u).rgb * 0.36 + texture2D(b, u).rgb * 0.62; c = 1.0 - (1.0 - c) * (1.0 - h * g);
         /* лучи и блики объектива */
         if (k > 0.001) { float r = texture2D(y, u).a; c = 1.0 - (1.0 - c) * (1.0 - sun * min(r * 1.15, 0.85));
-          float see = texture2D(b, clamp(s, 0.02, 0.98)).r * k * smoothstep(0.0, 0.06, min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y)) + 0.03); vec2 v = vec2(0.5) - s;
+          float see = texture2D(b, clamp(s, 0.02, 0.98)).r * k * smoothstep(0.0, 0.10, min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y))); vec2 v = vec2(0.5) - s;
           c += see * (vec3(0.10, 0.055, 0.02) * dot0(u, s + v * 0.62, 0.05) + vec3(0.02, 0.06, 0.05) * dot0(u, s + v * 1.35, 0.09) + vec3(0.05, 0.03, 0.08) * dot0(u, s + v * 1.72, 0.035) + vec3(0.03, 0.045, 0.07) * dot0(u, s + v * 2.1, 0.15));
           vec2 q = (u - s) * vec2(as, 1.0); c += see * sun * 0.30 * exp(-abs(q.y) * 90.0) * exp(-abs(q.x) * 2.2); }
         /* краски: глубже тени, живее цвет, тёплый свет и прохладная тень */
