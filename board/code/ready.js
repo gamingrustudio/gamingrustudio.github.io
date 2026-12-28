@@ -62,7 +62,7 @@ const Ready = {
     v.size();
     app.last = performance.now();
     app.ready = true;
-    Voice.load(Lang.is, Lang.is === 'ru' ? 12 : 14);
+    Voice.load(Lang.is, Lang.is === 'ru' ? 12 : 15);
     const e = document.querySelector('#load');
     if (!e) return;
     e.classList.add('off');

@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-3bdc873c';
+const NAME = 'board-9d4208f2';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': 'f9c1098254',
@@ -64,7 +64,7 @@ const FILES = {
   'code/radio.js': '564a215d7f',
   'code/rail.js': 'd59c986b1b',
   'code/ramp.js': '66185c0cb7',
-  'code/ready.js': '4e0120ce45',
+  'code/ready.js': '547ed2b3de',
   'code/region.js': 'f81d2d172b',
   'code/replay.js': '946753d6c7',
   'code/rescue.js': 'ed207ce68f',
@@ -118,19 +118,20 @@ const FILES = {
   'manifest.json': 'ee2cbfe627',
   'style.css': '8376389089',
   'voice/en1.js': '740e94e014',
-  'voice/en10.js': 'd206dffcf5',
-  'voice/en11.js': 'c4c28447b1',
-  'voice/en12.js': 'bcafda2e0f',
-  'voice/en13.js': 'afa0640d2c',
-  'voice/en14.js': 'e892850c79',
+  'voice/en10.js': 'ec6216a739',
+  'voice/en11.js': '3c77805f48',
+  'voice/en12.js': '4b6891eddf',
+  'voice/en13.js': 'db371215df',
+  'voice/en14.js': 'e6ed4a0698',
+  'voice/en15.js': 'ea1ce5b140',
   'voice/en2.js': 'b97619a59d',
   'voice/en3.js': '06538503dc',
   'voice/en4.js': '7dc48d9b27',
-  'voice/en5.js': '2a62636961',
-  'voice/en6.js': '26b7c829b5',
-  'voice/en7.js': '2f86382cfb',
-  'voice/en8.js': 'e969f2af4c',
-  'voice/en9.js': 'cc117eeace',
+  'voice/en5.js': '323c183e13',
+  'voice/en6.js': 'bfa65a2a9f',
+  'voice/en7.js': 'a75b5425a6',
+  'voice/en8.js': '5e7cea497e',
+  'voice/en9.js': '893b1c9ee5',
   'voice/ru1.js': 'f8bc0b2633',
   'voice/ru10.js': '11e199b488',
   'voice/ru11.js': 'e3043a7d87',
