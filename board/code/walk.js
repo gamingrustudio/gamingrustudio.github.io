@@ -170,7 +170,7 @@ class Walk {
       this.path(f.way, 1.5);
       return;
     }
-    if (!this.still() && !A.auto2.on) {
+    if (!this.still() && !A.auto2.on && !A.desk.hold.on) {
       A.radio.say('Сначала включи автопилот, иначе самолёт упадёт', 2.8, 1, 'Нельзя встать');
       return;
     }
@@ -392,6 +392,7 @@ class Walk {
       return L;
     }
     if (this.place === 'cab') {
+      if (this.mates && this.mates.near() !== null) L.push(['chat', 'Поговорить']);
       if (z < 1.5) L.push(['pilot', 'За штурвал'], ['right', 'Сесть справа']);
       else if (z > 3.3 && z < 4.5 && this.still() && !this.app.p.lake) L.push(['exit', 'Выйти']);
       else if (OPEN && z > 3.3 && z < 4.5 && !A.p.gnd && A.p.y > 150) L.push(['jump', 'Прыгнуть с парашютом']);
@@ -526,6 +527,7 @@ class Walk {
     }
     if (!this.on || !this.can().some((q) => q[0] === k)) return;
     A.buzz(12);
+    if (k === 'chat') return this.mates.chat();
     if (this.place === 'train') return this.cab.act(k, this, A.rail);
     if (['up1', 'down1', 'train'].includes(k)) return A.rail.act(k, this);
     if (k.startsWith('mall.')) return A.mall.act(k, this);
@@ -800,6 +802,7 @@ class Walk {
       this.app.world.port && this.slide(dt);
       return;
     }
+    if (this.place === 'cab') (this.mates || (this.mates = new Mates(this))).step(dt);
     const A = this.app,
       I = A.input,
       p = A.p;

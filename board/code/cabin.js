@@ -249,6 +249,13 @@ class Cabin {
       a.neck = PEOPLE.neck[k];
       return a;
     });
+    /* одежда у соседей немного разная, хотя людей всего девять */
+    {
+      const c = new THREE.Color(),
+        n = this.kinds.map(() => 0),
+        T = ['#ffffff', '#d9c7b4', '#b9c9e6', '#c8dcc0', '#e6c0c0', '#a9adb6', '#f0e2b8'];
+      P.forEach((q, i) => this.kinds[q[3]][0].setColorAt(n[q[3]]++, c.set(T[(i * 5) % T.length])));
+    }
     this.o.rotation.order = 'YXZ';
     /* маски на шнурках и сумки, которые вылетят с полок */
     this.masks = new THREE.InstancedMesh(

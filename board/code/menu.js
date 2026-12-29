@@ -24,6 +24,7 @@ const ICON = {
   place:
     'M12 21.500s7-6.700 7-12a7 7 0 1 0-14 0c0 5.300 7 12 7 12zM12 7a2.600 2.600 0 1 0 0 5.200A2.600 2.600 0 0 0 12 7z',
   disk: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  lock: 'M6.500 11h11v9h-11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2.500',
   sky: 'M7 18a4.500 4.500 0 0 1 .3-9 5.500 5.500 0 0 1 10.500 1.300A4 4 0 0 1 17.500 18z'
 };
 const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
@@ -40,14 +41,42 @@ const Pages = {
     ['career', 'Карьера'],
     ['story', 'История']
   ],
+  /* окна открываются по одному. Число — сколько сделано и сколько нужно */
+  gate(c, k) {
+    const n = (o) => Object.keys(o || {}).filter((i) => o[i]).length,
+      G = {
+        fly: [n(c.less), LESSONS.length, 'Пройди обучение', 'learn'],
+        jobs: [c.trips || 0, 1, 'Выполни один рейс', 'fly'],
+        career: [n(c.jobs2), 2, 'Выполни два задания', 'jobs'],
+        fail: [n(c.jobs2), 5, 'Выполни пять заданий', 'jobs']
+      }[k];
+    /* предыдущее окно тоже должно быть открыто */
+    return G && (G[0] < G[1] || this.gate(c, G[3])) ? G : null;
+  },
+  opened(c) {
+    return this.TABS.filter(([k]) => !this.gate(c, k)).map((q) => q[0]);
+  },
+  /* что открылось с прошлого раза: строка для карточки */
+  news(c, was) {
+    const L = this.TABS.filter(([k]) => !was.includes(k) && !this.gate(c, k));
+    c.fresh = [...(c.fresh || []), ...L.map((q) => q[0])];
+    return L.length ? `<p class="open">${icon('ok')}<span>Открылось окно <b>${L[0][1]}</b></span></p>` : '';
+  },
+  closed(c, k) {
+    /* показываем ближайший шаг: чего не хватает прямо сейчас */
+    let G = this.gate(c, k);
+    while (this.gate(c, G[3])) G = this.gate(c, G[3]);
+    const to = G[3];
+    return `<div class="shut">${icon('lock')}<h3>${G[2]}</h3><p>${Math.min(G[0], G[1])} из ${G[1]}</p><button class="go" data-do="tabm:${to}">${this.TABS.find((q) => q[0] === to)[1]}</button></div>`;
+  },
   main(c) {
     const t = this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : 'learn',
       done = TASKS2.filter((q, i) => c.jobs2 && c.jobs2[i]).length,
       les = LESSONS.filter((q, i) => c.less && c.less[i]).length,
       note = { learn: `${les} / ${LESSONS.length}`, jobs: `${done} / ${TASKS2.length}` };
     return `<div class="ops"><header><b>Board 121.5</b><span>${PORTS[Region.cur].code}  ${REGIONS[Region.cur].n}</span></header>
-      <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}">${n}${note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
-      <section class="t-${t}">${this['tab_' + t](c)}</section>
+      <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}" class="${this.gate(c, k) ? 'shutb' : (c.fresh || []).includes(k) ? 'newb' : ''}">${n}${this.gate(c, k) ? icon('lock') : note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
+      <section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c)}</section>
       <footer><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></footer></div>`;
   },
   sky(c) {

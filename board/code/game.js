@@ -347,6 +347,7 @@ class App {
     this.view.seat = 0;
     this.fresh();
     this.scene('sky');
+    if (Pages.gate(this.cfg, this.cfg.tabm)) this.cfg.tabm = 'learn';
     $('#menu').innerHTML = Pages.main(this.cfg);
     this.purse.show();
   }
@@ -763,6 +764,7 @@ class App {
       this.input.start(this.input.th);
     } else if (a === 'tabm') {
       c.tabm = v;
+      c.fresh = (c.fresh || []).filter((q) => q !== v || Pages.gate(c, v));
       redo();
     } else if (a === 'plan') {
       const [k, q] = v.split('.'),

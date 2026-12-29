@@ -127,6 +127,7 @@ class Flight {
     this.i = 0;
     this.R = southOf(Region.cur);
     this.first = new First(this);
+    this.tow = new Push(app);
     const c = app.cfg;
     if (!c.plan || typeof c.plan !== 'object') c.plan = { from: 1, to: 's', start: 'run', fault: '' };
     if (!c.less || typeof c.less !== 'object') c.less = {};
@@ -203,7 +204,7 @@ class Flight {
     this.n = 215 + ((A.purse.d.st.fly || 0) % 700);
     this.L = this.path(S);
     this.i = 0;
-    this.good = 0;
+    this.good = this.low = 0;
     this.said = {};
     this.ask = false;
     this.shout = '';
@@ -263,6 +264,7 @@ class Flight {
     if (!this.on && !this.g) return;
     this.on = false;
     this.first.stop();
+    this.tow.stop();
     this.e.hidden = true;
     $('#hud').classList.remove('leg');
     this.html = '';
@@ -625,7 +627,8 @@ class Flight {
       A.desk.on.park = false;
       A.desk.draw();
       this.k = 'back';
-      this.talk('Буксир толкает нас назад', 3, 'Земля');
+      this.tow.start('come');
+      this.talk('Буксир едет к нам', 2.6, 'Земля');
     }
   }
 
@@ -634,7 +637,7 @@ class Flight {
     const A = this.app,
       p = A.p;
     if (!this.on) return this.offer();
-    if (!p || !p.free || p.gone || A.wreck.dead > 0 || A.walk.on) {
+    if (!p || !p.free || p.gone || A.wreck.dead > 0 || (A.walk.on && !(A.walk.place === 'cab' && !p.gnd && A.desk.hold.on))) {
       this.stop();
       return;
     }
@@ -660,6 +663,7 @@ class Flight {
       A.desk.hold.spd = Math.round((this.pace(w) * KMH) / 10) * 10;
       A.desk.draw();
     }
+    if (this.tow.k) this.tow.ok = this.tow.step(dt, p);
     this.marks(p);
     if (this.q.lesson < 0) this.first.step(dt, p);
     this.school();
@@ -697,9 +701,17 @@ class Flight {
     }
   }
   is_push(dt, p) {
+    if (!this.tow.k) this.tow.start('wait');
     p.v = 0;
   }
   is_back(dt, p) {
+    /* пока буксир не подъехал и не зацепился, стоим */
+    if (this.tow.k === 'come') {
+      p.v = 0;
+      if (!this.tow.ok) return;
+      this.tow.start('push');
+      this.talk('Буксир толкает нас назад', 3, 'Земля');
+    }
     p.back = true;
     p.want = -4;
     if (p.x < 352) {
@@ -707,6 +719,7 @@ class Flight {
       p.want = undefined;
       p.v = 0;
       this.k = 'taxi';
+      this.tow.start('go');
       this.j = 0;
       this.talk(`Борт ${this.n}, рулите к полосе по зелёным огням`, 3.6, 'Земля', 0, 'Рулите к полосе по зелёным огням');
     }
@@ -786,6 +799,16 @@ class Flight {
   is_route(dt, p) {
     this.follow(p);
     if (this.i >= this.L.length) {
+      /* горы не дали снизиться заранее: автопилот сначала теряет высоту по кругу, а не ныряет к полосе */
+      const H = this.app.desk.hold,
+        R = this.R,
+        e = R.head ? 1 : -1,
+        s = Math.sign(p.x - this.lx(R.X)) || 1;
+      if (H.on && p.y > (this.rel().along + 280) * 0.0524 + 170 && (this.low = (this.low || 0) + 1) < 3) {
+        this.L.push([R.X + 1700 * s, R.z - e * 5200, 480, 'КРУГ1'], [R.X + 1700 * s, R.z - e * 7400, 420, 'КРУГ2'], [R.X, R.z - e * 7900, 400, 'КРУГ3']);
+        this.good -= 3;
+        return this.talk('Мы высоко. Снизимся по кругу', 3, 'Второй пилот');
+      }
       this.k = 'final';
       this.app.desk.freq = this.R.freq;
       this.app.desk.draw();
@@ -799,6 +822,12 @@ class Flight {
       this.app.desk.mode('app');
       H.spd = Math.round((this.app.p.low * 1.5 * KMH) / 10) * 10;
       this.app.desk.draw();
+    }
+    /* игрок гуляет по салону: второй пилот готовит посадку сам */
+    if (this.app.walk.on && H.on) {
+      this.once('back', 'Скоро посадка. Вернись в кресло', 3.4, 'Второй пилот');
+      if (q.along < 3600) p.gearOn = true;
+      if (q.along < 3200 && p.v * KMH < 430) p.flap = 3;
     }
     if (q.along < 2900) this.once('list', 'Шасси и закрылки проверь', 2.6, 'Второй пилот');
     if (q.along < 1500 && !this.ask) this.request();
@@ -860,6 +889,9 @@ class Flight {
       [R.X + 1500 * s, R.z - e * 1500, 420, 'КРУГ2'],
       [R.X, R.z - e * 4600, 262, 'КРУГ3']
     ];
+    /* автопилоту нужен длинный круг: на коротком он не успевает выровняться на ось */
+    if (this.app.desk.hold.on)
+      this.L.splice(1, 2, [R.X + 1700 * s, R.z - e * 2500, 420, 'КРУГ2'], [R.X + 1700 * s, R.z - e * 6200, 420, 'КРУГ3'], [R.X, R.z - e * 7300, 400, 'КРУГ4']);
     this.i = 0;
     this.ask = false;
     /* автопилот тоже уходит по кругу, а не летит прямо в горы */
@@ -957,14 +989,15 @@ class Flight {
       A.save();
       return this.card(this.first.card());
     }
-    const first = !c.less[i],
+    const was = Pages.opened(c),
+      first = !c.less[i],
       last = i === LESSONS.length - 1;
     c.less[i] = 1;
     this.stop();
     if (first) A.purse.pay(30, 'Урок пройден');
     A.save();
     this.card(
-      `<h2 class="rh">Урок пройден <b class="st3">${i + 1} / ${LESSONS.length}</b></h2><p class="word">${LESSONS[i].n}. ${last ? 'Ты прошёл всю школу. Впереди настоящие рейсы' : 'Дальше: ' + LESSONS[i + 1].n}</p><div class="row"><button data-do="leg:done">В меню</button>${last ? '' : '<button class="go" data-do="leg:next">Следующий урок</button>'}</div>`
+      `<h2 class="rh">Урок пройден <b class="st3">${i + 1} / ${LESSONS.length}</b></h2><p class="word">${LESSONS[i].n}. ${last ? 'Ты прошёл всю школу. Впереди настоящие рейсы' : 'Дальше: ' + LESSONS[i + 1].n}</p>${Pages.news(c, was)}<div class="row"><button data-do="leg:done">В меню</button>${last ? '' : '<button class="go" data-do="leg:next">Следующий урок</button>'}</div>`
     );
   }
   card(h) {
@@ -1026,7 +1059,10 @@ class Flight {
             : L.vs < 4
               ? 'Немного тряхнуло, но все довольны'
               : 'Жёстко. Кто-то уронил чай';
+    const was = Pages.opened(A.cfg);
     A.purse.add('fly');
+    /* настоящие рейсы открывают следующие окна меню */
+    if (les === undefined || les === null) A.cfg.trips = (A.cfg.trips || 0) + 1;
     A.purse.add('order');
     A.purse.most('flyBest', n);
     if (won) A.cfg.jobs2[q0.task] = 1;
@@ -1040,7 +1076,7 @@ class Flight {
     this.card(
       `<h2 class="rh">${T ? (won ? 'Задание выполнено' : 'Почти получилось') : 'Рейс выполнен'} <b class="st3">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</b></h2><p class="word">${up ? `Экзамен сдан! Новое звание: ${up}` : q0.exam ? `Экзамен: нужно ${GRADES[q0.exam].score} из 100` : T ? GOALS[T[8]][0] : word}${hard && !T && !q0.exam ? '. И отказ не помешал!' : ''}</p><ul class="rep">${rows
         .map(([a, b, c]) => `<li><span>${a}</span><b>${b}</b><i class="g${c}">${c}</i></li>`)
-        .join('')}</ul><p class="sum"><b>${n} из 100</b><span>${n > best ? 'Новый рекорд' : 'Рекорд ' + best}</span><b>${Purse.coin}${pay}</b></p><div class="row"><button data-do="leg:done">В меню</button><button data-do="leg:stay">Остаться здесь</button><button class="go" data-do="leg:again">Ещё раз</button></div>`
+        .join('')}</ul>${Pages.news(A.cfg, was)}<p class="sum"><b>${n} из 100</b><span>${n > best ? 'Новый рекорд' : 'Рекорд ' + best}</span><b>${Purse.coin}${pay}</b></p><div class="row"><button data-do="leg:done">В меню</button><button data-do="leg:stay">Остаться здесь</button><button class="go" data-do="leg:again">Ещё раз</button></div>`
     );
   }
 
@@ -1145,7 +1181,7 @@ class Flight {
       T = {
         cold: ['Запуск', `${Math.floor(this.seat)} из ${this.people} в салоне`],
         push: ['Стоянка', 'Проси буксир'],
-        back: ['Буксировка', 'Буксир толкает назад'],
+        back: ['Буксировка', this.tow.k === 'come' ? 'Буксир подъезжает' : 'Буксир толкает назад'],
         taxi: ['Руление', p.v < 1 ? 'Чуть тяги, поворот ручкой' : 'По зелёным огням'],
         prep: ['Перед взлётом', ''],
         wait: ['Ждём диспетчера', ''],

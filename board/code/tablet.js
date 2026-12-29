@@ -7,8 +7,8 @@ class Tablet {
     this.app = app;
     const P = app.pit,
       D = app.desk,
-      g = (this.g = P.pivot(-1.25, 1.04, -0.45));
-    g.lookAt(-0.52, 1.28, -0.14);
+      g = (this.g = P.pivot(-1.25, 1.115, -0.46));
+    g.lookAt(-0.52, 1.33, -0.14);
     P.box(0.45, 0.57, 0.02, 0, 0, -0.014, 0x2c343b, g);
     this.s = P.display('tab', 640, 820);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.538), new THREE.MeshBasicMaterial({ map: this.s.t }));
