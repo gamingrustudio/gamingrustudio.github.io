@@ -1,5 +1,5 @@
 /* Board 121.5 — hum.js: Hum — звуки кабины: свист турбин, маленький двигатель в хвосте, поток воздуха, шасси, закрылки,
-   стук колёс по полосе, щелчки разных тумблеров. Всё считает телефон, файлов нет */
+   стук колёс по полосе, щелчки разных тумблеров. Гул, рёв, винты и ветер взяты из настоящих записей (audio.js), остальное считает телефон */
 'use strict';
 
 class Hum {
@@ -16,7 +16,7 @@ class Hum {
         o.type = type;
         o.frequency.value = f;
         g.gain.value = 0;
-        o.connect(g).connect(this.app.sound.out);
+        o.connect(g).connect(this.app.sound.bed);
         o.start();
         return { g: g.gain, f: o.frequency, now: -1 };
       };
@@ -25,17 +25,21 @@ class Hum {
     this.core = [A.loop('bandpass', 500, 1.6, 1), A.loop('bandpass', 520, 1.6, 0.93)];
     this.apu = tone('sine', 420);
     this.apuN = A.loop('bandpass', 1400, 2.2, 1);
-    this.air = A.loop('highpass', 900, 0.3, 1);
-    this.pack = A.loop('lowpass', 420, 0.4, 0.8);
+    this.air = this.app.sound.real('wind', 'lowpass', 900, 0.4, 1.25);
+    this.hiss = A.loop('highpass', 1800, 0.3, 1);
+    this.pack = this.app.sound.real('fan', 'lowpass', 420, 0.4, 0.7);
     this.gear = A.loop('bandpass', 210, 0.7, 0.8);
     this.motor = tone('sawtooth', 92);
     this.roll = A.loop('lowpass', 130, 0.8, 0.7);
-    /* рёв струи: низкий шум, который живёт и колышется, слева и справа немного разный */
-    this.roar = [-0.7, 0.7].map((x, i) => {
-      const q = A.loop('lowpass', 240, 0.6, 0.62 + i * 0.09);
-      return q;
-    });
-    this.tear = A.loop('bandpass', 780, 0.5, 0.8);
+    /* рёв струи: две записи пролёта, слева и справа, со своей скоростью, поэтому они не совпадают */
+    this.roar = [-0.55, 0.55].map((x, i) => this.app.sound.real('jet', 'lowpass', 500, 0.5, 0.8 + i * 0.07, x));
+    this.tear = this.app.sound.real('fan', 'bandpass', 1500, 0.4, 1);
+    /* низ, который чувствуют грудью, и шипение струи наверху */
+    this.low = A.loop('lowpass', 125, 0.8, 0.6);
+    this.fizz = A.loop('bandpass', 2600, 0.35, 0.9);
+    /* звон лопаток: узкий живой шум вместо чистой ноты */
+    this.ring = [A.loop('bandpass', 500, 26, 1), A.loop('bandpass', 1100, 34, 0.9)];
+    this.blade = this.app.sound.real('prop', 'lowpass', 900, 0.5, 0.8);
     /* на взлётном режиме лопатки вентилятора гудят пилой: этот звук слышно в салоне у крыла */
     const k = c.createBiquadFilter(),
       g = c.createGain();
@@ -51,7 +55,7 @@ class Hum {
       o.start();
       return [o, m];
     });
-    k.connect(g).connect(this.app.sound.out);
+    k.connect(g).connect(this.app.sound.bed);
     this.saw = { g: g.gain, f: k.frequency, now: -1 };
     /* винт: лопасти шлёпают по воздуху */
     const kp = c.createBiquadFilter(),
@@ -67,7 +71,7 @@ class Hum {
       o.start();
       return [o, m];
     });
-    kp.connect(gp).connect(this.app.sound.out);
+    kp.connect(gp).connect(this.app.sound.bed);
     this.prop = { g: gp.gain, f: kp.frequency, now: -1 };
     this.on = true;
   }
@@ -87,12 +91,20 @@ class Hum {
     this.wob = (this.wob || 0) + (Math.random() - 0.5) * dt * 9;
     this.wob *= 1 - dt * 2.2;
     const w = 1 + clamp(this.wob, -0.28, 0.28);
-    this.roar.forEach((q, i) => this.put(q, n > 0.05 ? (0.07 + up * up * (B ? 0.3 : 1.05)) * e * (i ? w : 2 - w) : 0, 150 + up * 210));
-    this.put(this.tear, up > 0.25 ? (up - 0.25) * (B ? 0.08 : 0.34) * e * w + rev * 0.3 * up : 0, rev ? 420 : 520 + up * 620);
+    const out = this.app.view.ext;
+    this.roar.forEach((q, i) => {
+      this.put(q, n > 0.05 ? (0.06 + up * up * (B ? 0.2 : 1.5)) * (out ? 1.15 : 0.62) * (i ? w : 2 - w) : 0, out ? 520 + up * 3400 : 260 + up * 620);
+      if (q.r) q.r.setTargetAtTime(0.72 + i * 0.07 + n * 0.42, t, 0.3);
+    });
+    this.put(this.tear, up > 0.1 ? up * (B ? 0.05 : 0.3) * (out ? 1.2 : 0.45) * w + rev * 0.3 * up : 0, rev ? 520 : 900 + up * 1500);
+    this.put(this.low, n > 0.05 ? (0.05 + up * up * (B ? 0.5 : 1.3)) * (out ? 1 : 0.85) * w : 0, 90 + up * 60);
+    this.put(this.fizz, up > 0.15 ? up * up * (B ? 0.035 : 0.15) * (out ? 1.3 : 0.28) * (2 - w) + rev * up * 0.05 : 0, 1700 + up * 1700);
+    this.put(this.blade, B && n > 0.04 ? (0.14 + up * 0.5) * (out ? 1.1 : 0.75) : 0, out ? 700 + up * 2600 : 360 + up * 700);
+    if (this.blade.r) this.blade.r.setTargetAtTime(0.55 + n * 0.6, t, 0.25);
     const s = B ? 0 : clamp((n - 0.72) / 0.28, 0, 1);
     this.put(this.saw, s * 0.075 * (this.app.view.ext ? 0.7 : 1), 520 + s * 520);
     if (s > 0) for (const [o, m] of this.sawO) o.frequency.setTargetAtTime((62 + n * 62) * m, t, 0.15);
-    this.put(this.prop, B && n > 0.04 ? (0.06 + up * 0.13) * e : 0, 240 + up * 760);
+    this.put(this.prop, B && n > 0.04 ? (0.02 + up * 0.035) * e : 0, 240 + up * 760);
     if (B) for (const [o, m] of this.propO) o.frequency.setTargetAtTime((34 + n * 62) * m, t, 0.12);
   }
   put(q, v, f) {
@@ -100,7 +112,7 @@ class Hum {
   }
   hush() {
     if (!this.on) return;
-    for (const q of [...this.roar, this.tear, this.saw, this.prop, ...this.wh, ...this.wh2, ...this.core, this.apu, this.apuN, this.air, this.pack, this.gear, this.motor, this.roll]) this.put(q, 0);
+    for (const q of [...this.roar, this.tear, this.saw, this.prop, ...this.wh, ...this.wh2, ...this.core, this.apu, this.apuN, this.air, this.hiss, this.low, this.fizz, this.blade, ...this.ring, this.pack, this.gear, this.motor, this.roll]) this.put(q, 0);
   }
   step(dt, p) {
     const A = this.app;
@@ -118,16 +130,20 @@ class Hum {
     for (let i = 0; i < 2; i++) {
       const n = S.n2[i],
         r = S.run[i] ? 1 : 0.55;
-      this.put(this.wh[i], n > 0.02 ? 0.014 * e * r * Math.min(1, n * 1.8) : 0, 180 + n * 1500 + i * 5);
-      this.put(this.wh2[i], n > 0.3 ? 0.005 * e * n : 0, 420 + n * 2300 + i * 7);
-      this.put(this.core[i], n > 0.04 ? (0.05 + S.n1[i] * 0.16) * e * r : 0, 260 + n * 700);
+      this.put(this.wh[i], n > 0.02 ? 0.0035 * e * r * Math.min(1, n * 1.8) : 0, 180 + n * 1500 + i * 5);
+      this.put(this.wh2[i], n > 0.3 ? 0.0012 * e * n : 0, 420 + n * 2300 + i * 7);
+      this.put(this.ring[i], n > 0.05 ? (i ? 0.05 : 0.1) * e * r * Math.min(1, n * 1.5) : 0, (180 + n * 1500) * (i ? 1.98 : 1));
+      this.put(this.core[i], n > 0.04 ? (0.03 + S.n1[i] * 0.07) * e * r : 0, 260 + n * 700);
     }
     this.thrust(dt, p, S, e);
     this.put(this.apu, S.apu > 0.02 ? 0.01 * S.apu : 0, 160 + S.apu * 520);
     this.put(this.apuN, S.apu > 0.05 ? 0.03 * S.apu : 0, 500 + S.apu * 1100);
     const q = clamp(Math.abs(p.v) / 200, 0, 1.2);
-    this.put(this.air, p.gnd ? 0 : q * q * (A.view.ext ? 0.1 : 0.16) * (1 + (p.gear || 0) * 0.7 + (p.flap || 0) * 0.12), 700 + q * 900);
-    this.put(this.pack, p.power && S.on.pack && !A.view.ext ? 0.05 : 0);
+    const flow = p.gnd ? 0 : q * q * (1 + (p.gear || 0) * 0.7 + (p.flap || 0) * 0.12);
+    this.put(this.air, flow * (A.view.ext ? 0.2 : 0.34), 500 + q * 1500);
+    if (this.air.r) this.air.r.setTargetAtTime(0.9 + q * 0.7, A.sound.c.currentTime, 0.5);
+    this.put(this.hiss, flow * 0.05);
+    this.put(this.pack, p.power && S.on.pack && !A.view.ext ? 0.2 : 0);
     const moving = p.gear > 0.01 && p.gear < 0.99 && !p.gnd;
     this.put(this.gear, moving ? 0.34 : 0);
     if (this.gw && !moving) {

@@ -64,7 +64,14 @@ const Ready = {
     app.ready = true;
     /* новичок сразу попадает в небо, а не в меню */
     if (app.state === 'menu' && !app.view.film0 && First.need(app.cfg, app.purse.d)) app.leg.first.begin();
-    Voice.load(Lang.is, Lang.is === 'ru' ? 14 : 17);
+    StudioGift.board(app);
+    /* настоящие записи двигателей, ветра и моря */
+    const s = document.createElement('script');
+    s.src = 'voice/snd.js';
+    s.async = true;
+    s.dataset.soft = '1';
+    document.body.appendChild(s);
+    Voice.load(Lang.is, Lang.is === 'ru' ? 13 : 12);
     const e = document.querySelector('#load');
     if (!e) return;
     e.classList.add('off');

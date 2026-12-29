@@ -1,5 +1,6 @@
 /* Board 121.5 — voice.js: Voice — голоса Марка, капитана, Лены и героя. Записи лежат в voice/ и подгружаются после запуска.
-   Синтез программой Piper, голоса denis и dmitri, лицензия CC0. Ключ записи считается из самой фразы, нет записи — звучит только сигнал рации */
+   Записи сделаны моделью Supertonic 3 (Supertone, код MIT, веса OpenRAIL-M), десять разных голосов: у каждого героя свой.
+   Ключ записи считается из самой фразы, нет записи — звучит только сигнал рации */
 'use strict';
 
 const Voice = {
@@ -68,6 +69,7 @@ const Voice = {
       this.B[k] = b;
     }
     if (id !== this.id) return;
+    sound.duck(b.duration);
     const s = c.createBufferSource(),
       g = c.createGain();
     s.buffer = b;

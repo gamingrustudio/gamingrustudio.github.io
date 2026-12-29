@@ -1,10 +1,19 @@
-/* Board 121.5 — audio.js: Sound — всё звучит из самого телефона, файлов нет: гул, гром, тревога, касание */
+/* Board 121.5 — audio.js: Sound — щелчки, удары и сигналы считает телефон, а гул двигателей, ветер, море, дождь и гром — настоящие записи.
+   Они лежат в voice/snd.js, все CC0 с freesound: mffm, laribum, UncleSigmund, klangfabrik, toiletrolltube, monotraum, vibe_crc, chrscrwfrd18, kijjaz */
 'use strict';
 
 class Sound {
+  /* сюда voice/snd.js складывает записи */
+  static pack(p) {
+    Sound.REC = p;
+    if (Sound.one) Sound.one.bank();
+  }
   constructor(cfg) {
     this.cfg = cfg;
     this.c = null;
+    this.rec = {};
+    this.wait = [];
+    Sound.one = this;
     document.addEventListener('visibilitychange', () => {
       if (this.c) document.hidden ? this.c.suspend() : this.c.resume();
     });
@@ -22,25 +31,15 @@ class Sound {
     this.out = c.createGain();
     this.level();
     this.rich(c);
+    /* гул, ветер и моторы идут через общую ручку: когда герой говорит, они стихают */
+    this.bed = c.createGain();
+    this.bed.connect(this.out);
     const b = (this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)),
       d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const loop = (type, f, q) => {
-      const s = c.createBufferSource(),
-        k = c.createBiquadFilter(),
-        g = c.createGain();
-      s.buffer = b;
-      s.loop = true;
-      k.type = type;
-      k.frequency.value = f;
-      k.Q.value = q;
-      g.gain.value = 0;
-      s.connect(k).connect(g).connect(this.out);
-      s.start();
-      return { k, g };
-    };
-    this.hum = loop('lowpass', 170, 0.7);
-    this.air = loop('bandpass', 900, 0.4);
+    /* гул и воздух для заставки, машины и прогулки */
+    this.hum = this.real('jet', 'lowpass', 420, 0.5, 0.7);
+    this.air = this.real('wind', 'lowpass', 1200, 0.4, 1.1);
     this.w = c.createOscillator();
     this.w.type = 'triangle';
     this.w.frequency.value = 74;
@@ -48,6 +47,97 @@ class Sound {
     this.wg.gain.value = 0;
     this.w.connect(this.wg).connect(this.out);
     this.w.start();
+    this.bank();
+  }
+  /* раскодировать записи по одной, чтобы игра не дёрнулась */
+  async bank() {
+    if (!this.c || !Sound.REC || this.busy) return;
+    this.busy = 1;
+    for (const n of Object.keys(Sound.REC)) {
+      try {
+        const b = await this.c.decodeAudioData(Uint8Array.from(atob(Sound.REC[n]), (x) => x.charCodeAt(0)).buffer);
+        this.rec[n] = /^thun/.test(n) ? b : this.weave(b);
+        this.wait = this.wait.filter((q) => q.n !== n || this.play(q));
+      } catch (e) {
+        /* запись не открылась: останется шум, который считает телефон */
+      }
+      Sound.REC[n] = '';
+    }
+    Sound.REC = null;
+  }
+  /* бесшовная петля: конец записи плавно переходит в начало */
+  weave(b) {
+    const r = b.sampleRate,
+      k = Math.floor(r * 0.45),
+      cut = Math.floor(r * 0.06),
+      n = b.length - k - cut * 2,
+      o = this.c.createBuffer(1, n, r),
+      A = b.getChannelData(0),
+      B = o.getChannelData(0);
+    for (let i = 0; i < n; i++) B[i] = A[cut + i];
+    for (let i = 0; i < k; i++) {
+      const t = i / k;
+      B[i] = A[cut + i] * Math.sqrt(t) + A[cut + n + i] * Math.sqrt(1 - t);
+    }
+    return o;
+  }
+  /* притушить гул на sec секунд */
+  duck(sec) {
+    if (!this.bed) return;
+    const g = this.bed.gain,
+      t = this.c.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.42, t, 0.07);
+    g.setTargetAtTime(1, t + sec, 0.35);
+  }
+  play(q) {
+    const s = this.c.createBufferSource();
+    s.buffer = this.rec[q.n];
+    s.loop = true;
+    s.playbackRate.value = q.rate;
+    s.connect(q.to);
+    s.start(0, Math.random() * s.buffer.duration);
+    q.out.r = s.playbackRate;
+    return false;
+  }
+  /* вечный звук из записи n через фильтр. Пока запись не готова, он молчит */
+  real(n, type, f, q, rate, pan) {
+    const c = this.c,
+      k = c.createBiquadFilter(),
+      g = c.createGain(),
+      out = { g: g.gain, f: k.frequency, now: -1 },
+      z = { n, to: k, rate: rate || 1, out };
+    k.type = type;
+    k.frequency.value = f;
+    k.Q.value = q;
+    g.gain.value = 0;
+    k.connect(g);
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p).connect(this.bed);
+    } else g.connect(this.bed);
+    if (this.rec[n]) this.play(z);
+    else this.wait.push(z);
+    return out;
+  }
+  /* запись один раз, с эхом */
+  once(n, vol, rate, echo) {
+    const c = this.c;
+    if (!c || !this.rec[n] || this.cfg.mute) return false;
+    const s = c.createBufferSource(),
+      g = c.createGain();
+    s.buffer = this.rec[n];
+    s.playbackRate.value = rate || 1;
+    g.gain.value = vol;
+    s.connect(g).connect(this.out);
+    if (echo && this.echo) {
+      const e = c.createGain();
+      e.gain.value = echo;
+      g.connect(e).connect(this.echo);
+    }
+    s.start();
+    return true;
   }
   /* сочность. Маленький динамик не играет низкие ноты, поэтому добавляем к ним призвуки повыше: ухо само достраивает бас.
      Потом чуть поднимаем низ и верх и мягко прижимаем громкие места. Отдельно эхо большого аэродрома */
@@ -110,11 +200,12 @@ class Sound {
     if (!this.c) return;
     const t = this.c.currentTime,
       on = this.cfg.mute ? 0 : 1;
-    this.hum.g.gain.setTargetAtTime(on * Math.max(0, 0.35 + power * 0.5), t, 0.2);
-    this.air.g.gain.setTargetAtTime(on * wind * 0.12, t, 0.2);
-    this.air.k.frequency.setTargetAtTime(600 + wind * 900, t, 0.3);
+    this.hum.g.setTargetAtTime(on * Math.max(0, 0.35 + power * 0.5) * 0.42, t, 0.2);
+    this.hum.f.setTargetAtTime(300 + Math.max(0, power) * 700, t, 0.3);
+    this.air.g.setTargetAtTime(on * wind * 0.5, t, 0.2);
+    this.air.f.setTargetAtTime(600 + wind * 1500, t, 0.3);
     this.w.frequency.setTargetAtTime(62 + power * 46, t, 0.4);
-    this.wg.gain.setTargetAtTime(on * Math.max(0, power < -0.7 ? 0 : 0.03 + power * 0.03), t, 0.2);
+    this.wg.gain.setTargetAtTime(on * Math.max(0, power < -0.7 ? 0 : 0.01 + power * 0.012), t, 0.2);
   }
   /* echo — сколько звука уходит в эхо */
   burst(f0, f1, len, vol, at, echo) {
@@ -315,6 +406,7 @@ class Sound {
     this.burst(240, 38, 2.4 * k, 1.3 * k, 0.05);
   }
   thunder() {
+    if (this.once(Math.random() < 0.5 ? 'thun1' : 'thun2', 2.2, 0.8 + Math.random() * 0.3, 0.5)) return;
     this.burst(5200, 120, 0.5, 1.3);
     this.burst(420, 50, 2.6, 1.5, 0.08, 1);
     this.thump(70, 1.4, 0.8, 0.1);

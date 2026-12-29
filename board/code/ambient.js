@@ -1,5 +1,5 @@
 /* Board 121.5 — ambient.js: Ambient — звуки мира вокруг: гул города, ветер, дождь, волны, шаги по разной земле, моторы машин.
-   Всё считает телефон, файлов нет. Каждый шаг чуть другой по тону, поэтому звук не надоедает */
+   Ветер, дождь и волны из настоящих записей (audio.js), остальное считает телефон. Каждый шаг чуть другой по тону, поэтому звук не надоедает */
 'use strict';
 
 class Ambient {
@@ -23,7 +23,7 @@ class Ambient {
     k.frequency.value = f;
     k.Q.value = q;
     g.gain.value = 0;
-    s.connect(k).connect(g).connect(S.out);
+    s.connect(k).connect(g).connect(S.bed);
     s.start(0, Math.random());
     return { g: g.gain, f: k.frequency, now: -1 };
   }
@@ -31,10 +31,10 @@ class Ambient {
     const S = this.app.sound,
       c = S.c;
     this.city = this.loop('bandpass', 420, 0.35, 0.7);
-    this.wind = this.loop('bandpass', 380, 0.9, 0.9);
-    this.rain = this.loop('highpass', 2400, 0.3, 1);
+    this.wind = S.real('gust', 'lowpass', 900, 0.4, 0.95);
+    this.rain = S.real('rain', 'highpass', 300, 0.3, 1);
     this.roof = this.loop('bandpass', 620, 0.8, 0.8);
-    this.wave = this.loop('bandpass', 520, 0.5, 0.75);
+    this.wave = S.real('sea', 'lowpass', 3000, 0.4, 0.85);
     this.tyre = this.loop('bandpass', 760, 0.5, 1);
     /* мотор: две пилы с небольшим расхождением через мягкий фильтр */
     const g = c.createGain(),
@@ -50,7 +50,7 @@ class Ambient {
       o.start();
       return [o, m];
     });
-    k.connect(g).connect(S.out);
+    k.connect(g).connect(S.bed);
     this.motor = { g: g.gain, f: k.frequency, now: -1 };
     this.on = true;
   }
@@ -184,11 +184,11 @@ class Ambient {
       gust = 0.6 + 0.4 * Math.sin(this.t * 0.43) * Math.sin(this.t * 0.19 + 1),
       storm = A.p.w.wind ? 1 : 0;
     this.set(this.city, air ? 0 : (0.07 + this.near * 0.2) * this.town * (A.world.night ? 0.6 : 1) * (1 - high) * close, room ? 240 : 420);
-    this.set(this.wind, air ? 0 : (0.02 + storm * 0.16 + high * 0.14 + (w.run && w.moving ? 0.03 : 0)) * gust * close, 300 + gust * 260 + storm * 160);
+    this.set(this.wind, air ? 0 : (0.02 + storm * 0.16 + high * 0.14 + (w.run && w.moving ? 0.03 : 0)) * gust * close * 2.4, 600 + gust * 700 + storm * 500);
     const wet = U.uWet.value > 0.5 ? 1 : 0;
-    this.set(this.rain, wet * (air ? 0.05 : room ? 0.03 : 0.12));
+    this.set(this.rain, wet * (air ? 0.16 : room ? 0.1 : 0.42));
     this.set(this.roof, wet * (R && R.k !== 'bike' && R.k !== 'scoot' && !Village.seat[R.k] ? 0.13 : room ? 0.1 : 0));
-    this.set(this.wave, this.shore * (0.05 + 0.09 * Math.pow(0.5 + 0.5 * Math.sin(this.t * 0.9), 3)) * close, 430 + 200 * Math.sin(this.t * 0.9));
+    this.set(this.wave, this.shore * 0.42 * close, room ? 500 : 3600);
     /* мотор своей машины: обороты растут, потом передача, и снова вниз */
     const car = R && !['bike', 'scoot', 'heli', 'horse', 'donk'].includes(R.k);
     if (car) {

@@ -680,3 +680,57 @@ class Bonus {
     };
   }
 }
+
+/* Подарок за карточку игрока с сайта студии. Сайт и игра живут по одному адресу, поэтому игра видит значок в памяти телефона.
+   Подарок один раз, игрок забирает его сам. Нет сайта или памяти — просто ничего не покажем */
+class StudioGift {
+  /* o: badge — значок, taken() — уже забрали, ready() — открыто главное меню, title, text, take — подписи, give() — выдать */
+  static wait(o) {
+    let got = [];
+    try { got = (JSON.parse(localStorage.getItem('studio.card')) || {}).got || []; } catch (e) { return; }
+    if (!Array.isArray(got) || !got.includes(o.badge) || o.taken()) return;
+    let n = 0;
+    const look = setInterval(() => {
+      if (++n > 600) return clearInterval(look);
+      if (!o.ready()) return;
+      clearInterval(look);
+      StudioGift.show(o);
+    }, 700);
+  }
+  static show(o) {
+    const veil = document.createElement('div'), box = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'), b = document.createElement('button'), cube = document.createElement('span');
+    veil.id = 'studio-gift';
+    veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(8,12,34,.72)';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', o.title);
+    box.style.cssText = 'box-sizing:border-box;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 20px;border-radius:22px;background:#101842;color:#fff;text-align:center;font-family:inherit;box-shadow:0 8px 0 #070b22';
+    cube.style.cssText = 'display:block;width:52px;height:52px;margin:0 auto 12px;border-radius:12px;background:#ffc22e;box-shadow:inset 0 -7px 0 #b97700,inset 0 4px 0 #ffe08a';
+    h.textContent = o.title; h.style.cssText = 'display:block;font-size:22px;line-height:1.2;font-weight:800';
+    p.textContent = o.text; p.style.cssText = 'margin:8px 0 18px;font-size:17px;line-height:1.4;color:#dbe3ff';
+    b.type = 'button'; b.textContent = o.take;
+    b.style.cssText = 'width:100%;min-height:52px;border:0;border-radius:14px;background:#ffc22e;color:#2b1600;font:800 18px/1.1 inherit;font-family:inherit;box-shadow:0 5px 0 #b97700;cursor:pointer';
+    b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; veil.remove(); o.give(); });
+    box.append(cube, h, p, b); veil.append(box); document.body.append(veil); b.focus();
+  }
+}
+
+/* значок «Увидел ночь» на сайте даёт 300 монет */
+StudioGift.board = (app) => {
+  const en = Lang.is !== 'ru';
+  StudioGift.wait({
+    badge: 'sky',
+    taken: () => app.purse.d.card,
+    ready: () => app.ready && app.state === 'menu' && !document.querySelector('#load'),
+    title: en ? 'Player card gift' : 'Подарок за карточку',
+    text: en ? 'You saw the night flight on the studio site. Here are 300 coins!' : 'Ты увидел ночной полёт на сайте студии. Держи 300 монет!',
+    take: en ? 'Take 300 coins' : 'Забрать 300 монет',
+    give: () => {
+      app.purse.d.card = 1;
+      app.purse.d.c += 300;
+      app.save();
+      app.sound.wake();
+      app.sound.beep(880, 0.14, 0.1);
+      app.sound.beep(1175, 0.25, 0.1, 0.12);
+      app.menu();
+    }
+  });
+};
