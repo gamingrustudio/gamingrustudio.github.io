@@ -97,6 +97,7 @@ class App {
     this.pit = new Cockpit();
     this.desk = new Desk(this.pit);
     this.purse = new Purse(this);
+    Pages.purse = this.purse.d;
     this.bonus = new Bonus(this);
     this.trials = new Trials(this);
     this.replay = new Replay(this);
@@ -777,6 +778,16 @@ class App {
     } else if (a === 'depart') this.depart();
     else if (a === 'lesson') this.leg.lesson(Number(v));
     else if (a === 'first') this.leg.first.begin();
+    else if (a === 'chap') {
+      const [k, i] = v.split('.'),
+        n = Number(i);
+      if (n >= Chapters.open(c, this.purse.d)) return;
+      if (k === 'sel') {
+        c.chapS = n;
+        redo();
+      } else if (k === 'in') this.leg.chap.intro(n);
+      else this.leg.chap.begin(n);
+    }
     else if (a === 'task') this.leg.task(Number(v));
     else if (a === 'fault') this.leg.begin({ from: Region.cur, to: 's', start: 'air', kind: 'liner', fault: v });
     else if (a === 'exam') this.leg.begin(Object.assign({ exam: Number(v) }, GRADES[Number(v)].exam));
@@ -1452,7 +1463,7 @@ class App {
         this.save();
       }
       const row = (n, k, t) => `<li><span>${n}</span><em>${t}</em>${star(k)}</li>`;
-      e.innerHTML = `<strong class="stamp">Все живы</strong><h2>${s.soft ? ['', 'Сели', 'Хорошая посадка', 'Идеальная посадка'][s.stars] : 'Сели, но жёстко'}</h2>${this.trials.done(p, s)}<p class="word">${s.stars === 3 ? '<b>Капитан</b> Ни капли не пролил' : s.soft ? '<b>Лена</b> Слышишь? Весь салон хлопает' : '<b>Лена</b> Кофе на потолке, зато все целы'}</p><ul>${row('Мягкость', s.soft, `${L.vs.toFixed(1).replace('.', ',')} м/с`)}${row('Точность', s.spot, `${Math.round(Math.abs(L.z - RUNWAY.spot))} м от места`)}${row('Ось полосы', s.axis, `${Math.round(Math.abs(L.x))} м вбок`)}${J ? row('Работа', w, `${J.done} из ${J.total}`) : ''}</ul>${this.calm.row()}<p class="coins sum">${Purse.coin}<b>+${sum}</b></p><div class="row"><button class="go" data-do="again">Ещё раз</button>${this.replay.can() ? '<button data-do="replay">Повтор</button>' : ''}<button data-do="home">В меню</button></div>`;
+      e.innerHTML = `<strong class="stamp">Все живы</strong><h2>${s.soft ? ['', 'Сели', 'Хорошая посадка', 'Идеальная посадка'][s.stars] : 'Сели, но жёстко'}</h2>${B.d.st.save === 1 ? `<p class="open">${icon('ok')}<span>Открылась глава <b>Первая форма</b></span></p>` : ''}${this.trials.done(p, s)}<p class="word">${s.stars === 3 ? '<b>Капитан</b> Ни капли не пролил' : s.soft ? '<b>Лена</b> Слышишь? Весь салон хлопает' : '<b>Лена</b> Кофе на потолке, зато все целы'}</p><ul>${row('Мягкость', s.soft, `${L.vs.toFixed(1).replace('.', ',')} м/с`)}${row('Точность', s.spot, `${Math.round(Math.abs(L.z - RUNWAY.spot))} м от места`)}${row('Ось полосы', s.axis, `${Math.round(Math.abs(L.x))} м вбок`)}${J ? row('Работа', w, `${J.done} из ${J.total}`) : ''}</ul>${this.calm.row()}<p class="coins sum">${Purse.coin}<b>+${sum}</b></p><div class="row"><button class="go" data-do="again">Ещё раз</button>${this.replay.can() ? '<button data-do="replay">Повтор</button>' : ''}<button data-do="home">В меню</button></div>`;
     } else {
       const w = WHY[p.end] || WHY.far,
         B = this.purse;

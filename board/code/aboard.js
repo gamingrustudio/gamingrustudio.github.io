@@ -193,6 +193,8 @@ class Aboard {
       C.shown = -1;
       }
     A.desk.on.ap = A.auto2.on || A.desk.hold.on;
+    /* в главах истории говорят только её герои */
+    if (A.leg.on && A.leg.q.chap) this.say = [];
     if (this.say.length && (this.say[0][0] -= dt) <= 0) {
       const [, a, s] = this.say.shift();
       A.radio.say(a, s, 0, f ? 'Лена' : 'Салон');

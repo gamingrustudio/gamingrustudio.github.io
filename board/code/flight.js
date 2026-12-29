@@ -128,6 +128,7 @@ class Flight {
     this.R = southOf(Region.cur);
     this.first = new First(this);
     this.tow = new Push(app);
+    this.chap = new Chapters(this);
     const c = app.cfg;
     if (!c.plan || typeof c.plan !== 'object') c.plan = { from: 1, to: 's', start: 'run', fault: '' };
     if (!c.less || typeof c.less !== 'object') c.less = {};
@@ -211,7 +212,7 @@ class Flight {
     this.fix = '';
     this.fdone = false;
     this.fault = q.fault || '';
-    if (!this.fault && q.lesson === undefined && q.task === undefined && !q.exam && (A.purse.d.st.fly || 0) > 2 && Math.random() < 0.22)
+    if (!this.fault && q.lesson === undefined && q.task === undefined && q.chap === undefined && !q.exam && (A.purse.d.st.fly || 0) > 2 && Math.random() < 0.22)
       this.fault = Object.keys(FAULTS)[Math.floor(Math.random() * 6)];
     this.sys.ready();
     A.desk.freq = this.D.freq;
@@ -488,6 +489,10 @@ class Flight {
       v = Math.round(this.ref * KMH),
       q = this.q;
     if (this.fix) return FAULTS[this.fix].steps.map(([k, n, ok]) => [k, n, !!ok(this.sys)]);
+    if (q.chap) {
+      const L = this.chap.list();
+      if (L.length) return L;
+    }
     if (q.lesson >= 0) {
       const L = LESSONS[q.lesson];
       if (L.list) return L.list(this);
@@ -536,7 +541,7 @@ class Flight {
         if (q.lesson !== undefined) return this.lesson(Math.min(LESSONS.length - 1, q.lesson + 1));
         return A.menu();
       }
-      return this.begin(q);
+      return q.chap ? this.chap.begin(q.chap) : this.begin(q);
     }
     if (k === 'fresh') {
       $('#end').hidden = true;
@@ -665,6 +670,7 @@ class Flight {
     }
     if (this.tow.k) this.tow.ok = this.tow.step(dt, p);
     this.marks(p);
+    if (this.q.chap) this.chap.step(dt);
     if (this.q.lesson < 0) this.first.step(dt, p);
     this.school();
     if (this.on) this.draw(p);
@@ -857,7 +863,7 @@ class Flight {
     if (p.tyre && p.gnd && p.v > 6) p.head += p.tyre * dt * 2.2;
     if (!p.gnd && p.y > 15) return this.again();
     const L = this.land;
-    if (p.v < 15 && L.on && p.gnd && !p.tyre && (this.q.lesson === undefined || this.q.lesson === null) && !this.sys.bad.out && !this.sys.bad.e2) {
+    if (p.v < 15 && L.on && p.gnd && !p.tyre && (this.q.lesson === undefined || this.q.lesson === null) && !this.q.chap && !this.sys.bad.out && !this.sys.bad.e2) {
       /* освобождаем полосу и едем к зданию */
       const s = STANDS[1];
       this.inW = this.R.south
@@ -1049,7 +1055,7 @@ class Flight {
       les = q0.lesson,
       trip = this.R.reg !== this.D.reg,
       pay = T ? (won ? (A.cfg.jobs2[q0.task] ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 5) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
-      up = les === undefined || les === null ? Career.add(A.cfg, this, n, L.on) : '',
+      up = (les === undefined || les === null) && !q0.chap ? Career.add(A.cfg, this, n, L.on) : '',
       word = !L.on
         ? 'Сели мимо полосы, но все целы'
         : L.vs < 1.2
@@ -1062,7 +1068,7 @@ class Flight {
     const was = Pages.opened(A.cfg);
     A.purse.add('fly');
     /* настоящие рейсы открывают следующие окна меню */
-    if (les === undefined || les === null) A.cfg.trips = (A.cfg.trips || 0) + 1;
+    if ((les === undefined || les === null) && !q0.chap) A.cfg.trips = (A.cfg.trips || 0) + 1;
     A.purse.add('order');
     A.purse.most('flyBest', n);
     if (won) A.cfg.jobs2[q0.task] = 1;
@@ -1071,6 +1077,7 @@ class Flight {
     if (les !== undefined && les !== null) {
       if (L.on || les < 0) return this.passed(les);
     }
+    if (q0.chap && L.on) return this.chap.done(q0.chap, n);
     if (pay) A.purse.pay(pay, T ? T[0] : 'Рейс выполнен');
     A.save();
     this.card(

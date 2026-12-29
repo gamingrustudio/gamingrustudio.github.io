@@ -118,9 +118,9 @@ const Pages = {
       .join('')}</div><p class="hint">Самолёт уже в воздухе. Отказ придёт сам, второй пилот подскажет порядок.</p>`;
   },
   tab_story(c) {
-    return `<p class="hint">Рейс 215. Пилоты без сознания, за штурвал садится уборщик. Эта часть проще, чем настоящий полёт.</p><div class="ln"><span>Сложность</span><div>${Object.entries(MODES)
+    return Chapters.tab(c, this.purse, `<p class="hint">Пилоты без сознания, за штурвал садится уборщик</p><div class="ln"><span>Сложность</span><div>${Object.entries(MODES)
       .map(([k, m]) => `<button data-do="mode:${k}" aria-pressed="${k === c.mode}">${m.n}</button>`)
-      .join('')}</div></div><p class="hint">${MODES[c.mode].t}</p><div class="btm">${this.sky(c)}<button class="plain" data-do="trials">${icon('ok')}<b>Испытания</b></button><button class="go" data-do="go">Играть</button></div>`;
+      .join('')}</div></div><div class="btm">${this.sky(c)}<button class="plain" data-do="trials">${icon('ok')}<b>Испытания</b></button><button class="go" data-do="go">Играть</button></div>`);
   },
   /* погода и неприятности для рейса */
   weather(c) {
