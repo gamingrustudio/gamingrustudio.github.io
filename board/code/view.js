@@ -101,6 +101,17 @@ class View {
     if (this.n < 60 && this.sum < 1.6) return;
     const mean = this.sum / this.n;
     this.sum = 0;
+    /* слабый компьютер, меньше семнадцати кадров: сразу самая лёгкая картинка, а не по шагу в несколько секунд */
+    this.weak = mean > 0.06 && !high && matchMedia('(pointer: fine)').matches ? (this.weak || 0) + 1 : 0;
+    if (this.weak > 1 && (Kit.eco < most || this.q > low + 0.02 || (Shine.on && !Shine.off))) {
+      this.n = this.slow = this.weak = 0;
+      Kit.eco = most;
+      this.q = Math.min(this.q, low);
+      if (Shine.on && !Shine.off) Shine.plain();
+      this.size();
+      this.keep();
+      return;
+    }
     /* совсем медленно: не ждём, сразу большой шаг */ if (mean > 0.03 && Kit.eco < most * 0.65) {
       this.n = this.slow = 0;
       Kit.eco = Math.min(most * 0.75, Kit.eco + 0.7);

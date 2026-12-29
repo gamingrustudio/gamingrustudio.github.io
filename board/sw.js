@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-3d92675e';
+const NAME = 'board-a8dfa844';
 const FILES = {
   'code/aboard.js': '2bbd338c7e',
   'code/air.js': '1694b1a45d',
@@ -26,7 +26,7 @@ const FILES = {
   'code/charts.js': '3b184e54e0',
   'code/coach.js': 'b0461d5f9c',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': '4e0a20ae51',
+  'code/config.js': 'c6ed259c71',
   'code/crew.js': '61f63e2462',
   'code/crowd.js': '1b1ed9542f',
   'code/daily.js': '20361a6f55',
@@ -35,7 +35,7 @@ const FILES = {
   'code/drive.js': 'afa1082f06',
   'code/family.js': 'c5a95971d0',
   'code/festive.js': '221884f87d',
-  'code/first.js': '69c49a9d45',
+  'code/first.js': '73cc832150',
   'code/flight.js': '8e340d4624',
   'code/flora.js': '7bedc19f78',
   'code/forge.js': 'fd494f6f82',
@@ -53,7 +53,7 @@ const FILES = {
   'code/jet.js': '3bcbf5320f',
   'code/jobs.js': '04d17da91b',
   'code/kit.js': '438872a2fc',
-  'code/lang.js': '5a3f671d98',
+  'code/lang.js': '22901a1113',
   'code/life.js': 'a22a01a770',
   'code/livery.js': '3de09b13f2',
   'code/mall.js': 'b9ca88f9b5',
@@ -95,7 +95,7 @@ const FILES = {
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
   'code/trials.js': '67a1cc2f91',
-  'code/view.js': 'fa3824d583',
+  'code/view.js': '1138503a93',
   'code/village.js': '8292931ddc',
   'code/voice.js': 'a9b854d8e8',
   'code/wagon.js': 'e216550c5a',
