@@ -218,8 +218,45 @@ class App {
   }
   /* мастерская: автор крутит числа игры сам, в меню змея слева сразу меняется */
 }
+/* Подарок за карточку игрока с сайта студии. Сайт и игра живут по одному адресу, поэтому игра видит значок в памяти телефона.
+   Подарок один раз, игрок забирает его сам. Нет сайта или памяти — просто ничего не покажем */
+class StudioGift {
+  /* o: badge — значок, taken() — уже забрали, ready() — открыто главное меню, title, text, take — подписи, give() — выдать */
+  static wait(o) {
+    let got = [];
+    try { got = (JSON.parse(localStorage.getItem('studio.card')) || {}).got || []; } catch (e) { return; }
+    if (!Array.isArray(got) || !got.includes(o.badge) || o.taken()) return;
+    let n = 0;
+    const look = setInterval(() => {
+      if (++n > 600) return clearInterval(look);
+      if (!o.ready()) return;
+      clearInterval(look);
+      StudioGift.show(o);
+    }, 700);
+  }
+  static show(o) {
+    const veil = document.createElement('div'), box = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'), b = document.createElement('button'), cube = document.createElement('span');
+    veil.id = 'studio-gift';
+    veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(8,12,34,.72)';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', o.title);
+    box.style.cssText = 'box-sizing:border-box;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 20px;border-radius:22px;background:#101842;color:#fff;text-align:center;font-family:inherit;box-shadow:0 8px 0 #070b22';
+    cube.style.cssText = 'display:block;width:52px;height:52px;margin:0 auto 12px;border-radius:12px;background:#ffc22e;box-shadow:inset 0 -7px 0 #b97700,inset 0 4px 0 #ffe08a';
+    h.textContent = o.title; h.style.cssText = 'display:block;font-size:22px;line-height:1.2;font-weight:800';
+    p.textContent = o.text; p.style.cssText = 'margin:8px 0 18px;font-size:17px;line-height:1.4;color:#dbe3ff';
+    b.type = 'button'; b.textContent = o.take;
+    b.style.cssText = 'width:100%;min-height:52px;border:0;border-radius:14px;background:#ffc22e;color:#2b1600;font:800 18px/1.1 inherit;font-family:inherit;box-shadow:0 5px 0 #b97700;cursor:pointer';
+    b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; veil.remove(); o.give(); });
+    box.append(cube, h, p, b); veil.append(box); document.body.append(veil); b.focus();
+  }
+}
 Lang.start();
 const app = new App();
+{ const en = document.documentElement.lang === 'en';
+  StudioGift.wait({
+    badge: 'map', taken: () => app.d.seen.card, ready: () => app.mode === 'home' && !app.tab && !document.getElementById('intro'),
+    title: en ? 'Player card gift' : 'Подарок за карточку', text: en ? 'You travelled through the ages on the studio site. Here are 40 acorns!' : 'Ты прошёл века на сайте студии. Держи 40 желудей!', take: en ? 'Take 40 acorns' : 'Забрать 40 желудей',
+    give: () => { app.d.seen.card = 1; app.d.acorns += 40; app.store.save(); app.sound.tap(); app.home(); }
+  }); }
 /* заставка: при каждом запуске, кроме ссылки с пометкой ?go и просьбы телефона не двигать картинку */
 let skip = false; try { skip = !!sessionStorage.getItem('gsSkip'); sessionStorage.removeItem('gsSkip'); } catch (e) { /* хранилища нет */ }
 if (skip || /[?&](go|install)\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches) $('#intro').remove(); else app.intro = new Intro($('#intro'), app);

@@ -435,6 +435,9 @@ const I18N = new Localization({
     all_clear: 'Чистое поле!',
     level_short: 'Ур. {n}',
     profile: 'Профиль',
+    card_gift: 'Подарок за карточку',
+    card_gift_text: 'Ты спас ряд на сайте студии. Держи 300 монет!',
+    card_gift_take: 'Забрать 300 монет',
     profile_name: 'Имя игрока',
     profile_random_name: 'Случайное имя',
     profile_since: 'В игре с {d}',
@@ -1067,6 +1070,9 @@ const I18N = new Localization({
     all_clear: 'Board clear!',
     level_short: 'Lv {n}',
     profile: 'Profile',
+    card_gift: 'Player card gift',
+    card_gift_text: 'You saved the row on the studio site. Here are 300 coins!',
+    card_gift_take: 'Take 300 coins',
     profile_name: 'Player name',
     profile_random_name: 'Random name',
     profile_since: 'Playing since {d}',
@@ -1859,7 +1865,7 @@ class Profile {
       sessions: { classic: null, blitz: null, tide: null, grow: null, adventure: null, daily: null },
       tutorial: { drag: false, bomb: false, barrel: false, star: false, blitz: false, blitzSeen: 0, comboTip: false, crystals: false, symbolsTip: false, b_shuffle: false, b_time: false, b_undo: false, b_bomb: false, b_rotate: false, pocket: false, pocketNudge: 0 },
       levels: [],
-      season: { gift: '' },
+      season: { gift: '', card: false },
       mascot: { owned: [], on: { head: '', eyes: '', neck: '' } },
       rating: { league: 0 },
       player: { level: 1, xp: 0, prestige: 0, chests: [], name: '', avatar: 0, since: '' },
@@ -1976,7 +1982,7 @@ class Profile {
       target: Math.max(60, Math.min(600, Profile.toCount(wk.target) || 100)), claimed: wk.claimed === true, owed: wk.owed === true,
       prev: { lines: Math.min(MAX_SCORE, Profile.toCount(wp.lines)), score: Math.min(MAX_SCORE, Profile.toCount(wp.score)) }
     };
-    data.season = { gift: Profile.isPlainObject(data.season) && typeof data.season.gift === 'string' ? data.season.gift.slice(0, 4) : '' };
+    data.season = { gift: Profile.isPlainObject(data.season) && typeof data.season.gift === 'string' ? data.season.gift.slice(0, 4) : '', card: Profile.isPlainObject(data.season) && data.season.card === true };
     /* Питомец: только известные вещи и только купленные */
     const wear = { bow: 'neck', glasses: 'eyes', cap: 'head', phones: 'head', winter: 'head', crown: 'head' };
     data.mascot.owned = data.mascot.owned.filter((id, i, a) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(wear, id) && a.indexOf(id) === i);
@@ -3534,6 +3540,15 @@ class PlayerIdentity {
       p.name = PlayerIdentity.randomName();
       p.avatar = Math.floor(Math.random() * 7);
       changed = true;
+      /* ник с карточки игрока на сайте студии: новичку не нужно вводить его второй раз */
+      try {
+        const card = JSON.parse(window.localStorage.getItem('studio.card') || 'null');
+        if (card && typeof card.nick === 'string' && card.nick.trim()) {
+          this.setName(card.nick.trim());
+        }
+      } catch (e) {
+        /* памяти нет: останется случайное имя */
+      }
     }
     if (!p.since) {
       p.since = DateUtil.localKey(new Date());

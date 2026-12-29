@@ -254,3 +254,18 @@ form label { font-weight: 700; margin-top: 8px; }
 .news .old { display: grid; gap: 22px; margin-top: 26px; }
 @media (min-width: 800px) { .news .old { grid-template-columns: repeat(2, 1fr); } }
 footer a { display: inline-block; padding: 10px 0; }
+
+/* Подарки: значок, что даёт, и одна кнопка */
+.gifts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.gifts li { padding: 12px; display: grid; grid-template-columns: 52px 1fr; gap: 10px 12px; align-items: center; border-radius: 16px; background: #14614a; }
+.gifts img { width: 52px; border-radius: 22%; }
+.gifts span { display: grid; line-height: 1.25; }
+.gifts b { font-size: 18px; } .gifts small { font-size: 16px; }
+.gifts .btn { grid-column: 1 / -1; min-height: 48px; padding: 10px 14px; font-size: 17px; }
+.gifts .todo { --f: #1d7a5f; --s: #0c4534; --t: #fff; }
+.gifts .take, .gifts .on .todo { display: none; } .gifts .on .take { display: inline-flex; }
+.gifts .on { background: #0d4a37; box-shadow: inset 0 0 0 3px var(--sun); }
+.card form { width: 100%; text-align: left; margin-top: 6px; } .card .hint { color: #c4cdf0; }
+.card-sec { align-items: start; }
+@media (min-width: 560px) { .gifts li { grid-template-columns: 52px 1fr auto; } .gifts .btn { grid-column: auto; } }
+@media (min-width: 800px) { .card-sec { grid-template-columns: 1.3fr 1fr; align-items: center; } }

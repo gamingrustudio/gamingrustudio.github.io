@@ -265,16 +265,52 @@ class App {
   feedback(b) {
     if (navigator.onLine === false) { b.querySelector('span').textContent = 'Нужен интернет'; setTimeout(() => { b.querySelector('span').textContent = 'Отзыв или баг'; }, 2500); return; }
     const m = /Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent), a = document.createElement('a');
-    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.4.2&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
+    a.href = `https://tally.so/r/0VPAqQ?game=${encodeURIComponent('Word Hail')}&version=1.4.3&device=${encodeURIComponent(this.device || (m && m[1] !== 'K' ? m[1].slice(0, 60) : ''))}`;
     a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
   }
   settings() {
     const d = this.d, T = { sound: ['loud', '#e0791f'], music: ['note', '#d8456b'], buzz: ['buzz', '#8a5bd6'], feedback: ['talk', '#2f9e6e'] }, tile = (k) => `<u style="--c:${T[k][1]}" aria-hidden="true">${pic(T[k][0])}</u>`, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${d[k]}" data-do="${k}">${tile(k)}<span>${t}</span><i></i></button>`;
-    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Оно падает в банку. Наполни её и забери монеты.</p><p>Лампочка открывает одну букву, молоток любую клетку на выбор, град сразу пять, звёздочка заменяет любую букву.</p><p>В клетке лежит градина? Отгадай это слово и получишь помощника.</p><p>Оживил снимок? Забери открытку, к ней приложен подарок.</p><p>Редкие буквы дороже, длинные слова тоже. Угадывай слова подряд без ошибок: с третьего слова серия даёт больше очков.</p><h3>Об игре</h3><p>Word Hail 1.4.2, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
+    this.dlg.open('Настройки', `<div class="group">${sw('sound', 'Звуки')}${sw('music', 'Музыка')}${sw('buzz', 'Вибрация')}</div><div class="group"><button class="sw" data-do="feedback">${tile('feedback')}<span>Отзыв или баг</span><b aria-hidden="true">›</b></button></div><h3>Как играть</h3><p>Веди пальцем по буквам и собирай слова кроссворда. От каждого слова снимок становится ярче.</p><p>Клетки с золотой рамкой: слово из загадки наверху. Это предмет на снимке.</p><p>Слово есть, а в кроссворде его нет? Оно падает в банку. Наполни её и забери монеты.</p><p>Лампочка открывает одну букву, молоток любую клетку на выбор, град сразу пять, звёздочка заменяет любую букву.</p><p>В клетке лежит градина? Отгадай это слово и получишь помощника.</p><p>Оживил снимок? Забери открытку, к ней приложен подарок.</p><p>Редкие буквы дороже, длинные слова тоже. Угадывай слова подряд без ошибок: с третьего слова серия даёт больше очков.</p><h3>Об игре</h3><p>Word Hail 1.4.3, Gamingru Studio. Игра знает ${Dictionary.size.toLocaleString('ru')} слов. Интернет не нужен. Игра сама данные не собирает, отзыв уходит через форму Tally.</p><p class="links"><a href="https://gamingrustudio.github.io/studio/" target="_blank" rel="noopener">Сайт студии: все наши игры</a><a href="https://gamingrustudio.github.io/studio/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a><a href="https://gamingrustudio.github.io/studio/terms.html" target="_blank" rel="noopener">Условия</a></p><p>Словарь собран из данных OpenCorpora (opencorpora.org), лицензия CC BY-SA 3.0. Шрифт Rubik, лицензия OFL.</p>`,
       (k, b) => { if (k === 'feedback') return this.feedback(b); d[k] = !d[k]; b.setAttribute('aria-checked', d[k]); if (k === 'music') { this.sound.ctx(); this.sound.music(d[k]); } this.store.save(); this.sound.play('tap'); this.haptic.buzz(20); });
   }
 }
+/* Подарок за карточку игрока с сайта студии. Сайт и игра живут по одному адресу, поэтому игра видит значок в памяти телефона.
+   Подарок один раз, игрок забирает его сам. Нет сайта или памяти — просто ничего не покажем */
+class StudioGift {
+  /* o: badge — значок, taken() — уже забрали, ready() — открыто главное меню, title, text, take — подписи, give() — выдать */
+  static wait(o) {
+    let got = [];
+    try { got = (JSON.parse(localStorage.getItem('studio.card')) || {}).got || []; } catch (e) { return; }
+    if (!Array.isArray(got) || !got.includes(o.badge) || o.taken()) return;
+    let n = 0;
+    const look = setInterval(() => {
+      if (++n > 600) return clearInterval(look);
+      if (!o.ready()) return;
+      clearInterval(look);
+      StudioGift.show(o);
+    }, 700);
+  }
+  static show(o) {
+    const veil = document.createElement('div'), box = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'), b = document.createElement('button'), cube = document.createElement('span');
+    veil.id = 'studio-gift';
+    veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(8,12,34,.72)';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', o.title);
+    box.style.cssText = 'box-sizing:border-box;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 20px;border-radius:22px;background:#101842;color:#fff;text-align:center;font-family:inherit;box-shadow:0 8px 0 #070b22';
+    cube.style.cssText = 'display:block;width:52px;height:52px;margin:0 auto 12px;border-radius:12px;background:#ffc22e;box-shadow:inset 0 -7px 0 #b97700,inset 0 4px 0 #ffe08a';
+    h.textContent = o.title; h.style.cssText = 'display:block;font-size:22px;line-height:1.2;font-weight:800';
+    p.textContent = o.text; p.style.cssText = 'margin:8px 0 18px;font-size:17px;line-height:1.4;color:#dbe3ff';
+    b.type = 'button'; b.textContent = o.take;
+    b.style.cssText = 'width:100%;min-height:52px;border:0;border-radius:14px;background:#ffc22e;color:#2b1600;font:800 18px/1.1 inherit;font-family:inherit;box-shadow:0 5px 0 #b97700;cursor:pointer';
+    b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; veil.remove(); o.give(); });
+    box.append(cube, h, p, b); veil.append(box); document.body.append(veil); b.focus();
+  }
+}
 const app = new App(document.getElementById('app'));
+StudioGift.wait({
+  badge: 'word', taken: () => app.d.seen.card, ready: () => app.screen === 'menu' && !app.dlg.el,
+  title: 'Подарок за карточку', text: 'Ты вернул фото цвет на сайте студии. Держи 150 монет!', take: 'Забрать 150 монет',
+  give: () => { app.d.seen.card = 1; app.d.coins += 150; app.store.save(); app.sound.play('coin'); app.menu(); }
+});
 /* внизу меню можно вести пальцем: подсветка едет следом */
 app.glide = new Glide(document.getElementById('app'), [['.dock', 'button', '']]); app.glide.tick = () => app.haptic.buzz(6);
 /* звук у каждого вида кнопок свой, подсказка по долгому нажатию, окно закрывается вниз */

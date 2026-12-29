@@ -224,7 +224,7 @@ async function copy(t) {
 class Card {
   constructor() {
     this.d = { nick: '', color: 4, got: [] };
-    try { const v = JSON.parse(localStorage.getItem('studio.card')) || {}; if (typeof v.nick === 'string') this.d.nick = v.nick.slice(0, 14); if (v.color >= 0 && v.color < 6) this.d.color = Math.floor(v.color); if (Array.isArray(v.got)) this.d.got = ['puzzle', 'map', 'word'].filter((b) => v.got.includes(b)); } catch (e) { /* память закрыта: карточка проживёт до закрытия страницы */ }
+    try { const v = JSON.parse(localStorage.getItem('studio.card')) || {}; if (typeof v.nick === 'string') this.d.nick = v.nick.slice(0, 14); if (v.color >= 0 && v.color < 6) this.d.color = Math.floor(v.color); if (Array.isArray(v.got)) this.d.got = ['puzzle', 'map', 'word', 'sky'].filter((b) => v.got.includes(b)); } catch (e) { /* память закрыта: карточка проживёт до закрытия страницы */ }
     const nick = $('#nick'); nick.value = this.d.nick;
     nick.addEventListener('input', () => { this.d.nick = nick.value.trim(); this.save(); });
     $('#card-form').addEventListener('submit', (e) => { e.preventDefault(); nick.blur(); });
@@ -240,7 +240,7 @@ class Card {
 
   paint() {
     $('#player').className = `card c${this.d.color}`; $('#card-nick').textContent = this.d.nick || 'Игрок';
-    $('#card-sum').textContent = this.d.got.length === 3 ? 'Все значки собраны!' : `Значков: ${this.d.got.length} из 3`;
+    $('#card-sum').textContent = this.d.got.length === 4 ? 'Все значки собраны!' : `Значков: ${this.d.got.length} из 4`;
     document.querySelectorAll('#badges li').forEach((li) => li.classList.toggle('on', this.d.got.includes(li.dataset.b)));
     [...$('#colors').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.d.color)));
   }
@@ -251,6 +251,7 @@ function sky() {
   $('#times').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     $('#view').dataset.time = b.dataset.t;
+    if (b.dataset.t === 'night') card.give('sky');
     [...$('#times').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   });
 }

@@ -17,7 +17,7 @@
 const CONFIG = Object.freeze({
   GAME_TITLE: 'Put Block',
   PACKAGE_NAME: 'com.mamatkulov.putblock',
-  VERSION: '6.2.0',
+  VERSION: '6.2.1',
 
   ADS_ENABLED: false,
   USE_AUDIO_ASSETS: false,
@@ -4551,6 +4551,10 @@ class Renderer {
     if (dragPiece && drag.target) {
       this.drawShape(session.shapeOf(dragPiece), dragPiece.color, L.boardX + drag.target.col * L.cell, L.boardY + drag.target.row * L.cell, L.cell, hint ? 0.6 : 0.35, dragPiece.sp, drag.target);
     }
+    /* Ряд вот-вот сгорит: поверх блоков яркая обводка (просьба тестировщика) */
+    if (hint) {
+      this.drawLineFrame(drag.lines, CONFIG.COLORS[dragPiece.color % CONFIG.COLORS.length], now);
+    }
 
     this.drawTray(session, input, now);
     this.drawFloats(now);
@@ -4644,6 +4648,33 @@ class Renderer {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /* Обводка сгорающих линий: снаружи свечение цвета фигуры, внутри белый
+     контур. Две линии без размытия, поэтому слабый телефон не тормозит */
+  drawLineFrame(lines, color, now) {
+    const L = this.layout;
+    const ctx = this.ctx;
+    const pulse = Renderer.reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(now / 160);
+    const boxes = [];
+    for (let i = 0; i < lines.rows.length; i++) {
+      boxes.push([L.boardX, L.boardY + lines.rows[i] * L.cell, L.boardSize, L.cell]);
+    }
+    for (let i = 0; i < lines.cols.length; i++) {
+      boxes.push([L.boardX + lines.cols[i] * L.cell, L.boardY, L.cell, L.boardSize]);
+    }
+    const thin = Math.max(2, L.cell * 0.055);
+    [[thin * 3.2, color, 0.55 * pulse], [thin, this.theme === 'light' ? '#ffffff' : '#fffdf2', pulse]].forEach((p) => {
+      ctx.lineWidth = p[0];
+      ctx.strokeStyle = p[1];
+      ctx.globalAlpha = p[2];
+      for (let i = 0; i < boxes.length; i++) {
+        SpriteCache.roundRect(ctx, boxes[i][0], boxes[i][1], boxes[i][2], boxes[i][3], L.cell * 0.2);
+        ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+    this.dirty = true;
   }
 
   drawTray(session, input, now) {
@@ -21215,6 +21246,38 @@ class App {
     }
   }
 
+  /* Подарок за карточку игрока с сайта студии. Сайт и игра живут по одному адресу, поэтому игра видит значок в памяти телефона.
+     Подарок один раз, игрок забирает его сам. Нет сайта или памяти — просто ничего не покажем */
+  class StudioGift {
+    /* o: badge — значок, taken() — уже забрали, ready() — открыто главное меню, title, text, take — подписи, give() — выдать */
+    static wait(o) {
+      let got = [];
+      try { got = (JSON.parse(localStorage.getItem('studio.card')) || {}).got || []; } catch (e) { return; }
+      if (!Array.isArray(got) || !got.includes(o.badge) || o.taken()) return;
+      let n = 0;
+      const look = setInterval(() => {
+        if (++n > 600) return clearInterval(look);
+        if (!o.ready()) return;
+        clearInterval(look);
+        StudioGift.show(o);
+      }, 700);
+    }
+    static show(o) {
+      const veil = document.createElement('div'), box = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'), b = document.createElement('button'), cube = document.createElement('span');
+      veil.id = 'studio-gift';
+      veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(8,12,34,.72)';
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', o.title);
+      box.style.cssText = 'box-sizing:border-box;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 20px;border-radius:22px;background:#101842;color:#fff;text-align:center;font-family:inherit;box-shadow:0 8px 0 #070b22';
+      cube.style.cssText = 'display:block;width:52px;height:52px;margin:0 auto 12px;border-radius:12px;background:#ffc22e;box-shadow:inset 0 -7px 0 #b97700,inset 0 4px 0 #ffe08a';
+      h.textContent = o.title; h.style.cssText = 'display:block;font-size:22px;line-height:1.2;font-weight:800';
+      p.textContent = o.text; p.style.cssText = 'margin:8px 0 18px;font-size:17px;line-height:1.4;color:#dbe3ff';
+      b.type = 'button'; b.textContent = o.take;
+      b.style.cssText = 'width:100%;min-height:52px;border:0;border-radius:14px;background:#ffc22e;color:#2b1600;font:800 18px/1.1 inherit;font-family:inherit;box-shadow:0 5px 0 #b97700;cursor:pointer';
+      b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; veil.remove(); o.give(); });
+      box.append(cube, h, p, b); veil.append(box); document.body.append(veil); b.focus();
+    }
+  }
+
   const start = () => {
     try {
       /* Ссылка на игру в window — только для автотестов с диска
@@ -21226,6 +21289,19 @@ class App {
         window.putBlockApp = app;
       }
       app.init();
+      StudioGift.wait({
+        badge: 'puzzle',
+        taken: () => app.profile.section('season').card,
+        ready: () => app.splashDone && app.ui.current === 'menu' && !document.querySelector('.modal-overlay:not([hidden])'),
+        title: I18N.t('card_gift'), text: I18N.t('card_gift_text'), take: I18N.t('card_gift_take'),
+        give: () => {
+          app.profile.section('season').card = true;
+          app.profile.addCoins(300, 'gift');
+          app.profile.saveNow();
+          app.audio.play('reward');
+          app.refreshMenu();
+        }
+      });
       if (BOT_MODE) {
         /* Бот-игрок: своя ссылка на игру и скрипт бота рядом с index.html */
         window.putBlockBotApp = app;
