@@ -453,3 +453,8 @@ body:has(#end:not([hidden])) #toast { display: none; }
 #moment b { font-size: 15px; color: #9a5b00; } #moment p { margin: 2px 0 9px; font-size: 17px; line-height: 1.2; } #moment div { display: grid; gap: 6px; }
 #moment button { min-height: 44px; padding: 4px 12px; border: 0; border-radius: 13px; background: #17406b; color: #fff; font-size: 17px; font-weight: 700; }
 .ext #moment { top: 156px; } .ext #moment div { grid-template-columns: 1fr 1fr; } .ext #moment button { font-size: 15px; padding: 4px 6px; line-height: 1.1; } .ext #moment p { margin-bottom: 7px; }
+/* рейс дня над главной кнопкой */
+.ops .day { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 96px; min-width: 262px; max-width: 340px; min-height: 52px; padding: 5px 16px 6px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left; border-radius: 17px; background: rgba(9, 20, 38, 0.66); color: #fff; }
+.ops .day small { display: block; font-size: 14px; opacity: 0.85; } .ops .day b { font-size: 18px; line-height: 1.05; } .ops .day em { display: flex; align-items: center; gap: 5px; font-style: normal; font-weight: 700; } .ops .day .ic { width: 24px; height: 24px; color: #6fe39a; }
+#end.side .rep li:has(b:last-child) { justify-content: space-between; padding-right: 10px; } #end.side .rep li b .cn { width: 18px; height: 18px; vertical-align: -3px; }
+.row.two .go:nth-child(odd) { grid-column: 1 / 3; }

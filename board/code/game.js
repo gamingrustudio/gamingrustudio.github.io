@@ -928,6 +928,15 @@ class App {
         this.atlas.panel();
         this.atlas.draw();
       }
+    } else if (a === 'daily') {
+      if (v === 'go') this.leg.daily();
+      else {
+        $('#menu').hidden = true;
+        const e = $('#end');
+        e.className = 'card side';
+        e.hidden = false;
+        e.innerHTML = Daily.card(c);
+      }
     } else if (a === 'moment') this.moments.pick(Number(v));
     else if (a === 'leg') this.leg.act(v);
     else if (a === 'map-close') this.map(false);

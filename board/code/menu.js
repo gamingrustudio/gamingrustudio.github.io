@@ -124,7 +124,7 @@ const Pages = {
       ${
         t
           ? `<div class="sheet"><h2>${t === 'way' ? `Игра пройдена на <b>${pc}%</b>` : this.TABS.find((q) => q[0] === t)[1]}</h2><button class="x" data-do="tabm:" aria-label="Закрыть">${icon('cross')}</button><section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c, d)}</section></div>`
-          : `<button class="next" data-do="${N[2]}"><span><small>${N[0]}</small><b>${N[1]}</b></span>${icon('play')}</button>`
+          : `${Daily.button(c)}<button class="next" data-do="${N[2]}"><span><small>${N[0]}</small><b>${N[1]}</b></span>${icon('play')}</button>`
       }</div>`;
   },
   sky(c) {

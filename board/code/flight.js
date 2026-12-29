@@ -213,7 +213,7 @@ class Flight {
     this.fix = '';
     this.fdone = false;
     this.fault = q.fault || '';
-    if (!this.fault && q.lesson === undefined && q.task === undefined && q.chap === undefined && !q.exam && (A.purse.d.st.fly || 0) > 2 && Math.random() < 0.22)
+    if (!this.fault && q.lesson === undefined && q.task === undefined && !q.daily && q.chap === undefined && !q.exam && (A.purse.d.st.fly || 0) > 2 && Math.random() < 0.22)
       this.fault = Object.keys(FAULTS)[Math.floor(Math.random() * 6)];
     this.sys.ready();
     A.desk.freq = this.D.freq;
@@ -620,6 +620,14 @@ class Flight {
       c = this.app.cfg;
     if (!this.sky) this.sky = Object.assign({}, c.trouble);
     return this.begin({ from: T[2], to: T[3], start: T[4], kind: T[5], w: T[6], fault: T[7], task: i });
+  }
+  /* рейс дня: то же задание, только своё на каждый день */
+  daily() {
+    const T = Daily.get(),
+      c = this.app.cfg;
+    $('#end').hidden = true;
+    if (!this.sky) this.sky = Object.assign({}, c.trouble);
+    return this.begin({ from: T[2], to: T[3], start: T[4], kind: T[5], w: T[6], fault: '', daily: T });
   }
   request() {
     const [d, w] = this.wind,
@@ -1062,11 +1070,13 @@ class Flight {
     const hard = this.fdone,
       n = Math.round(m),
       best = A.purse.d.st.flyBest || 0,
-      T = q0.task !== undefined ? TASKS2[q0.task] : null,
+      T = q0.daily || (q0.task !== undefined ? TASKS2[q0.task] : null),
+      /* уже получал награду за это задание: в этот раз треть */
+      had = q0.daily ? Daily.won(A.cfg) : T && A.cfg.jobs2[q0.task],
       won = T && L.on && GOALS[T[8]][1](L, n),
       les = q0.lesson,
       trip = this.R.reg !== this.D.reg,
-      pay = T ? (won ? (A.cfg.jobs2[q0.task] ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 100) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
+      pay = T ? (won ? (had ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 100) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
       up = (les === undefined || les === null) && !q0.chap ? Career.add(A.cfg, this, n, L.on) : '',
       word = !L.on
         ? 'Сели мимо полосы, но все целы'
@@ -1083,7 +1093,7 @@ class Flight {
     if ((les === undefined || les === null) && !q0.chap) A.cfg.trips = (A.cfg.trips || 0) + 1;
     A.purse.add('order');
     A.purse.most('flyBest', n);
-    if (won) A.cfg.jobs2[q0.task] = 1;
+    if (won) q0.daily ? Daily.win(A.cfg) : (A.cfg.jobs2[q0.task] = 1);
     /* какие отказы уже пережил: для процента прохождения */
     if (this.fdone && this.fault && L.on) (A.cfg.fixed = A.cfg.fixed || {})[this.fault] = 1;
     this.stop();
@@ -1095,7 +1105,7 @@ class Flight {
     if (pay) A.purse.pay(pay, T ? T[0] : 'Рейс выполнен');
     A.save();
     this.card(
-      `<h2 class="rh">${T ? (won ? 'Задание выполнено' : 'Почти получилось') : 'Рейс выполнен'} ${Pages.score(n)}</h2><p class="word">${up ? `Экзамен сдан! Новое звание: ${up}` : q0.exam ? `Экзамен: нужно ${GRADES[q0.exam].score} из 100` : T ? GOALS[T[8]][0] : word}${hard && !T && !q0.exam ? '. И отказ не помешал!' : ''}</p><ul class="rep">${rows
+      `<h2 class="rh">${T ? (won ? (q0.daily ? 'Рейс дня выполнен' : 'Задание выполнено') : 'Почти получилось') : 'Рейс выполнен'} ${Pages.score(n)}</h2><p class="word">${up ? `Экзамен сдан! Новое звание: ${up}` : q0.exam ? `Экзамен: нужно ${GRADES[q0.exam].score} из 100` : T ? GOALS[T[8]][0] : word}${hard && !T && !q0.exam ? '. И отказ не помешал!' : ''}</p><ul class="rep">${rows
         .map(([a, b, c]) => `<li><span>${a}</span><b>${b}</b>${Pages.mark(c)}</li>`)
         .join('')}</ul>${Pages.news(A.cfg, was)}<p class="sum"><span>${n > best ? 'Новый рекорд' : 'Рекорд ' + best}</span><b>${Purse.coin}${pay}</b></p><div class="row two">${A.replay.can() ? '<button data-do="replay">Повтор посадки</button>' : ''}<button data-do="leg:stay">Остаться здесь</button><button data-do="leg:done">В меню</button><button class="go" data-do="leg:again">Ещё раз</button></div>`,
       1
