@@ -180,7 +180,7 @@ const Pages = {
   },
   tab_fail() {
     return `<div class="gr">${Object.entries(FAULTS)
-      .map(([k, F]) => `<button data-do="fault:${k}"><em>!</em><span><b>${F.n}</b><small>${F.steps.map((q) => q[1].toLowerCase()).join(', ')}</small></span></button>`)
+      .map(([k, F]) => `<button data-do="fault:${k}"><em>!</em><span><b>${F.n}</b><small>${F.steps.map((q) => Lang.t(q[1]).toLowerCase()).join(', ')}</small></span></button>`)
       .join('')}</div><p class="hint">Самолёт уже в воздухе. Отказ придёт сам, второй пилот подскажет порядок.</p>`;
   },
   tab_story(c) {
@@ -209,7 +209,7 @@ const Pages = {
       .map(([k, n]) => `<button data-do="gfx:${k}" aria-pressed="${c.gfx === k}">${n}</button>`)
       .join(
         ''
-      )}</div></div>${sw('fps', 'Показывать FPS')}<button data-do="speed:run">Проверить скорость</button></div><div>${sw('real', 'Настоящий полёт')}${sw('rings', 'Кольца в небе')}${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}${sw('buzz', 'Вибрация')}<div class="pick"><span>Язык</span><div>${[
+      )}</div></div>${sw('buzz', 'Вибрация')}${sw('fps', 'Показывать FPS')}<button data-do="speed:run">Проверить скорость</button></div><div>${sw('real', 'Настоящий полёт')}${sw('aid', 'Помощь при посадке')}${sw('rings', 'Кольца в небе')}${sw('pull', 'Ручка на себя: вверх')}${sw('talk', 'Голоса')}<div class="pick"><span>Язык</span><div>${[
       ['ru', 'Русский'],
       ['en', 'English']
     ]

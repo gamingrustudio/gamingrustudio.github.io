@@ -49,6 +49,7 @@ class App {
       trouble: {},
       pull: false,
       real: true,
+      aid: true,
       vol: 0.7,
       sens: 0.5,
       buzz: true,
@@ -1114,6 +1115,20 @@ class App {
     this.radio.say('Держу курс, высоту и скорость', 2.4, 0, 'Автопилот');
   }
   /* куда вести самолёт, чтобы держать выбранные числа */
+  /* помощь при посадке: чем ближе земля, тем сильнее игра сглаживает ручку. Больше половины всегда у игрока.
+     Тяга вперёд значит «ухожу на второй круг»: тогда не мешаем */
+  aid(c) {
+    const L = this.leg,
+      p = this.p;
+    if (!this.cfg.aid || !L.on || p.gnd || c.th > 0.75 || (L.k !== 'final' && L.k !== 'land')) return c;
+    const q = L.lead(p);
+    if (!q) return c;
+    const k = clamp((260 - p.y) / 200, 0, 1) * 0.42,
+      a = this.aided || (this.aided = Object.create(c));
+    a.sx = mix(c.sx, clamp(q[0] * 0.06, -1, 1), k);
+    a.sy = mix(c.sy, clamp(q[1] * 0.4, -1, 1), k);
+    return a;
+  }
   steady(dt) {
     return this.leg.steer(this.p, dt);
   }
@@ -1733,7 +1748,7 @@ class App {
       if (p.free) this.sys.step(D, p);
       else p.push = undefined;
       for (let n = Math.max(1, Math.ceil(D / 0.017)), i = 0; i < n; i++) {
-        p.step(D / n, A.on ? A.step(D / n) : H.on && !p.gnd ? this.steady(D / n) : c);
+        p.step(D / n, A.on ? A.step(D / n) : H.on && !p.gnd ? this.steady(D / n) : this.aid(c));
       }
       if (p.free && !p.gnd && !p.gone && p.y < 26) this.trees(p);
       if (p.free && !this.passing && Math.abs(p.x) > 6500) {

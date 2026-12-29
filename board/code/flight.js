@@ -1076,7 +1076,7 @@ class Flight {
       won = T && L.on && GOALS[T[8]][1](L, n),
       les = q0.lesson,
       trip = this.R.reg !== this.D.reg,
-      pay = T ? (won ? (had ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 100) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
+      pay = T ? (won ? (had ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 100) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * (A.cfg.aid || this.autoland ? 1 : 1.2) * Career.pay(A.cfg)),
       up = (les === undefined || les === null) && !q0.chap ? Career.add(A.cfg, this, n, L.on) : '',
       word = !L.on
         ? 'Сели мимо полосы, но все целы'

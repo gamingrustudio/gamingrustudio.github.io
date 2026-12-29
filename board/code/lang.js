@@ -2290,7 +2290,8 @@ const EN = {
   "Цель:": "Goal:",
   "Сегодня уже выполнен. Завтра будет новый": "Done for today. A new one comes tomorrow",
   "Каждый день новый рейс": "A new flight every day",
-  "Рейс дня выполнен": "Flight of the day done"
+  "Рейс дня выполнен": "Flight of the day done",
+  "Помощь при посадке": "Landing assist"
 };
 
 const Lang = {
@@ -2304,6 +2305,8 @@ const Lang = {
     [/^(.+)\. Красота! Теперь: (.+)$/, (m, a, b) => `${Lang.t(a)}. Beautiful! Next: ${Lang.t(b)}`],
     [/^Взять (\d+)$/, 'Take $1'],
     [/^(\d+) м$/, '$1 m'],
+    [/^(\d+) км\/ч$/, '$1 km/h'],
+    [/^Рейс (\d+): ([^.–]+) – ([^.–]+)$/, (m, a, b, c) => `Flight ${a}: ${Lang.t(b)} to ${Lang.t(c)}`],
     [/^До звания «(.+)»: (\d+)$/, (m, a, b) => `To ${Lang.t(a)}: ${b}`],
     [/^(.+), (\d) из 4$/, (m, a, b) => `${Lang.t(a)}, ${b} of 4`],
     [/^Набираем воду (\d+)%$/, 'Taking water $1%'],

@@ -352,7 +352,7 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 body:has(#end:not([hidden])) #toast { display: none; }
 #end .rh { display: flex; justify-content: space-between; align-items: center; margin: 0; } #end .word { margin: 0 0 4px; }
 /* настройки целиком влезают на экран телефона */
-#end .line { min-height: 52px; } #end .line span, #end .pick span { font-size: 18px; line-height: 1.1; } #end.wide .line input { height: 28px; }
+#end .line { min-height: 40px; } #end .line span, #end .pick span { font-size: 18px; line-height: 1.1; } #end.wide .line input { height: 28px; }
 #end .cols .sw { min-height: 38px; } #end .cols .pick button { min-height: 36px; } #end .cols > div > button:not(.sw) { width: 100%; min-height: 38px; padding: 0 12px; margin-top: 6px; }
 
 /* ---------- меню полётов ---------- */
@@ -458,3 +458,4 @@ body:has(#end:not([hidden])) #toast { display: none; }
 .ops .day small { display: block; font-size: 14px; opacity: 0.85; } .ops .day b { font-size: 18px; line-height: 1.05; } .ops .day em { display: flex; align-items: center; gap: 5px; font-style: normal; font-weight: 700; } .ops .day .ic { width: 24px; height: 24px; color: #6fe39a; }
 #end.side .rep li:has(b:last-child) { justify-content: space-between; padding-right: 10px; } #end.side .rep li b .cn { width: 18px; height: 18px; vertical-align: -3px; }
 .row.two .go:nth-child(odd) { grid-column: 1 / 3; }
+#end.wide .cols { row-gap: 0; } #end.wide .line input { margin: 0; } #end .cols .sw { min-height: 36px; }

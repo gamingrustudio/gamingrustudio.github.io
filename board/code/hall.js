@@ -408,6 +408,12 @@ class Hall {
       'n19',
       's1',
       's2',
+      's3',
+      's4',
+      's5',
+      's6',
+      's7',
+      's8',
       'h1',
       'h2',
       'q1',
@@ -572,7 +578,8 @@ class Hall {
       const c = Math.floor((T + i * 37) / 420),
         h = this.R(i, c);
       if (h < 0.55) return;
-      this.put(i % 2 ? 's1' : 's2', x, 0.5, z, 0, e, this.tint(i + c));
+      /* восемь разных людей, соседи не повторяются */
+      this.put('s' + (1 + ((i * 3 + c) % 8)), x, 0.5, z, 0, e, this.tint(i + c));
       if (h > 0.9) this.put('paper', x, 0.98, z + e * 0.45, 0, e, null, -0.5);
       if (h > 0.72) this.put('bag', x + 0.1, 0, z + e * 0.75, 0, e, this.tint(i * 3));
     });
