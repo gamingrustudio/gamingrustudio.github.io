@@ -378,21 +378,21 @@ class Port {
         for (const [i, q] of m.userData.L.entries())
           this.gear.push({ m, i, x: q[0], z: q[2], r: q[3] || 0, c: q[4] || 1 });
     /* мигалки: круглый огонёк, а не квадрат */
-    const E2 = document.createElement('canvas'),
-      X2 = (E2.width = E2.height = 32) && E2.getContext('2d'),
-      R2 = X2.createRadialGradient(16, 16, 1, 16, 16, 16);
-    R2.addColorStop(0, '#fff');
-    R2.addColorStop(0.25, 'rgba(255,255,255,.7)');
-    R2.addColorStop(1, 'rgba(255,255,255,0)');
-    X2.fillStyle = R2;
-    X2.fillRect(0, 0, 32, 32);
+    const lamp2 = document.createElement('canvas'),
+      pen2 = (lamp2.width = lamp2.height = 32) && lamp2.getContext('2d'),
+      glow2 = pen2.createRadialGradient(16, 16, 1, 16, 16, 16);
+    glow2.addColorStop(0, '#fff');
+    glow2.addColorStop(0.25, 'rgba(255,255,255,.7)');
+    glow2.addColorStop(1, 'rgba(255,255,255,0)');
+    pen2.fillStyle = glow2;
+    pen2.fillRect(0, 0, 32, 32);
     const B = [];
     for (const q of V.fire) B.push(q[0], 4, q[2] - 4);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(B, 3));
     this.beacon = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ color: 0x5f93ff, size: 26, sizeAttenuation: false, fog: false, map: new THREE.CanvasTexture(E2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+      new THREE.PointsMaterial({ color: 0x5f93ff, size: 26, sizeAttenuation: false, fog: false, map: new THREE.CanvasTexture(lamp2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     this.beacon.frustumCulled = false;
     this.beacon.renderOrder = 11;
