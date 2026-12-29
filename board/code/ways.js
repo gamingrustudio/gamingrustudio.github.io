@@ -95,19 +95,28 @@ const Ways = {
     for (const n of this.N) this.cross(n);
     for (const v of this.V) this.strip(v, true);
     for (const h of this.H) this.strip(h, false);
-    const m = this.mat();
     for (const c of this.C.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(c.P, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(c.P.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
       g.setAttribute('aR', new THREE.Float32BufferAttribute(c.R, 4));
       g.setAttribute('aK', new THREE.Float32BufferAttribute(c.K, 2));
-      g.setIndex(c.I);
       g.computeBoundingSphere();
-      const q = new THREE.Mesh(g, m);
-      q.renderOrder = Ways.order;
-      q.matrixAutoUpdate = false;
-      scene.add(q);
+      /* у городских улиц край ровный, у загородных рваный: его приходится вырезать, а это дорого.
+         Поэтому красок две, и город рисуется быстрой */
+      const I = [[], []];
+      for (let i = 0; i < c.I.length; i += 3) I[c.K[c.I[i] * 2] % 10 < 1.5 ? 0 : 1].push(c.I[i], c.I[i + 1], c.I[i + 2]);
+      I.forEach((L, wild) => {
+        if (!L.length) return;
+        const h = new THREE.BufferGeometry();
+        for (const k in g.attributes) h.setAttribute(k, g.attributes[k]);
+        h.setIndex(L);
+        h.boundingSphere = g.boundingSphere;
+        const q = new THREE.Mesh(h, this.mat(wild));
+        q.renderOrder = Ways.order;
+        q.matrixAutoUpdate = false;
+        scene.add(q);
+      });
     }
     this.C = null;
   },
@@ -256,14 +265,21 @@ const Ways = {
     return c.P.length / 3 - 1;
   },
   /* ---------- краска ---------- */
-  mat() {
-    if (this.m) return this.m;
-    const code = `{
-      float st = floor(vK.x + 0.5), ed = floor(vK.y + 0.5), D0 = length(vViewPosition), u = vR.x, v = vR.y, H = vR.z, nr = 1.0 - smoothstep(60.0, 220.0, D0);
+  mat(wild) {
+    const M = this.M2 || (this.M2 = []);
+    if (M[wild]) return M[wild];
+    const code = `if (length(vViewPosition) > 620.0) {
+      /* издалека видны только полотно, тротуар и общий тон: трещины, люки и стрелки не считаем */
+      float s0 = floor(vK.x + 0.5); bool nd = s0 > 9.5; if (nd) s0 -= 10.0; highp float e = nd ? vR.x : abs(vR.x) - vR.z; float n = texture2D(tA, vW.xz / 29.0).r, ae = max(fwidth(e) * 0.7, 0.01);
+      vec3 c = (s0 > 3.5 ? vec3(0.185, 0.180, 0.165) : vec3(0.122, 0.127, 0.134)) * (0.87 + 0.20 * n);
+      if (!nd && s0 < 2.5 && s0 > 0.5) c = mix(c, vec3(0.60), 0.05);
+      diffuseColor.rgb = mix(c, s0 < 1.5 ? vec3(0.440, 0.442, 0.340) : vec3(0.235, 0.215, 0.170), smoothstep(-ae, ae, e));
+    } else {
+      float st = floor(vK.x + 0.5), ed = floor(vK.y + 0.5), D0 = length(vViewPosition); highp float u = vR.x, v = vR.y; float H = vR.z, nr = 1.0 - smoothstep(60.0, 220.0, D0);
       bool nd = st > 9.5; if (nd) st -= 10.0;
       vec4 n1 = texture2D(tA, vW.xz / 5.3), n2 = texture2D(tB, vW.xz / 61.0), n3 = texture2D(tA, vW.xz / 29.0);
       float e = nd ? u : abs(u) - H; bool city = st < 1.5;
-      if (!city) { e += (n1.r - 0.5) * 0.5 + (n3.a - 0.5) * 0.4; if (e > (st > 3.5 ? 0.2 : 0.7) + 1.4 * n1.a) discard; }
+      if (!city) { e += (n1.r - 0.5) * 0.5 + (n3.a - 0.5) * 0.4; ${wild ? 'if (e > (st > 3.5 ? 0.2 : 0.7) + 1.4 * n1.a) discard;' : ''} }
       vec3 c = st > 3.5 ? vec3(0.185, 0.180, 0.165) : vec3(0.122, 0.127, 0.134);
       c *= 0.90 + 0.20 * n3.r;
       /* трещины и заплатки */
@@ -280,7 +296,7 @@ const Ways = {
         float t1 = min(abs(abs(au - l1) - 0.82), abs(abs(au - l2) - 0.82)); if (st < 3.5) c *= 1.0 - 0.17 * exp(-t1 * t1 * 7.0) * (0.6 + 0.8 * n3.r);
         float oil = min(abs(au - l1), abs(au - l2)); c *= 1.0 - 0.28 * exp(-oil * oil * 14.0) * (1.0 - smoothstep(5.0, 24.0, dn)) * (0.4 + n1.r);
         if (st > 3.5) { float rut = abs(au - 1.1); c *= 1.0 - 0.22 * exp(-rut * rut * 5.0); }
-        vec2 cl = vec2(floor(v / 13.0), sign(u)), cf = vec2(mod(v, 13.0), au); float hh = fract(sin(dot(cl, vec2(41.7, 17.3)) + floor(vW.x / 97.0) * 3.1 + floor(vW.z / 97.0) * 7.7) * 4375.8);
+        highp vec2 cl = vec2(floor(v / 13.0), sign(u)), cf = vec2(mod(v, 13.0), au); float hh = fract(sin(dot(cl, vec2(41.7, 17.3)) + floor(vW.x / 97.0) * 3.1 + floor(vW.z / 97.0) * 7.7) * 4375.8);
         if (hh < 0.16 && st < 3.5) { vec2 q0 = vec2(2.0 + hh * 20.0, 0.7 + hh * 12.0), q1 = q0 + vec2(4.0 + hh * 26.0, 1.6 + hh * 9.0), g = min(cf - q0, q1 - cf); float in1 = min(g.x, g.y); if (in1 > 0.0) c *= mix(hh < 0.08 ? 0.72 : 1.20, 0.5, (1.0 - smoothstep(0.03, 0.08, in1)) * nr); }
         /* разметка */
         #define LN(x, w) ((1.0 - smoothstep((w) - aa, (w) + aa, (x))) * min(1.0, (w) * 2.0 / aa))
@@ -313,13 +329,13 @@ const Ways = {
         float g = smoothstep(-0.12, 0.10, e); c = mix(c, vec3(0.235, 0.215, 0.170) * (0.62 + 0.8 * n1.r), g);
       }
       diffuseColor.rgb = c; }\n`;
-    this.m = Paint.mix(new THREE.MeshLambertMaterial({ depthTest: false, depthWrite: false }), code + Paint.flatCode, {
-      key: 'way',
+    return (M[wild] = Paint.mix(new THREE.MeshLambertMaterial({ depthTest: false, depthWrite: false }), code + Paint.flatCode, {
+      key: 'way' + wild,
+      half: 1,
       own: true,
       fh: 'varying vec4 vR; varying vec2 vK;\n' + Paint.air + Paint.wet,
       vh: 'attribute vec4 aR; attribute vec2 aK; varying vec4 vR; varying vec2 vK;\n',
       v: '\n vR = aR; vK = aK;'
-    });
-    return this.m;
+    }));
   }
 };

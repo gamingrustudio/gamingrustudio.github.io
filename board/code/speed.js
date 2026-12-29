@@ -24,18 +24,17 @@ const Speed = {
   rows: [
     ['', 'Сейчас'],
     ['shade', 'Без теней'],
-    ['grass', 'Без травы'],
     ['trees', 'Без деревьев'],
-    ['people', 'Без людей'],
-    ['beasts', 'Без животных'],
     ['cars', 'Без машин'],
     ['houses', 'Без домов'],
     ['things', 'Без мелочей'],
     ['ground', 'Без земли и гор'],
     ['sunny', 'Без солнечных теней'],
     ['shine', 'Без сияния и лучей'],
-    ['aniso', 'Земля проще'],
-    ['air', 'Без облаков'],
+    ['p.way', 'Без дорог'],
+    ['p.field', 'Без полей'],
+    ['p.flat', 'Без площадок'],
+    ['p.rock', 'Без гор'],
     ['half', 'Картинка вдвое мельче'],
     ['none', 'Совсем без картинки']
   ],
@@ -44,6 +43,16 @@ const Speed = {
     const L = [];
     app.world.scene.traverse((o) => {
       if (!o.isMesh && !o.isPoints && !o.isLine) return;
+      /* p. — одна часть земли по имени её краски */
+      if (k[1] === '.') {
+        const m = [].concat(o.material)[0],
+          f = m && m.hasOwnProperty('customProgramCacheKey') && m.customProgramCacheKey();
+        if (f && f.startsWith(k.replace('.', ''))) {
+          L.push([o, o.layers.mask]);
+          o.layers.mask = 0;
+        }
+        return;
+      }
       const g = o === app.world.grass.m || o === app.world.grass.f ? 'grass' : this.key(o);
       if (g !== k) return;
       const was = o.layers.mask;
@@ -92,6 +101,9 @@ const Speed = {
           };
           requestAnimationFrame(go);
         });
+    /* разгон: первые секунды после меню телефон всегда медленнее */
+    E.querySelector('span').textContent = 'Разгоняемся';
+    await measure(this.ms ? 100 : 2500);
     for (const [k, name] of this.rows) {
       E.querySelector('span').textContent = name;
       let back = null;
@@ -102,20 +114,6 @@ const Speed = {
       else if (k === 'shine') {
         V.set = 'low';
         back = () => (V.set = 'test');
-      } else if (k === 'aniso') {
-        /* рисунок земли без чёткости наискосок */
-        const U = [Paint.u.tA.value, Paint.u.tB.value],
-          a = U[0].anisotropy,
-          put = (n) => U.forEach((t) => ((t.anisotropy = n), (t.needsUpdate = true)));
-        put(1);
-        back = () => put(a);
-      } else if (k === 'air') {
-        const m = app.world.clouds || app.world.puffs;
-        if (m) {
-          const w = m.layers.mask;
-          m.layers.mask = 0;
-          back = () => (m.layers.mask = w);
-        }
       } else if (k === 'sunny') {
         const m = R.shadowMap,
           a = m.autoUpdate;
@@ -149,6 +147,11 @@ const Speed = {
         V.size();
       }
     }
+    /* ещё раз «Сейчас» в конце: берём середину двух замеров */
+    await wait(400);
+    const [f2, c2] = await measure(this.ms || 1500);
+    out[0][1] = (out[0][1] + f2) / 2;
+    out[0][2] = (out[0][2] + c2) / 2;
     V.set = set;
     Kit.eco = eco;
     this.on = false;
