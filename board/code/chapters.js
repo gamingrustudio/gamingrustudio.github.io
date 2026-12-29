@@ -157,7 +157,8 @@ class Chapters {
     }
     A.save();
     this.leg.card(
-      `<p class="when">Глава ${i + 1} из ${CHAPTERS.length}</p><h2 class="rh">${C.n} <b class="st3">${n} из 100</b></h2><p class="word">${C.end}</p>${last ? '<p class="when">Конец истории</p>' : ''}<div class="row"><button data-do="leg:done">В меню</button><button data-do="leg:again">Ещё раз</button>${last ? '' : `<button class="go" data-do="chap:in.${i + 1}">Дальше</button>`}</div>`
+      `<p class="when">Глава ${i + 1} из ${CHAPTERS.length}</p><h2 class="rh">${C.n} ${Pages.score(n)}</h2><p class="word">${C.end}</p>${last ? '<p class="when">Конец истории</p>' : ''}<div class="row"><button data-do="leg:done">В меню</button><button data-do="leg:again">Ещё раз</button>${last ? '' : `<button class="go" data-do="chap:in.${i + 1}">Дальше</button>`}</div>`,
+      1
     );
   }
   /* окно «История»: пять глав сверху, выбранная — ниже */

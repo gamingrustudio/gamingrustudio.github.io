@@ -559,6 +559,7 @@ class Flight {
     }
     if (k === 'stay') {
       $('#end').hidden = true;
+      A.unpose();
       A.state = 'fly';
       $('#hud').hidden = false;
       A.input.start(0);
@@ -847,7 +848,8 @@ class Flight {
       const I = this.ils(),
         ok = I && Math.abs(I.loc) < 0.6 && Math.abs(I.gs) < 0.8 && Math.abs(p.v - this.ref) < 11 && p.gear >= 1;
       this.k = 'land';
-      this.talk(ok ? 'Заход хороший. Садимся' : 'Заход неровный. Поправь или уходи на второй круг', 3, 'Второй пилот');
+      /* если ведёт автопилот, игрока ругать не за что */
+      this.talk(ok || this.app.desk.hold.on ? 'Заход хороший. Садимся' : 'Заход неровный. Поправь или уходи на второй круг', 3, 'Второй пилот');
     }
     if (q.along < -this.R.len * 0.6) this.again();
   }
@@ -999,7 +1001,7 @@ class Flight {
       if (c.first < 2) A.purse.pay(30, 'Первый полёт');
       c.first = 2;
       A.save();
-      return this.card(this.first.card());
+      return this.card(this.first.card(), 1);
     }
     const was = Pages.opened(c),
       first = !c.less[i],
@@ -1009,10 +1011,12 @@ class Flight {
     if (first) A.purse.pay(30, 'Урок пройден');
     A.save();
     this.card(
-      `<h2 class="rh">Урок пройден <b class="st3">${i + 1} / ${LESSONS.length}</b></h2><p class="word">${LESSONS[i].n}. ${last ? 'Ты прошёл всю школу. Впереди настоящие рейсы' : 'Дальше: ' + LESSONS[i + 1].n}</p>${Pages.news(c, was)}<div class="row"><button data-do="leg:done">В меню</button>${last ? '' : '<button class="go" data-do="leg:next">Следующий урок</button>'}</div>`
+      `<h2 class="rh">Урок пройден <b class="st3">${i + 1} / ${LESSONS.length}</b></h2><p class="word">${LESSONS[i].n}. ${last ? 'Ты прошёл всю школу. Впереди настоящие рейсы' : 'Дальше: ' + LESSONS[i + 1].n}</p>${Pages.news(c, was)}<div class="row"><button data-do="leg:done">В меню</button>${last ? '' : '<button class="go" data-do="leg:next">Следующий урок</button>'}</div>`,
+      1
     );
   }
-  card(h) {
+  /* side — карточка слева, самолёт справа. Без него карточка посередине */
+  card(h, side) {
     const A = this.app,
       e = $('#end');
     A.input.stop();
@@ -1020,47 +1024,48 @@ class Flight {
     $('#aim').hidden = true;
     A.radio.clear();
     $('#hud').hidden = true;
-    e.className = 'card';
+    e.className = side ? 'card side' : 'card';
     e.hidden = false;
     e.innerHTML = h;
+    if (side) A.pose(0);
     if (this.was) {
       A.cfg.kind = this.was;
       this.was = '';
       A.save();
     }
   }
-  /* отчёт: каждая строка оценена от 1 до 5 */
+  /* отчёт: каждая строка оценена от 0 до 100, оценка рейса — их среднее */
   report() {
     const A = this.app,
       L = this.land,
       q0 = this.q,
       g = (v, M) => {
+        /* лучше первого числа — 100, дальше плавно вниз: 80, 60, 40 и ноль */
         const i = M.findIndex((q) => v <= q);
-        return i < 0 ? 1 : 5 - i;
+        if (!i) return 100;
+        if (i > 0) return Math.round(100 - 20 * (i - (M[i] - v) / (M[i] - M[i - 1])));
+        return Math.round(Math.max(0, 40 * (1 - (v - M[3]) / ((M[3] - M[2]) * 2))));
       },
-      zone = !L.on ? 1 : L.zone < 90 ? 3 : g(L.zone, [620, 800, 1000, 1300]),
+      zone = !L.on ? 0 : L.zone < 90 ? 60 : g(L.zone, [620, 800, 1000, 1300]),
       way = this.L.length && q0.start !== 'final',
       rows = [
         ['Мягкость', L.vs.toFixed(1).replace('.', ',') + ' м/с', g(L.vs, [1.2, 2, 3.2, 5])],
-        ['От оси', L.on ? Math.round(L.side) + ' м' : 'мимо', L.on ? g(L.side, [4, 9, 16, 24]) : 1],
+        ['От оси', L.on ? Math.round(L.side) + ' м' : 'мимо', L.on ? g(L.side, [4, 9, 16, 24]) : 0],
         ['От торца', L.on ? Math.round(L.zone) + ' м' : 'мимо', zone],
         ['Скорость', Math.round(L.v * KMH) + ' км/ч', g(Math.abs(L.v - L.ref), [6, 10, 15, 22])],
         ['Крен', Math.round(L.bank) + '°', g(L.bank, [2, 5, 9, 14])],
-        way
-          ? ['Маршрут', this.good + ' из ' + this.L.length, clamp(Math.round(1 + (this.good / this.L.length) * 4.6), 1, 5)]
-          : ['Топливо', Math.round(A.p.fuel / 10) * 10 + ' кг', 5]
+        ...(way ? [['Маршрут', this.good + ' из ' + this.L.length, clamp(Math.round(20 + (this.good / this.L.length) * 92), 20, 100)]] : [])
       ];
     let m = rows.reduce((a, q) => a + q[2], 0) / rows.length;
-    if (!L.on) m = Math.min(m, 2);
-    const stars = m > 4.4 ? 3 : m > 3.3 ? 2 : 1,
-      hard = this.fdone,
-      n = Math.round(m * 20),
+    if (!L.on) m = Math.min(m, 40);
+    const hard = this.fdone,
+      n = Math.round(m),
       best = A.purse.d.st.flyBest || 0,
       T = q0.task !== undefined ? TASKS2[q0.task] : null,
       won = T && L.on && GOALS[T[8]][1](L, n),
       les = q0.lesson,
       trip = this.R.reg !== this.D.reg,
-      pay = T ? (won ? (A.cfg.jobs2[q0.task] ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 5) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
+      pay = T ? (won ? (A.cfg.jobs2[q0.task] ? Math.round(T[9] / 3) : T[9]) : 10) : les !== undefined ? 0 : Math.round((trip ? 220 : 90) * (m / 100) * (hard ? 1.5 : 1) * (q0.start === 'cold' ? 1.4 : q0.start === 'final' ? 0.5 : 1) * (this.autoland ? 0.7 : 1) * (this.parked ? 1.25 : 1) * Career.pay(A.cfg)),
       up = (les === undefined || les === null) && !q0.chap ? Career.add(A.cfg, this, n, L.on) : '',
       word = !L.on
         ? 'Сели мимо полосы, но все целы'
@@ -1078,6 +1083,8 @@ class Flight {
     A.purse.add('order');
     A.purse.most('flyBest', n);
     if (won) A.cfg.jobs2[q0.task] = 1;
+    /* какие отказы уже пережил: для процента прохождения */
+    if (this.fdone && this.fault && L.on) (A.cfg.fixed = A.cfg.fixed || {})[this.fault] = 1;
     this.stop();
     this.autoland = 0;
     if (les !== undefined && les !== null) {
@@ -1087,9 +1094,10 @@ class Flight {
     if (pay) A.purse.pay(pay, T ? T[0] : 'Рейс выполнен');
     A.save();
     this.card(
-      `<h2 class="rh">${T ? (won ? 'Задание выполнено' : 'Почти получилось') : 'Рейс выполнен'} <b class="st3">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</b></h2><p class="word">${up ? `Экзамен сдан! Новое звание: ${up}` : q0.exam ? `Экзамен: нужно ${GRADES[q0.exam].score} из 100` : T ? GOALS[T[8]][0] : word}${hard && !T && !q0.exam ? '. И отказ не помешал!' : ''}</p><ul class="rep">${rows
-        .map(([a, b, c]) => `<li><span>${a}</span><b>${b}</b><i class="g${c}">${c}</i></li>`)
-        .join('')}</ul>${Pages.news(A.cfg, was)}<p class="sum"><b>${n} из 100</b><span>${n > best ? 'Новый рекорд' : 'Рекорд ' + best}</span><b>${Purse.coin}${pay}</b></p><div class="row"><button data-do="leg:done">В меню</button><button data-do="leg:stay">Остаться здесь</button><button class="go" data-do="leg:again">Ещё раз</button></div>`
+      `<h2 class="rh">${T ? (won ? 'Задание выполнено' : 'Почти получилось') : 'Рейс выполнен'} ${Pages.score(n)}</h2><p class="word">${up ? `Экзамен сдан! Новое звание: ${up}` : q0.exam ? `Экзамен: нужно ${GRADES[q0.exam].score} из 100` : T ? GOALS[T[8]][0] : word}${hard && !T && !q0.exam ? '. И отказ не помешал!' : ''}</p><ul class="rep">${rows
+        .map(([a, b, c]) => `<li><span>${a}</span><b>${b}</b>${Pages.mark(c)}</li>`)
+        .join('')}</ul>${Pages.news(A.cfg, was)}<p class="sum"><span>${n > best ? 'Новый рекорд' : 'Рекорд ' + best}</span><b>${Purse.coin}${pay}</b></p><div class="row two">${A.replay.can() ? '<button data-do="replay">Повтор посадки</button>' : ''}<button data-do="leg:stay">Остаться здесь</button><button data-do="leg:done">В меню</button><button class="go" data-do="leg:again">Ещё раз</button></div>`,
+      1
     );
   }
 

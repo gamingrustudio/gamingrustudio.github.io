@@ -42,7 +42,6 @@ button:active { transform: scale(0.97); } button:focus-visible { outline: 3px so
 .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--fit, 1)); width: 470px; padding: 20px 24px; background: var(--paper); border-top: 10px solid #17406b; display: flex; flex-direction: column; gap: 13px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)); } .card h2 { font-size: 33px; line-height: 1; } .card p { font-size: 20px; } .card ul { list-style: none; padding: 0; } .card li { display: flex; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid #cfc8b6; } .card li span { flex: 1; font-size: 20px; } .card em { font: 400 16px/1 'PT Mono', monospace; color: var(--soft); }
 .stamp { position: absolute; right: 20px; top: 12px; padding: 3px 11px; border: 3px solid var(--stamp); color: var(--stamp); font-size: 22px; line-height: 1.1; transform: rotate(-9deg); opacity: 0.85; }
 .row { display: flex; gap: 10px; } .row button { flex: 1; background: none; border: 2px solid var(--ink); font-weight: 700; } .row .go { background: var(--amber); flex: 1.5; }
-.st { display: flex; gap: 2px; } .st svg { width: 23px; height: 23px; fill: #d8d2c2; } .st .f { fill: #d08a00; }
 @media (prefers-reduced-motion: reduce) { #radio, #dark, .stub { transition: none; } #btns .call { animation: none; background: #3a2a00; } }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #shade { position: absolute; inset: 0; background: #05080c; opacity: 0; pointer-events: none; }
@@ -346,7 +345,7 @@ p.calm { margin: 6px 0 0; font-size: 16px; }
 .rep { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .rep li { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 3px 8px 3px 12px; min-height: 0; border-radius: 14px; background: rgba(120, 120, 128, 0.12); font-size: 15px; line-height: 1.15; }
 .rep span { opacity: 0.75; } .rep b { grid-row: 2; font-size: 18px; }
-.rep i { grid-row: 1 / 3; grid-column: 2; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; background: #d8452f; }
+.rep i { grid-row: 1 / 3; grid-column: 2; min-width: 38px; height: 28px; padding: 0 4px; font-size: 17px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; background: #d8452f; }
 .rep .g5 { background: #2f9e58; } .rep .g4 { background: #6aa63a; } .rep .g3 { background: #e0a21a; } .rep .g2 { background: #e0752a; }
 .st3 { color: #f0a800; letter-spacing: 2px; font-size: 24px; }
 .sum { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; font-size: 18px; } .sum span { flex: 1; } .sum svg { width: 20px; height: 20px; vertical-align: -3px; }
@@ -430,3 +429,19 @@ body:has(#end:not([hidden])) #toast { display: none; }
 .ops .chs b { font-size: 14.5px; } .ops .chs em { font: 700 19px 'PT Narrow', sans-serif; } .ops .chs .ic { width: 20px; height: 20px; }
 .ops .chs .shutb { opacity: 0.45; } .ops .chs [aria-pressed='true'] { background: #18406b; color: #fff; }
 .card .when { margin: 0; font-size: 16px; color: #6b675e; }
+
+/* карточка после рейса слева, самолёт остаётся виден справа */
+#end.side { left: max(14px, env(safe-area-inset-left)); width: 424px; padding: 13px 17px; gap: 7px; transform: translate(0, -50%) scale(var(--fit, 1)); transform-origin: 0 50%; max-width: none; }
+#end.side h2 { font-size: 27px; } #end.side .rep { grid-template-columns: 1fr 1fr; gap: 5px; margin: 0; } #end.side .rep li { display: flex; gap: 6px; min-height: 34px; padding: 2px 4px 2px 10px; border: 0; } #end.side .rep li span { font-size: 15px; } #end.side .rep li b { font-size: 16px; white-space: nowrap; } #end.side .word { font-size: 16px; line-height: 1.2; margin: 0; } #end.side .row button { background: #e5e5ea; } #end.side .row .go { background: var(--orange); } #end.side .sum { margin: 0; }
+.row.two { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; } .row.two button { min-height: 44px; padding: 0 8px; margin: 0; font-size: 18px; white-space: nowrap; }
+.rh .big { flex: none; padding: 4px 11px 5px; border-radius: 13px; color: #fff; font-size: 29px; line-height: 1; } .rh .big small { font-size: 15px; font-weight: 400; }
+.big.g5 { background: #238a4a; } .big.g4 { background: #55902c; } .big.g3 { background: #b97f0c; } .big.g2 { background: #c85e1b; } .big.g1 { background: #c93a25; }
+.st3 .ic { width: 30px; height: 30px; color: #238a4a; }
+/* сколько пройдено */
+.ops .pc { position: absolute; left: calc(max(18px, env(safe-area-inset-left)) + 174px); bottom: 14px; min-height: 48px; width: 168px; padding: 6px 13px; display: flex; flex-direction: column; justify-content: center; gap: 6px; text-align: left; background: rgba(9, 20, 38, 0.62); color: #fff; font-size: 16px; }
+.ops.in .pc { display: none; } .ops .pc b { float: right; } .ops .pc span { width: 100%; }
+.ops u { display: block; height: 7px; width: 100%; border-radius: 4px; background: rgba(140, 150, 165, 0.4); overflow: hidden; } .ops u s { display: block; height: 100%; border-radius: 4px; background: #ffb000; }
+.ops .pway { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 6px; } .ops .pway li { display: block; padding: 0; border: 0; }
+.ops .pway button { width: 100%; height: 100%; max-height: 62px; min-height: 44px; display: grid; grid-template-columns: 1fr auto 20px; align-items: center; align-content: center; gap: 6px 9px; text-align: left; }
+.ops .pway em { font-style: normal; } .ops .pway .ic { width: 20px; height: 20px; } .ops .pway u { grid-column: 1 / 4; } .ops .pway u s { background: #2f9e58; }
+#end.side .when, #end.side p { font-size: 16px; margin: 0; } #end.side .coins.sum { font-size: 21px; }

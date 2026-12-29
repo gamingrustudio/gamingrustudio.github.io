@@ -481,11 +481,13 @@ class Plane {
     this.end = k;
     this.on('end', k);
   }
-  /* оценка: мягкость, точность, ось — от 0 до 3 каждая */
+  /* оценка: мягкость, точность, ось — от 0 до 3 для испытаний и от 0 до 100 для карточки */
   score() {
     const L = this.land;
     if (!L || this.end !== 'ok') return null;
     const s = (v, a) => 3 - a.filter((q) => v > q).length,
+      hun = (v, best, worst) => Math.round(clamp((worst - v) / (worst - best), 0, 1) * 100),
+      P = { soft: hun(L.vs, 0.9, 6), spot: hun(Math.abs(L.z - RUNWAY.spot), 60, 1000), axis: hun(Math.abs(L.x), 2, 26) },
       soft = s(L.vs, [1.2, 2.2, 3.6]),
       spot = s(Math.abs(L.z - RUNWAY.spot), [130, 300, 600]),
       axis = s(Math.abs(L.x), [4, 9, 16]);
@@ -493,7 +495,8 @@ class Plane {
       soft,
       spot,
       axis,
-      stars: Math.min(soft ? 3 : 1, Math.max(1, Math.round((soft + spot + axis) / 3)))
+      P,
+      n: Math.max(10, Math.round(P.soft * 0.5 + P.spot * 0.25 + P.axis * 0.25))
     };
   }
 }

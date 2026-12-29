@@ -55,6 +55,31 @@ const Pages = {
     /* предыдущее окно тоже должно быть открыто */
     return G && (G[0] < G[1] || this.gate(c, G[3])) ? G : null;
   },
+  /* оценка до 100: крупно в заголовке и маленьким квадратом в строке. Цвет от красного к зелёному */
+  tone: (n) => (n >= 85 ? 'g5' : n >= 65 ? 'g4' : n >= 45 ? 'g3' : n >= 25 ? 'g2' : 'g1'),
+  mark: (n) => `<i class="${Pages.tone(n)}">${n}</i>`,
+  score: (n) => `<b class="big ${Pages.tone(n)}">${n}<small> из 100</small></b>`,
+  /* сколько игры пройдено: [часть, сделано, всего, вес в процентах, окно меню] */
+  way(c, d) {
+    const n = (o) => Object.keys(o || {}).filter((i) => o[i]).length,
+      B = Career.book(c);
+    return [
+      ['Обучение', n(c.less) + (c.first > 1 ? 1 : 0), LESSONS.length + 1, 20, 'learn'],
+      ['Города', n(B.c), REGIONS.length, 10, 'fly'],
+      ['Задания', n(c.jobs2), TASKS2.length, 20, 'jobs'],
+      ['Аварии', n(c.fixed), Object.keys(FAULTS).length, 10, 'fail'],
+      ['Карьера', B.g, GRADES.length - 1, 15, 'career'],
+      ['История', d.st.save ? 1 + (c.chap || 0) : 0, CHAPTERS.length, 15, 'story'],
+      ['Испытания', n((c.tr || {}).won), TRIAL.length, 10, 'story']
+    ].map((q) => ((q[1] = Math.min(q[1], q[2])), q));
+  },
+  percent(c, d) {
+    return Math.floor(this.way(c, d).reduce((a, q) => a + (q[1] / q[2]) * q[3], 0) + 1e-6);
+  },
+  tab_way(c, d) {
+    const W = this.way(c, d);
+    return `<ul class="pway">${W.map(([n, a, b, , t]) => `<li><button data-do="tabm:${t}"><b>${n}</b><em>${a} / ${b}</em>${a >= b ? icon('ok') : icon('right')}<u><s style="width:${(a / b) * 100}%"></s></u></button></li>`).join('')}</ul>`;
+  },
   opened(c) {
     return this.TABS.filter(([k]) => !this.gate(c, k)).map((q) => q[0]);
   },
@@ -85,18 +110,20 @@ const Pages = {
   },
   /* главный экран: за ним летит самолёт, слева режимы. Список режима выезжает справа и закрывается крестиком */
   main(c, d) {
-    const t = this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : '',
+    const t = c.tabm === 'way' || this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : '',
+      pc = this.percent(c, d),
       done = TASKS2.filter((q, i) => c.jobs2 && c.jobs2[i]).length,
       les = LESSONS.filter((q, i) => c.less && c.less[i]).length,
       note = { learn: les < LESSONS.length ? `${les} / ${LESSONS.length}` : '', jobs: `${done} / ${TASKS2.length}` },
       N = this.next(c, d),
       mark = (k) => (this.gate(c, k) ? ' class="shutb"' : (c.fresh || []).includes(k) ? ' class="newb"' : '');
     return `<div class="ops${t ? ' in' : ''}"><header><b>Board 121.5</b><span><i>${GRADES[Career.book(c).g].n}</i><i>${REGIONS[Region.cur].n}</i></span></header>
+      <button class="pc" data-do="tabm:way"><u><s style="width:${pc}%"></s></u><span>Пройдено <b>${pc}%</b></span></button>
       <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}"${mark(k)}>${n}${this.gate(c, k) ? icon('lock') : note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
       <footer><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></footer>
       ${
         t
-          ? `<div class="sheet"><h2>${this.TABS.find((q) => q[0] === t)[1]}</h2><button class="x" data-do="tabm:" aria-label="Закрыть">${icon('cross')}</button><section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c)}</section></div>`
+          ? `<div class="sheet"><h2>${t === 'way' ? `Игра пройдена на <b>${pc}%</b>` : this.TABS.find((q) => q[0] === t)[1]}</h2><button class="x" data-do="tabm:" aria-label="Закрыть">${icon('cross')}</button><section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c, d)}</section></div>`
           : `<button class="next" data-do="${N[2]}"><span><small>${N[0]}</small><b>${N[1]}</b></span>${icon('play')}</button>`
       }</div>`;
   },

@@ -14,8 +14,11 @@ class Replay {
   /* помним последние двадцать секунд, тридцать раз в секунду */
   note(dt) {
     const p = this.app.p;
+    /* рейс закончился в этом же кадре: посадку не трогаем */
+    if (this.app.state === 'end') return;
     this.t = (this.t || 0) + dt;
-    if (p.free && this.tt && this.t - this.tt > 30) this.clear();
+    /* в рейсе посадку храним до карточки, если только снова не взлетели */
+    if (p.free && this.tt && (this.app.leg.on ? p.y > 60 : this.t - this.tt > 30)) this.clear();
     if (p.free && this.app.walk.on) return;
     if (this.tt === null || this.tt === undefined) {
       if (!p.free && !p.air && !p.end) this.tt = this.t;
@@ -93,7 +96,7 @@ class Replay {
     [p.x, p.y, p.z, p.head, p.pitch, p.bank, p.gear, p.v] = k;
     A.view.ext = k[8];
     A.view.film = k[9];
-    if (p.free) {
+    if (p.free && this.was !== 'end') {
       A.state = 'fly';
       $('#hud').hidden = false;
       A.input.start(A.input.th);

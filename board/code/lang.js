@@ -737,7 +737,7 @@ const EN = {
   'Стакан не пролил': 'Not a drop',
   'Сядь мягче 1,5 метра в секунду': 'Land softer than 1.5 metres per second',
   'Спаси рейс 215': 'Save flight 215',
-  'Спаси рейс на три звезды': 'Save the flight with three stars',
+  'Спаси рейс на 90 баллов': 'Save the flight with 90 points',
   'Без подсказок': 'No hints',
   'Спаси рейс на сложности «Пилот»': 'Save the flight on “Pilot”',
   'В самую грозу': 'Into the storm',
@@ -2177,7 +2177,13 @@ const EN = {
   "Свободный полёт": "Free flight",
   "Лети куда хочешь. Без заданий, оценок и спешки": "Fly anywhere. No jobs, no scores, no rush",
   "Уже в небе": "In the air",
-  "Управление у тебя. Лети куда хочешь": "You have control. Fly wherever you like"
+  "Управление у тебя. Лети куда хочешь": "You have control. Fly wherever you like",
+  "Пройдено": "Completed",
+  "Игра пройдена на": "Game completed:",
+  "Города": "Cities",
+  "Нажми на строку, чтобы продолжить": "Tap a row to continue",
+  "из 100": "out of 100",
+  "От места": "From the spot"
 };
 
 const Lang = {

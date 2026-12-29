@@ -403,6 +403,35 @@ class App {
       f.a.set(p.x, 3.4 * p.k.R - s * 0.15, p.z);
     }
   }
+  /* после рейса: камера медленно ходит у хвоста, самолёт справа, карточка слева */
+  pose(dt) {
+    const V = this.view,
+      p = this.p;
+    if (!dt) {
+      this.look('');
+      V.ext = true;
+      V.film = this.posed = { p: new THREE.Vector3(), a: new THREE.Vector3(), f: 38, t: 0 };
+    }
+    const f = this.posed;
+    f.t += dt || 0;
+    const s = (p.k.D || 14 + 27 * p.k.L) * 1.2,
+      a = (p.head + 180 - 52) * RAD + Math.sin(f.t * 0.16) * 0.3,
+      x = Math.sin(a),
+      z = -Math.cos(a),
+      side = s * 0.4;
+    f.p.set(p.x + x * s, p.y + 5 * p.k.R + 4, p.z + z * s);
+    /* смотрим левее самолёта, поэтому он стоит справа */
+    f.a.set(p.x - z * side, p.y + 3 * p.k.R, p.z + x * side);
+  }
+  /* карточку закрыли: камера возвращается в кабину */
+  unpose() {
+    if (!this.posed) return;
+    if (this.view.film === this.posed) {
+      this.view.film = null;
+      this.view.ext = false;
+    }
+    this.posed = null;
+  }
   /* листы поверх игры: настройки и ангар */
   page(k) {
     if (k === 'awards' || k === 'trials') {
@@ -1459,21 +1488,20 @@ class App {
     const e = $('#end');
     e.hidden = false;
     e.className = 'card';
-    const star = (n) =>
-      `<i class="st">${[0, 1, 2].map((i) => `<svg viewBox="0 0 24 24" class="${i < n ? 'f' : ''}"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.500 9.500l6.600-.9z"/></svg>`).join('')}</i>`;
     if (s) {
       const J = this.jobs.score,
-        w = J ? Math.round((J.done / J.total) * 3) : 0;
-      if (J) s.stars = Math.min(s.soft ? 3 : 1, Math.max(1, Math.round((s.soft + s.spot + s.axis + w) / 4)));
+        w = J ? Math.round((J.done / J.total) * 100) : 0;
+      /* работа в кабине — пятая часть оценки */
+      if (J) s.n = Math.max(10, Math.round(s.n * 0.8 + w * 0.2));
       const B = this.purse,
         W = p.w,
         hard = { easy: 1, norm: 2, pilot: 4 }[this.cfg.mode] || 1,
         bad = Object.keys(TROUBLE).filter((k) => W[k]).length,
-        sum = Math.round(s.stars * 20 * hard * (1 + bad * 0.25));
+        sum = Math.round(s.n * 0.6 * hard * (1 + bad * 0.25));
       if (!p.paid) {
         p.paid = 1;
         B.add('save');
-        if (s.stars === 3) B.add('three');
+        if (s.n >= 90) B.add('three');
         if (this.cfg.mode === 'pilot') B.add('hard');
         if (W.storm) B.add('storm');
         if (W.night) B.add('dark');
@@ -1481,8 +1509,10 @@ class App {
         B.d.c += sum;
         this.save();
       }
-      const row = (n, k, t) => `<li><span>${n}</span><em>${t}</em>${star(k)}</li>`;
-      e.innerHTML = `<strong class="stamp">Все живы</strong><h2>${s.soft ? ['', 'Сели', 'Хорошая посадка', 'Идеальная посадка'][s.stars] : 'Сели, но жёстко'}</h2>${B.d.st.save === 1 ? `<p class="open">${icon('ok')}<span>Открылась глава <b>Первая форма</b></span></p>` : ''}${this.trials.done(p, s)}<p class="word">${s.stars === 3 ? '<b>Капитан</b> Ни капли не пролил' : s.soft ? '<b>Лена</b> Слышишь? Весь салон хлопает' : '<b>Лена</b> Кофе на потолке, зато все целы'}</p><ul>${row('Мягкость', s.soft, `${L.vs.toFixed(1).replace('.', ',')} м/с`)}${row('Точность', s.spot, `${Math.round(Math.abs(L.z - RUNWAY.spot))} м от места`)}${row('Ось полосы', s.axis, `${Math.round(Math.abs(L.x))} м вбок`)}${J ? row('Работа', w, `${J.done} из ${J.total}`) : ''}</ul>${this.calm.row()}<p class="coins sum">${Purse.coin}<b>+${sum}</b></p><div class="row"><button class="go" data-do="again">Ещё раз</button>${this.replay.can() ? '<button data-do="replay">Повтор</button>' : ''}<button data-do="home">В меню</button></div>`;
+      const row = (n, k, t) => `<li><span>${n}</span><b>${t}</b>${Pages.mark(k)}</li>`;
+      e.innerHTML = `<p class="when">Все живы</p><h2 class="rh">${!s.soft ? 'Сели, но жёстко' : s.n >= 90 ? 'Идеальная посадка' : s.n >= 65 ? 'Хорошая посадка' : 'Сели'} ${Pages.score(s.n)}</h2>${B.d.st.save === 1 ? `<p class="open">${icon('ok')}<span>Открылась глава <b>Первая форма</b></span></p>` : ''}${this.trials.done(p, s)}<p class="word">${s.n >= 90 ? '<b>Капитан</b> Ни капли не пролил' : s.soft ? '<b>Лена</b> Слышишь? Весь салон хлопает' : '<b>Лена</b> Кофе на потолке, зато все целы'}</p><ul class="rep">${row('Мягкость', s.P.soft, `${L.vs.toFixed(1).replace('.', ',')} м/с`)}${row('От места', s.P.spot, `${Math.round(Math.abs(L.z - RUNWAY.spot))} м`)}${row('От оси', s.P.axis, `${Math.round(Math.abs(L.x))} м`)}${J ? row('Работа', w, `${J.done} из ${J.total}`) : ''}</ul>${this.calm.row()}<p class="coins sum">${Purse.coin}<b>+${sum}</b></p><div class="row"><button data-do="home">В меню</button>${this.replay.can() ? '<button data-do="replay">Повтор</button>' : ''}<button class="go" data-do="again">Ещё раз</button></div>`;
+      e.className = 'card side';
+      this.pose(0);
     } else {
       const w = WHY[p.end] || WHY.far,
         B = this.purse;
@@ -1654,6 +1684,7 @@ class App {
       return;
     }
     if (this.state === 'menu' && this.view.film) this.film();
+    if (this.posed) this.state === 'end' ? this.pose(dt) : this.unpose();
     this.wreck.step(dt);
     if (this.state === 'crash' && this.wreck.slide(dt)) this.result();
     if (this.state === 'fly') {

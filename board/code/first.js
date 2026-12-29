@@ -134,6 +134,6 @@ class First {
     this.leg.e.classList.remove('big');
   }
   card() {
-    return `<h2 class="rh">Первый полёт <b class="st3">★★★</b></h2><p class="word">Ты управлял лайнером, а он довёз всех домой. Теперь попробуй взлететь сам: второй пилот подскажет каждый шаг.</p><div class="row"><button data-do="leg:done">В меню</button><button class="go" data-do="lesson:3">Взлететь самому</button></div>`;
+    return `<h2 class="rh">Первый полёт <b class="st3">${icon('ok')}</b></h2><p class="word">Ты управлял лайнером, а он довёз всех домой. Теперь попробуй взлететь сам: второй пилот подскажет каждый шаг.</p><div class="row"><button data-do="leg:done">В меню</button><button class="go" data-do="lesson:3">Взлететь самому</button></div>`;
   }
 }
