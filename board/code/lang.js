@@ -2173,7 +2173,11 @@ const EN = {
   "Включи демпфер": "Yaw damper on",
   "Включи табло «Ремни»": "Seat belt sign on",
   "Сделай за меня": "Do it for me",
-  "Готово, дальше": "Done, next one"
+  "Готово, дальше": "Done, next one",
+  "Свободный полёт": "Free flight",
+  "Лети куда хочешь. Без заданий, оценок и спешки": "Fly anywhere. No jobs, no scores, no rush",
+  "Уже в небе": "In the air",
+  "Управление у тебя. Лети куда хочешь": "You have control. Fly wherever you like"
 };
 
 const Lang = {

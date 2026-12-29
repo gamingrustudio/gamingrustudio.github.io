@@ -37,6 +37,7 @@ const Pages = {
   TABS: [
     ['learn', 'Обучение'],
     ['fly', 'Рейс'],
+    ['free', 'Свободный полёт'],
     ['jobs', 'Задания'],
     ['fail', 'Аварии'],
     ['career', 'Карьера'],
@@ -112,12 +113,27 @@ const Pages = {
       (L, i) => `<button data-do="lesson:${i}" class="${c.first && i === next ? 'nx' : ''}"><em>${c.less && c.less[i] ? icon('ok') : i + 1}</em><span><b>${L.n}</b><small>${L.t}</small></span></button>`
     ).join('')}</div>`;
   },
+  /* свободный полёт открыт всегда: без уроков, заданий и оценок */
+  tab_free(c) {
+    const P = c.plan,
+      row = (n, k, L) => `<div class="ln"><span>${n}</span><div>${L.map(([v, t]) => `<button data-do="plan:${k}.${v}" aria-pressed="${String(P[k]) === String(v)}">${t}</button>`).join('')}</div></div>`;
+    if (!P.fs) P.fs = 'sky';
+    return `<p class="lead">Лети куда хочешь. Без заданий, оценок и спешки</p>${row(
+      'Город',
+      'from',
+      REGIONS.map((r, i) => [i, r.n])
+    )}${row('Начало', 'fs', [
+      ['sky', 'Уже в небе'],
+      ['run', 'На полосе'],
+      ['cold', 'Тёмная кабина']
+    ])}<div class="btm">${this.sky(c)}<button class="go" data-do="wander">Лететь</button></div>`;
+  },
   tab_fly(c) {
     const P = c.plan,
       row = (n, k, L) =>
         `<div class="ln"><span>${n}</span><div>${L.map(([v, t]) => `<button data-do="plan:${k}.${v}" aria-pressed="${String(P[k]) === String(v)}">${t}</button>`).join('')}</div></div>`,
       R = REGIONS.map((r, i) => [i, r.n]);
-    return `${row('Откуда', 'from', R)}${row('Куда', 'to', [...R.filter((q) => q[0] !== P.from), ['s', 'Южный'], ['free', 'Без маршрута']])}${row('Начало', 'start', [
+    return `${row('Откуда', 'from', R)}${row('Куда', 'to', [...R.filter((q) => q[0] !== P.from), ['s', 'Южный']])}${row('Начало', 'start', [
       ['cold', 'Тёмная кабина'],
       ['run', 'На полосе'],
       ['final', 'На заходе']

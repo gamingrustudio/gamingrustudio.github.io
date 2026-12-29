@@ -605,13 +605,28 @@ class App {
   async depart() {
     const P = this.cfg.plan;
     if (this.hold) return;
-    if (P.to !== 'free') return this.leg.begin({ from: P.from, to: P.to, start: P.start, fault: '' });
+    if (P.to === 'free') P.to = P.from === 's' ? 0 : 's';
+    return this.leg.begin({ from: P.from, to: P.to, start: P.start, fault: '' });
+  }
+  /* свободный полёт: выбрал город, где начать, и лети */
+  async wander() {
+    const P = this.cfg.plan;
+    if (this.hold) return;
     $('#menu').hidden = true;
     if (Region.cur !== P.from) await this.shift(P.from);
     this.free();
+    this.world.look(this.cfg.trouble);
     this.leg.q = null;
-    if (P.start === 'cold') this.sys.cold();
     this.outside(false);
+    if (P.fs === 'cold') this.sys.cold();
+    if (P.fs !== 'sky') return;
+    /* в небе над озером, нос к городу, колёса убраны. Самолёт берём после free(): там он собирается заново */
+    const p = this.p;
+    Object.assign(p, { x: 380, z: 6700, y: Math.max(560, Alps.at(380, 6700) + 320), head: -6, v: Math.max(p.low * 1.9, 60), pitch: 2, gnd: false, gear: 0, gearOn: false, flap: 0 });
+    this.input.start(0.55);
+    p.th = 0.55;
+    this.radio.clear();
+    this.radio.say('Управление у тебя. Лети куда хочешь', 4, 0, REGIONS[Region.cur].a);
   }
   /* начать в другом городе: долина собирается под облаками */
   async shift(i) {
@@ -777,6 +792,7 @@ class App {
       const w = $('#menu .ops');
       if (w) w.classList.add('calm');
     } else if (a === 'depart') this.depart();
+    else if (a === 'wander') this.wander();
     else if (a === 'lesson') this.leg.lesson(Number(v));
     else if (a === 'first') this.leg.first.begin();
     else if (a === 'chap') {
