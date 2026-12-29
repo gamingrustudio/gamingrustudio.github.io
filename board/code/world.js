@@ -476,6 +476,7 @@ class World {
     );
     Glow.flow(this.scene, this.cars.L.filter((q) => q.v >= 10 && q.l > 60));
     Festive.build(this.scene, this.towns);
+    Winter.build(this);
     this.once();
     this.made = this.scene.children.filter((o) => !keep.has(o));
     /* всё, что стоит на месте, не пересчитываем каждый кадр */
@@ -768,6 +769,7 @@ class World {
       this.life.step(dt, p);
     }
     Grove.step(dt, p);
+    Winter.step(dt, p);
     this.wild.step(dt, p);
     Grove.sway(dt);
     Bld.step(dt, p);
@@ -818,6 +820,8 @@ class World {
     U.uVeil.value = w.snow && w.wind ? 1 : K.veil;
     U.uStar.value = S === 'night' ? 1 : 0;
     U.uSnow.value = w.snow ? 1 : 0;
+    /* северное сияние: ясной зимней ночью */
+    U.uAur.value = w.snow && night && !fog && !w.wind ? 1 : 0;
     U.uWet.value = w.rain || w.storm ? 1 : 0;
     this.fall.set(w);
     this.bolts = w.storm;
@@ -851,7 +855,12 @@ class World {
     this.pf0 = U.uPuff.value.clone();
     this.zap = undefined;
     this.sky.color.setRGB(...K.up);
-    this.clouds.visible = !fog && !blizz;
+    this.clouds.visible = !fog && !blizz && !U.uAur.value;
+    /* под сиянием снег чуть зеленеет, и ночь не чёрная */
+    if (U.uAur.value) {
+      this.sky.color.setRGB(0.42, 0.86, 0.8);
+      this.sky.intensity = this.sk0 = K.pow[1] * 1.5;
+    }
     this.clouds.position.y = 0;
     this.dome.visible = true;
     const lamp = Glow.dot.uniforms;

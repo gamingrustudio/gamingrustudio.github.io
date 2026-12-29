@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-19436f8d';
+const NAME = 'board-e92f360e';
 const FILES = {
   'code/aboard.js': '2bbd338c7e',
   'code/air.js': '1694b1a45d',
@@ -25,7 +25,7 @@ const FILES = {
   'code/charts.js': '3b184e54e0',
   'code/coach.js': 'b0461d5f9c',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': 'ddd89987f6',
+  'code/config.js': '4f3bf81a4f',
   'code/crew.js': '61f63e2462',
   'code/crowd.js': '1b1ed9542f',
   'code/daily.js': '20361a6f55',
@@ -61,7 +61,7 @@ const FILES = {
   'code/moments.js': 'da9653a42c',
   'code/nature.js': '915977476a',
   'code/orders.js': '59977b4777',
-  'code/paint.js': '4be88a51b5',
+  'code/paint.js': '09142a8732',
   'code/people.js': '5f229d616d',
   'code/phone.js': '22e81dec02',
   'code/places.js': 'ca9aaa9fcd',
@@ -101,8 +101,9 @@ const FILES = {
   'code/water.js': '35c58d614a',
   'code/ways.js': '7daf9c0f98',
   'code/wild.js': '3ee5192c8d',
+  'code/winter.js': '335853de80',
   'code/work.js': 'ab5576c8e8',
-  'code/world.js': 'c69e482c32',
+  'code/world.js': 'c0349703e4',
   'code/wreck.js': '2ed62e4605',
   'data/anim-data.js': '6226c60f97',
   'data/beasts-data.js': '5e393047b8',
@@ -123,7 +124,7 @@ const FILES = {
   'icons/icon-512.png': 'b02a34c4eb',
   'img/dusk.jpg': 'd80f4882fa',
   'img/night.jpg': '8c1d108cd7',
-  'index.html': '24e1495eb3',
+  'index.html': '09ff19f8c9',
   'lib/three.min.js': '5802d02d8a',
   'manifest.json': 'ee2cbfe627',
   'style.css': 'ee58543891',
