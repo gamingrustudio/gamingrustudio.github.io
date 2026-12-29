@@ -246,5 +246,23 @@ class Card {
   }
 }
 
+/* ---------- Board 121.5: один и тот же вид днём, на закате и ночью ---------- */
+function sky() {
+  $('#times').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('#view').dataset.time = b.dataset.t;
+    [...$('#times').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+}
+
+/* ---------- Новости: сверху по одной свежей от каждой игры, остальное под кнопкой ---------- */
+function news() {
+  const box = $('#news'), seen = new Set(), old = make('div', 'old');
+  box.querySelectorAll('article').forEach((a) => { if (seen.has(a.className)) old.append(a); else seen.add(a.className); });
+  if (!old.children.length) return;
+  const d = make('details'), s = make('summary', 'btn', 'Прошлые обновления');
+  d.append(s, old); box.append(d);
+}
+
 const card = new Card();
-new Puzzle(); atlas(); word(); reel(); dialogs();
+new Puzzle(); atlas(); word(); reel(); sky(); news(); dialogs();

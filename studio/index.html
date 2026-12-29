@@ -23,7 +23,7 @@
   <nav aria-label="Разделы">
     <a href="#games">Игры</a>
     <a href="#video">Видео</a>
-    <a href="#test">Тест</a>
+    <a href="#bugs">Баги</a>
     <a href="#social">Связь</a>
   </nav>
 </header>
@@ -45,9 +45,16 @@
       </div>
     </div>
   </div>
+  <nav class="shelf" id="games" aria-label="Наши игры">
+    <a href="#put"><img src="img/i-put.webp" width="192" height="192" alt=""><span>Put Block</span></a>
+    <a href="#era"><img src="img/i-era.webp" width="192" height="192" alt=""><span>Era</span></a>
+    <a href="#word"><img src="img/i-word.webp" width="192" height="192" alt=""><span>Word Hail</span></a>
+    <a href="#snake"><img src="img/i-snake.webp" width="192" height="192" alt=""><span>Snake</span></a>
+    <a href="#plane"><img src="img/i-board.webp" width="192" height="192" alt=""><span>Board 121.5</span></a>
+  </nav>
 </section>
 
-<section class="game put" id="games">
+<section class="game put" id="put">
   <div class="shots"><img src="img/pb-menu.webp" width="640" height="1280" alt="Меню Put Block: кубик в наушниках и кнопка «Продолжить»" loading="lazy"><img src="img/pb-game.webp" width="640" height="1280" alt="Партия в Put Block: поле 8 на 8 и три фигуры" loading="lazy"></div>
   <div class="about">
     <h2><img src="img/putblock.webp" width="720" height="384" alt="Put Block"></h2>
@@ -56,7 +63,7 @@
   </div>
 </section>
 
-<section class="game era">
+<section class="game era" id="era">
   <div class="about">
     <h2>Era of Provinces</h2>
     <p>Стратегия на карте настоящего мира. Выбери страну и год, собирай войска, договаривайся с соседями и удержи свою державу.</p>
@@ -99,12 +106,18 @@
 </section>
 
 <section class="game plane" id="plane">
-  <img class="field" src="img/board.webp" width="1280" height="592" alt="Белый лайнер летит над долиной: город, озеро и снежные горы" loading="lazy">
+  <div class="view" id="view" data-time="day">
+    <img src="img/board-day.webp" width="1200" height="750" alt="Лайнер заходит на посадку над городом у моря" loading="lazy">
+    <img src="img/board-dusk.webp" width="1200" height="750" alt="" loading="lazy">
+    <img src="img/board-night.webp" width="1200" height="750" alt="" loading="lazy">
+  </div>
   <div class="about">
+    <div class="times" id="times" role="group" aria-label="Время суток"><button type="button" data-t="day" aria-pressed="true">День</button><button type="button" data-t="dusk" aria-pressed="false">Закат</button><button type="button" data-t="night" aria-pressed="false">Ночь</button></div>
     <h2>Board 121.5</h2>
-    <p>Пилоты без сознания, а за штурвалом уборщик. Посади лайнер, а потом летай куда хочешь: 4 города, 15 самолётов, магазин и шесть испытаний, к которым нужно найти код.</p>
+    <p>Пилотам стало плохо, и за штурвал садится уборщик. Посади лайнер, пройди пять глав истории и стань командиром. Инструктор всему научит, а автопилот поможет.</p>
+    <p>В небе четыре города, 15 самолётов, рейсы с пассажирами, задания и аварии.</p>
     <div class="row"><a class="btn gold" href="https://gamingrustudio.github.io/board/">Играть</a><button class="btn glass" type="button" data-install="board">Установить</button></div>
-    <p class="note">Игра новая и большая, около 10 МБ. На слабом телефоне выбери в настройках графику «Быстро».</p>
+    <p class="note">Телефон держи горизонтально. Игра большая, около 20 МБ: первый раз открой её через Wi‑Fi.</p>
   </div>
 </section>
 
@@ -124,7 +137,20 @@
       <li>Нашёл ошибку? Расскажи нам.</li>
     </ol>
     <p>Нужны телефон на Android и аккаунт Google. Если тебе меньше 18, сначала спроси родителей.</p>
-    <div class="row"><a class="btn ink" href="https://t.me/PutBlockGameBot" target="_blank" rel="noopener">Написать боту</a><a class="btn" data-form href="https://tally.so/r/0VPAqQ?game=%D0%A1%D0%B0%D0%B9%D1%82" target="_blank" rel="noopener">Сообщить о баге</a></div>
+    <div class="row"><a class="btn ink" href="https://t.me/PutBlockGameBot" target="_blank" rel="noopener">Написать боту</a><a class="btn" href="#bugs">Сообщить о баге</a></div>
+  </div>
+</section>
+
+<section class="bugs" id="bugs">
+  <h2>Нашёл баг?</h2>
+  <p>Выбери, где он случился. Можно оставить и отзыв, и идею.</p>
+  <div class="pick">
+    <a data-form href="https://tally.so/r/0VPAqQ?game=Put%20Block" target="_blank" rel="noopener"><img src="img/i-put.webp" width="192" height="192" alt="" loading="lazy"><span>Put Block</span></a>
+    <a data-form href="https://tally.so/r/0VPAqQ?game=Era%20of%20Provinces" target="_blank" rel="noopener"><img src="img/i-era.webp" width="192" height="192" alt="" loading="lazy"><span>Era of Provinces</span></a>
+    <a data-form href="https://tally.so/r/0VPAqQ?game=Word%20Hail" target="_blank" rel="noopener"><img src="img/i-word.webp" width="192" height="192" alt="" loading="lazy"><span>Word Hail</span></a>
+    <a data-form href="https://tally.so/r/0VPAqQ?game=Snake%3A%20Glade%20Masters" target="_blank" rel="noopener"><img src="img/i-snake.webp" width="192" height="192" alt="" loading="lazy"><span>Snake: Glade Masters</span></a>
+    <a data-form href="https://tally.so/r/0VPAqQ?game=Board%20121.5" target="_blank" rel="noopener"><img src="img/i-board.webp" width="192" height="192" alt="" loading="lazy"><span>Board 121.5</span></a>
+    <a data-form href="https://tally.so/r/0VPAqQ?game=%D0%A1%D0%B0%D0%B9%D1%82" target="_blank" rel="noopener"><img src="img/icon.png" width="192" height="192" alt="" loading="lazy"><span>Сайт</span></a>
   </div>
 </section>
 
@@ -199,7 +225,6 @@
     <a class="l-tg" href="https://t.me/PutBlockGameBot" target="_blank" rel="noopener"><b>Telegram</b><span>Бот для тестировщиков</span></a>
     <button class="l-share" id="share" type="button"><b>Поделиться</b><span>Отправь сайт другу</span></button>
   </div>
-  <a class="btn gold wide" data-form href="https://tally.so/r/0VPAqQ?game=%D0%A1%D0%B0%D0%B9%D1%82" target="_blank" rel="noopener">Отзыв или баг</a>
 </section>
 </main>
 
