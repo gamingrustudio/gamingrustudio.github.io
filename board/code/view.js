@@ -168,6 +168,7 @@ class View {
   /* seat: 0 — в проходе, 1 — в левом кресле */
   draw(dt, p, world, pit, cab) {
     this.t += dt;
+    if (Carve.dirty) Carve.bake(this.r);
     const E = (v) => {
         v = clamp(v, 0, 1);
         return v * v * (3 - 2 * v);

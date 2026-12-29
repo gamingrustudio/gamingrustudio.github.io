@@ -162,6 +162,7 @@ const Alps = {
     const H = (this.H = new Float32Array(this.NX * this.NZ));
     for (let j = 0; j < this.NZ; j++)
       for (let i = 0; i < this.NX; i++) H[j * this.NX + i] = this.raw(this.xi(i), this.Z0 + j * this.SZ);
+    if (this.kind !== 'isle') Carve.shape(H, this.NX, this.NZ, 14580 / 122, this.SZ);
   },
   at(x, z) {
     if (Math.abs(x) < 1180 && z > -4300) return 0;
@@ -218,6 +219,7 @@ const Alps = {
       P = [],
       n = this.NZ;
     this.plan();
+    Carve.dirty = true;
     Paint.u.uSea.value = this.kind === 'isle' ? 1 : this.kind === 'coast' ? 2 : 0;
     for (let j = 0; j < n; j++)
       for (let i = 0; i < N; i++) P.push(this.xi(i), this.H[j * N + i], this.Z0 + j * this.SZ);

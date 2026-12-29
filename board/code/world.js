@@ -477,6 +477,7 @@ class World {
     Glow.flow(this.scene, this.cars.L.filter((q) => q.v >= 10 && q.l > 60));
     Festive.build(this.scene, this.towns);
     Winter.build(this);
+    Desert.build(this);
     this.once();
     this.made = this.scene.children.filter((o) => !keep.has(o));
     /* всё, что стоит на месте, не пересчитываем каждый кадр */
@@ -770,6 +771,7 @@ class World {
     }
     Grove.step(dt, p);
     Winter.step(dt, p);
+    Desert.step(dt, p);
     this.wild.step(dt, p);
     Grove.sway(dt);
     Bld.step(dt, p);

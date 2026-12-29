@@ -29,6 +29,7 @@ const Paint = {
     /* сила теней от облаков */
     uCl: { value: 0 },
     uAur: { value: 0 },
+    tE: { value: null },
     /* горы стоят в воде: у подошвы песок и галька */
     uSea: { value: 0 },
     /* свет посадочных фар на земле: где самолёт, куда смотрит, сила */
@@ -46,6 +47,7 @@ const Paint = {
     u.tA.value = one([128, 128, 128, 140]);
     u.tB.value = one([128, 128, 0, 128]);
     u.tC.value = one([255, 255, 255, 0]);
+    if (!u.tE.value) u.tE.value = one([128, 128, 128, 255]);
     this.ready = false;
     const pic = (n) =>
         new Promise((ok) => {
@@ -216,22 +218,22 @@ const Paint = {
       /* картинку кладём на ту сторону склона, что шире: одно обращение вместо двух, а швов не видно, потому что шаг картинки считаем сами */
       vec3 a = abs(wn); float wx = step(a.z, a.x); highp vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55); /* какую из уменьшенных картинок взять, считаем сами: так вдвое дешевле */ highp float ld = 9.15 + 0.5 * log2(max(1e-12, max(dot(gx, gx), dot(gy, gy))));
       vec4 rk = textureLod(tA, uv * sq, max(0.0, ld)), nr = textureLod(tB, uv, max(0.0, ld)), r2 = vec4(0.5), r3 = vec4(0.5); if (near > 0.0) { r2 = mix(r2, textureLod(tB, uv * 4.7, max(0.0, ld + 2.7)), near); r3 = mix(r3, textureLod(tA, uv * 5.3, max(0.0, ld + 2.9)), near); }
-      vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3, b0 = (mid.rg - 0.5) * 1.6;
-      float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
+      /* промоины: край наклоняет свет, на дне темнее, гребень светлее */ vec3 eg = (texture2D(tE, (vW.xz + vec2(7290.0, 9400.0)) / vec2(14580.0, 22000.0)).rgb - 0.5) * 2.0 * step(abs(vW.x), 7100.0) * step(-9200.0, vW.z) * step(vW.z, 12400.0); vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3, b0 = (mid.rg - 0.5) * 1.6;
+      float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7 - vec3(eg.y, 0.0, eg.z) * 0.95);
       float line = mix(690.0, -400.0, uSnow), sn = smoothstep(line - 60.0, line + 130.0, y + (bn.y - 0.6) * 420.0) * smoothstep(0.50, 0.72, bn.y + n2 * 0.25);
       float wood = smoothstep(12.0, 40.0, vW.y) * (1.0 - smoothstep(330.0, 440.0, y)) * smoothstep(0.52, 0.66, wn.y) * smoothstep(-0.16, 0.02, n1 * 0.8 + n2 + 0.12); vec4 w1 = texture2D(tA, vW.xz / 210.0);
       vec3 grass = mix(vec3(0.105, 0.180, 0.052), vec3(0.205, 0.262, 0.088), clamp(0.5 + n1 * 1.6 + n2, 0.0, 1.0)); grass = mix(grass, vec3(0.30, 0.30, 0.135), smoothstep(300.0, 640.0, y) * 0.75); grass *= 0.72 + 0.56 * w1.r;
       vec3 trees = mix(vec3(0.022, 0.058, 0.026), vec3(0.085, 0.150, 0.052), w1.b) * (0.85 + n1 * 0.8);
       grass = fall(grass, 0.15); trees = fall(trees * 1.25, clamp(w1.b * 1.3 + n1, 0.0, 1.0)); trees = mix(trees, mix(vec3(0.045, 0.10, 0.085), vec3(0.74, 0.82, 0.92), mix(0.86, smoothstep(0.40, 0.66, w1.b + (rk.g - 0.5) * 0.5), smoothstep(900.0, 3200.0, D))), uSnow); grass = mix(grass, vec3(0.80, 0.86, 0.94) * (0.8 + 0.3 * w1.r), uSnow); float cr = clamp((rk.g - 0.5) * 1.5 + (r3.g - 0.5) * 0.9 + 0.5 + n1 * 0.3, 0.0, 1.0); vec3 stone = mix(vec3(0.070, 0.072, 0.082), vec3(0.47, 0.445, 0.405), cr * cr * 0.55 + cr * 0.45); stone *= 0.86 + 0.28 * smoothstep(0.35, 0.65, 0.5 + 0.32 * (1.0 - smoothstep(4000.0, 11000.0, D)) * sin(vW.y * 0.024 + n1 * 7.0) * sin(vW.y * 0.071 + n2 * 5.0)); stone = mix(stone, stone * vec3(1.0, 1.05, 0.86), 1.0 - smoothstep(200.0, 600.0, y));
-      if (uSand > 0.0) { float fa = 1.0 - smoothstep(3500.0, 9000.0, D), st = sin(vW.y * 0.115 + n1 * 5.0 + nr.a * 2.0) * 0.5 * fa + 0.5, s2 = sin(vW.y * 0.041 + n2 * 3.0) * 0.5 * (1.0 - smoothstep(6000.0, 14000.0, D)) + 0.5; vec3 red = mix(vec3(0.33, 0.105, 0.045), vec3(0.66, 0.33, 0.15), st * 0.55 + s2 * 0.35 + (rk.g - 0.5) * 0.5); stone = mix(stone, red, uSand); grass = mix(grass, vec3(0.55, 0.37, 0.185) * (0.8 + 0.4 * w1.r), uSand); wood *= 1.0 - uSand; sn *= 1.0 - uSand; } float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.46, 0.60, 0.82), vec3(0.90, 0.91, 0.94), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
-      vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.42, 0.50, 0.66), vec3(1.10), vShade); float tuft = clamp(0.5 + n2 * 1.8 + (w1.r - 0.5) * 1.6, 0.0, 1.0) * 13.0 * (1.0 - uSea * (1.0 - step(1.5, uSea) * step(-2600.0, vW.x))); if (vW.y < 0.45 + tuft) discard; diffuseColor.rgb = mix(vec3(0.42, 0.36, 0.25) * (0.7 + 0.6 * r3.g), diffuseColor.rgb, max(smoothstep(2.0, 9.0, vW.y + n2 * 6.0), 1.0 - uSea * (1.0 - step(1.5, uSea) * step(-2600.0, vW.x))));`,
+      if (uSand > 0.0) { float fa = 1.0 - smoothstep(3500.0, 9000.0, D), st = sin(vW.y * 0.115 + n1 * 5.0 + nr.a * 2.0) * 0.5 * fa + 0.5, s2 = sin(vW.y * 0.041 + n2 * 3.0) * 0.5 * (1.0 - smoothstep(6000.0, 14000.0, D)) + 0.5; vec3 red = mix(vec3(0.33, 0.105, 0.045), vec3(0.66, 0.33, 0.15), st * 0.55 + s2 * 0.35 + (rk.g - 0.5) * 0.5); stone = mix(stone, red, uSand); grass = mix(grass, vec3(0.55, 0.37, 0.185) * (0.8 + 0.4 * w1.r), uSand); wood *= 1.0 - uSand; sn *= 1.0 - uSand; } sn = clamp(sn - eg.x * 0.5 * (1.0 - wood), 0.0, 1.0); stone *= 1.0 + 0.5 * eg.x; grass *= 1.0 + 0.22 * eg.x; if (uSand > 0.0) stone = mix(stone, vec3(0.60, 0.41, 0.205) * (0.85 + 0.3 * w1.r), uSand * smoothstep(0.05, -0.55, eg.x) * 0.75); float bare = max(steep, smoothstep(520.0, 760.0, y) * 0.85); vec3 c = mix(grass, trees, wood); c = mix(c, stone, bare * (1.0 - wood * 0.6)); vec3 white = mix(vec3(0.46, 0.60, 0.82), vec3(0.90, 0.91, 0.94), bn.y); sn *= 1.0 - wood * (0.45 + 0.4 * w1.b); c = mix(c, white, sn);
+      vec3 sh = normalize(mix(wn, bn, 0.9 * max(max(bare, sn * 0.75), min(0.6, length(eg))))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.42, 0.50, 0.66), vec3(1.10), vShade); float tuft = clamp(0.5 + n2 * 1.8 + (w1.r - 0.5) * 1.6, 0.0, 1.0) * 13.0 * (1.0 - uSea * (1.0 - step(1.5, uSea) * step(-2600.0, vW.x))); if (vW.y < 0.45 + tuft) discard; diffuseColor.rgb = mix(vec3(0.42, 0.36, 0.25) * (0.7 + 0.6 * r3.g), diffuseColor.rgb, max(smoothstep(2.0, 9.0, vW.y + n2 * 6.0), 1.0 - uSea * (1.0 - step(1.5, uSea) * step(-2600.0, vW.x))));`,
       {
         own: true,
         half: 1,
         key: 'rock',
         vh: 'attribute float aShade; varying float vShade;\n',
         v: '\n vShade = aShade;',
-        fh: 'varying float vShade; uniform float uSea;\n'
+        fh: 'varying float vShade; uniform float uSea; uniform sampler2D tE;\n'
       }
     );
   },
