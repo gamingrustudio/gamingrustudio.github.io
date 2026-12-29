@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-dd13381a';
+const NAME = 'board-af627eb2';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': '1694b1a45d',
@@ -23,7 +23,7 @@ const FILES = {
   'code/cases.js': 'b840131174',
   'code/charts.js': '3b184e54e0',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': '309ee0918e',
+  'code/config.js': 'e581715071',
   'code/crew.js': '58e6bb035a',
   'code/crowd.js': '1b1ed9542f',
   'code/desk.js': 'cd7b089868',
@@ -48,7 +48,7 @@ const FILES = {
   'code/jet.js': 'adc3cb1a22',
   'code/jobs.js': '04d17da91b',
   'code/kit.js': '1790bc84b6',
-  'code/lang.js': 'def2a3bc9f',
+  'code/lang.js': '7fceb630da',
   'code/life.js': 'a22a01a770',
   'code/livery.js': '3de09b13f2',
   'code/mall.js': 'b9ca88f9b5',
@@ -68,7 +68,7 @@ const FILES = {
   'code/radio.js': '564a215d7f',
   'code/rail.js': 'dda5af6217',
   'code/ramp.js': '66185c0cb7',
-  'code/ready.js': '719692d2a7',
+  'code/ready.js': '8c601e30d0',
   'code/region.js': '5ca7793827',
   'code/replay.js': '946753d6c7',
   'code/rescue.js': 'ed207ce68f',
@@ -80,7 +80,7 @@ const FILES = {
   'code/sky.js': 'b7ba9b28ae',
   'code/slim.js': '437c2bbe55',
   'code/south.js': '816a91e2b4',
-  'code/speed.js': '86c700150d',
+  'code/speed.js': '222db091b5',
   'code/story.js': '70ad713f0b',
   'code/systems.js': '6cab1a8ba8',
   'code/tablet.js': '236c167200',

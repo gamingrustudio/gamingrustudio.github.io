@@ -181,7 +181,7 @@ const Speed = {
     E.innerHTML = `<b>Скорость игры</b><span>${Lang.t('Сфотографируй экран и пришли')}</span><table><tr><td></td><td>FPS</td><td></td><td></td></tr>${L.map(
       ([n, f, cpu, k, t], i) =>
         `<tr class="${i && f > base * 1.12 ? 'hot' : ''}"><td>${Lang.t(n)}</td><td>${f.toFixed(0)}</td><td>${i ? (f - base >= 0 ? '+' : '') + (f - base).toFixed(0) : ''}</td><td>${cpu.toFixed(1)} мс</td></tr>`
-    ).join('')}</table><p>${VERSION} · ${c.width}×${c.height} · ${L[0][3]} · ${Math.round(L[0][4] / 1000)}k · ${Kit.eco.toFixed(1)} · ${gpu}</p><button data-do="speed:close">Закрыть</button>`;
+    ).join('')}</table><p>${VERSION} · ${c.width}×${c.height} · ${L[0][3]} · ${Math.round(L[0][4] / 1000)}k · ${Kit.eco.toFixed(1)}${Ready.easy ? ' · ' + Lang.t('налегке') : ''} · ${gpu}</p><button data-do="speed:close">Закрыть</button>`;
   },
   act(v) {
     if (v === 'close') $('#speedy').hidden = true;

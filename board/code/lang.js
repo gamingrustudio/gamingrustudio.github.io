@@ -1974,6 +1974,7 @@ const EN = {
   "С земли": "Ground",
   "Без солнечных теней": "No sun shadows",
   "Без сияния и лучей": "No glow or rays",
+  "налегке": "light mode",
   "Без дорог": "No roads",
   "Без полей": "No fields",
   "Без площадок": "No aprons",

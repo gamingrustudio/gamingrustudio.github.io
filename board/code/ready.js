@@ -125,7 +125,8 @@ const Ready = {
       await this.gap(app);
     }
   },
-  /* прошлый запуск не дошёл до меню: значит, телефону тяжело, запускаемся налегке */
+  /* два прошлых запуска подряд оборвались сами: значит, телефону тяжело, запускаемся налегке.
+     Если игрок просто закрыл страницу или игра обновилась, это не считается */
   lite() {
     let k = 0;
     try {
@@ -134,7 +135,15 @@ const Ready = {
     } catch (e) {
       /* память закрыта */
     }
-    return k > 0;
+    addEventListener('pagehide', () => {
+      if (this.done) return;
+      try {
+        localStorage.setItem('gs.board.try', k);
+      } catch (e) {
+        /* память закрыта */
+      }
+    });
+    return k > 1;
   },
   async run(app) {
     const v = app.view,
@@ -149,7 +158,14 @@ const Ready = {
     }
     r.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      if (!app.ready) window.again('Телефону тяжело, запускаю налегке');
+      if (app.ready) return;
+      this.done = true;
+      try {
+        localStorage.setItem('gs.board.try', 2);
+      } catch (q) {
+        /* память закрыта */
+      }
+      window.again('Телефону тяжело, запускаю налегке');
     });
     await this.rest(60);
     this.open = true;
