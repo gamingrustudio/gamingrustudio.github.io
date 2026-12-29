@@ -105,6 +105,7 @@ class App {
     this.aboard = new Aboard(this);
     this.sys = new Sys(this);
     this.leg = new Flight(this);
+    this.moments = new Moments(this);
     this.others = new Others(this);
     this.hum = new Hum(this);
     this.cams = new Cams(this);
@@ -927,7 +928,8 @@ class App {
         this.atlas.panel();
         this.atlas.draw();
       }
-    } else if (a === 'leg') this.leg.act(v);
+    } else if (a === 'moment') this.moments.pick(Number(v));
+    else if (a === 'leg') this.leg.act(v);
     else if (a === 'map-close') this.map(false);
     else if (a === 'fly-to') {
       const t = this.atlas.pick;
@@ -1738,6 +1740,7 @@ class App {
         this.aboard.step(dt);
         this.orders.step(dt);
         this.leg.step(dt);
+        this.moments.step(dt);
         this.replay.fresh();
       } else this.calm.step(dt);
       this.replay.note(dt);

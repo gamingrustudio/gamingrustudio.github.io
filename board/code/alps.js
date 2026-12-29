@@ -102,15 +102,23 @@ const Alps = {
   /* край долины у каждой местности свой: где-то горы отступают, где-то подходят ближе. У дороги в тоннель всё как было */
   wide(x, z) {
     const s = x > 0 ? 0 : 2.1,
-      w = clamp((Math.abs(z - Roads.Z) - 450) / 700, 0, 1);
-    if (this.kind === 'sand') return w * 1250 * (0.5 + 0.5 * Math.sin(z / 1500 + s));
-    if (this.kind === 'snow') return w * 760 * (0.5 + 0.5 * Math.sin(z / 640 + s * 1.7));
-    if (this.kind === 'coast') return w * 900 * (0.5 + 0.5 * Math.cos(z / 2100 + s));
-    return 0;
+      w = clamp((Math.abs(z - Roads.Z) - 450) / 700, 0, 1),
+      /* подножие идёт волнами, а не по линейке */
+      foot = w * 420 * this.noise(z / 540 + s, 7.3);
+    if (this.kind === 'sand') return w * 1250 * (0.5 + 0.5 * Math.sin(z / 1500 + s)) + foot;
+    if (this.kind === 'snow') return w * 760 * (0.5 + 0.5 * Math.sin(z / 640 + s * 1.7)) + foot;
+    if (this.kind === 'coast') return w * 900 * (0.5 + 0.5 * Math.cos(z / 2100 + s)) + foot;
+    return foot;
   },
   steep(x, z) {
-    if (this.kind === 'isle' || (this.kind === 'coast' && x < 0)) return this.isle(x, z);
-    const t = Math.max(Math.abs(x) - this.floor(z) - this.wide(x, z), (-4300 - z) * 0.8);
+    if (this.kind === 'isle') return this.isle(x, z);
+    /* у моря хребет не обрывается стеной, а спускается к берегу */
+    const shore = this.kind === 'coast' ? (x + 1500 + 700 * (this.noise(z / 700 + 5, 1.7) - 0.5)) * 1.25 : 1e5;
+    if (shore <= 0) return this.isle(x, z);
+    return Math.max(this.range(x, z, shore), this.kind === 'coast' && x < 1600 ? this.isle(x, z) : 0);
+  },
+  range(x, z, shore) {
+    const t = Math.min(shore, Math.max(Math.abs(x) - this.floor(z) - this.wide(x, z), (-4300 - 520 * this.noise(x / 610 + 2, 3.1) - z) * 0.8));
     if (t <= 0) return 0;
     const wx = (this.noise(x / 900 + 3, z / 900) - 0.5) * 520,
       wz = (this.noise(x / 900, z / 900 + 9) - 0.5) * 520,

@@ -206,6 +206,7 @@ class Flight {
     this.L = this.path(S);
     this.i = 0;
     this.good = this.low = 0;
+    A.moments.start();
     this.said = {};
     this.ask = false;
     this.shout = '';

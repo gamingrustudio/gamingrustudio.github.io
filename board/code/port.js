@@ -368,19 +368,31 @@ class Port {
       ['police', 2.4, 5, 2]
     ])
       for (const q of V[k]) K.block(q[0], q[2], w, d, h);
+    /* дежурные у полосы: их стенки запоминаем, чтобы убирать вместе с машинами */
+    this.wall = [];
+    for (const L of K.grid.values())
+      for (const q of L) if (q[0] > 54 && q[1] < 70 && q[2] > -1600 && q[3] < -540 && !this.wall.some((w) => w[0] === q)) this.wall.push([q, q[4]]);
     this.gear = [];
     for (const m of this.small3)
       if (m.userData.L)
         for (const [i, q] of m.userData.L.entries())
           this.gear.push({ m, i, x: q[0], z: q[2], r: q[3] || 0, c: q[4] || 1 });
-    /* мигалки */
+    /* мигалки: круглый огонёк, а не квадрат */
+    const E2 = document.createElement('canvas'),
+      X2 = (E2.width = E2.height = 32) && E2.getContext('2d'),
+      R2 = X2.createRadialGradient(16, 16, 1, 16, 16, 16);
+    R2.addColorStop(0, '#fff');
+    R2.addColorStop(0.25, 'rgba(255,255,255,.7)');
+    R2.addColorStop(1, 'rgba(255,255,255,0)');
+    X2.fillStyle = R2;
+    X2.fillRect(0, 0, 32, 32);
     const B = [];
     for (const q of V.fire) B.push(q[0], 4, q[2] - 4);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(B, 3));
     this.beacon = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ color: 0x3f7bff, size: 5, sizeAttenuation: false, fog: false })
+      new THREE.PointsMaterial({ color: 0x5f93ff, size: 26, sizeAttenuation: false, fog: false, map: new THREE.CanvasTexture(E2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     this.beacon.frustumCulled = false;
     this.beacon.renderOrder = 11;
@@ -449,7 +461,8 @@ class Port {
       t = this.t;
     for (const m of this.small3) m.visible = near;
     for (const m of this.crowd) m.visible = near && (p.z < 900 || south) && Kit.eco < 2;
-    this.beacon.visible = near && (p.z < 200 || south) && t % 0.5 < 0.28;
+    this.duty(!p.free);
+    this.beacon.visible = near && !p.free && (p.z < 200 || south) && t % 0.5 < 0.28;
     if (!near) return;
     this.dish.rotation.y = t * 1.6;
     /* пешеход: машина тормозит перед ним, а сквозь борт пройти нельзя */
@@ -482,6 +495,19 @@ class Port {
       m.instanceMatrix.needsUpdate = true;
     }
     this.scare(dt, p);
+  }
+  /* пожарные и врачи стоят у полосы только тогда, когда ждут аварийный борт 215 */
+  duty(on) {
+    if (this.onDuty === on) return;
+    this.onDuty = on;
+    const here = (q) => q.x > 50 && q.x < 68 && q.z > -1600 && q.z < -540;
+    for (const q of [...this.gear.filter(here), ...this.men.filter(here)]) {
+      const i = q.i === undefined ? q.j : q.i;
+      if (!q.was) q.m.getMatrixAt(i, (q.was = new THREE.Matrix4()));
+      q.m.setMatrixAt(i, on ? q.was : new THREE.Matrix4().makeScale(0, 0, 0));
+      q.m.instanceMatrix.needsUpdate = true;
+    }
+    for (const [q, top] of this.wall) q[4] = on ? top : 0;
   }
   /* самолёт едет — люди отбегают в сторону, а когда он проехал, возвращаются. Техника уступает дорогу */
   scare(dt, p) {
