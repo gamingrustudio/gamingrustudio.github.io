@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-2ffe7772';
+const NAME = 'board-4d43b96d';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': '1694b1a45d',
@@ -23,7 +23,7 @@ const FILES = {
   'code/cases.js': 'b840131174',
   'code/charts.js': '3b184e54e0',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': '5682b3073f',
+  'code/config.js': '1c30ef0662',
   'code/crew.js': '58e6bb035a',
   'code/crowd.js': '1b1ed9542f',
   'code/desk.js': 'cd7b089868',
@@ -33,7 +33,7 @@ const FILES = {
   'code/flight.js': 'd9a42f410e',
   'code/flora.js': '7bedc19f78',
   'code/forge.js': '8d2c9f3014',
-  'code/game.js': '49c6dba993',
+  'code/game.js': '97d4b8e708',
   'code/glass.js': '4a4c0d5242',
   'code/glow.js': '830be7a8d4',
   'code/grove.js': '113493850b',
@@ -47,7 +47,7 @@ const FILES = {
   'code/jet.js': 'adc3cb1a22',
   'code/jobs.js': '04d17da91b',
   'code/kit.js': '1790bc84b6',
-  'code/lang.js': '9570eb439c',
+  'code/lang.js': '241b88ea60',
   'code/life.js': 'a22a01a770',
   'code/livery.js': '3de09b13f2',
   'code/mall.js': 'b9ca88f9b5',
@@ -55,7 +55,7 @@ const FILES = {
   'code/menu.js': 'd3dcd49953',
   'code/nature.js': '915977476a',
   'code/orders.js': '59977b4777',
-  'code/paint.js': 'f868de78d3',
+  'code/paint.js': '1d0cd848ac',
   'code/people.js': '5f229d616d',
   'code/phone.js': '22e81dec02',
   'code/places.js': 'ca9aaa9fcd',
@@ -73,11 +73,11 @@ const FILES = {
   'code/ruin.js': '4174681b15',
   'code/saves.js': 'c981063e4d',
   'code/sea.js': '7bace7ee33',
-  'code/shine.js': 'bb09904bce',
+  'code/shine.js': '49923a13ee',
   'code/sky.js': 'b7ba9b28ae',
   'code/slim.js': '437c2bbe55',
   'code/south.js': '816a91e2b4',
-  'code/speed.js': '473757e13d',
+  'code/speed.js': '919323c34b',
   'code/story.js': '70ad713f0b',
   'code/systems.js': '6cab1a8ba8',
   'code/tablet.js': '491d0efb12',
@@ -86,7 +86,7 @@ const FILES = {
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
   'code/trials.js': '67a1cc2f91',
-  'code/view.js': 'a4bd2e9eaf',
+  'code/view.js': '0235b47f68',
   'code/village.js': '8292931ddc',
   'code/voice.js': 'd1e1943527',
   'code/wagon.js': 'e216550c5a',

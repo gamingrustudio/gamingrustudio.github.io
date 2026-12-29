@@ -6,6 +6,9 @@
 const Shine = {
   on: false,
   aa: 4,
+  /* copy — мир рисуется прямо на экран, где края сглаживает сама видеокарта, не выходя из своей быстрой памяти, а готовую картинку
+     один раз снимаем для сияния. hold — прежний путь через отдельный сглаженный холст: он гонял через память вчетверо больше */
+  way: 'copy',
   start(view) {
     this.v = view;
     this.on = true;
@@ -18,7 +21,7 @@ const Shine = {
     }
     const draw = view.draw;
     view.draw = (dt, p, world, pit, cab) => {
-      if (view.set === 'low' || Ready.easy) return draw.call(view, dt, p, world, pit, cab);
+      if (view.set === 'low' || Ready.easy || this.off) return draw.call(view, dt, p, world, pit, cab);
       const r = view.r;
       this.fit();
       if (this.shadows) {
@@ -26,6 +29,16 @@ const Shine = {
         /* из кабины высоко в небе теней рядом нет: карту не пересчитываем */
         world.sun.shadow.autoUpdate = view.ext || p.y < 160;
         Slim.near = world.sun.shadow.autoUpdate && p.y < 160 ? Max.R : 0;
+      }
+      if (this.way === 'copy') {
+        this.early(r, world, pit);
+        draw.call(view, dt, p, world, pit, cab);
+        /* глубина больше не нужна: говорим об этом сразу, чтобы телефон её не сохранял */
+        const gl = r.getContext();
+        gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH, gl.STENCIL]);
+        r.state.activeTexture(gl.TEXTURE0);
+        r.copyFramebufferToTexture(this.zero, this.C);
+        return this.show();
       }
       /* сглаженный холст сводим в обычную картинку один раз, в самом конце. Раньше это делалось после каждого куска кадра,
          и телефон зря гонял через память десятки мегабайт */
@@ -64,8 +77,10 @@ const Shine = {
   mk(uniforms, f) {
     return new THREE.ShaderMaterial({
       uniforms,
-      vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: 'varying vec2 u; ' + f,
+      /* половинной точности хватает для цвета, а считает телефон вдвое быстрее. Место на экране — с полной */
+      precision: 'mediump',
+      vertexShader: 'varying highp vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'varying highp vec2 u; ' + f,
       depthTest: false,
       depthWrite: false,
       toneMapped: false
@@ -135,6 +150,7 @@ const Shine = {
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
         gl_FragColor = vec4(c, 1.0); }`
     );
+    this.zero = new THREE.Vector2();
     this.S = new THREE.Vector3();
     this.F = new THREE.Vector3();
   },
@@ -143,8 +159,18 @@ const Shine = {
     const c = this.v.r.domElement,
       w = c.width,
       h = c.height;
-    if (this.T && this.T.width === w && this.T.height === h) return;
-    if (this.T) [this.T, ...this.G].forEach((q) => q.dispose());
+    if (this.kind === this.way && this.W === w && this.H === h) return;
+    [this.T, this.C, ...(this.G || [])].forEach((q) => q && q.dispose());
+    this.T = this.C = null;
+    this.kind = this.way;
+    this.W = w;
+    this.H = h;
+    this.G = [4, 4, 12, 12, 4, 4].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
+    if (this.way === 'copy') {
+      this.C = new THREE.FramebufferTexture(w, h);
+      this.C.magFilter = this.C.minFilter = THREE.LinearFilter;
+      return;
+    }
     const T = (this.T = new THREE.WebGLRenderTarget(w, h, { samples: this.aa, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace }));
     T.texture.internalFormat = 'RGBA8';
     T.texture.generateMipmaps = false;
@@ -152,14 +178,10 @@ const Shine = {
     /* глубина нужна только внутри кадра, хранить её незачем */
     T.once = 1;
     this.v.r.properties.get(T).__ignoreDepthValues = true;
-    this.G = [4, 4, 12, 12, 4, 4].map((k) => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { depthBuffer: false }));
   },
-  /* слабому телефону: без сглаживания краёв, остальное остаётся */
+  /* слабому телефону: картинка без сияния, зато плавная */
   plain() {
-    this.aa = 0;
-    this.T.dispose();
-    this.G.forEach((q) => q.dispose());
-    this.T = null;
+    this.off = true;
   },
   pass(m, to) {
     const r = this.v.r;
@@ -229,15 +251,17 @@ const Shine = {
       was = sm.autoUpdate,
       mood = app.world ? app.world.mood : 'day';
     sm.autoUpdate = false;
-    const k = this.light(this.T.texture, G);
-    M.t.value = this.T.texture;
+    const t = this.C || this.T.texture,
+      { width: w, height: h } = this.v.r.domElement,
+      k = this.light(t, G);
+    M.t.value = t;
     M.a.value = G[0].texture;
     M.b.value = G[2].texture;
     M.y.value = G[5].texture;
     M.k.value = k;
     if (k) M.s.value.set(...this.at);
-    M.as.value = this.T.width / this.T.height;
-    M.p.value.set(1 / this.T.width, 1 / this.T.height);
+    M.as.value = w / h;
+    M.p.value.set(1 / w, 1 / h);
     /* ночью огни светятся сильнее, на снегу слабее, иначе всё белое */
     M.g.value = { night: 1.05, dim: 1, storm: 0.8, gray: 0.6, dusk: 0.62, frost: 0.26, mist: 0.3 }[mood] || 0.42;
     M.sun.value.setRGB(...({ dusk: [1, 0.58, 0.26], frost: [1, 0.86, 0.7] }[mood] || [1, 0.92, 0.78]));

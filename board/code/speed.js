@@ -34,6 +34,7 @@ const Speed = {
     ['ground', 'Без земли и гор'],
     ['sunny', 'Без солнечных теней'],
     ['shine', 'Без сияния и лучей'],
+    ['old', 'Сияние по-старому'],
     ['half', 'Картинка вдвое мельче'],
     ['none', 'Совсем без картинки']
   ],
@@ -100,6 +101,10 @@ const Speed = {
       else if (k === 'shine') {
         V.set = 'low';
         back = () => (V.set = 'test');
+      } else if (k === 'old') {
+        /* прежний путь через отдельный холст: сравнить на этом телефоне */
+        Shine.way = 'hold';
+        back = () => (Shine.way = 'copy');
       } else if (k === 'sunny') {
         const m = R.shadowMap,
           a = m.autoUpdate;

@@ -89,7 +89,7 @@ class App {
       c.mute = c.vol === 0;
     }
     /* в «Красиво» и «Сама» края сглаживает холст из shine.js, второй раз на экране не нужно */
-    this.view = new View($('#field'), this.cfg.gfx === 'max');
+    this.view = new View($('#field'), this.cfg.gfx !== 'low');
     this.view.gfx(this.cfg.gfx);
     if (this.cfg.gfx === 'max') Max.start(this.view);
     else Shine.start(this.view);

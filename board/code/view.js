@@ -102,14 +102,30 @@ class View {
       this.keep();
       return;
     }
-    /* чёткость уже снижена, а всё равно меньше тридцати кадров: убираем самое дорогое, сглаженный холст */
-    if (Shine.on && Shine.aa && mean > 0.034 && this.q <= low + 0.02 && Kit.eco >= most * 0.6) {
+    /* чёткость уже снижена, а всё равно меньше тридцати кадров: убираем самое дорогое, сияние */
+    if (Shine.on && !Shine.off && mean > 0.034 && this.q <= low + 0.02 && Kit.eco >= most * 0.6) {
       if ((this.poor = (this.poor || 0) + 1) > 3) Shine.plain();
     } else this.poor = 0;
     const bad = this.slow > 36;
     this.n = this.slow = 0;
     if (!bad) {
       this.hard = 0;
+      /* долго идёт ровно — пробуем картинку чётче. Не потянул — возвращаем как было и больше не пробуем */
+      const top = this.top || (high ? Math.min(2, window.devicePixelRatio || 1, this.dots(1.2)) : 0);
+      this.good = mean < 0.0178 ? (this.good || 0) + 1 : 0;
+      if (this.good > 7 && this.q < top - 0.05) {
+        this.good = 0;
+        this.was = this.q;
+        this.q = Math.min(top, this.q + 0.12);
+        this.size();
+      }
+      return;
+    }
+    this.good = 0;
+    if (this.was) {
+      this.q = this.top = this.was;
+      this.was = 0;
+      this.size();
       return;
     }
     /* сначала убираем мелочь вдали, это незаметно. Чёткость трогаем последней и не чаще раза в несколько секунд */

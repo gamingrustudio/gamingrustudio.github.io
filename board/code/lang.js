@@ -1973,7 +1973,8 @@ const EN = {
   "Крыло": "Wing",
   "С земли": "Ground",
   "Без солнечных теней": "No sun shadows",
-  "Без сияния и лучей": "No glow or rays"
+  "Без сияния и лучей": "No glow or rays",
+  "Сияние по-старому": "Glow, old way"
 };
 
 const Lang = {

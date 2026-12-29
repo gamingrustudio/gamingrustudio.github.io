@@ -136,6 +136,8 @@ const Paint = {
         s.fragmentShader.replace(
           '#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\n { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n' +
+            /* земля и горы занимают полэкрана. Цвету хватает половинной точности, а место в мире (highp) считаем с полной */
+            (q.half ? ' precision mediump float;\n' : '') +
             code +
             (q.dry ? '' : '\n diffuseColor.rgb *= cloudy(vW);') +
             (q.dry ? '' : '\n if (uBeamK > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.78) * beam(vW);') +
@@ -210,7 +212,7 @@ const Paint = {
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(500.0, 2600.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), mid = texture2D(tB, vW.xz / 760.0); float n1 = big.r - 0.5, n2 = mid.a - 0.5, y = vW.y + n1 * 260.0 + n2 * 120.0;
       /* картинку кладём на ту сторону склона, что шире: одно обращение вместо двух, а швов не видно, потому что шаг картинки считаем сами */
-      vec3 a = abs(wn); float wx = step(a.z, a.x); vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55);
+      vec3 a = abs(wn); float wx = step(a.z, a.x); highp vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55);
       vec4 rk = textureGrad(tA, uv * sq, gx * sq, gy * sq), nr = textureGrad(tB, uv, gx, gy), r2 = vec4(0.5), r3 = vec4(0.5); if (near > 0.0) { r2 = mix(r2, textureGrad(tB, uv * 4.7, gx * 4.7, gy * 4.7), near); r3 = mix(r3, textureGrad(tA, uv * 5.3, gx * 5.3, gy * 5.3), near); }
       vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3, b0 = (mid.rg - 0.5) * 1.6;
       float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
@@ -223,6 +225,7 @@ const Paint = {
       vec3 sh = normalize(mix(wn, bn, 0.9 * max(bare, sn * 0.75))); normal = normalize((viewMatrix * vec4(sh, 0.0)).xyz); diffuseColor.rgb = c * mix(vec3(0.42, 0.50, 0.66), vec3(1.10), vShade); if (vW.y < 0.45) discard; diffuseColor.rgb = mix(vec3(0.42, 0.36, 0.25) * (0.7 + 0.6 * r3.g), diffuseColor.rgb, max(smoothstep(2.0, 9.0, vW.y + n2 * 6.0), 1.0 - uSea * (1.0 - step(1.5, uSea) * step(0.0, vW.x))));`,
       {
         own: true,
+        half: 1,
         key: 'rock',
         vh: 'attribute float aShade; varying float vShade;\n',
         v: '\n vShade = aShade;',
@@ -236,24 +239,24 @@ const Paint = {
       new THREE.MeshLambertMaterial({ depthTest: false, depthWrite: false }),
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(60.0, 420.0, D), mid = 1.0 - smoothstep(900.0, 5200.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), m2 = texture2D(tB, vW.xz / 760.0), m3 = texture2D(tA, vW.xz / 97.0), m4 = near > 0.0 ? texture2D(tA, vW.xz / 13.0) : vec4(0.5);
-      vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz / vec2(330.0, 520.0) + (m2.a - 0.5) * 0.10; g.x += floor(g.y) * 0.37; vec2 id = floor(g), f = fract(g); float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), e = min(min(f.x, 1.0 - f.x) * 330.0, min(f.y, 1.0 - f.y) * 520.0), stripe = sin((mix(vW.x, vW.z, step(0.5, fract(h * 7.0))) * 0.42) + h * 9.0);
+      highp vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vW.xz / vec2(330.0, 520.0) + (m2.a - 0.5) * 0.10; g.x += floor(g.y) * 0.37; highp vec2 id = floor(g), f = fract(g); float h = fract(sin(dot(id, vec2(12.7, 41.3))) * 4357.7), e = min(min(f.x, 1.0 - f.x) * 330.0, min(f.y, 1.0 - f.y) * 520.0), stripe = sin((mix(vW.x, vW.z, step(0.5, fract(h * 7.0))) * 0.42) + h * 9.0);
       vec3 c = mix(vec3(0.088, 0.128, 0.044), vec3(0.208, 0.214, 0.092), clamp(0.5 + (big.r - 0.5) * 1.7 + (m2.a - 0.5) * 0.9, 0.0, 1.0)); vec3 crop = h < 0.30 ? vec3(0.250, 0.270, 0.100) : h < 0.55 ? vec3(0.100, 0.195, 0.055) : h < 0.72 ? vec3(0.165, 0.240, 0.070) : h < 0.80 ? vec3(0.330, 0.285, 0.140) : c; c = mix(c, crop * (1.0 + stripe * 0.05 * mid), 0.62 * smoothstep(1.0, 5.0, e)); c *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 5.0, e)) * mid;
       c *= 0.70 + 0.60 * mix(0.5, m3.r, 0.35 + 0.65 * mid); c *= mix(1.0, 0.55 + 0.9 * m4.r, near * 0.8); c = fall(c, 0.12) * mix(1.0, 0.86, uGold); if (uSand > 0.0) { float w = sin(vW.x * 0.021 + vW.z * 0.009 + (m2.a - 0.5) * 9.0 + (big.r - 0.5) * 14.0), rp = sin((vW.x * 0.8 + vW.z * 0.35) * 2.6 + m3.r * 9.0) * near; vec3 dn = mix(vec3(0.42, 0.265, 0.125), vec3(0.62, 0.435, 0.225), clamp(0.5 + w * 0.32 * mid + (m2.a - 0.5) * 0.9 + (big.r - 0.5), 0.0, 1.0)); dn *= 0.86 + 0.28 * mix(0.5, m3.r, mid) + rp * 0.045; c = mix(c, dn, uSand); } float s = uSnow * smoothstep(0.0, 0.25, 0.92 - m3.r * 0.55 + (m2.a - 0.5) * 0.5); vec3 white = vec3(0.66, 0.74, 0.84) * (0.90 + 0.16 * m3.r + (m2.a - 0.5) * 0.12); c = mix(c, white, s * 0.96); diffuseColor.rgb = c; if (uWet > 0.0) { vec3 v = normalize(vW - cameraPosition); float pud = puddle(vW.xz * 0.8 + 40.0, 0.70, D); vec2 rp = drops(vW.xz, D) * pud; diffuseColor.rgb *= mix(0.80, 0.30, pud); totalEmissiveRadiance += air(normalize(vec3(v.x + rp.x, abs(v.y) + 0.02, v.z + rp.y))) * pud * (0.14 + 0.80 * pow(1.0 - abs(v.y), 3.5)); }`,
-      { key: 'field', fh: this.air + this.wet }
+      { key: 'field', half: 1, fh: this.air + this.wet }
     );
   },
   /* полосы, дороги, газоны: цвет даёт деталь, а рисунок поверхности — картинка */
   flatCode: `
       vec3 c = diffuseColor.rgb, c0 = c; float D = length(vViewPosition), near = 1.0 - smoothstep(50.0, 380.0, D), green = smoothstep(1.12, 1.35, c.g / max(0.001, max(c.r * 0.98, c.b))); vec4 a = D < 380.0 ? texture2D(tA, vW.xz / 17.0) : vec4(0.5), b = texture2D(tA, vW.xz / 140.0), d = texture2D(tB, vW.xz / 760.0);
       float lum = dot(c, vec3(0.333)), gray = 1.0 - smoothstep(0.55, 0.75, lum); vec3 road = c * (0.70 + 0.55 * b.a) * mix(1.0, 0.62 + 0.70 * a.a, near) * mix(1.0, 0.80, gray), lawn = fall(c * mix(vec3(0.40, 0.385, 0.27), vec3(0.50, 0.44, 0.27), smoothstep(0.35, 0.7, d.a)), 0.12) * (0.52 + 0.90 * b.r) * mix(1.0, 0.45 + 1.1 * a.r, near * 0.9); lawn *= 1.0 + 0.07 * sign(sin(vW.x * 0.42)) * (1.0 - smoothstep(150.0, 900.0, D)) * (1.0 - uSand);
-      { float ap = (1.0 - step(0.03, distance(c0, vec3(0.323, 0.347, 0.366)))) + (1.0 - step(0.03, distance(c0, vec3(0.275, 0.296, 0.314)))); if (ap > 0.0) { vec2 q = vW.xz / 7.5, w = fwidth(q) * 0.45, t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7), nj = 1.0 - smoothstep(0.03, 0.14, max(w.x, w.y)), joint = max(smoothstep(0.488 - w.x, 0.495, t.x), smoothstep(0.488 - w.y, 0.495, t.y)); road *= mix(1.0, (0.90 + 0.17 * cell) * (1.0 - 0.30 * joint), nj); vec4 oil = texture2D(tB, vW.xz / 61.0); road *= 1.0 - 0.20 * smoothstep(0.56, 0.76, oil.a) * (0.4 + 0.6 * b.r); road = mix(road, road * vec3(1.05, 1.02, 0.96), d.a); } }
-      float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } lawn = mix(lawn, vec3(0.50, 0.345, 0.175) * (0.72 + 0.5 * b.r) * mix(1.0, 0.8 + 0.4 * a.r, near), uSand * smoothstep(0.30, 0.55, d.a + (b.r - 0.5) * 0.5)); c = mix(road, lawn, green);
+      { float ap = (1.0 - step(0.03, distance(c0, vec3(0.323, 0.347, 0.366)))) + (1.0 - step(0.03, distance(c0, vec3(0.275, 0.296, 0.314)))); if (ap > 0.0) { highp vec2 q = vW.xz / 7.5, w = fwidth(q) * 0.45, t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7), nj = 1.0 - smoothstep(0.03, 0.14, max(w.x, w.y)), joint = max(smoothstep(0.488 - w.x, 0.495, t.x), smoothstep(0.488 - w.y, 0.495, t.y)); road *= mix(1.0, (0.90 + 0.17 * cell) * (1.0 - 0.30 * joint), nj); vec4 oil = texture2D(tB, vW.xz / 61.0); road *= 1.0 - 0.20 * smoothstep(0.56, 0.76, oil.a) * (0.4 + 0.6 * b.r); road = mix(road, road * vec3(1.05, 1.02, 0.96), d.a); } }
+      float on = step(abs(vW.x), 30.0) * step(-3000.0, vW.z) * step(vW.z, 0.0), tyre = on * exp(-pow((abs(vW.x) - 5.0) / 3.4, 2.0)) * smoothstep(-1500.0, -700.0, vW.z) * smoothstep(-120.0, -420.0, vW.z) * (0.55 + 0.6 * b.r); road *= 1.0 - 0.62 * tyre; { float pav = 1.0 - step(0.012, distance(c0, vec3(0.508, 0.479, 0.413))), nr = 1.0 - smoothstep(25.0, 130.0, D); highp vec2 q = vW.xz / vec2(1.2, 0.8); q.x += floor(q.y) * 0.5; vec2 t = abs(fract(q) - 0.5); float cell = fract(sin(dot(floor(q), vec2(12.7, 41.3))) * 4357.7); road *= mix(1.0, (0.90 + 0.18 * cell) * (1.0 - 0.38 * smoothstep(0.45, 0.485, max(t.x, t.y))), pav * nr); } lawn = mix(lawn, vec3(0.50, 0.345, 0.175) * (0.72 + 0.5 * b.r) * mix(1.0, 0.8 + 0.4 * a.r, near), uSand * smoothstep(0.30, 0.55, d.a + (b.r - 0.5) * 0.5)); c = mix(road, lawn, green);
       float sand = smoothstep(1.25, 1.5, c0.r / max(0.001, c0.b)) * step(c0.r / max(0.001, c0.b), 4.0); green = max(green, sand * uSnow); float s = uSnow * mix(gray * smoothstep(0.44, 0.75, b.r + (d.a - 0.5) * 0.8) * 0.55 + 0.05, 0.95, green); s *= mix(1.0 - 0.6 * on, 1.0, green); diffuseColor.rgb = mix(c, vec3(0.66, 0.74, 0.84) * (0.88 + 0.2 * b.r), s); if (uWet > 0.0) { vec3 e = normalize(vW - cameraPosition); vec4 q = texture2D(tB, vW.xz / 47.0); float pud = puddle(vW.xz, mix(0.60, 0.70, green), D), fr = pow(1.0 - abs(e.y), 3.5); vec2 rp = drops(vW.xz, D) * pud; vec3 rf = normalize(vec3(e.x + rp.x + (q.x - 0.5) * 0.10 * (1.0 - pud), abs(e.y) + 0.02, e.z + rp.y)); float F = mix((0.05 + 0.60 * fr) * 0.62 * (1.0 - green), 0.16 + 0.84 * fr, pud); diffuseColor.rgb *= mix(mix(0.52, 0.80, green), 0.26, pud); totalEmissiveRadiance += air(rf) * F * 0.9 + abs(rp.x + rp.y) * 0.10 * pud; }`,
   flat(m) {
     return this.mix(
       m,
       this.flatCode,
-      { key: 'flat', fh: this.air + this.wet }
+      { key: 'flat', half: 1, fh: this.air + this.wet }
     );
   },
   /* тень: ту же фигуру кладём на землю вдоль солнца. Трафарет не даёт теням темнеть дважды */
