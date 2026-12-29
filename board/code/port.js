@@ -392,7 +392,7 @@ class Port {
     g.setAttribute('position', new THREE.Float32BufferAttribute(B, 3));
     this.beacon = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ color: 0x5f93ff, size: 26, sizeAttenuation: false, fog: false, map: new THREE.CanvasTexture(lamp2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+      new THREE.PointsMaterial({ color: 0x3f73ff, size: 17, sizeAttenuation: false, fog: false, map: new THREE.CanvasTexture(lamp2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     this.beacon.frustumCulled = false;
     this.beacon.renderOrder = 11;

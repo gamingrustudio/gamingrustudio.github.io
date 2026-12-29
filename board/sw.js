@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-c96a16fe';
+const NAME = 'board-f2ed35a2';
 const FILES = {
   'code/aboard.js': '2bbd338c7e',
   'code/air.js': '1694b1a45d',
@@ -65,7 +65,7 @@ const FILES = {
   'code/phone.js': '22e81dec02',
   'code/places.js': 'ca9aaa9fcd',
   'code/plane.js': 'a28f61e0cc',
-  'code/port.js': '2616b15ee2',
+  'code/port.js': 'b7ffbcf260',
   'code/purse.js': '23413f0859',
   'code/push.js': '3a53871d93',
   'code/radio.js': '564a215d7f',
