@@ -70,7 +70,8 @@ const Paint = {
       t.magFilter = THREE.LinearFilter;
       t.minFilter = THREE.LinearMipmapLinearFilter;
       t.generateMipmaps = true;
-      t.anisotropy = 4;
+      /* чёткость наискосок стоит дорого, а земля всегда лежит наискосок: телефону хватает двух */
+      t.anisotropy = matchMedia('(pointer: coarse)').matches ? 2 : 4;
       t.needsUpdate = true;
       return t;
     };
@@ -212,8 +213,8 @@ const Paint = {
       `
       float D = length(vViewPosition), near = 1.0 - smoothstep(500.0, 2600.0, D); vec4 big = texture2D(tA, vW.xz / 2900.0), mid = texture2D(tB, vW.xz / 760.0); float n1 = big.r - 0.5, n2 = mid.a - 0.5, y = vW.y + n1 * 260.0 + n2 * 120.0;
       /* картинку кладём на ту сторону склона, что шире: одно обращение вместо двух, а швов не видно, потому что шаг картинки считаем сами */
-      vec3 a = abs(wn); float wx = step(a.z, a.x); highp vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55);
-      vec4 rk = textureGrad(tA, uv * sq, gx * sq, gy * sq), nr = textureGrad(tB, uv, gx, gy), r2 = vec4(0.5), r3 = vec4(0.5); if (near > 0.0) { r2 = mix(r2, textureGrad(tB, uv * 4.7, gx * 4.7, gy * 4.7), near); r3 = mix(r3, textureGrad(tA, uv * 5.3, gx * 5.3, gy * 5.3), near); }
+      vec3 a = abs(wn); float wx = step(a.z, a.x); highp vec2 wb = vec2(n2 * 1.1 + n1 * 0.7, n1 * 0.9 - n2 * 0.6), uv = (wx > 0.5 ? vW.zy : vW.xy + 155.0) / 420.0, gx = (wx > 0.5 ? dFdx(vW).zy : dFdx(vW).xy) / 420.0, gy = (wx > 0.5 ? dFdy(vW).zy : dFdy(vW).xy) / 420.0; uv += wb; vec2 sq = vec2(1.0, 0.55); /* какую из уменьшенных картинок взять, считаем сами: так вдвое дешевле */ highp float ld = 9.15 + 0.5 * log2(max(1e-12, max(dot(gx, gx), dot(gy, gy))));
+      vec4 rk = textureLod(tA, uv * sq, max(0.0, ld)), nr = textureLod(tB, uv, max(0.0, ld)), r2 = vec4(0.5), r3 = vec4(0.5); if (near > 0.0) { r2 = mix(r2, textureLod(tB, uv * 4.7, max(0.0, ld + 2.7)), near); r3 = mix(r3, textureLod(tA, uv * 5.3, max(0.0, ld + 2.9)), near); }
       vec2 b = (nr.rg - 0.5) * 2.2 + (r2.rg - 0.5) * 1.3, b0 = (mid.rg - 0.5) * 1.6;
       float steep = 1.0 - smoothstep(0.60, 0.76, wn.y + n2 * 0.22 + (r3.g - 0.5) * 0.30 + (rk.g - 0.5) * 0.34); vec3 bn = normalize(wn + vec3(mix(b.x, 0.0, wx), b.y, mix(0.0, b.x, wx)) * 0.8 + vec3(b0.x, 0.0, b0.y) * 0.7);
       float line = mix(690.0, -400.0, uSnow), sn = smoothstep(line - 60.0, line + 130.0, y + (bn.y - 0.6) * 420.0) * smoothstep(0.50, 0.72, bn.y + n2 * 0.25);

@@ -34,7 +34,8 @@ const Speed = {
     ['ground', 'Без земли и гор'],
     ['sunny', 'Без солнечных теней'],
     ['shine', 'Без сияния и лучей'],
-    ['old', 'Сияние по-старому'],
+    ['aniso', 'Земля проще'],
+    ['air', 'Без облаков'],
     ['half', 'Картинка вдвое мельче'],
     ['none', 'Совсем без картинки']
   ],
@@ -101,10 +102,20 @@ const Speed = {
       else if (k === 'shine') {
         V.set = 'low';
         back = () => (V.set = 'test');
-      } else if (k === 'old') {
-        /* прежний путь через отдельный холст: сравнить на этом телефоне */
-        Shine.way = 'hold';
-        back = () => (Shine.way = 'copy');
+      } else if (k === 'aniso') {
+        /* рисунок земли без чёткости наискосок */
+        const U = [Paint.u.tA.value, Paint.u.tB.value],
+          a = U[0].anisotropy,
+          put = (n) => U.forEach((t) => ((t.anisotropy = n), (t.needsUpdate = true)));
+        put(1);
+        back = () => put(a);
+      } else if (k === 'air') {
+        const m = app.world.clouds || app.world.puffs;
+        if (m) {
+          const w = m.layers.mask;
+          m.layers.mask = 0;
+          back = () => (m.layers.mask = w);
+        }
       } else if (k === 'sunny') {
         const m = R.shadowMap,
           a = m.autoUpdate;

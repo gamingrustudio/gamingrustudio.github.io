@@ -63,10 +63,19 @@ class View {
     const d = window.devicePixelRatio || 1;
     Kit.eco = k === 'low' ? 2 : k === 'high' || k === 'max' ? 0 : 0.3;
     this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d, this.dots(1.2)) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d, this.dots(0.95));
-    if (k !== 'low' && k !== 'high' && k !== 'max') {
+    /* телефон начинает со средней чёткости. Потянет больше — игра поднимет сама, а не наоборот */
+    if (k === 'high' && matchMedia('(pointer: coarse)').matches) {
+      Kit.eco = 0.5;
+      this.q = Math.min(this.q, this.dots(0.85));
+    }
+    this.top = this.was = 0;
+    if (k !== 'low' && k !== 'max') {
       try {
-        const w = JSON.parse(localStorage.getItem('gs.board.pace'));
-        if (w && w.e > 0.3) {
+        const w = JSON.parse(localStorage.getItem('gs.board.pace' + (k === 'high' ? '2' : '')));
+        if (k === 'high' && w) {
+          Kit.eco = clamp(w.e, 0, 1);
+          this.q = Math.min(2, d, this.dots(clamp(w.m, 0.7, 1.2)));
+        } else if (w && w.e > 0.3) {
           Kit.eco = Math.min(2, Math.max(0.3, w.e - 0.3));
           this.q = Math.min(this.q, Math.max(0.7, w.q));
         }
@@ -118,6 +127,7 @@ class View {
         this.was = this.q;
         this.q = Math.min(top, this.q + 0.12);
         this.size();
+        this.keep();
       }
       return;
     }
@@ -126,6 +136,7 @@ class View {
       this.q = this.top = this.was;
       this.was = 0;
       this.size();
+      this.keep();
       return;
     }
     /* сначала убираем мелочь вдали, это незаметно. Чёткость трогаем последней и не чаще раза в несколько секунд */
@@ -139,7 +150,14 @@ class View {
   }
   /* запомнить, что этому телефону по силам: в следующий раз начнём сразу с этого */
   keep() {
-    if (this.set === 'high') return;
+    if (this.set === 'high') {
+      try {
+        localStorage.setItem('gs.board.pace2', JSON.stringify({ e: Kit.eco, m: (this.q * this.q * Stage.w * Stage.h) / 1e6 }));
+      } catch (e) {
+        /* память закрыта */
+      }
+      return;
+    }
     try {
       localStorage.setItem('gs.board.pace', JSON.stringify({ e: Kit.eco, q: this.q }));
     } catch (e) {
