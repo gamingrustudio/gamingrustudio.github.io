@@ -774,6 +774,7 @@ class App {
       if (w) w.classList.add('calm');
     } else if (a === 'depart') this.depart();
     else if (a === 'lesson') this.leg.lesson(Number(v));
+    else if (a === 'first') this.leg.first.begin();
     else if (a === 'task') this.leg.task(Number(v));
     else if (a === 'fault') this.leg.begin({ from: Region.cur, to: 's', start: 'air', kind: 'liner', fault: v });
     else if (a === 'exam') this.leg.begin(Object.assign({ exam: Number(v) }, GRADES[Number(v)].exam));
@@ -1640,7 +1641,7 @@ class App {
       const A = this.auto2,
         W = p.w || {};
       /* настоящий полёт: только когда за ручкой сам игрок. Самые старые самолёты летают просто */
-      c.real = !!(this.cfg.real && p.free && !this.walk.on && p.range[0] > 25);
+      c.real = !!(this.cfg.real && !(this.leg.on && this.leg.q.lesson < 0) && p.free && !this.walk.on && p.range[0] > 25);
       c.gale = W.storm ? 1.6 : W.wind ? 1.2 : W.rain || W.snow ? 0.6 : 0.12;
       if (this.walk.on) {
         this.walk.step(dt);

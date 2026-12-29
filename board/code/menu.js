@@ -59,8 +59,8 @@ const Pages = {
   },
   tab_learn(c) {
     const next = LESSONS.findIndex((q, i) => !(c.less && c.less[i]));
-    return `<div class="gr">${LESSONS.map(
-      (L, i) => `<button data-do="lesson:${i}" class="${i === next ? 'nx' : ''}"><em>${c.less && c.less[i] ? icon('ok') : i + 1}</em><span><b>${L.n}</b><small>${L.t}</small></span></button>`
+    return `<button class="fst${c.first ? '' : ' nx'}" data-do="first"><em>${c.first > 1 ? icon('ok') : icon('plane')}</em><span><b>Первый полёт</b><small>Две минуты в небе на закате. Самолёт уже летит</small></span></button><div class="gr">${LESSONS.map(
+      (L, i) => `<button data-do="lesson:${i}" class="${c.first && i === next ? 'nx' : ''}"><em>${c.less && c.less[i] ? icon('ok') : i + 1}</em><span><b>${L.n}</b><small>${L.t}</small></span></button>`
     ).join('')}</div>`;
   },
   tab_fly(c) {

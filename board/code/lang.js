@@ -1974,7 +1974,30 @@ const EN = {
   "С земли": "Ground",
   "Без солнечных теней": "No sun shadows",
   "Без сияния и лучей": "No glow or rays",
-  "Сияние по-старому": "Glow, old way"
+  "Сияние по-старому": "Glow, old way",
+  "Это твой самолёт": "This is your plane",
+  "Добро пожаловать в небо. Самолёт уже летит, просто смотри": "Welcome to the sky. The plane is already flying, just watch",
+  "Веди палец влево": "Slide left",
+  "Ручка слева внизу. Поведи её влево": "The stick is at the bottom left. Move it left",
+  "Теперь вправо": "Now right",
+  "Отлично. Теперь вправо": "Great. Now right",
+  "Потяни палец вниз": "Pull down",
+  "Веди палец вверх": "Slide up",
+  "Подними нос, самолёт полетит выше": "Raise the nose and the plane will climb",
+  "Нажми на камеру": "Tap the camera",
+  "Хорошо летишь! Посмотри на самолёт снаружи": "You fly well! Look at the plane from outside",
+  "Красиво?": "Beautiful, right?",
+  "Камеру можно крутить пальцем": "Drag a finger to turn the camera",
+  "Полоса впереди": "Runway ahead",
+  "Вечер, пора домой. Дальше может вести автопилот": "It is evening, time to go home. The autopilot can take over",
+  "Автопилот садится": "Autopilot is landing",
+  "Самолёт сам летит к огням полосы. Нажимай на камеру и смотри": "The plane is flying to the runway lights by itself. Tap the camera and watch",
+  "Второй пилот помогает держать высоту": "The co-pilot helps hold the altitude",
+  "Автопилот, посади нас": "Autopilot, land us",
+  "Первый полёт": "First flight",
+  "Две минуты в небе на закате. Самолёт уже летит": "Two minutes in the sunset sky. The plane is already flying",
+  "Ты управлял лайнером, а он довёз всех домой. Теперь попробуй взлететь сам: второй пилот подскажет каждый шаг.": "You flew an airliner and it took everyone home. Now try a takeoff: the co-pilot will help with every step.",
+  "Взлететь самому": "Take off yourself"
 };
 
 const Lang = {

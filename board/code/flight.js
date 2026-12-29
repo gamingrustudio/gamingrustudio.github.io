@@ -126,6 +126,7 @@ class Flight {
     this.L = [];
     this.i = 0;
     this.R = southOf(Region.cur);
+    this.first = new First(this);
     const c = app.cfg;
     if (!c.plan || typeof c.plan !== 'object') c.plan = { from: 1, to: 's', start: 'run', fault: '' };
     if (!c.less || typeof c.less !== 'object') c.less = {};
@@ -254,13 +255,14 @@ class Flight {
     if (this.k !== 'cold' && p.gnd) o.belts = o.lights = o.strobe = false;
     A.desk.draw();
     A.outside(false);
-    if (q.lesson !== undefined && q.lesson !== null) this.talk('Урок: ' + LESSONS[q.lesson].n, 3.4, 'Инструктор');
+    if (q.lesson >= 0) this.talk('Урок: ' + LESSONS[q.lesson].n, 3.4, 'Инструктор');
     else if (p.gnd) this.talk(`Рейс ${this.n}: ${this.D.n} – ${this.R.n}`, 4, 'Лена', 0, 'Добро пожаловать на борт');
     this.sent = '';
   }
   stop() {
     if (!this.on && !this.g) return;
     this.on = false;
+    this.first.stop();
     this.e.hidden = true;
     $('#hud').classList.remove('leg');
     this.html = '';
@@ -380,7 +382,7 @@ class Flight {
     } else if (ver === 'vs') g = Math.asin(clamp(H.vs / Math.max(40, p.v), -0.3, 0.3)) / RAD;
     else g = clamp((y - p.y) * 0.045, -6, p.v < p.low * 1.35 ? 2 : 8);
     /* горы впереди: автопилот и розовый крест сами уводят выше */
-    if (lat !== 'app' || (q && q.along > 6500)) g = Math.max(g, this.over(p));
+    if (lat !== 'app' || (q && (q.along > 6500 || q.along < -400))) g = Math.max(g, this.over(p));
     /* поправка на ветер: нос чуть навстречу, а летим прямо */
     if (p.breeze && (lat === 'app' || lat === 'nav')) {
       const r = h * RAD;
@@ -484,7 +486,7 @@ class Flight {
       v = Math.round(this.ref * KMH),
       q = this.q;
     if (this.fix) return FAULTS[this.fix].steps.map(([k, n, ok]) => [k, n, !!ok(this.sys)]);
-    if (q.lesson !== undefined && q.lesson !== null) {
+    if (q.lesson >= 0) {
       const L = LESSONS[q.lesson];
       if (L.list) return L.list(this);
     }
@@ -552,6 +554,8 @@ class Flight {
       return;
     }
     if (!this.on) return;
+    if (k === 'home') return this.first.land();
+    if (k === 'skip') return this.first.go(6);
     if (k === 'ask') return this.request();
     if (k === 'show') {
       const q = this.list().find((w) => !w[2] && w[0]);
@@ -657,13 +661,14 @@ class Flight {
       A.desk.draw();
     }
     this.marks(p);
+    if (this.q.lesson < 0) this.first.step(dt, p);
     this.school();
     if (this.on) this.draw(p);
   }
   /* урок сдан, когда всё нажато или достигнут нужный этап */
   school() {
     const i = this.q.lesson;
-    if (i === undefined || i === null) return;
+    if (i === undefined || i === null || i < 0) return;
     const L = LESSONS[i];
     if (L.land) return;
     if (L.end ? L.end(this) : L.list(this).every((q) => q[2])) this.passed(i);
@@ -857,6 +862,12 @@ class Flight {
     ];
     this.i = 0;
     this.ask = false;
+    /* автопилот тоже уходит по кругу, а не летит прямо в горы */
+    const H = this.app.desk.hold;
+    if (H.on) {
+      Object.assign(H, { lat: 'nav', ver: 'alt', alt: 420, spd: Math.round((this.ref * KMH * 1.25) / 10) * 10 });
+      this.app.desk.draw();
+    }
     this.app.purse.add('round');
     for (const k of Object.keys(this.said)) if (k[0] === 'h' || k === 'idle' || k === 'list') delete this.said[k];
     this.talk('Уходим на второй круг. Это правильно: торопиться некуда', 4, 'Второй пилот');
@@ -938,8 +949,15 @@ class Flight {
   /* карточка после урока */
   passed(i) {
     const A = this.app,
-      c = A.cfg,
-      first = !c.less[i],
+      c = A.cfg;
+    if (i < 0) {
+      this.stop();
+      if (c.first < 2) A.purse.pay(30, 'Первый полёт');
+      c.first = 2;
+      A.save();
+      return this.card(this.first.card());
+    }
+    const first = !c.less[i],
       last = i === LESSONS.length - 1;
     c.less[i] = 1;
     this.stop();
@@ -1015,7 +1033,7 @@ class Flight {
     this.stop();
     this.autoland = 0;
     if (les !== undefined && les !== null) {
-      if (L.on) return this.passed(les);
+      if (L.on || les < 0) return this.passed(les);
     }
     if (pay) A.purse.pay(pay, T ? T[0] : 'Рейс выполнен');
     A.save();
@@ -1122,6 +1140,7 @@ class Flight {
     $('#hud').classList.toggle('leg', !!h && this.on);
   }
   draw(p) {
+    if (this.q.lesson < 0) return this.show(this.first.html());
     const A = this.app,
       T = {
         cold: ['Запуск', `${Math.floor(this.seat)} из ${this.people} в салоне`],
@@ -1142,7 +1161,7 @@ class Flight {
       q = this.L[this.i],
       run = this.k === 'final' || this.k === 'land',
       fly = this.k === 'climb' || this.k === 'route',
-      les = this.q.lesson !== undefined && this.q.lesson !== null ? LESSONS[this.q.lesson] : null,
+      les = this.q.lesson >= 0 ? LESSONS[this.q.lesson] : null,
       far = (d) => (d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' км' : Math.round(d / 50) * 50 + ' м');
     let name = T[0],
       sub = T[1],

@@ -62,6 +62,8 @@ const Ready = {
     v.size();
     app.last = performance.now();
     app.ready = true;
+    /* новичок сразу попадает в небо, а не в меню */
+    if (app.state === 'menu' && !app.view.film0 && First.need(app.cfg, app.purse.d)) app.leg.first.begin();
     Voice.load(Lang.is, Lang.is === 'ru' ? 12 : 15);
     const e = document.querySelector('#load');
     if (!e) return;
