@@ -459,3 +459,5 @@ body:has(#end:not([hidden])) #toast { display: none; }
 #end.side .rep li:has(b:last-child) { justify-content: space-between; padding-right: 10px; } #end.side .rep li b .cn { width: 18px; height: 18px; vertical-align: -3px; }
 .row.two .go:nth-child(odd) { grid-column: 1 / 3; }
 #end.wide .cols { row-gap: 0; } #end.wide .line input { margin: 0; } #end .cols .sw { min-height: 36px; }
+/* настройки: чуть меньше, чтобы на длинном экране ничего не обрезалось */
+#end.wide:has(.line) { zoom: 0.91; }
