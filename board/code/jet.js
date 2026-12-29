@@ -703,7 +703,7 @@ const Jet = {
     m.shininess = 150;
     return Paint.mix(
       m,
-      `vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.075 + 0.46 * pow(1.0 - max(dot(-vv, wn), 0.0), 4.0), glassy = 1.0 - smoothstep(0.008, 0.015, dot(diffuseColor.rgb, vec3(0.333))); ff = mix(ff, max(ff, 0.42), glassy);
+      `vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.075 + 0.46 * pow(clamp(1.0 - dot(-vv, wn), 0.001, 1.0), 4.0), glassy = 1.0 - smoothstep(0.008, 0.015, dot(diffuseColor.rgb, vec3(0.333))); ff = mix(ff, max(ff, 0.42), glassy);
       vec3 sk = air(vec3(rr.x, max(rr.y, 0.0), rr.z)); float cl = texture2D(tB, rr.xz / (max(rr.y, 0.0) + 0.25) * 0.35).a; sk = mix(sk, uPuff, smoothstep(0.50, 0.70, cl) * 0.6 * smoothstep(0.04, 0.3, rr.y));
       vec3 gr = mix(vec3(0.12, 0.125, 0.12), vec3(0.42, 0.48, 0.56), uSnow) * dot(uMid, vec3(0.8)); totalEmissiveRadiance += mix(gr, sk, smoothstep(-0.10, 0.07, rr.y)) * ff; diffuseColor.rgb *= mix(vec3(0.66, 0.70, 0.78), vec3(1.0), smoothstep(-0.95, 0.15, wn.y));`,
       { key: key || 'jet', fh: Paint.air + 'uniform vec3 uPuff;\n' }

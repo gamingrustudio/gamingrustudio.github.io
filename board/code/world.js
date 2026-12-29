@@ -240,6 +240,8 @@ class World {
     for (const o of this.made) {
       this.scene.remove(o);
       o.traverse((m) => {
+        /* вместе с вещью отдаём видеокарте и короткие списки Slim, иначе память течёт с каждым перелётом */
+        if (m.slim) Slim.free(m);
         if (m.geometry) m.geometry.dispose();
         if (m.isInstancedMesh) m.dispose();
       });
@@ -812,7 +814,7 @@ class World {
     set(U.uDim, K.dim);
     U.uK.value = { day: 0.52, frost: 0.34, dusk: 0.42 }[S] || 0;
     if (Kit.eco > 1) U.uK.value = 0;
-    U.uCl.value = { day: 0.42, dusk: 0.3, frost: 0.26 }[S] || 0;
+    U.uCl.value = { day: 0.27, dusk: 0.22, frost: 0.26 }[S] || 0;
     U.uVeil.value = w.snow && w.wind ? 1 : K.veil;
     U.uStar.value = S === 'night' ? 1 : 0;
     U.uSnow.value = w.snow ? 1 : 0;

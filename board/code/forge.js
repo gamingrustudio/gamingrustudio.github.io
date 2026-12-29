@@ -662,7 +662,7 @@ const Forge = {
       this.gm ||
       (this.gm = Paint.mix(
         new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a5258, shininess: 60 }),
-        'vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.05 + 0.5 * pow(1.0 - max(dot(-vv, wn), 0.0), 4.0), gl = (1.0 - smoothstep(0.011, 0.016, dot(diffuseColor.rgb, vec3(0.333)))) * smoothstep(0.76, 0.84, vW.y); ff = mix(ff, max(ff, 0.34), gl); vec3 gr = vec3(0.10, 0.11, 0.10) * dot(uMid, vec3(0.7)), sk = air(vec3(rr.x, max(rr.y, 0.0), rr.z)); float cl = texture2D(tB, rr.xz / (max(rr.y, 0.0) + 0.25) * 0.35).a; sk = mix(sk, uPuff, smoothstep(0.50, 0.70, cl) * 0.6 * smoothstep(0.04, 0.3, rr.y)); totalEmissiveRadiance += mix(gr, sk, smoothstep(-0.10, 0.12, rr.y)) * ff; float s = uSnow * 0.35 * smoothstep(0.6, 0.95, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.77, 0.86), s);',
+        'vec3 vv = normalize(vW - cameraPosition), rr = reflect(vv, wn); float ff = 0.05 + 0.5 * pow(clamp(1.0 - dot(-vv, wn), 0.001, 1.0), 4.0), gl = (1.0 - smoothstep(0.011, 0.016, dot(diffuseColor.rgb, vec3(0.333)))) * smoothstep(0.76, 0.84, vW.y); ff = mix(ff, max(ff, 0.34), gl); vec3 gr = vec3(0.10, 0.11, 0.10) * dot(uMid, vec3(0.7)), sk = air(vec3(rr.x, max(rr.y, 0.0), rr.z)); float cl = texture2D(tB, rr.xz / (max(rr.y, 0.0) + 0.25) * 0.35).a; sk = mix(sk, uPuff, smoothstep(0.50, 0.70, cl) * 0.6 * smoothstep(0.04, 0.3, rr.y)); totalEmissiveRadiance += mix(gr, sk, smoothstep(-0.10, 0.12, rr.y)) * ff; float s = uSnow * 0.35 * smoothstep(0.6, 0.95, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.77, 0.86), s);',
         { key: 'gloss', fh: Paint.air + 'uniform vec3 uPuff;\n', v: 'if (color.r < 0.0) vColor.xyz = -color.xyz;' }
       ))
     );

@@ -559,7 +559,7 @@ const Kit = {
         'wall',
         0.25,
         0.7,
-        `if (gG > 0.01) { vec4 P = gK < -0.5 ? vec4(0.0, 0.0, 0.0, 0.12) : pane(gK); if (P.a > 0.01) { vec3 e = normalize(vW - cameraPosition), n2 = normalize(wn + vec3(gH - 0.5, (fract(gH * 7.0) - 0.5) * 0.7, fract(gH * 13.0) - 0.5) * 0.035); float F = gG * clamp(P.a + (1.0 - P.a) * pow(1.0 - max(dot(-e, n2), 0.0), 4.0), 0.0, 1.0); vec3 R = city(reflect(e, n2)); if (gK > -0.5) R *= mix(vec3(1.0), P.rgb / max(0.05, max(P.r, max(P.g, P.b))), 0.55); diffuseColor.rgb *= 1.0 - F; totalEmissiveRadiance += R * F * 0.85; } }\n`,
+        `if (gG > 0.01) { vec4 P = gK < -0.5 ? vec4(0.0, 0.0, 0.0, 0.12) : pane(gK); if (P.a > 0.01) { vec3 e = normalize(vW - cameraPosition), n2 = normalize(wn + vec3(gH - 0.5, (fract(gH * 7.0) - 0.5) * 0.7, fract(gH * 13.0) - 0.5) * 0.035); float F = gG * clamp(P.a + (1.0 - P.a) * pow(clamp(1.0 - dot(-e, n2), 0.001, 1.0), 4.0), 0.0, 1.0); vec3 R = city(reflect(e, n2)); if (gK > -0.5) R *= mix(vec3(1.0), P.rgb / max(0.05, max(P.r, max(P.g, P.b))), 0.55); diffuseColor.rgb *= 1.0 - F; totalEmissiveRadiance += clamp(R, 0.0, 4.0) * F * 0.85; } }\n /* на некоторых телефонах расчёт окна даёт «не число», и дом чернеет. Тогда оставляем простую стену */ { vec3 dg = clamp(diffuseColor.rgb, 0.0, 4.0); if (!(dg.r + dg.g + dg.b > 0.006)) dg = vColor.rgb * 0.62; diffuseColor.rgb = dg; }\n`,
         Paint.air + Paint.glass
       ),
       tile = Paint.snowy(new THREE.MeshLambertMaterial({ flatShading: true }), 0.97, 'tile'),

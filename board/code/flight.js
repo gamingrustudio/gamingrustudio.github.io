@@ -1135,7 +1135,10 @@ class Flight {
         for (let q = 0; q < d && n < 90; q += 15) {
           o.position.set(mix(a, x, q / d), 0.2, mix(b, y, q / d));
           o.rotation.set(0, 0, 0);
-          o.scale.set(1, 1, 1);
+          /* вдали огонёк крупнее, иначе он тоньше точки экрана и мигает */
+          const e = this.app.view.out.position,
+            k = clamp(Math.hypot(o.position.x - e.x, e.y, o.position.z - e.z) / 110, 1, 5);
+          o.scale.set(k, k, k);
           o.updateMatrix();
           this.gt.setMatrixAt(n++, o.matrix);
         }

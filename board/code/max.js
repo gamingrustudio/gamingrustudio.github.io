@@ -167,6 +167,8 @@ const Max = {
       if (/^(crew|beast|pfield|pflat|pway|procko|ptree|pwater|wild|pyolka|pflora|phall)/.test(own)) return;
       o.castShadow = o.receiveShadow = true;
     });
+    /* на крыльях своего самолёта мелкая карта теней даёт рваные полосы: пусть только бросает тень */
+    if (app.world && app.world.own) app.world.own.traverse((o) => (o.receiveShadow = false));
   },
   light(world) {
     const s = world.sun,

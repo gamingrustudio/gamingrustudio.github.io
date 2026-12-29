@@ -74,6 +74,14 @@ const Slim = {
       t = (g.index ? g.index.count : g.attributes.position.count) / 3;
     return clamp(d[0] / Math.max(0.01, d[1]) / 2, 1, 2.4) * clamp(Math.sqrt(t / 250), 1, 1.35);
   },
+  /* вещь убирают: подставляем списки, которые лежат в видеокарте, чтобы Three.js удалил именно их */
+  free(o) {
+    const s = o.slim;
+    o.instanceMatrix = s.D;
+    if (s.C) o.instanceColor = s.C;
+    for (const X of s.X) o.geometry.attributes[X[0]] = X[1];
+    delete o.slim;
+  },
   /* середина и размер каждой вещи */
   measure(o, s) {
     const A = o.instanceMatrix.array,
