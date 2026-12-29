@@ -15,6 +15,7 @@ const ICON = {
     'M12 2.500c1 0 1.600 1.300 1.600 3v4.300l7.400 4.700v2l-7.400-2.200v4l2.200 1.700v1.500L12 20.500l-3.800 1V20l2.200-1.700v-4L3 16.500v-2l7.400-4.700V5.500c0-1.700.6-3 1.600-3z',
   free: 'M3.500 6.500l5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2zM9 4.500v13M15 6.500v13',
   gear: 'M12 8.700a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600zM12 2.800v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100',
+  cross: 'M6 6l12 12M18 6L6 18',
   left: 'M14.500 5l-7 7 7 7',
   right: 'M9.500 5l7 7-7 7',
   ok: 'M4 12.500l5.500 5.500L20 6',
@@ -69,15 +70,34 @@ const Pages = {
     const to = G[3];
     return `<div class="shut">${icon('lock')}<h3>${G[2]}</h3><p>${Math.min(G[0], G[1])} из ${G[1]}</p><button class="go" data-do="tabm:${to}">${this.TABS.find((q) => q[0] === to)[1]}</button></div>`;
   },
-  main(c) {
-    const t = this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : 'learn',
+  /* что делать дальше: одна большая кнопка на главном экране. [подпись, название, действие] */
+  next(c, d) {
+    const l = LESSONS.findIndex((q, i) => !(c.less && c.less[i]));
+    if (!c.first) return ['Начни отсюда', 'Первый полёт', 'first'];
+    if (l >= 0) return ['Урок ' + (l + 1), LESSONS[l].n, 'lesson:' + l];
+    if (!(c.trips || 0)) return ['Обучение пройдено', 'Первый рейс', 'tabm:fly'];
+    if (!d.st.save) return ['Глава 1', CHAPTERS[0].n, 'go'];
+    const h = (c.chap || 0) + 1;
+    if (h < CHAPTERS.length) return ['Глава ' + (h + 1), CHAPTERS[h].n, 'chap:go.' + h];
+    const t = TASKS2.findIndex((q, i) => !(c.jobs2 && c.jobs2[i]));
+    return t >= 0 ? ['Задание', TASKS2[t][0], 'task:' + t] : ['Куда сегодня?', 'Новый рейс', 'tabm:fly'];
+  },
+  /* главный экран: за ним летит самолёт, слева режимы. Список режима выезжает справа и закрывается крестиком */
+  main(c, d) {
+    const t = this.TABS.some((q) => q[0] === c.tabm) ? c.tabm : '',
       done = TASKS2.filter((q, i) => c.jobs2 && c.jobs2[i]).length,
       les = LESSONS.filter((q, i) => c.less && c.less[i]).length,
-      note = { learn: `${les} / ${LESSONS.length}`, jobs: `${done} / ${TASKS2.length}` };
-    return `<div class="ops"><header><b>Board 121.5</b><span>${PORTS[Region.cur].code}  ${REGIONS[Region.cur].n}</span></header>
-      <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}" class="${this.gate(c, k) ? 'shutb' : (c.fresh || []).includes(k) ? 'newb' : ''}">${n}${this.gate(c, k) ? icon('lock') : note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
-      <section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c)}</section>
-      <footer><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></footer></div>`;
+      note = { learn: les < LESSONS.length ? `${les} / ${LESSONS.length}` : '', jobs: `${done} / ${TASKS2.length}` },
+      N = this.next(c, d),
+      mark = (k) => (this.gate(c, k) ? ' class="shutb"' : (c.fresh || []).includes(k) ? ' class="newb"' : '');
+    return `<div class="ops${t ? ' in' : ''}"><header><b>Board 121.5</b><span><i>${GRADES[Career.book(c).g].n}</i><i>${REGIONS[Region.cur].n}</i></span></header>
+      <nav>${this.TABS.map(([k, n]) => `<button data-do="tabm:${k}" aria-pressed="${k === t}"${mark(k)}>${n}${this.gate(c, k) ? icon('lock') : note[k] ? `<i>${note[k]}</i>` : ''}</button>`).join('')}</nav>
+      <footer><button data-do="hangar">${icon('plane')}<b>${FLEET[c.kind].n}</b></button><button data-do="awards" data-hot="" class="aw">${Purse.coin}<b>Награды</b></button><button data-do="saves">${icon('disk')}<b>Сохранения</b></button><button data-do="set">${icon('gear')}<b>Настройки</b></button></footer>
+      ${
+        t
+          ? `<div class="sheet"><h2>${this.TABS.find((q) => q[0] === t)[1]}</h2><button class="x" data-do="tabm:" aria-label="Закрыть">${icon('cross')}</button><section class="t-${t}">${this.gate(c, t) ? this.closed(c, t) : this['tab_' + t](c)}</section></div>`
+          : `<button class="next" data-do="${N[2]}"><span><small>${N[0]}</small><b>${N[1]}</b></span>${icon('play')}</button>`
+      }</div>`;
   },
   sky(c) {
     const T = c.trouble,
@@ -104,9 +124,12 @@ const Pages = {
     ])}<div class="btm">${this.sky(c)}<button class="go" data-do="depart">Лететь</button></div>`;
   },
   tab_jobs(c) {
-    return `<ul class="tsk">${TASKS2.map((T, i) => {
-      const ok = c.jobs2 && c.jobs2[i];
-      return `<li class="${ok ? 'dn' : ''}"><div><b>${T[0]}</b><span>${T[1]}. ${GOALS[T[8]][0]}</span></div><em>${ok ? icon('ok') : Purse.coin + T[9]}</em><button data-do="task:${i}">${PORTS[T[2]].code}–${T[3] === 's' ? 'ЮЖН' : PORTS[T[3]].code}</button></li>`;
+    /* сначала то, что ещё не сделано, сделанное внизу */
+    const ok = (i) => !!(c.jobs2 && c.jobs2[i]),
+      L = TASKS2.map((T, i) => i).sort((x, y) => ok(x) - ok(y) || x - y);
+    return `<ul class="tsk">${L.map((i) => {
+      const T = TASKS2[i];
+      return `<li class="${ok(i) ? 'dn' : ''}"><div><b>${T[0]}</b><span>${T[1]}. ${GOALS[T[8]][0]}</span></div><em>${ok(i) ? icon('ok') : Purse.coin + T[9]}</em><button data-do="task:${i}">${PORTS[T[2]].code}–${T[3] === 's' ? 'ЮЖН' : PORTS[T[3]].code}</button></li>`;
     }).join('')}</ul>`;
   },
   tab_career(c) {

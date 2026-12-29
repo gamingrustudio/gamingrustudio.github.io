@@ -2075,7 +2075,26 @@ const EN = {
   "А меня научите?": "Will you teach me?",
   "В ту ночь кабину мыли вдвоём. А потом ты показал ему, где ручка.": "That night the two of you cleaned the cockpit together. Then you showed him where the stick is.",
   "Садись, покажу. Ты заслужил": "Sit down, I will show you. You earned it",
-  "Открылась глава": "New chapter opened:"
+  "Открылась глава": "New chapter opened:",
+  "Начни отсюда": "Start here",
+  "Обучение пройдено": "Training complete",
+  "Первый рейс": "First flight",
+  "Задание": "Job",
+  "Куда сегодня?": "Where to today?",
+  "Новый рейс": "New flight",
+  "Урок 1": "Lesson 1",
+  "Урок 2": "Lesson 2",
+  "Урок 3": "Lesson 3",
+  "Урок 4": "Lesson 4",
+  "Урок 5": "Lesson 5",
+  "Урок 6": "Lesson 6",
+  "Урок 7": "Lesson 7",
+  "Урок 8": "Lesson 8",
+  "Глава 1": "Chapter 1",
+  "Глава 2": "Chapter 2",
+  "Глава 3": "Chapter 3",
+  "Глава 4": "Chapter 4",
+  "Глава 5": "Chapter 5"
 };
 
 const Lang = {

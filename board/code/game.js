@@ -348,8 +348,9 @@ class App {
     this.view.seat = 0;
     this.fresh();
     this.scene('sky');
-    if (Pages.gate(this.cfg, this.cfg.tabm)) this.cfg.tabm = 'learn';
-    $('#menu').innerHTML = Pages.main(this.cfg);
+    /* главный экран открывается без списков: самолёт, небо и одна кнопка «дальше» */
+    this.cfg.tabm = '';
+    $('#menu').innerHTML = Pages.main(this.cfg, this.purse.d);
     this.purse.show();
   }
   /* за меню летит наш самолёт, в ангаре он стоит на полосе */
@@ -396,7 +397,7 @@ class App {
       p.z = z;
       const c = 160 + Math.sin(q - 0.7) * 12;
       f.p.set(c + 10, 412 + Math.sin(q * 0.7 - 0.6) * 5, z + s * 1.05);
-      f.a.set(c - s * 0.3, 400, z);
+      f.a.set(c - s * 0.1, 400, z);
     } else {
       f.p.set(p.x + Math.sin(a) * s, 8 * p.k.R + 3, p.z + Math.cos(a) * s);
       f.a.set(p.x, 3.4 * p.k.R - s * 0.15, p.z);
@@ -722,7 +723,7 @@ class App {
       redo = () => {
         this.save();
         if (this.state === 'menu') {
-          $('#menu').innerHTML = Pages.main(c);
+          $('#menu').innerHTML = Pages.main(c, this.purse.d);
           this.purse.show();
         }
         if (!$('#end').hidden && $('#end').classList.contains('skyp')) $('#end').innerHTML = Pages.weather(c);
