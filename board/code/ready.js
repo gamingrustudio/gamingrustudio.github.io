@@ -71,7 +71,7 @@ const Ready = {
     s.async = true;
     s.dataset.soft = '1';
     document.body.appendChild(s);
-    Voice.load(Lang.is, Lang.is === 'ru' ? 13 : 12);
+    Voice.load(Lang.is, 9);
     const e = document.querySelector('#load');
     if (!e) return;
     e.classList.add('off');
