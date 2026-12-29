@@ -122,7 +122,7 @@ const Ways = {
   },
   /* куски карты: рисуем только те, что видно */
   chunk(x, z) {
-    const k = Math.floor(x / 1900) + '_' + Math.floor(z / 1900);
+    const k = Math.floor((x + 1900) / 3800) + '_' + Math.floor((z + 1900) / 3800);
     let c = this.C.get(k);
     if (!c) this.C.set(k, (c = { P: [], R: [], K: [], I: [] }));
     return c;

@@ -65,7 +65,7 @@ class View {
     this.q = k === 'max' ? Math.min(2.5, d * 1.35) : k === 'high' ? Math.min(2, d, this.dots(1.2)) : k === 'low' ? Math.min(0.85, d) : Math.min(1.5, d, this.dots(0.95));
     /* телефон начинает со средней чёткости. Потянет больше — игра поднимет сама, а не наоборот */
     if (k === 'high' && matchMedia('(pointer: coarse)').matches) {
-      Kit.eco = 0.5;
+      Kit.eco = 0.7;
       this.q = Math.min(this.q, this.dots(0.85));
     }
     this.top = this.was = 0;
@@ -115,7 +115,8 @@ class View {
     if (Shine.on && !Shine.off && mean > 0.034 && this.q <= low + 0.02 && Kit.eco >= most * 0.6) {
       if ((this.poor = (this.poor || 0) + 1) > 3) Shine.plain();
     } else this.poor = 0;
-    const bad = this.slow > 36;
+    /* цель «Красиво» — почти шестьдесят. Раньше сорок восемь кадров считались нормой, и чёткость не снижалась */
+    const bad = this.slow > 36 || (high && mean > 0.0188);
     this.n = this.slow = 0;
     if (!bad) {
       this.hard = 0;
@@ -143,7 +144,7 @@ class View {
     if (Kit.eco < most * 0.7) Kit.eco = Math.min(most, Kit.eco + 0.3);
     else if (++this.hard > 1 && this.q > low) {
       this.hard = 0;
-      this.q = Math.max(low, this.q - 0.2);
+      this.q = Math.max(low, this.q - (high ? 0.1 : 0.2));
       this.size();
     } else if (Kit.eco < most) Kit.eco = Math.min(most, Kit.eco + 0.3);
     this.keep();

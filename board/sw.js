@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-a00f0e2f';
+const NAME = 'board-dd13381a';
 const FILES = {
   'code/aboard.js': '05d88acf77',
   'code/air.js': '1694b1a45d',
@@ -23,7 +23,7 @@ const FILES = {
   'code/cases.js': 'b840131174',
   'code/charts.js': '3b184e54e0',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': '1799d57bc9',
+  'code/config.js': '309ee0918e',
   'code/crew.js': '58e6bb035a',
   'code/crowd.js': '1b1ed9542f',
   'code/desk.js': 'cd7b089868',
@@ -34,7 +34,7 @@ const FILES = {
   'code/flight.js': '8a2d1cf0c8',
   'code/flora.js': '7bedc19f78',
   'code/forge.js': '8d2c9f3014',
-  'code/game.js': 'ee9fbc9124',
+  'code/game.js': '18338ba51b',
   'code/glass.js': '4a4c0d5242',
   'code/glow.js': '830be7a8d4',
   'code/grove.js': '113493850b',
@@ -76,7 +76,7 @@ const FILES = {
   'code/ruin.js': '4174681b15',
   'code/saves.js': 'c981063e4d',
   'code/sea.js': '7bace7ee33',
-  'code/shine.js': '49923a13ee',
+  'code/shine.js': '867d5e70e6',
   'code/sky.js': 'b7ba9b28ae',
   'code/slim.js': '437c2bbe55',
   'code/south.js': '816a91e2b4',
@@ -89,13 +89,13 @@ const FILES = {
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
   'code/trials.js': '67a1cc2f91',
-  'code/view.js': 'c5daa4bb1c',
+  'code/view.js': '16c91ae3f7',
   'code/village.js': '8292931ddc',
   'code/voice.js': 'd1e1943527',
   'code/wagon.js': 'e216550c5a',
   'code/walk.js': '787c45c08c',
   'code/water.js': '35c58d614a',
-  'code/ways.js': 'b98164e159',
+  'code/ways.js': '7daf9c0f98',
   'code/wild.js': '3ee5192c8d',
   'code/work.js': 'ab5576c8e8',
   'code/world.js': 'cc8f133c9e',

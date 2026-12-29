@@ -1607,7 +1607,8 @@ class App {
   step(dt) {
     const p = this.p,
       c = this.ctl;
-    this.view.watch(dt);
+    /* в меню всё легко: чёткость подбираем только в полёте */
+    if (this.state === 'fly') this.view.watch(dt);
     this.input.step(dt);
     if (this.state === 'intro' || this.state === 'cut') {
       const S = this.story;

@@ -28,7 +28,12 @@ const Shine = {
         Max.light(world);
         /* из кабины высоко в небе теней рядом нет: карту не пересчитываем */
         world.sun.shadow.autoUpdate = view.ext || p.y < 160;
-        Slim.near = world.sun.shadow.autoUpdate && p.y < 160 ? Max.R : 0;
+        /* стоим, рулим или сидим в кабине: тени обновляем через кадр, разницы не видно, а рисовать вдвое меньше */
+        this.odd = !this.odd;
+        const near = world.sun.shadow.autoUpdate;
+        if (near && this.odd && this.seen && (!view.ext || Math.abs(p.v || 0) < 12)) world.sun.shadow.autoUpdate = false;
+        this.seen = near;
+        Slim.near = near && p.y < 160 ? Max.R : 0;
       }
       if (this.way === 'copy') {
         this.early(r, world, pit);
