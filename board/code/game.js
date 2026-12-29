@@ -1581,6 +1581,7 @@ class App {
       $('#ring').hidden = true;
       $('#bar').hidden = true;
       $('#lever i').style.height = Math.round(p.th * 100) + '%';
+      $('#lever').classList.toggle('up', this.input.th > 0.72 || p.th > 0.72);
       $('#lever b').style.transform =
         `translateY(${-(this.auto2.on ? p.th : this.input.th) * ((this.lh && this.lt > t ? this.lh : ((this.lt = t + 1000), (this.lh = $('#lever').offsetHeight))) - 44)}px)`;
       return;
@@ -1622,6 +1623,7 @@ class App {
       s.hidden = p.air || M.auto;
       s.className = p.brake ? 'ok' : 'call';
       $('#lever i').style.height = Math.round(p.th * 100) + '%';
+      $('#lever').classList.toggle('up', this.input.th > 0.72 || p.th > 0.72);
     }
     $('#lever b').style.transform =
       `translateY(${-(M.auto ? p.th : this.input.th) * ((this.lh && this.lt > t ? this.lh : ((this.lt = t + 1000), (this.lh = $('#lever').offsetHeight))) - 44)}px)`;

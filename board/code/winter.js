@@ -146,7 +146,7 @@ const Winter = {
     if (Math.abs(x) < 300 + m && z < 5200 && z > -4300) return false;
     if (x > 200 && x < 760 && z < 300 && z > -3600) return false;
     if (Math.abs(x - SOUTH.x) < 420 + m && z > 7000) return false;
-    if (Sea.on && Sea.d(x, z) < m + 6) return false;
+    if (Lake.wet(x, z, m + 30)) return false;
     if (Math.abs(z - Roads.Z) < 30 + m || Math.abs(Math.abs(x) - 775) < 26 + m) return false;
     if (W.towns.some((T) => T.covers(x, z, m))) return false;
     for (const [, a, b, w, l] of FIELDS) if (Math.abs(x - a) < w / 2 + m + 10 && Math.abs(z - b) < l / 2 + m + 10) return false;

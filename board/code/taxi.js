@@ -197,7 +197,8 @@ const Roads = {
         tri(a, c, d, k);
       },
       y = 19,
-      G = REGIONS[Region.cur].snow ? '#dfe7ee' : REGIONS[Region.cur].gold ? '#a8803a' : '#5f8a45',
+      sandy = REGIONS[Region.cur].land === 'sand',
+      G = sandy ? '#c79a5b' : REGIONS[Region.cur].snow ? '#dfe7ee' : REGIONS[Region.cur].gold ? '#a8803a' : '#5f8a45',
       A = '#b9bcb6',
       z0 = 3000,
       z1 = 3100,
@@ -232,7 +233,7 @@ const Roads = {
             d = V(i + 1, j);
           tri(a, b, c, t(1));
           tri(a, c, d, t(4));
-          if (i && j && Kit.hash(i + 9, j * 3) > 0.35)
+          if (!sandy && i && j && Kit.hash(i + 9, j * 3) > 0.35)
             Grove.add(
               ['fir1', 'fir2', 'oak3'][(i + j) % 3],
               s * a[0],

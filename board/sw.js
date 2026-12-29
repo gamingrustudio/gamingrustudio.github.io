@@ -2,7 +2,7 @@
    Файл делает make_sw.py. Рядом с именем файла его отпечаток: при обновлении качаем только то, что изменилось.
    Чистим только свои старые копии: на этом же сайте живут другие игры. */
 'use strict';
-const NAME = 'board-7923392c';
+const NAME = 'board-3d92675e';
 const FILES = {
   'code/aboard.js': '2bbd338c7e',
   'code/air.js': '1694b1a45d',
@@ -26,11 +26,11 @@ const FILES = {
   'code/charts.js': '3b184e54e0',
   'code/coach.js': 'b0461d5f9c',
   'code/cockpit.js': 'f9a32c8c59',
-  'code/config.js': '1a1fafcbc0',
+  'code/config.js': '4e0a20ae51',
   'code/crew.js': '61f63e2462',
   'code/crowd.js': '1b1ed9542f',
   'code/daily.js': '20361a6f55',
-  'code/desert.js': '1cef1a8880',
+  'code/desert.js': '4216322850',
   'code/desk.js': 'cd7b089868',
   'code/drive.js': 'afa1082f06',
   'code/family.js': 'c5a95971d0',
@@ -39,7 +39,7 @@ const FILES = {
   'code/flight.js': '8e340d4624',
   'code/flora.js': '7bedc19f78',
   'code/forge.js': 'fd494f6f82',
-  'code/game.js': 'be4836df29',
+  'code/game.js': 'b645d0203b',
   'code/glass.js': '4a4c0d5242',
   'code/glow.js': '830be7a8d4',
   'code/grove.js': '113493850b',
@@ -63,7 +63,7 @@ const FILES = {
   'code/moments.js': 'da9653a42c',
   'code/nature.js': '915977476a',
   'code/orders.js': '59977b4777',
-  'code/paint.js': 'eb3f22ad20',
+  'code/paint.js': '229e3c98f7',
   'code/people.js': '5f229d616d',
   'code/phone.js': '22e81dec02',
   'code/places.js': 'ca9aaa9fcd',
@@ -90,7 +90,7 @@ const FILES = {
   'code/story.js': '70ad713f0b',
   'code/systems.js': '6cab1a8ba8',
   'code/tablet.js': '236c167200',
-  'code/taxi.js': 'e805749584',
+  'code/taxi.js': '70cd8ad9c5',
   'code/terminal.js': 'be4add9a2d',
   'code/town.js': '3f3f9946dd',
   'code/toys.js': '9afb3ce1a7',
@@ -103,7 +103,7 @@ const FILES = {
   'code/water.js': '35c58d614a',
   'code/ways.js': '7daf9c0f98',
   'code/wild.js': '3ee5192c8d',
-  'code/winter.js': '335853de80',
+  'code/winter.js': 'f15a8128eb',
   'code/work.js': 'ab5576c8e8',
   'code/world.js': 'e1c82c026c',
   'code/wreck.js': '2ed62e4605',
@@ -129,7 +129,7 @@ const FILES = {
   'index.html': 'bb23eaa0b7',
   'lib/three.min.js': '5802d02d8a',
   'manifest.json': 'ee2cbfe627',
-  'style.css': 'ee58543891',
+  'style.css': 'ee75535f82',
   'voice/en1.js': 'cfbae9b8a1',
   'voice/en2.js': 'a2ad6ed5dd',
   'voice/en3.js': '23b7b88089',

@@ -330,6 +330,7 @@ const Desert = {
     }
     for (const L of M.values()) {
       const q = new THREE.InstancedMesh(g, m, L.length);
+      q.small = 0.016; // дальние мелкие барханы не рисуем
       L.forEach(([x, z, a, w, h], i) => {
         o.position.set(x, 0, z);
         o.scale.set(w, h, w * 1.25);
