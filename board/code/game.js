@@ -1129,8 +1129,10 @@ class App {
       y = -v.y;
     }
     const inside = !back && Math.abs(x) < 0.9 && Math.abs(y) < 0.86,
-      X = (clamp(x, -0.84, 0.84) * 0.5 + 0.5) * Stage.w,
-      Y = (clamp(y, -0.74, 0.74) * 0.5 + 0.5) * Stage.h;
+      X = (clamp(x, -0.84, 0.84) * 0.5 + 0.5) * Stage.w;
+    let Y = (clamp(y, -0.74, 0.74) * 0.5 + 0.5) * Stage.h;
+    /* слева вверху говорит инструктор, справа вверху список: стрелка встаёт под ними */
+    if (!inside && this.leg.on) Y = Math.max(Y, X < 340 ? 122 : X > Stage.w - 340 ? 150 : 0);
     e.className = inside ? 'on' : 'off';
     e.style.transform = `translate(${X}px, ${Y}px)`;
     e.firstElementChild.style.transform = inside ? '' : `rotate(${Math.atan2(y - Y / Stage.h, x)}rad)`;

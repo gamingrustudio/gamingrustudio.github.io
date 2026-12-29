@@ -257,7 +257,11 @@ class Flight {
     if (this.k !== 'cold' && p.gnd) o.belts = o.lights = o.strobe = false;
     A.desk.draw();
     A.outside(false);
-    if (q.lesson >= 0) this.talk('Урок: ' + LESSONS[q.lesson].n, 3.4, 'Инструктор');
+    if (q.lesson >= 0) {
+      this.talk(Coach.HELLO[q.lesson], 6, 'Инструктор');
+      this.toldAt = performance.now() + 5500;
+      this.toldK = '';
+    }
     else if (p.gnd) this.talk(`Рейс ${this.n}: ${this.D.n} – ${this.R.n}`, 4, 'Лена', 0, 'Добро пожаловать на борт');
     this.sent = '';
   }
@@ -444,30 +448,30 @@ class Flight {
     const S = this.sys,
       o = S.on;
     return [
-      ['batt', 'АКБ включить', o.batt],
-      ['nav', 'Огни АНО включить', o.nav],
-      ['irs', 'ИНС включить', o.irs],
-      ['power', 'Авионику включить', o.power],
-      ['apu', 'ВСУ запустить', S.apu >= 1 || (S.run[0] && S.run[1])],
-      ['bleed', 'Отбор воздуха', o.bleed],
-      ['pump', 'Топливный насос 1', o.pump],
-      ['pump2', 'Топливный насос 2', o.pump2],
-      ['ign', 'Зажигание', o.ign],
-      ['beacon', 'Маяк: рядом с двигателями никого', o.beacon],
-      ['st2', 'Запуск двигателя 2', S.n2[1] > 0.19 || S.run[1]],
-      ['cut2', 'Обороты 19: открыть кран 2', o.cut2 && S.run[1] && S.n2[1] > 0.55],
-      ['st1', 'Запуск двигателя 1', S.n2[0] > 0.19 || S.run[0]],
-      ['cut1', 'Обороты 19: открыть кран 1', o.cut1 && S.run[0] && S.n2[0] > 0.55],
-      ['gen1', 'Генератор 1', o.gen1],
-      ['gen2', 'Генератор 2', o.gen2],
-      ['apu', 'ВСУ выключить', !o.apu && !!S.run[0]],
-      ['hyd', 'Гидравлика 1', o.hyd],
-      ['hyd2', 'Гидравлика 2', o.hyd2],
-      ['pack', 'Кондиционер', o.pack],
-      ['press', 'Наддув салона', o.press],
-      ['pitot', 'Обогрев ППД', o.pitot],
-      ['yd', 'Демпфер', o.yd],
-      ['belts', 'Табло «Ремни»', o.belts]
+      ['batt', 'Включи аккумулятор', o.batt],
+      ['nav', 'Включи огни на крыльях', o.nav],
+      ['irs', 'Включи навигацию (ИНС)', o.irs],
+      ['power', 'Включи экраны', o.power],
+      ['apu', 'Запусти двигатель в хвосте (ВСУ)', S.apu >= 1 || (S.run[0] && S.run[1])],
+      ['bleed', 'Открой воздух (отбор)', o.bleed],
+      ['pump', 'Включи насос 1', o.pump],
+      ['pump2', 'Включи насос 2', o.pump2],
+      ['ign', 'Включи зажигание', o.ign],
+      ['beacon', 'Включи маяк', o.beacon],
+      ['st2', 'Раскрути двигатель 2', S.n2[1] > 0.19 || S.run[1]],
+      ['cut2', 'Открой кран 2', o.cut2 && S.run[1] && S.n2[1] > 0.55],
+      ['st1', 'Раскрути двигатель 1', S.n2[0] > 0.19 || S.run[0]],
+      ['cut1', 'Открой кран 1', o.cut1 && S.run[0] && S.n2[0] > 0.55],
+      ['gen1', 'Включи генератор 1', o.gen1],
+      ['gen2', 'Включи генератор 2', o.gen2],
+      ['apu', 'Выключи ВСУ', !o.apu && !!S.run[0]],
+      ['hyd', 'Включи гидравлику 1', o.hyd],
+      ['hyd2', 'Включи гидравлику 2', o.hyd2],
+      ['pack', 'Включи кондиционер', o.pack],
+      ['press', 'Включи наддув', o.press],
+      ['pitot', 'Включи обогрев трубки (ППД)', o.pitot],
+      ['yd', 'Включи демпфер', o.yd],
+      ['belts', 'Включи табло «Ремни»', o.belts]
     ].map(([k, n, ok]) => [k, n, !!ok]);
   }
   /* автоматическая посадка */
@@ -567,6 +571,7 @@ class Flight {
     if (k === 'show') {
       const q = this.list().find((w) => !w[2] && w[0]);
       if (q) A.told2 = { k: q[0], t: q[1], end: performance.now() + 7000 };
+      this.toldK = '';
       return A.sound.click();
     }
     if (k === 'help') return this.help();
@@ -599,7 +604,8 @@ class Flight {
     else if (k === 'tab') s.tab = 1;
     else if (['gear', 'flap'].includes(k)) A.press(k);
     else A.press(k);
-    this.talk('Сделал: ' + q[1].toLowerCase(), 1.6, 'Второй пилот');
+    /* на уроке следом сам заговорит инструктор */
+    if (!(this.q.lesson >= 0)) this.talk('Готово, дальше', 1.4, 'Второй пилот');
   }
   lesson(i) {
     const L = LESSONS[i],
@@ -1227,8 +1233,14 @@ class Flight {
       /* длинный список: один следующий пункт крупно */
       const w = bad[0];
       sub = `${done + 1} из ${L.length}`;
+      /* новый шаг: инструктор объясняет, что это и зачем */
+      if (les && A.state === 'fly' && this.toldK !== w[1] && performance.now() > this.toldAt) {
+        this.toldK = w[1];
+        const t = Coach.why(this.q.lesson, w);
+        if (t) this.talk(t, 9, 'Инструктор');
+      }
       if (les && A.state === 'fly' && !(A.told2 && performance.now() < A.told2.end) && w[0]) A.told2 = { k: w[0], t: w[1], end: performance.now() + 1500 };
-      h = `<div><button class="ck" data-do="leg:show">${w[1]}</button></div><div><button class="ck w" data-do="leg:show">Где это?</button><button class="ck w" data-do="leg:help">Сделай сам</button></div>`;
+      h = `<div><button class="ck" data-do="leg:show">${w[1]}</button></div><div><button class="ck w" data-do="leg:show">Где это?</button><button class="ck w" data-do="leg:help">Сделай за меня</button></div>`;
     } else if (long) h = '';
     else
       h =
